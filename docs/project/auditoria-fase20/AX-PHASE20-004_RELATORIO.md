@@ -108,3 +108,10 @@ rejeitado, escalar e Record, e o alargamento explícito.
 
 `PROMPT_REAUDITORIA_F20_R4.md` nesta pasta: os três PoCs, variantes e
 ressalvas para reexecução independente. Executor não fecha a fase.
+
+## Desfecho
+
+Re-auditoria externa executada sobre `c89b6b7` em 2026-12-13:
+**APROVADA** — Fase 20 `CLOSED_VERIFIED`, Fase 21 liberada (ressalva
+operacional única de latência de cache-hit em WSL `/mnt/c`). Veredito
+integral em `AX-PHASE20-004_VEREDITO_R4.md` nesta pasta.

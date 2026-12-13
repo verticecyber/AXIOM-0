@@ -13,7 +13,7 @@ Google Docs foram exportados como Markdown de texto (formatação simplificada, 
 - `01_Planejamento_e_Roadmap/` — AX-PLAN-001 (plano mestre), AX-PLAN-002, AX-DOC-004
 - `02_Especificacoes_Tecnicas/` — AX-DOC-001..003, AX-SPEC-001..004, primer
 - `03_Prototipos_e_Benchmarks/` — relatórios de fase (Fases 2–20), patches F17–F20, AX-EVAL-002, evidência AX-SEC-002A extraída como texto
-- `auditoria-fase20/` — relatórios locais das rodadas 1–4 da Fase 20 e prompts de re-auditoria (Carbon, Grok, Sonnet, fatias; rodada 3 reprovada, rodada 4 READY_FOR_REAUDIT)
+- `auditoria-fase20/` — relatórios das rodadas 1–4 da Fase 20, prompts de re-auditoria e o veredito externo de aprovação da rodada 4 (`AX-PHASE20-004_VEREDITO_R4.md`; Fase 20 `CLOSED_VERIFIED`, Fase 21 liberada e não iniciada)
 - `auditoria-adversarial/` — auditoria adversarial original da v2.0.0 e revisões
 
 ## Arquivos de documentação incluídos (82)
@@ -90,6 +90,7 @@ Google Docs foram exportados como Markdown de texto (formatação simplificada, 
 - `docs/project/auditoria-fase20/AX-PHASE20-002_RELATORIO.md`
 - `docs/project/auditoria-fase20/AX-PHASE20-003_RELATORIO.md`
 - `docs/project/auditoria-fase20/AX-PHASE20-004_RELATORIO.md`
+- `docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md`
 - `docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md`
 - `docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20.md`
 - `docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R2.md`

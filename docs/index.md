@@ -10,10 +10,13 @@ a language whose client is the AI.
 
 > **Status, without makeup.** An earlier internal baseline was
 > quarantined after an external red-team audit. Phases 17–19 are
-> `CLOSED_VERIFIED`. Phase 20 (taint & capabilities) had Rounds 1–3
-> rejected by external re-audit (19 + 25 + 3 bypasses); Round 4 is
-> `READY_FOR_REAUDIT`, awaiting external re-audit, and is
-> **not** closed. Phase 21 remains blocked. Words like "zero-trust"
+> `CLOSED_VERIFIED` — Phase 20 (taint & capabilities) closed by
+> external re-audit approval of Round 4 on commit `c89b6b7`
+> (2026-12-13), after Rounds 1–3 were rejected (19 + 25 + 3
+> bypasses). Phase 21 is released and not yet started. Declared
+> caveats: one operational cache-latency test failure on WSL `/mnt/c`,
+> CI workflows not yet activated, Drive lineage not verifiable from
+> the clone. Words like "zero-trust"
 > return only with evidence. Single source of truth:
 > `REMEDIATION_STATUS_v0.9.0-alpha.md` in the repository root.
 

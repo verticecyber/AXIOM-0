@@ -94,8 +94,8 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 17 · AX-TRUTH | Quarantine, claim revocation, honest status | ✅ Closed (externally re-audited) |
 | 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | ✅ Closed (externally re-audited) |
 | 19 · AX-SOUND-SMT | Bit-precise QF_BV semantics, non-vacuous proof | ✅ Closed (externally re-audited) |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Rounds 1–3 rejected (19 + 25 + 3 bypasses); Round 4 `READY_FOR_REAUDIT`, awaiting external re-audit — not closed |
-| 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ⏳ Blocked on Phase 20 |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | ✅ Closed (externally re-audited, Round 4 on `c89b6b7`; Rounds 1–3 rejected on the way) |
+| 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ⏳ Released by the Phase 20 verdict, not started |
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ⏳ Planned |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ⏳ Planned |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ⏳ Planned |
@@ -161,11 +161,20 @@ implements a phase does not close it. The executor's maximum status is
 re-execute the attack matrix against the delivered artifact. Rounds 1
 1, 2 and 3 of Phase 20 were rejected by the external auditor — 19
 working bypasses in Round 1, 25 new bypasses in Round 2 (P0-11, P1-11
-and P1-12 closed) and 3 structural bypasses in Round 3 (Phase 21
-blocked). A structural Round 4 remediation is delivered as
-`READY_FOR_REAUDIT` and awaits external re-audit; see
-`docs/project/auditoria-fase20/AX-PHASE20-004_RELATORIO.md`. Phase 20 is **not** closed and is not `CLOSED_VERIFIED`.
-That is the system working as designed.
+and P1-12 closed) and 3 structural bypasses in Round 3. The structural
+Round 4 remediation was then approved by external re-audit on commit
+`c89b6b7` (2026-12-13): the 3 Round 3 bypasses re-executed and closed,
+variants beyond the script found no new bypass, and Phase 20 is
+`CLOSED_VERIFIED`. Phase 21 is released by that verdict and not yet
+started. Declared caveats from the verdict: one operational latency
+failure in `test_phase3_suite.test_03` on WSL `/mnt/c` (5.78ms against
+a 5.0ms ceiling, declared as-is), Drive zip/patch
+lineage not verifiable from the public clone, CI workflows not yet
+activated in `.github/workflows/`, and no runtime attack on the
+`.cache_secret` file. Verdict archived at
+`docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md`. That is
+the system working
+as designed.
 
 Full project documentation — master plan, governance, language
 reference, paper, manifesto, phase reports, adversarial audit and
@@ -185,9 +194,8 @@ pinned SMT dependency from `requirements.lock`, and run
 - **Site + playground blueprint** — the executable plan for the GitHub
   Pages site, full documentation navigation and playground phases:
   [`docs/project/SITE_BLUEPRINT.md`](docs/project/SITE_BLUEPRINT.md)
-- **Continue the Phase 20 validation** — Round 4 re-audit prompt:
-  [`docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md`](docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md)
-  (Round 3 prompts alongside it)
+- **Phase 20 closing verdict** — external re-audit approval of Round 4:
+  [`docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md`](docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md)
 - **For agents** — [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt)
 
 ## Contributing and security
