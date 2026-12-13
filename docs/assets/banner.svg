@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0V56" fill="none" stroke="#1e2a38" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="78%" cy="45%" r="45%">
+      <stop offset="0%" stop-color="#0e3a44" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0a0e13" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="#0a0e13"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+  <!-- DAG -->
+  <g stroke="#155e6b" stroke-width="2">
+    <line x1="820" y1="150" x2="900" y2="230"/><line x1="980" y1="140" x2="940" y2="230"/>
+    <line x1="1080" y1="180" x2="1010" y2="250"/><line x1="900" y1="260" x2="950" y2="320"/>
+    <line x1="1010" y1="280" x2="970" y2="320"/><line x1="950" y1="350" x2="880" y2="440"/>
+    <line x1="980" y1="350" x2="1060" y2="440"/><line x1="880" y1="470" x2="840" y2="540"/>
+    <line x1="1060" y1="470" x2="1100" y2="540"/>
+  </g>
+  <g fill="#10161f" stroke="#22d3ee" stroke-width="2">
+    <polygon points="820,128 839,139 839,161 820,172 801,161 801,139"/>
+    <polygon points="980,118 999,129 999,151 980,162 961,151 961,129"/>
+    <polygon points="1080,158 1099,169 1099,191 1080,202 1061,191 1061,169"/>
+    <polygon points="900,238 919,249 919,271 900,282 881,271 881,249"/>
+    <polygon points="1010,258 1029,269 1029,291 1010,302 991,291 991,269"/>
+    <polygon points="880,448 899,459 899,481 880,492 861,481 861,459"/>
+    <polygon points="1060,448 1079,459 1079,481 1060,492 1041,481 1041,459"/>
+  </g>
+  <polygon points="960,300 988,316 988,348 960,364 932,348 932,316" fill="#0d2b22" stroke="#34d399" stroke-width="3"/>
+  <g font-family="ui-monospace,Menlo,monospace">
+    <rect x="1000" y="314" width="128" height="36" rx="18" fill="none" stroke="#34d399" stroke-width="2"/>
+    <text x="1022" y="338" fill="#34d399" font-size="17">PROVED ✓</text>
+  </g>
+  <!-- badge -->
+  <g font-family="ui-monospace,Menlo,monospace">
+    <rect x="72" y="96" width="330" height="42" rx="10" fill="#10161f" stroke="#2a3646"/>
+    <polygon points="96,110 108,128 84,128" fill="none" stroke="#22d3ee" stroke-width="2.5"/>
+    <text x="122" y="124" fill="#93a5b8" font-size="17" letter-spacing="2">AXIOM-0 // SPECIFICATION</text>
+  </g>
+  <text x="70" y="268" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="104" fill="#e8eef5" letter-spacing="-2">AXIOM-0</text>
+  <text x="74" y="326" font-family="ui-monospace,Menlo,monospace" font-size="25" fill="#93a5b8">AI-Native Programming Language.</text>
+  <text x="74" y="364" font-family="ui-monospace,Menlo,monospace" font-size="25" fill="#93a5b8">Bit-Precise Formal Verification.</text>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="16" fill="#93a5b8">
+    <rect x="72" y="404" width="168" height="42" rx="21" fill="#10161f" stroke="#2a3646"/>
+    <circle cx="96" cy="425" r="5" fill="#22d3ee"/>
+    <text x="112" y="431">[ Z3 QF_BV ]</text>
+    <rect x="256" y="404" width="196" height="42" rx="21" fill="#10161f" stroke="#2a3646"/>
+    <text x="276" y="431">[ TAINT LATTICE ]</text>
+    <rect x="468" y="404" width="168" height="42" rx="21" fill="#10161f" stroke="#2a3646"/>
+    <text x="488" y="431">[ C11 / WASM ]</text>
+  </g>
+  <text x="74" y="540" font-family="ui-monospace,Menlo,monospace" font-size="18" fill="#5b6b7d">Intent as Contract. Proof as Compiler. · Research preview v0.9.0-alpha</text>
+</svg>

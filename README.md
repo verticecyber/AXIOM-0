@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
+  <img src="docs/assets/banner.svg" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
 </p>
 
 <h1 align="center">AXIOM-0</h1>
@@ -55,7 +55,7 @@ between agents. AXIOM-0 attacks those failure modes structurally:
   invented confidence.
 
 <p align="center">
-  <img src="docs/assets/gate-taint.jpg" alt="The GATE: untrusted data crosses into trusted territory only through a proved predicate" width="100%">
+  <img src="docs/assets/gate-taint.svg" alt="The GATE: untrusted data crosses into trusted territory only through a proved predicate" width="100%">
 </p>
 
 ## A capsule
@@ -115,7 +115,7 @@ They return only with evidence, phase by phase.
 | **aarch64 / WGSL / CUDA** | Quarantined prototypes | Behind `--experimental-target`; not silicon-verified in CI |
 
 <p align="center">
-  <img src="docs/assets/merkle-dag.jpg" alt="Content-addressed Merkle-DAG identity (Phase 21)" width="100%">
+  <img src="docs/assets/merkle-dag.svg" alt="Content-addressed Merkle-DAG identity (Phase 21)" width="100%">
 </p>
 
 ## Quickstart

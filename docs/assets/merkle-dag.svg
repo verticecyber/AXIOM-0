@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480" viewBox="0 0 1280 480">
+<rect width="1280" height="480" fill="#0a0e13"/>
+<text x="640" y="54" text-anchor="middle" font-family="ui-monospace,monospace" font-size="26" fill="#e8eef5" letter-spacing="2">AXIOM-0 // CONTENT-ADDRESSED MERKLE-DAG</text>
+<text x="640" y="86" text-anchor="middle" font-family="ui-monospace,monospace" font-size="15" fill="#93a5b8" letter-spacing="3">IMMUTABLE CONTENT-ADDRESSING · CRYPTOGRAPHIC PROOF</text>
+<g stroke="#22d3ee" stroke-width="2.5">
+<line x1="590" y1="170" x2="450" y2="240"/><line x1="690" y1="170" x2="830" y2="240"/>
+<line x1="420" y1="300" x2="330" y2="380"/><line x1="480" y1="300" x2="600" y2="380"/><line x1="830" y1="300" x2="680" y2="380"/>
+</g>
+<g font-family="ui-monospace,monospace" font-size="26" fill="#e8eef5" text-anchor="middle">
+<rect x="500" y="110" width="280" height="64" rx="32" fill="#16202c" stroke="#e8eef5" stroke-width="3"/>
+<text x="640" y="152">#h_9f3a…</text>
+<rect x="310" y="238" width="280" height="64" rx="32" fill="#10161f" stroke="#2a3646" stroke-width="2"/>
+<text x="450" y="280">#h_6e2a…</text>
+<rect x="690" y="238" width="280" height="64" rx="32" fill="#10161f" stroke="#2a3646" stroke-width="2"/>
+<text x="830" y="280">#h_4d7c…</text>
+<rect x="190" y="378" width="280" height="64" rx="32" fill="#10161f" stroke="#2a3646" stroke-width="2"/>
+<text x="330" y="420">#h_2b8f…</text>
+<rect x="500" y="378" width="280" height="64" rx="32" fill="#10161f" stroke="#2a3646" stroke-width="2"/>
+<text x="640" y="420">#h_1c9d…</text>
+</g>
+<text x="640" y="100" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14" fill="#93a5b8">ROOT NODE</text>
+</svg>
