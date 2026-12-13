@@ -94,7 +94,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 17 · AX-TRUTH | Quarantine, claim revocation, honest status | ✅ Closed (externally re-audited) |
 | 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | ✅ Closed (externally re-audited) |
 | 19 · AX-SOUND-SMT | Bit-precise QF_BV semantics, non-vacuous proof | ✅ Closed (externally re-audited) |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Round 2 under external re-audit |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Rounds 1–2 rejected (19 + 25 bypasses); Round 3 `READY_FOR_REAUDIT`, awaiting external re-audit — not closed |
 | 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ⏳ Blocked on Phase 20 |
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ⏳ Planned |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ⏳ Planned |
@@ -156,9 +156,21 @@ JavaScript, and the page will never print `PROVED` for you.
 This project is developed under an adversarial protocol: whoever
 implements a phase does not close it. The executor's maximum status is
 `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` requires an external auditor to
-re-execute the attack matrix against the delivered artifact. The first
-round of Phase 20 was rejected with 19 working bypasses. That is the
-system working as designed.
+re-execute the attack matrix against the delivered artifact. Rounds 1
+and 2 of Phase 20 were rejected by the external auditor — 19 working
+bypasses in Round 1, and 25 new bypasses in Round 2 (P0-11, P1-11 and
+P1-12 closed; Phase 21 blocked). A structural Round 3 remediation is
+delivered as `READY_FOR_REAUDIT` (local tag
+`v0.9.0-alpha.phase20-r3`, commit `9cb61bf`) and awaits external
+re-audit. Phase 20 is **not** closed and is not `CLOSED_VERIFIED`.
+That is the system working as designed.
+
+Full project documentation — master plan, governance, language
+reference, paper, manifesto, phase reports, adversarial audit and
+re-audit prompts — lives in [`docs/project/`](docs/project/README.md).
+To continue validation locally: clone this repository, install the
+pinned SMT dependency from `requirements.lock`, and run
+`python3 -B -m unittest discover -s tests -p "test_*.py" -v`.
 
 ## License
 
