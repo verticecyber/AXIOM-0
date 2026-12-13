@@ -1,0 +1,11 @@
+!AXIOM v0.1 @core
+@node #inf_rec
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=1000000]
+  SPEC:
+    TEST: [1] => 0
+  BODY:
+    %0 = CALL #inf_rec [x]
+    RET %0

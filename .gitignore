@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.axiom_cache/
+*.so
+*.o
+site/
+.venv/

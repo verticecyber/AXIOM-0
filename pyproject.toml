@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axiom0"
+version = "0.9.0a0"
+description = "AXIOM-0 (0.9.0-alpha Research Preview): Experimental Contract-Checked SSA Capsule DSL & Zero-GC C11 Runtime"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0 OR MIT"}
+authors = [{name = "AXIOM-0 Contributors"}]
+dependencies = ["z3-solver>=4.13.4.0", "numpy>=1.22", "scipy>=1.9", "sympy>=1.11"]
+
+[project.optional-dependencies]
+smt = ["z3-solver>=4.13.4.0"]
+docs = ["mkdocs-material>=9.5.0"]
+dev = ["pytest>=7.0", "z3-solver>=4.13.4.0", "mkdocs-material>=9.5.0"]
+
+[project.scripts]
+axiom = "axiomc.cli:main"
+axiomc = "axiomc.cli:main"
+
+[tool.setuptools]
+packages = ["axiomc", "axiomc.data", "axiomc.experimental"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+axiomc = ["data/*"]

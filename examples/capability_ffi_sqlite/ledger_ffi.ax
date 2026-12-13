@@ -1,0 +1,40 @@
+!AXIOM v0.1 @verified
+
+@cap #LocalDB
+  ALLOW: [ReadBalance, WriteDebit]
+  DENY: [DropTable, NetworkExternal, ExportKeys]
+
+@extern #sqlite_read_balance
+  CAP: #LocalDB
+  OP: ReadBalance
+  ABI: C
+  SYMBOL: "ax_sqlite_read_balance"
+  IN: [account_id: Int64]
+  OUT: Int64<Origin:External>
+  BUDGET: [Latency<=10ms]
+
+@extern #sqlite_commit_debit
+  CAP: #LocalDB
+  OP: WriteDebit
+  ABI: C
+  SYMBOL: "ax_sqlite_commit_debit"
+  IN: [account_id: Int64, new_balance: Int64]
+  OUT: Int64<Origin:External>
+  BUDGET: [Latency<=10ms]
+
+@node #safe_withdraw
+  IN: [account_id: Int64, amount: Int64]
+  OUT: Int64
+  CAPS: [#LocalDB]
+  BUDGET: [Latency<=30ms, Calls<=2, Mem<=8KB]
+  SPEC:
+    PRE: account_id >= 1 AND amount >= 1 AND amount <= 10000
+    POST: OUT >= 0 AND OUT <= 1000000
+  BODY:
+    %0 = CALL #sqlite_read_balance [account_id]
+    %1 = GATE %0 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
+    %2 = GUARD (%1 >= amount) ELSE RET Rejected(0)
+    %3 = SUB [%1, amount]
+    %4 = CALL #sqlite_commit_debit [account_id, %3]
+    %5 = GATE %4 REQUIRE (val == 1) ELSE RET Rejected(0)
+    RET %3

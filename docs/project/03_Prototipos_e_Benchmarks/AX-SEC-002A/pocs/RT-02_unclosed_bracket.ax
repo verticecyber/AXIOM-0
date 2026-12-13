@@ -1,0 +1,12 @@
+!AXIOM v0.1 @core
+@node #unclosed_bracket
+  IN: [n: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=1ms]
+  SPEC:
+    PRE: n >= 0
+    POST: OUT >= 1
+  BODY:
+    %0 = ADD [n, 1
+    RET %0

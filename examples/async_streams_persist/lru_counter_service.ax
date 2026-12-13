@@ -1,0 +1,20 @@
+!AXIOM v0.1 @async
+
+@node #lru_record_hit
+  IN: [key_slot: Int64, weight: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=5ms, Mem<=4KB, Queue<=2, Persist<=1KB]
+  SPEC:
+    PRE: key_slot >= 0 AND key_slot <= 3 AND weight >= 1 AND weight <= 100
+    POST: OUT >= 1
+  BODY:
+    %0 = GUARD (key_slot >= 0 AND key_slot <= 3 AND weight >= 1 AND weight <= 100) ELSE RET Rejected(0)
+    %1 = CHAN_NEW [1]
+    %2 = SEND [%1, weight]
+    %3 = RECV [%1]
+    %4 = PERSIST_LOAD [key_slot]
+    %5 = GATE %4 REQUIRE (val >= 0 AND val <= 1000000000) ELSE RET Rejected(0)
+    %6 = PERSIST_DELTA [key_slot, %3]
+    %7 = PERSIST_DELTA [4, 1]
+    RET %6

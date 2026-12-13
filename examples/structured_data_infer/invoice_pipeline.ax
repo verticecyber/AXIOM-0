@@ -1,0 +1,85 @@
+!AXIOM v0.1 @stochastic
+
+@type #MoneyBreakdown
+  BASE: Record[net: Int64, tax: Int64]
+
+@type #InvoiceExtract
+  BASE: Record[amount: Int64, risk: Int64, vendor: Str]
+
+@type #SettlementReceipt
+  BASE: Record[money: #MoneyBreakdown, total: Int64, tag: Str]
+
+@cap #AuditLedger
+  ALLOW: [RecordSettlement]
+  DENY: [DeleteLedger, NetworkExternal]
+
+@infer #extract_invoice
+  IN: [raw_doc: Str<Origin:External>]
+  OUT: #InvoiceExtract<Origin:Model, Conf>=0.95>
+  MODEL: Capability[StructuredExtract] & Latency<=30ms
+  BUDGET: [Latency<=30ms, Tokens<=96]
+  PROMPT: "Extract invoice amount, risk score 0..100, and vendor code"
+  VERIFY: OUT.amount >= 0 AND OUT.amount <= 50000 AND OUT.risk >= 0 AND OUT.risk <= 100
+  FALLBACK: Return(Err.ExtractFailed)
+
+@node #apply_vat_10
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0 AND x <= 10000
+    POST: OUT >= 0 AND OUT <= 11000
+  BODY:
+    %0 = DIV [x, 10]
+    %1 = ADD [x, %0]
+    RET %1
+
+@node #is_material
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0
+    POST: OUT >= 0 AND OUT <= 1
+  BODY:
+    %0 = GT [x, 100]
+    RET %0
+
+@node #sum_reducer
+  IN: [acc: Int64, x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: acc >= 0 AND acc <= 100000000 AND x >= 0 AND x <= 100000000
+    POST: OUT >= acc AND OUT <= acc + x
+  BODY:
+    %0 = ADD [acc, x]
+    RET %0
+
+@node #process_invoice_batch
+  IN: [a: Int64, b: Int64, raw_doc: Str<Origin:External>, ledger: @cap#AuditLedger]
+  OUT: #SettlementReceipt
+  CAPS: [#AuditLedger]
+  BUDGET: [Latency<=50ms, Calls<=1, Mem<=16KB]
+  SPEC:
+    PRE: a >= 0 AND a <= 10000 AND b >= 0 AND b <= 10000
+    POST: OUT >= 0
+  BODY:
+    %0 = INFER #extract_invoice [raw_doc]
+    %1 = GATE %0 REQUIRE (Conf>=0.95 AND risk >= 0 AND risk <= 40 AND amount >= 0 AND amount <= 10000) ELSE RET Rejected(0)
+    %2 = PROJECT [%1, amount]
+    %3 = PROJECT [%1, vendor]
+    %4 = CONSTRUCT Slice [a, b, %2]
+    %5 = PAR_MAP [%4, #apply_vat_10]
+    %6 = FILTER [%5, #is_material]
+    %7 = FOLD [%6, 0, #sum_reducer]
+    %8 = DIV [%7, 10]
+    %9 = SUB [%7, %8]
+    %10 = CONSTRUCT #MoneyBreakdown [net: %9, tax: %8]
+    %11 = CONCAT ["INV:", %3]
+    %12 = CONSTRUCT #SettlementReceipt [money: %10, total: %7, tag: %11]
+    %13 = CALL ledger.RecordSettlement [%7]
+    RET %12

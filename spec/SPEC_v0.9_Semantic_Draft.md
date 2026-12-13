@@ -1,0 +1,134 @@
+# AXIOM-0 Normative Semantic Specification (`v0.9-draft` — Phase 17 Semantic Oracle)
+
+- **Document ID:** `SPEC-v0.9-DRAFT`
+- **Version:** `0.9.0-alpha` (`0.9.0a0` Research Preview)
+- **Role:** Versioned Semantic Oracle governing Phases 18 through 25 (`AX-PLAN-001 v5.1` Constraint #1)
+- **Status:** `NORMATIVE_ORACLE_ACTIVE` (Frozen in Phase 25 as `spec/SPEC_v0.9.md`)
+
+---
+
+## 1. Scope & Explicit Out-of-Scope Boundaries (`0.9.x` Series)
+
+### 1.1 Intended Domain
+AXIOM-0 is an experimental domain-specific language (DSL) and intermediate representation (IR) for small, contract-checked Static Single Assignment (SSA) capsules enforcing machine-checkable preconditions/postconditions, static epistemic taint tracking, explicit capability bounds, and bounded linear-arena execution.
+
+### 1.2 Explicitly Out of Scope in `0.9.x`
+1. **Not a General-Purpose Replacement for Python, Rust, or C++:** AXIOM-0 does not target general application development (CRUD services, general CLI apps, complex text parsers, web servers, or ETL pipelines).
+2. **No Interactive Debugger, No REPL, No Broad Standard Library, No Direct General I/O:** Capsules perform zero ambient file, socket, clock, or database I/O. All host interaction crosses explicit `@extern` or `@cap` boundaries provided by the embedding host.
+3. **Experimental Codegen Targets Excluded from Production Claims:** `aarch64`, `wgsl`, and `cuda` live under `axiomc/experimental/` behind `--experimental-target` (`experimental_ack=true` in MCP) and carry **no** semantic-parity or silicon-verification guarantee unless executed on real target toolchains/emulators (`qemu-aarch64`, `naga`, `nvcc`) and verified against the differential oracle in Phase 23.
+4. **Physical & Microarchitectural Side Channels Out of Scope:** Execution timing, CPU cache/branch-predictor timing, power consumption, host-observable early termination (`RET Rejected` vs. `ERR` budget traps), and returned `err_code` tags visible to the direct host caller are outside the `0.9.x` threat model.
+
+---
+
+## 2. Value Domains & Bit-Precise Arithmetic Semantics
+
+Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: either a single defined value in its target domain or a deterministic runtime/verification trap `(tag, err_code)`. Undefined Behavior (C signed overflow, unmasked shift UB, unguarded division by zero) is strictly forbidden across all verified backends.
+
+### 2.1 `Int64` (Signed 64-Bit Two's-Complement Integer)
+- **Domain:** `[-2^63, 2^63 - 1] = [-9223372036854775808, 9223372036854775807]`.
+- **Literal Range Rule:** Integer literals outside `[-2^63, 2^63 - 1]` (or outside `[0, 2^64 - 1]` in `@systems` `UInt64`) MUST be rejected at parse/well-formedness time (`SyntaxErrorAxiom` / `ERR_LITERAL_RANGE`); silent clamping is forbidden.
+- **Checked Operations (`@core`, `@edge`, `@verified`, `@stochastic`, `@async`):**
+  - `ADD [a, b]`: Let `s = a + b` over mathematical integers. If `s` is outside `Int64`, traps with `(AX_TAG_ERR=1, AX_ERR_ARITH_OVERFLOW=1005)`; else yields `s`.
+  - `SUB [a, b]` / `STATE_DELTA [a, b]`: Let `d = a - b` (or `a + b`). If outside `Int64`, traps with `(1, 1005)`.
+  - `Unary -a`: If `a == -2^63`, traps with `(1, 1005)`; else yields `-a`.
+  - `MUL [a, b]`: Let `p = a * b` over mathematical integers. If `p` is outside `Int64`, traps with `(1, 1005)`; else yields `p`.
+  - `DIV [a, b]`:
+    1. If `b == 0`, traps with `(AX_TAG_ERR=1, AX_ERR_DIV_BY_ZERO=1006)`.
+    2. If `a == -2^63` and `b == -1`, traps with `(AX_TAG_ERR=1, AX_ERR_ARITH_OVERFLOW=1005)`.
+    3. Otherwise yields **truncation toward zero** (`BVSDiv` / C11 `/` / x86 `idiv`): `sgn(a * b) * floor(|a| / |b|)`.
+- **Formal Proof Obligation (`TIER: SMT_PROVED`, Phase 19+):** Modeled in `Z3 QF_BV` as `BitVec(64)`. A capsule is `PROVED` **if and only if** for all inputs satisfying `PRE:`, **zero** `1005` overflow traps and **zero** `1006` division-by-zero traps are reachable AND `POST:` holds on all exits.
+
+### 2.2 `@systems` Modular Bit-Vectors (`UInt8`, `UInt32`, `UInt64`) & Shifts
+- **Domains:** `[0, 2^W - 1]` for `W in {8, 32, 64}`.
+- **Modular Arithmetic:** In `@systems`, `ADD`, `SUB`, `MUL` on `UIntW` wrap modulo `2^W` (`(a op b) mod 2^W`).
+- **Bitwise Logic:** `BAND`, `BOR`, `BXOR`, `BNOT` (`(~a) & (2^W - 1)`) operate bit-wise over `W` bits.
+- **Bit Shifts (`SHL [a, k]`, `SHR [a, k]`):**
+  - If `k < 0` or `k >= W`, traps deterministically with `(AX_TAG_ERR=1, AX_ERR_SHIFT_OOB=1015)`.
+  - Otherwise `SHL` computes `(a * 2^k) mod 2^W`, and `SHR` computes **logical unsigned right shift** `floor((a mod 2^W) / 2^k)`.
+
+### 2.3 `@finance` Exact Scaled Fixed-Point (`Decimal<S>`, `S in {0..6}`)
+- **Representation:** `Decimal` aliases `Decimal<4>`. A `Decimal<S>` value `v` is stored as an exact scaled integer `n` in `Int64` representing `v = n * 10^(-S)`. Scales `S` outside `{0..6}` are rejected statically.
+- **Operations (128-Bit Intermediate `BitVec(128)` / `__int128`):**
+  - `DADD [a, b]`, `DSUB [a, b]`: Checked `Int64` addition/subtraction on scaled integers; traps `(1, 1005)` on `Int64` overflow.
+  - `DMUL [a, b]`: Computes exact product `P = a * b` in 128 bits and quotient `Q = trunc_zero(P / 10^S)`. If `Q` is outside `Int64`, traps `(1, 1005)`; else yields `Q`.
+  - `DDIV [a, b]`: If `b == 0`, traps `(1, 1006)`. Otherwise computes exact numerator `N = a * 10^S` and quotient `Q = trunc_zero(N / b)`. If `Q` is outside `Int64`, traps `(1, 1005)`; else yields `Q`.
+  - `INT_TO_DEC [x, S]`: Checked `x * 10^S`; traps `(1, 1005)` if outside `Int64`.
+
+### 2.4 `@tensor` Finite IEEE-754 Floating-Point (`Float32`, `Float64`)
+- **Non-Finiteness Trap Invariant:** Every input, literal, intermediate result (`FADD`, `FSUB`, `FMUL`, `FDIV`, `FCLAMP`, `FABS`), and `RET` value MUST satisfy `isfinite(x)` (`not isnan(x) and not isinf(x)`).
+  - In `FDIV [a, b]`, if `b == 0.0` (including `+0.0` and `-0.0`), traps immediately with `(AX_TAG_ERR=1, AX_ERR_DIV_BY_ZERO=1006)`.
+  - Any operation producing `NaN`, `+Inf`, or `-Inf` traps immediately with `(AX_TAG_ERR=1, AX_ERR_FLOAT_NONFINITE=1014)`.
+- **Formal Verification Scope:** Sound directed-rounding IEEE-754 interval enclosure over closed finite input boxes declared in `PRE:`. Any unbounded input or undecided relational obligation rejects fail-closed (`UNKNOWN_TENSOR_INTERVAL`).
+
+---
+
+## 3. Verification Verdicts, Non-Vacuity & Termination Semantics
+
+1. **Disjoint Verification Verdicts (No False `PROVED` Stamp — Enforced Phase 19):**
+   - `PROVED`: Emitted **exclusively** when `TIER: SMT_PROVED` discharges all overflow, division, shift, fuel, invariant, and `POST:` obligations in `Z3`, AND passes non-vacuity (`SAT(PRE) == SAT`), AND passes all concrete `TEST:` vectors.
+   - `UNKNOWN_TIMEOUT`: Emitted fail-closed (`rc = 1`) when `Z3` returns `unknown` or exceeds per-obligation (`2,000 ms`) / per-capsule (`5,000 ms`) timeout.
+   - `FUZZ_BOUNDED_5K_OK`: Emitted for `TIER: FUZZ_BOUNDED` only when all `TEST:` vectors pass AND `>= 1,000` inputs satisfying `PRE:` are evaluated with zero traps/postcondition breaches (fewer than `1,000` valid samples rejects fail-closed).
+   - `RUNTIME_CHECKED_ONLY`: Emitted for `TIER: RUNTIME_CHECKED`; compiles `POST:` predicates into runtime assertions (`AX_ERR_POST_VIOLATED = 1010`) across all executable backends.
+   - `INTERVAL_VERIFIED`: Emitted by standalone `axiom-native` C11 abstract interval verifier on its supported subset (`Native_Approved <= Z3_Proved`); anything outside its subset exits with `rc = 2` (`UNSUPPORTED_IN_NATIVE_SUBSET`).
+2. **Non-Vacuity & Module Completeness:** Empty modules (0 `@node`s) and `@verified` capsules without `POST:` are rejected. Contradictory `PRE:` (`SAT(PRE) == UNSAT`) rejects with `VACUOUS_PRE_REJECTED`.
+3. **Loops, Fuel & Recursion:**
+   - Multi-node recursion cycles are forbidden.
+   - `LOOP` and self-recursion require `BUDGET: [Steps<=N]` (`1 <= N <= 10^6`). Every iteration/self-call decrements remaining fuel, trapping with `(1, AX_ERR_FUEL_EXHAUSTED=1013)` at `0`.
+   - Under `TIER: SMT_PROVED`, loops with `Steps > 32` and all self-recursive capsules MUST supply an inductive `INV:` and a strictly decreasing non-negative ranking expression `DECREASES:` bounded by `Steps` (proving fuel exhaustion `1013` is unreachable).
+4. **Compositional Assume-Guarantee Rule:** A `TIER: SMT_PROVED` caller may only call `#callee` nodes that are themselves `PROVED` (`SMT_PROVED`) in an acyclic DAG, after proving `PRE_callee` (without argument evaluation overflow).
+
+---
+
+## 4. Epistemic Taint Lattice, Policy-Governed `GATE` & Threat Model
+
+### 4.1 Two-Point Taint Lattice & Structural Sources
+- Lattice: `Verified < Tainted(Origin in {External, Model})`, join propagates `Tainted` across any dataflow or structural container (`Record` field, `Union` payload, `Slice`, `Map`, `Stream` via `SEND`/`RECV`).
+- Mandatory `Tainted` sources: parameters annotated `<Origin:External>` or `<Origin:Model>` (including through `@type` aliases), `INFER` outputs, `CALL #extern` outputs, `PERSIST_LOAD` outputs, and calls to any `#node`/`?hole`/`SPAWN` returning tainted data.
+
+### 4.2 Policy-Governed Declassification (`GATE`) & Capability Authority (`@cap`)
+- Workers cannot self-grant `@cap` declarations or choose arbitrary `GATE` thresholds. Both are governed by an external Architect-signed policy (`policy.axpolicy.json`):
+  - Every `GATE %src REQUIRE (pred) ELSE RET Rejected(...)` must: (a) reference `%src` (`val`/`OUT`/fields), (b) satisfy `Conf >= policy.min_conf` (with `conf_bps = 0` fail-closed whenever real token logprobs are unavailable), (c) satisfy `Z3` implication `pred => policy.required_bounds` and non-tautology `SAT(not pred)`, and (d) emit an auditable `!AXIOM-DECLASSIFY-AUDIT` record.
+  - Invoking any `@cap` operation without an explicit host handler fails closed with `(1, AX_ERR_CAP_DENIED=1007)`.
+
+### 4.3 Implicit-Flow Threat Model
+- **In-Scope (Statically Blocked):** Conditional control flow (`GUARD`, `MATCH`, `LOOP WHILE`) on tainted predicates taints `pc_taint`, forbidding downstream `@cap`, `@extern`, `SPAWN`, `SEND`, and `PERSIST_STORE`/`DELTA`; tainted persistent `slot_idx`, tainted `Fill[n, v]` / `CHAN_NEW` sizes, tainted `Union` variant tags, and unescaped `@infer` prompt delimiters are blocked.
+- **Out-of-Scope (Documented Boundary):** Timing/cache side channels, fuel/memory trap termination channels, and top-level `(tag, err_code)` observation by the direct host caller.
+
+---
+
+## 5. Normative Status Tags, Error Codes (`1001..1021`) & Resource Ceilings
+
+### 5.1 Outcome Envelope `(tag, err_code, val)`
+- `tag = 0` (`AX_TAG_OK`): Normal completion (`err_code = 0`); commits staged `@async` persistent shadow log.
+- `tag = 1` (`AX_TAG_ERR`): Deterministic runtime trap; rolls back staged persistent shadow log.
+- `tag = 2` (`AX_TAG_REJECTED`): Contract guard/gate/UTF-8 rejection; rolls back staged persistent shadow log.
+- `tag = 3` (`AX_TAG_ESCALATED`): Policy escalation; rolls back staged persistent shadow log.
+
+### 5.2 Complete Error Code Table
+| Code | Symbolic Name | Tag | Normative Trigger |
+| :---: | :--- | :---: | :--- |
+| `0` | `AX_ERR_NONE` | `0` | Verified trap-free execution |
+| `1001` | `AX_ERR_GUARD_FAILED` | `2` | `GUARD` predicate evaluated to false or `RET Rejected` |
+| `1002` | `AX_ERR_GATE_LOW_CONFIDENCE` | `2` | `@infer` worst-token `conf_bps` below policy/gate threshold (or missing logprobs) |
+| `1003` | `AX_ERR_GATE_VERIFY_FAILED` | `2` | Value failed `@infer VERIFY:` or `GATE REQUIRE` domain predicate |
+| `1004` | `AX_ERR_MEM_BUDGET_EXCEEDED` | `1` | Linear Arena allocation exceeded `BUDGET: [Mem<=N]` or `>128` staged TX writes |
+| `1005` | `AX_ERR_ARITH_OVERFLOW` | `1` | `Int64` or `Decimal<S>` overflow (incl. `INT64_MIN / -1` and `-INT64_MIN`) |
+| `1006` | `AX_ERR_DIV_BY_ZERO` | `1` | Zero divisor in `DIV`, `DDIV`, or `FDIV` |
+| `1007` | `AX_ERR_CAP_DENIED` | `1` | Missing host capability handler or denied capability operation |
+| `1008` | `AX_ERR_INFER_FALLBACK` | `2` | `@infer` timeout, missing bridge, or malformed neural output |
+| `1009` | `AX_ERR_INVALID_SIZE` | `1` | Invalid negative/oversized collection dimension |
+| `1010` | `AX_ERR_POST_VIOLATED` | `1` | Runtime `POST:` assertion failed under `TIER: RUNTIME_CHECKED` |
+| `1011` | `AX_ERR_INVALID_UTF8` | `2` | Input `Str` failed strict RFC 3629 UTF-8 validation |
+| `1012` | `AX_ERR_EXTERN_FAILED` | `1` | `@extern` FFI bridge missing or returned non-zero error |
+| `1013` | `AX_ERR_FUEL_EXHAUSTED` | `1` | `LOOP` or self-recursion exhausted `BUDGET: [Steps<=N]` |
+| `1014` | `AX_ERR_FLOAT_NONFINITE` | `1` | `@tensor` operation produced `NaN`, `+Inf`, or `-Inf` |
+| `1015` | `AX_ERR_SHIFT_OOB` | `1` | `SHL` or `SHR` count `k < 0` or `k >= W` |
+| `1016` | `AX_ERR_BACKPRESSURE` | `1` | `SEND` on full bounded `Stream` (`count >= cap`) |
+| `1017` | `AX_ERR_STREAM_EMPTY` | `1` | `RECV` on empty `Stream` (`count == 0`) |
+| `1018` | `AX_ERR_TASK_BUDGET` | `1` | `SPAWN` OS thread failure or `Tasks<=N` exceeded |
+| `1019` | `AX_ERR_PERSIST_OOB` | `1` | `PERSIST_*` slot index `< 0` or `>= Persist / 8` |
+| `1020` | `AX_ERR_PARSE_SYNTAX` | `0` | Returned inside `PARSE_INT` `Union.Err(1020)` on non-integer string |
+| `1021` | `AX_ERR_KEY_NOT_FOUND` | `0/1` | Reserved associative lookup miss diagnostic (`FIND` returns `-1`) |
+
+### 5.3 Static Verifier & Parser Resource Ceilings (Enforced Phase 18+)
+- `MAX_SOURCE_BYTES = 262,144` (256 KB), `MAX_LINE_BYTES = 4,096`, `MAX_AST_DEPTH = 32`, `MAX_AST_NODES = 256`, `MAX_CONJUNCTS = 128`, `Z3_OBLIGATION_TIMEOUT_MS = 2,000`, `Z3_CAPSULE_TIMEOUT_MS = 5,000`.

@@ -1,0 +1,5 @@
+include README.md LICENSE-APACHE LICENSE-MIT llms.txt AGENTS.md REMEDIATION_STATUS_v0.9.0-alpha.md
+recursive-include axiomc/data *
+recursive-include native *.c
+recursive-include runtime *.h
+recursive-include spec *

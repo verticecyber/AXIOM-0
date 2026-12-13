@@ -1,0 +1,16 @@
+!AXIOM v0.1 @tensor
+
+@node #safe_l1_norm
+  IN: [x: Float64, denom: Float64]
+  OUT: Float64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= -100.0 AND x <= 100.0 AND denom >= 1.0 AND denom <= 100.0
+    POST: OUT >= 0.0 AND OUT <= 1.0
+    TEST: [-2.5, 5.0] => 0.5
+  BODY:
+    %0 = FABS [x]
+    %1 = FDIV [%0, denom]
+    %2 = FCLAMP [%1, 0.0, 1.0]
+    RET %2

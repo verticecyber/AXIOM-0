@@ -1,0 +1,39 @@
+!AXIOM v0.1 @async
+
+@node #worker_score
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000
+    POST: OUT >= 0 AND OUT <= 3000
+  BODY:
+    %0 = MUL [x, 3]
+    RET %0
+
+@node #ingest_batch
+  IN: [ev_a: Int64, ev_b: Int64, accept_tx: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=20ms, Mem<=8KB, Tasks<=2, Queue<=4, Persist<=1KB]
+  SPEC:
+    PRE: ev_a >= 0 AND ev_a <= 1000 AND ev_b >= 0 AND ev_b <= 1000
+    POST: OUT >= 0
+  BODY:
+    %0 = SPAWN #worker_score [ev_a]
+    %1 = SPAWN #worker_score [ev_b]
+    %2 = AWAIT [%0]
+    %3 = AWAIT [%1]
+    %4 = CHAN_NEW [2]
+    %5 = SEND [%4, %2]
+    %6 = SEND [%4, %3]
+    %7 = RECV [%4]
+    %8 = RECV [%4]
+    %9 = ADD [%7, %8]
+    %10 = PERSIST_LOAD [0]
+    %11 = GATE %10 REQUIRE (val >= 0 AND val <= 1000000000) ELSE RET Rejected(0)
+    %12 = PERSIST_DELTA [0, %9]
+    %13 = PERSIST_DELTA [1, 1]
+    %14 = GUARD (accept_tx == 1) ELSE RET Rejected(0)
+    RET %12

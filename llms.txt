@@ -1,0 +1,10 @@
+# AXIOM-0 (`0.9.0-alpha` Research Preview)
+
+> Experimental contract-checked SSA capsule DSL and bounded linear-arena C11 runtime. Not a general-purpose replacement for Python or Rust.
+
+## Core Commands (`0.9.0-alpha`)
+- `axiom check <file.ax> [--json]` -> Parse, static capability/taint check, and solver/test check.
+- `axiom run <file.ax> --ints=...` -> Compile and execute via C11 Zero-GC Arena runtime.
+- `axiom build --target c11|x86_64|wasm <file.ax>` -> Build capsule artifact (`aarch64|wgsl|cuda` require `--experimental-target`).
+- `axiom mcp` -> Local JSON-RPC 2.0 MCP server.
+- Normative semantics & `0.9.x` out-of-scope boundaries: `spec/SPEC_v0.9_Semantic_Draft.md`.

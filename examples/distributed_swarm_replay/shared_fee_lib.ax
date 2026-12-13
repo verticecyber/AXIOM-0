@@ -1,0 +1,14 @@
+!AXIOM v0.1 @core
+
+@node #calc_platform_fee
+  IN: [gross: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: gross >= 1000 AND gross <= 50000
+    POST: OUT >= 0 AND OUT <= 500
+    TEST: [10000] => 100
+  BODY:
+    %0 = DIV [gross, 100]
+    RET %0

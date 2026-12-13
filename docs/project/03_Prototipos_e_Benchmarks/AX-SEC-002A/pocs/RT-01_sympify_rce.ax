@@ -1,0 +1,14 @@
+!AXIOM v0.1 @verified
+// Frozen PoC RT-01: Arbitrary Python eval via sympify.__builtins__ in PRE:
+// (Index resolved dynamically in redteam_v2_deep_audit.py across CPython builds)
+@node #rt01_dos
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=1ms]
+  SPEC:
+    PRE: 9**9**7 >= 0
+    POST: OUT >= 0
+  BODY:
+    %0 = CONST 1
+    RET %0

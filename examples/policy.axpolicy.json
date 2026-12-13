@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "architect_did": "did:key:example-operator",
+  "caps": {
+    "#Net": {
+      "allow": [
+        "Send"
+      ],
+      "deny": []
+    },
+    "#Ledger": {
+      "allow": [
+        "CommitPayout",
+        "ReadTier",
+        "Commit",
+        "Pay"
+      ],
+      "deny": []
+    },
+    "#Vault": {
+      "allow": [
+        "Transfer",
+        "Audit"
+      ],
+      "deny": []
+    },
+    "#DB": {
+      "allow": [
+        "Save",
+        "Read",
+        "Write"
+      ],
+      "deny": []
+    },
+    "#Bank": {
+      "allow": [
+        "Transfer"
+      ],
+      "deny": []
+    },
+    "#API": {
+      "allow": [
+        "Ping"
+      ],
+      "deny": []
+    },
+    "#V": {
+      "allow": [
+        "Pay",
+        "Read",
+        "Safe"
+      ],
+      "deny": []
+    },
+    "#LocalDB": {
+      "allow": [
+        "ReadBalance",
+        "WriteDebit"
+      ],
+      "deny": []
+    },
+    "#AuditLedger": {
+      "allow": [
+        "RecordSettlement"
+      ],
+      "deny": []
+    },
+    "#EscrowVault": {
+      "allow": [
+        "ReleaseEscrow",
+        "LogAudit"
+      ],
+      "deny": []
+    }
+  },
+  "gate": {
+    "min_confidence_bps": 9500,
+    "required_bounds": []
+  }
+}

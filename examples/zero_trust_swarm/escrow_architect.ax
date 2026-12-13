@@ -1,0 +1,63 @@
+!AXIOM v0.1 @stochastic
+
+@type #CentsBRL
+  BASE: Int64
+  RULE: self >= 0
+
+@cap #EscrowVault
+  ALLOW: [ReleaseEscrow, LogAudit]
+  DENY: [ExportRawKeys, NetworkExternal, DeleteVault]
+
+@infer #dispute_classifier
+  IN: [evidence: Str<Origin:External>]
+  OUT: Int64<Origin:Model, Conf>=0.95>
+  MODEL: Capability[DisputeRisk] & Latency<=25ms
+  BUDGET: [Latency<=25ms, Tokens<=96]
+  PROMPT: "Classify escrow dispute risk score 0..100 strictly from buyer/seller evidence"
+  VERIFY: OUT >= 0 AND OUT <= 100
+  FALLBACK: Return(Err.EscalateHuman)
+
+?hole #calc_platform_fee
+  IN: [gross: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms]
+  SPEC:
+    PRE: gross >= 1000 AND gross <= 50000
+    POST: OUT >= 0 AND OUT <= 500
+
+?hole #calc_vip_rebate
+  IN: [tier_bonus: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms]
+  SPEC:
+    PRE: tier_bonus >= 0 AND tier_bonus <= 200
+    POST: OUT >= 0 AND OUT <= 200
+
+?hole #net_escrow_settlement
+  IN: [gross: Int64, fee: Int64, rebate: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms]
+  SPEC:
+    PRE: gross >= 1000 AND gross <= 50000 AND fee >= 0 AND fee <= 500 AND rebate >= 0 AND rebate <= 200
+    POST: OUT >= 0 AND OUT <= 50000
+
+@node #release_escrow
+  IN: [gross: Int64, tier_bonus: Int64, evidence: Str<Origin:External>, vault: @cap#EscrowVault]
+  OUT: Union[Approved: Int64, Rejected: Enum[Bounds, DisputeRisk]]
+  CAPS: [#EscrowVault]
+  BUDGET: [Latency<=40ms, Calls<=1, Mem<=16KB]
+  SPEC:
+    PRE: gross >= 1000 AND tier_bonus >= 0 AND tier_bonus <= 200
+    POST: (OUT is Approved(v)) => (v >= 0 AND v <= 50000)
+  BODY:
+    %0 = GUARD (gross >= 1000 AND gross <= 50000 AND tier_bonus >= 0 AND tier_bonus <= 200) ELSE RET Rejected.Bounds
+    %1 = INFER #dispute_classifier [evidence]
+    %2 = GATE %1 REQUIRE (Conf>=0.95 AND risk >= 0 AND risk <= 35) ELSE RET Rejected.DisputeRisk
+    %3 = HOLE #calc_platform_fee [gross]
+    %4 = HOLE #calc_vip_rebate [tier_bonus]
+    %5 = HOLE #net_escrow_settlement [gross, %3, %4]
+    %6 = CALL vault.ReleaseEscrow [%5]
+    RET Approved(%5)
