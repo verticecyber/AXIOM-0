@@ -60,7 +60,7 @@ class TestAxiomPhase8FFIWasm(unittest.TestCase):
             parse_l1(sym_inj)
 
         # Scoped GBNF exposes granted @extern inside #LocalDB capsule, hides it in pure capsule!
-        g_eff = generate_scoped_gbnf(prog, target_name="#safe_withdraw", defined_regs=["%0"])
+        g_eff = generate_scoped_gbnf(prog, target_name="#safe_withdraw", defined_regs=["%0"], policy=operator_policy())
         self.assertIn('"#sqlite_read_balance"', g_eff)
         self.assertIn('"#sqlite_commit_debit"', g_eff)
         self.assertNotIn("DropTable", g_eff)

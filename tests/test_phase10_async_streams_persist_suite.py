@@ -33,10 +33,10 @@ class TestAxiomPhase10AsyncStreamsPersist(unittest.TestCase):
         self.assertTrue(any("PROFILE_ISOLATION_CHECK" in e and "SPAWN" in e for e in errs))
 
         prog = parse_l1(self.pipe_src)
-        g_parent = generate_scoped_gbnf(prog, target_name="#ingest_batch")
+        g_parent = generate_scoped_gbnf(prog, target_name="#ingest_batch", policy=operator_policy())
         for kw in ('"SPAWN"', '"AWAIT"', '"CHAN_NEW"', '"SEND"', '"RECV"', '"PERSIST_DELTA"'):
             self.assertIn(kw, g_parent)
-        g_worker = generate_scoped_gbnf(prog, target_name="#worker_score")
+        g_worker = generate_scoped_gbnf(prog, target_name="#worker_score", policy=operator_policy())
         self.assertNotIn('"SPAWN"', g_worker)
         self.assertNotIn('"CHAN_NEW"', g_worker)
         self.assertNotIn('"PERSIST_DELTA"', g_worker)

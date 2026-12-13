@@ -236,6 +236,14 @@ def generate_scoped_gbnf(
     defined_regs: Optional[List[str]] = None,
     policy=None,
 ) -> str:
+    # Phase 20 r4: scoped grammar generation for an authority-bearing
+    # program (@cap/GATE) requires the operator policy, same boundary
+    # as validate_line_against_scoped_gbnf. No policy, no grammar --
+    # fail closed instead of silently generating without authority.
+    if policy is None and program_requires_policy(prog):
+        raise ValueError(
+            "Architect policy required for @cap/GATE program (fail-closed; "
+            "GBNF authority comes from the operator, not the candidate)")
     cap_map: Dict[str, CapDecl] = {c.name: c for c in prog.caps}
     target_obj = None
     target_label = target_name or "global"
@@ -618,7 +626,7 @@ def validate_line_against_scoped_gbnf(
         if not m_c:
             return False, f"Malformed CALL syntax: '{args}'"
         tgt, raw_a = m_c.group(1), m_c.group(2).strip()
-        gbnf_txt = generate_scoped_gbnf(prog, target_name=target_name, defined_regs=defined_regs)
+        gbnf_txt = generate_scoped_gbnf(prog, target_name=target_name, defined_regs=defined_regs, policy=policy)
         if f'"{tgt}"' not in gbnf_txt:
             return False, f"Capability/Scope violation: CALL target '{tgt}' is excluded from scoped GBNF"
         for ca in [x.strip() for x in raw_a.split(",") if x.strip()]:

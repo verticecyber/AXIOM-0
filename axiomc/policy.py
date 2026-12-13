@@ -49,10 +49,12 @@ class ArchitectPolicy:
     caps: Dict[str, Dict[str, List[str]]] = field(default_factory=dict)
     min_confidence_bps: int = 9500
     required_bounds: List[str] = field(default_factory=list)
-    # Phase 20 r3 / P0-08: maximum width (hi-lo) of the value interval a
-    # single GATE may declassify. Conservative default; the operator may
+    # Phase 20 r3 / P0-08, tightened r4 after external re-audit: maximum
+    # width (hi-lo) of the value interval a single GATE may declassify.
+    # Default 1_000_000 (the r3 default of 1e9 was judged too permissive
+    # for an unconfigured policy, e.g. financial cents); the operator may
     # widen it explicitly in the signed policy, never the capsule.
-    max_declassify_width: int = 1_000_000_000
+    max_declassify_width: int = 1_000_000
     architect_did: str = ""
     signed: bool = False
     unsigned_allowed: bool = False
@@ -150,7 +152,7 @@ def policy_from_dict(obj, trusted_pubkeys=None, allow_unsigned_policy: bool = Fa
     bounds = gate.get("required_bounds", [])
     if not isinstance(bounds, list) or not all(isinstance(b, str) and b.strip() for b in bounds):
         raise PolicyError("gate.required_bounds must be a list of non-empty predicate strings")
-    max_width = gate.get("max_declassify_width", 1_000_000_000)
+    max_width = gate.get("max_declassify_width", 1_000_000)
     if not isinstance(max_width, int) or isinstance(max_width, bool) or not (0 <= max_width <= 2**64 - 1):
         raise PolicyError("gate.max_declassify_width must be an integer in [0, 2^64-1]")
     did = obj.get("architect_did", "")

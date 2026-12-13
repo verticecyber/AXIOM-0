@@ -150,7 +150,7 @@ def main(argv=None) -> int:
     ap.add_argument("-V", "--version", action="version", version=f"axiom {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("primer")
-    p_gr = sub.add_parser("grammar"); p_gr.add_argument("--scoped", default=None); p_gr.add_argument("--target", default=None)
+    p_gr = sub.add_parser("grammar"); p_gr.add_argument("--scoped", default=None); p_gr.add_argument("--target", default=None); _add_policy_args(p_gr)
     p_ig = sub.add_parser("infer-gbnf"); p_ig.add_argument("file"); p_ig.add_argument("--infer", default=None)
     p_sy = sub.add_parser("synth"); p_sy.add_argument("file"); p_sy.add_argument("--node", default=None); p_sy.add_argument("--emit-l1", action="store_true")
     _add_policy_args(p_sy)
@@ -206,7 +206,13 @@ def main(argv=None) -> int:
     if args.cmd == "grammar":
         if args.scoped:
             with open(args.scoped, "r", encoding="utf-8") as _f: prog = parse_l1(_f.read())
-            sys.stdout.write(generate_scoped_gbnf(prog, target_name=args.target))
+            try:
+                sys.stdout.write(generate_scoped_gbnf(prog, target_name=args.target,
+                                                      policy=_cli_policy(args)))
+            except ValueError as exc:
+                print(json.dumps({"status": "REJECTED", "stage": "POLICY_REQUIRED",
+                                  "error": str(exc)}, indent=2))
+                return 1
         else:
             sys.stdout.write(get_gbnf_grammar_text())
         return 0

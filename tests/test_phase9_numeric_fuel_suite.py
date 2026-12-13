@@ -66,7 +66,7 @@ class TestAxiomPhase9NumericFuel(unittest.TestCase):
     %0 = BAND [v, 0x0F]
     RET %0
 """)
-        g_sys = generate_scoped_gbnf(sys_prog, target_name="#mask_lo")
+        g_sys = generate_scoped_gbnf(sys_prog, target_name="#mask_lo", policy=operator_policy())
         self.assertIn('"BAND"', g_sys)
         self.assertNotIn('"FDIV"', g_sys)
         self.assertNotIn('"DMUL"', g_sys)

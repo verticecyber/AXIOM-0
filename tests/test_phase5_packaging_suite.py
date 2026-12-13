@@ -46,6 +46,12 @@ class TestAxiomPhase5Packaging(unittest.TestCase):
         scanned = 0
         for root, dirs, files in os.walk(REPO_ROOT):
             dirs[:] = [d for d in dirs if d not in ("__pycache__", "build", "dist", ".git")]
+            # Phase 20 r4: docs/project/ is the historical PT-BR project
+            # archive (governance, audit trail, phase reports). The 100%
+            # English audit scopes code + normative docs, not the archive.
+            if os.path.relpath(root, REPO_ROOT).split(os.sep)[:2] == ["docs", "project"]:
+                dirs[:] = []
+                continue
             for fn in files:
                 if fn.endswith((".py", ".h", ".md", ".txt", ".yml", ".toml", ".gbnf")) and fn != "test_phase5_packaging_suite.py":
                     with open(os.path.join(root, fn), "r", encoding="utf-8") as _af:

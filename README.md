@@ -94,7 +94,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 17 · AX-TRUTH | Quarantine, claim revocation, honest status | ✅ Closed (externally re-audited) |
 | 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | ✅ Closed (externally re-audited) |
 | 19 · AX-SOUND-SMT | Bit-precise QF_BV semantics, non-vacuous proof | ✅ Closed (externally re-audited) |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Rounds 1–2 rejected (19 + 25 bypasses); Round 3 `READY_FOR_REAUDIT`, under local validation by the maintainer, awaiting external re-audit — not closed |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Rounds 1–3 rejected (19 + 25 + 3 bypasses); Round 4 `READY_FOR_REAUDIT`, awaiting external re-audit — not closed |
 | 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ⏳ Blocked on Phase 20 |
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ⏳ Planned |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ⏳ Planned |
@@ -123,7 +123,7 @@ They return only with evidence, phase by phase.
 ```bash
 git clone https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
-pip install -e ".[smt]"
+pip install -e ".[smt,dev]"
 ./axiom check examples/numeric_fuel_domains/finance_settlement.ax
 ./axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
 python3 -B -m unittest discover -s tests -p "test_*.py" -v
@@ -159,12 +159,12 @@ This project is developed under an adversarial protocol: whoever
 implements a phase does not close it. The executor's maximum status is
 `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` requires an external auditor to
 re-execute the attack matrix against the delivered artifact. Rounds 1
-and 2 of Phase 20 were rejected by the external auditor — 19 working
-bypasses in Round 1, and 25 new bypasses in Round 2 (P0-11, P1-11 and
-P1-12 closed; Phase 21 blocked). A structural Round 3 remediation is
-delivered as `READY_FOR_REAUDIT` (local tag
-`v0.9.0-alpha.phase20-r3`, commit `9cb61bf`) and awaits external
-re-audit. Phase 20 is **not** closed and is not `CLOSED_VERIFIED`.
+1, 2 and 3 of Phase 20 were rejected by the external auditor — 19
+working bypasses in Round 1, 25 new bypasses in Round 2 (P0-11, P1-11
+and P1-12 closed) and 3 structural bypasses in Round 3 (Phase 21
+blocked). A structural Round 4 remediation is delivered as
+`READY_FOR_REAUDIT` and awaits external re-audit; see
+`docs/project/auditoria-fase20/AX-PHASE20-004_RELATORIO.md`. Phase 20 is **not** closed and is not `CLOSED_VERIFIED`.
 That is the system working as designed.
 
 Full project documentation — master plan, governance, language
@@ -185,9 +185,9 @@ pinned SMT dependency from `requirements.lock`, and run
 - **Site + playground blueprint** — the executable plan for the GitHub
   Pages site, full documentation navigation and playground phases:
   [`docs/project/SITE_BLUEPRINT.md`](docs/project/SITE_BLUEPRINT.md)
-- **Continue the Phase 20 validation** — Round 3 re-audit prompt:
-  [`docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R3.md`](docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R3.md)
-  (Grok/Sonnet variants alongside it)
+- **Continue the Phase 20 validation** — Round 4 re-audit prompt:
+  [`docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md`](docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md)
+  (Round 3 prompts alongside it)
 - **For agents** — [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt)
 
 ## Contributing and security

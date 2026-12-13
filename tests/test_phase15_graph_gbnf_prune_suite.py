@@ -102,7 +102,7 @@ class TestAxiomPhase15GraphGBNFPrune(unittest.TestCase):
     RET %1
 """
         prog = parse_l1(src)
-        gbnf = generate_scoped_gbnf(prog, target_name="#typed_mix", defined_regs=["%0", "%1"])
+        gbnf = generate_scoped_gbnf(prog, target_name="#typed_mix", defined_regs=["%0", "%1"], policy=operator_policy())
         self.assertNotIn("[^\\n;]+", gbnf)
         self.assertIn('int-atom          ::= "n" | "%1" | num-lit', gbnf)
         self.assertIn('str-atom          ::= "label" | "%0" | str-lit', gbnf)
@@ -143,7 +143,7 @@ class TestAxiomPhase15GraphGBNFPrune(unittest.TestCase):
     RET %3
 """
         prog = parse_l1(src)
-        g_tainted = generate_scoped_gbnf(prog, target_name="#pay", defined_regs=["%0", "%1"])
+        g_tainted = generate_scoped_gbnf(prog, target_name="#pay", defined_regs=["%0", "%1"], policy=operator_policy())
         self.assertIn("Tainted Regs: ['%0', '%1']", g_tainted)
         ver_line = [ln for ln in g_tainted.splitlines() if ln.startswith("verified-atom")][0]
         self.assertIn('"amt"', ver_line)

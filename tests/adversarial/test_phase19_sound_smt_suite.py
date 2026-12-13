@@ -25,7 +25,7 @@ class TestPhase19SoundSMTSuite(unittest.TestCase):
     def test_01_mandatory_z3_lockfile_and_zero_milp_fallback(self):
         self.assertEqual(z3.get_version_string(), "4.13.4")
         with open(os.path.join(REPO_ROOT, "pyproject.toml"), encoding="utf-8") as _f:
-            self.assertIn("z3-solver>=4.13.4.0", _f.read())
+            self.assertIn("z3-solver==4.13.4.0", _f.read())  # exact pin (r4): >= let z3 5.5.0 into the public clone
         lock_p = os.path.join(REPO_ROOT, "requirements.lock")
         self.assertTrue(os.path.exists(lock_p))
         with open(lock_p, encoding="utf-8") as _f:

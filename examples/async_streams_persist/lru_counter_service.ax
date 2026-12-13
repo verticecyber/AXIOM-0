@@ -14,7 +14,7 @@
     %2 = SEND [%1, weight]
     %3 = RECV [%1]
     %4 = PERSIST_LOAD [key_slot]
-    %5 = GATE %4 REQUIRE (val >= 0 AND val <= 1000000000) ELSE RET Rejected(0)
+    %5 = GATE %4 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
     %6 = PERSIST_DELTA [key_slot, %3]
     %7 = PERSIST_DELTA [4, 1]
     RET %6

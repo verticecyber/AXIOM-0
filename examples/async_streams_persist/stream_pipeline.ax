@@ -32,7 +32,7 @@
     %8 = RECV [%4]
     %9 = ADD [%7, %8]
     %10 = PERSIST_LOAD [0]
-    %11 = GATE %10 REQUIRE (val >= 0 AND val <= 1000000000) ELSE RET Rejected(0)
+    %11 = GATE %10 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
     %12 = PERSIST_DELTA [0, %9]
     %13 = PERSIST_DELTA [1, 1]
     %14 = GUARD (accept_tx == 1) ELSE RET Rejected(0)

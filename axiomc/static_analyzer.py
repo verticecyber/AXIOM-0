@@ -112,23 +112,30 @@ def _split_gate_atoms(pred: str) -> List[str]:
 _GATE_Z3_CACHE: Dict[tuple, object] = {}
 
 def _gate_z3_check(pred_atoms: List[str], extra_atoms: Optional[List[str]] = None,
-                   pre_atoms: Optional[List[str]] = None, max_width: Optional[int] = None):
-    _key = (tuple(pred_atoms), tuple(extra_atoms or ()), tuple(pre_atoms or ()), max_width)
+                   pre_atoms: Optional[List[str]] = None, max_width: Optional[int] = None,
+                   width_names: Tuple[str, ...] = ("val",)):
+    _key = (tuple(pred_atoms), tuple(extra_atoms or ()), tuple(pre_atoms or ()),
+            max_width, tuple(width_names))
     if _key in _GATE_Z3_CACHE:
         return _GATE_Z3_CACHE[_key]
-    _res = _gate_z3_check_uncached(pred_atoms, extra_atoms, pre_atoms, max_width)
+    _res = _gate_z3_check_uncached(pred_atoms, extra_atoms, pre_atoms, max_width,
+                                   tuple(width_names))
     _GATE_Z3_CACHE[_key] = _res
     return _res
 
 def _gate_z3_check_uncached(pred_atoms: List[str], extra_atoms: Optional[List[str]] = None,
-                            pre_atoms: Optional[List[str]] = None, max_width: Optional[int] = None):
+                            pre_atoms: Optional[List[str]] = None, max_width: Optional[int] = None,
+                            width_names: Tuple[str, ...] = ("val",)):
     """Return (sat, tautology, implies_extra, clause_taut, width_ok) or None.
 
     Phase 20 r3 / P0-08: an unparseable PRE atom fails closed (returns
     None) instead of discarding the whole PRE, which let PRE-masking turn
-    a GATE interval into the full Int64 range. ``width_ok`` proves with Z3
-    that any two values accepted under PRE + predicate + required_bounds
-    differ by at most ``max_width`` (symbolic/degenerate intervals fail).
+    a GATE interval into the full Int64 range. ``width_ok`` proves with
+    Z3, for EVERY name in ``width_names`` (scalar ``val`` and/or each
+    tainted Record field, Phase 20 r4), that any two values accepted
+    under PRE + predicate + required_bounds differ by at most
+    ``max_width`` (symbolic/degenerate intervals fail; all comparison
+    operators are handled by Z3, never by regex).
     Identifiers are Int64-range integers; ``Conf`` is a real in [0, 1].
     Linear arithmetic terms (``x + 0``, ``2 * val - 1``) are supported.
     """
@@ -141,7 +148,7 @@ def _gate_z3_check_uncached(pred_atoms: List[str], extra_atoms: Optional[List[st
         if name not in vars_i:
             vars_i[name] = z3.Int(name)
         return vars_i[name]
-    def term(tok, val_name="val"):
+    def term(tok, rename=None):
         tok = tok.strip()
         while tok.startswith("(") and tok.endswith(")") and len(tok) > 2:
             tok = tok[1:-1].strip()
@@ -154,7 +161,7 @@ def _gate_z3_check_uncached(pred_atoms: List[str], extra_atoms: Optional[List[st
             if ch == ")": depth += 1
             elif ch == "(": depth -= 1
             elif depth == 0 and ch in "+-" and tok[i-1] not in "+-*/(<>=!":
-                lhs, rhs = term(tok[:i], val_name), term(tok[i+1:], val_name)
+                lhs, rhs = term(tok[:i], rename), term(tok[i+1:], rename)
                 if lhs is None or rhs is None:
                     return None
                 return lhs + rhs if ch == "+" else lhs - rhs
@@ -164,12 +171,12 @@ def _gate_z3_check_uncached(pred_atoms: List[str], extra_atoms: Optional[List[st
             if ch == ")": depth += 1
             elif ch == "(": depth -= 1
             elif depth == 0 and ch == "*":
-                lhs, rhs = term(tok[:i], val_name), term(tok[i+1:], val_name)
+                lhs, rhs = term(tok[:i], rename), term(tok[i+1:], rename)
                 if lhs is None or rhs is None:
                     return None
                 return lhs * rhs
         if tok.startswith("-"):
-            inner = term(tok[1:], val_name)
+            inner = term(tok[1:], rename)
             return -inner if inner is not None else None
         if tok == "Conf":
             return conf
@@ -179,15 +186,15 @@ def _gate_z3_check_uncached(pred_atoms: List[str], extra_atoms: Optional[List[st
             return z3.RealVal(tok)
         if re.fullmatch(r"%?[A-Za-z_][A-Za-z0-9_]*", tok):
             name = tok.lstrip("%")
-            if name == "val":
-                name = val_name
+            if rename and name in rename:
+                name = rename[name]
             return var(name)
         return None
-    def atom_expr(a, val_name="val"):
+    def atom_expr(a, rename=None):
         m = re.fullmatch(r"(.+?)\s*(<=|>=|==|!=|<|>)\s*(.+)", a.strip())
         if not m:
             return None
-        lhs, op, rhs = term(m.group(1), val_name), m.group(2), term(m.group(3), val_name)
+        lhs, op, rhs = term(m.group(1), rename), m.group(2), term(m.group(3), rename)
         if lhs is None or rhs is None:
             return None
         if isinstance(lhs, z3.ArithRef) and lhs.sort() != rhs.sort():
@@ -227,14 +234,24 @@ def _gate_z3_check_uncached(pred_atoms: List[str], extra_atoms: Optional[List[st
         implies = all(check(*(pre_exprs + [pred, z3.Not(e)])) == z3.unsat for e in extra_exprs)
     width_ok = None
     if max_width is not None:
-        # Two accepted values under the same PRE/policy context.
-        exprs2 = [atom_expr(a, val_name="val__2") for a in pred_atoms]
-        extra2 = [atom_expr(a, val_name="val__2") for a in (extra_atoms or [])]
-        if any(e is None for e in exprs2 + extra2):
-            return None
-        v1, v2 = var("val"), var("val__2")
-        width_ok = check(*(pre_exprs + exprs + extra_exprs + exprs2 + extra2 +
-                           [z3.Or(v1 - v2 > max_width, v2 - v1 > max_width)])) == z3.unsat
+        # Phase 20 r4 / P0-08: width is proved per declassified name
+        # (scalar val and/or each tainted Record field). The second copy
+        # renames ONLY that name; every other symbol (symbolic bounds,
+        # other fields) is shared, so a symbolic interval is accepted
+        # only when PRE/policy actually prove it narrow. There is no
+        # max_width=None declassification path.
+        width_ok = True
+        for _wn in width_names:
+            _rename = {_wn: _wn + "__2"}
+            exprs2 = [atom_expr(a, rename=_rename) for a in pred_atoms]
+            extra2 = [atom_expr(a, rename=_rename) for a in (extra_atoms or [])]
+            if any(e is None for e in exprs2 + extra2):
+                return None
+            v1, v2 = var(_wn), var(_wn + "__2")
+            if check(*(pre_exprs + exprs + extra_exprs + exprs2 + extra2 +
+                       [z3.Or(v1 - v2 > max_width, v2 - v1 > max_width)])) != z3.unsat:
+                width_ok = False
+                break
     return sat, taut, implies, clause_taut, width_ok
 
 def synthesize_filled_hole_node(hole: HoleDecl, fill: FillDecl) -> NodeDecl:
@@ -650,10 +667,32 @@ def analyze_node_static(
                     if len(non_cap_in) != exp_arity:
                         errors.append(f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    HIGHER_ORDER_ARITY_CHECK\nVIOLATED: Higher-order {ins.op} target '{fn_ref}' must accept {exp_arity} parameter(s), got {len(non_cap_in)}")
             reg_types[ins.reg] = "Int64" if ins.op == "FOLD" else "Slice"
-            if consumed_taint or consumed_field_taint:
-                tainted[ins.reg] = f"DerivedVia{ins.op}({(consumed_taint or [(t, next(iter(f.values()))) for t, f in consumed_field_taint])[0][1]})"
-            elif fn_ref is not None and return_taint.get(fn_ref):
-                tainted[ins.reg] = f"TaintedVia{ins.op}({fn_ref}:{return_taint[fn_ref]})"
+            # Phase 20 r4 / P0-08b: JOIN, never overwrite. The r3 branch
+            # let consumed External taint erase the callee's Origin:Model
+            # and conf_floor (MAP [#score, xs:External] then GATE without
+            # Conf). Origin, conf_floor (MAX) and type now union the
+            # consumed operands with the callee summary, exactly like CALL.
+            _ho_meta = {}
+            if fn_ref is not None:
+                _ho_meta = return_meta.get(fn_ref) or (
+                    _declared_meta(node_map[fn_ref].out_type) if fn_ref in node_map else {})
+            _ho_org = _join_origin(
+                return_taint.get(fn_ref) if fn_ref is not None else None,
+                _ho_meta.get("taint"),
+                *[o for _, o in consumed_taint],
+                *[f"Origin:{o}(field:{fn})" for _, flds in consumed_field_taint
+                  for fn, o in sorted(flds.items())])
+            if _ho_org:
+                tainted[ins.reg] = f"DerivedVia{ins.op}({fn_ref}:{_ho_org})" if fn_ref else f"DerivedVia{ins.op}({_ho_org})"
+            _ho_floors = [conf_floor[r] for r in
+                          [t for t, _ in consumed_taint] + [t for t, _ in consumed_field_taint]
+                          if r in conf_floor]
+            if _ho_meta.get("conf_floor") is not None:
+                _ho_floors.append(_ho_meta["conf_floor"])
+            if _ho_floors:
+                conf_floor[ins.reg] = max(_ho_floors)
+            if ins.op == "FOLD" and _ho_meta.get("type"):
+                reg_types[ins.reg] = _ho_meta["type"]
         elif ins.op == "LEN":
             reg_types[ins.reg] = "Int64"
             if consumed_taint: tainted[ins.reg] = f"DerivedViaLEN({consumed_taint[0][0]}:{consumed_taint[0][1]})"
@@ -694,6 +733,7 @@ def analyze_node_static(
             # closed and the result stays tainted.
             _gsrc = ins.args.split()[0] if ins.args.split() else ""
             _gate_errs = []
+            _retained_fields = {}
             _m_gate = re.match(r"^(\S+)\s+REQUIRE\s+\((.*)\)\s+ELSE\s+RET\s+(.+)$", ins.args.strip())
             if not _m_gate:
                 _gate_errs.append(f"Malformed GATE '{ins.args}' (expected 'GATE <src> REQUIRE (<pred>) ELSE RET Rejected(...)|Escalated(...)')")
@@ -703,7 +743,14 @@ def analyze_node_static(
                 _else_ret = _m_gate.group(3).strip()
                 if not (_else_ret.startswith("Rejected") or _else_ret.startswith("Escalated")):
                     _gate_errs.append(f"GATE ELSE branch must be RET Rejected(...) or RET Escalated(...), got 'RET {_else_ret}'")
-            _src_taint = tainted.get(_gsrc) or (f"Origin:{next(iter(field_tainted[_gsrc].values()))}(field)" if _gsrc in field_tainted else None)
+            _src_taint = tainted.get(_gsrc)
+            if _gsrc in field_tainted:
+                # Phase 20 r4: join every field origin; taking only the
+                # first field let an Origin:Model field hide behind an
+                # Origin:External one and skip the Conf floor.
+                _ft = _join_origin(*[f"Origin:{o}(field:{fn})"
+                                     for fn, o in sorted(field_tainted[_gsrc].items())])
+                _src_taint = _join_origin(_src_taint, _ft) if _src_taint else _ft
             _atoms = _split_gate_atoms(_pred) if _pred else []
             _conf_atoms = [a for a in _atoms if re.match(r"^Conf\s*>=", a)]
             _val_atoms = [a for a in _atoms if not re.match(r"^Conf\s*(>=|<=|==|!=|<|>)", a)]
@@ -725,28 +772,61 @@ def analyze_node_static(
                 # or Conf alone. Policy required_bounds never substitute
                 # for the GATE's own interval, and one-sided required
                 # bounds are insufficient authority.
-                _max_width = policy.max_declassify_width if policy is not None else 1_000_000_000
+                _max_width = policy.max_declassify_width if policy is not None else 1_000_000
                 def _interval_ok(atoms, name):
                     norm = [re.sub(rf"(?<![A-Za-z0-9_%]){re.escape(name)}(?![A-Za-z0-9_])", "val", _a) for _a in atoms]
-                    lo = any(re.match(r"^val\s*(>=|>)", _a) or re.match(r"^-?[0-9]+\s*(<=|<)\s*val$", _a) for _a in norm)
-                    hi = any(re.match(r"^val\s*(<=|<)", _a) or re.match(r"^-?[0-9]+\s*(>=|>)\s*val$", _a) for _a in norm)
+                    lo = any(re.match(r"^val\s*(>=|>)", _a) or re.match(r"^.+\s*(<=|<)\s*val$", _a) for _a in norm)
+                    hi = any(re.match(r"^val\s*(<=|<)", _a) or re.match(r"^.+\s*(>=|>)\s*val$", _a) for _a in norm)
                     eq = any(re.match(r"^val\s*==", _a) for _a in norm)
                     return eq or (lo and hi)
                 _is_record = bool(_field_names)
+                _width_names = ("val",)
+                _retained_fields = {}
                 if _is_record:
+                    # Phase 20 r4 / P0-08: every tainted NUMERIC field
+                    # must be bounded in an interval whose width Z3
+                    # proves <= max_width -- all operators (<, <=, >,
+                    # >=), literal or symbolic bounds alike. The r3
+                    # regex-only >=/<= literal check plus
+                    # max_width=None for records was the bypass.
+                    # Non-numeric tainted fields have no interval: an
+                    # Origin:Model field is declassified by a satisfied
+                    # Conf floor, any other retained field keeps its
+                    # taint on the GATE result (PROJECT of it stays
+                    # tainted; it is never silently laundered).
+                    _field_types = dict(type_map[_src_type].fields)
+                    _field_origins = dict(field_tainted.get(_gsrc, {}))
+                    for _fn, _fo in record_field_origins(_src_type, type_map).items():
+                        _field_origins.setdefault(_fn, _fo)
+                    if _gsrc in tainted and not _field_origins:
+                        _whole = "Model" if "Model" in tainted[_gsrc] else "External"
+                        _field_origins = {fn: _whole for fn in _field_names}
+                    def _is_numeric_field(fn):
+                        _ft = _full_base_type(_field_types.get(fn, ""))
+                        return bool(re.match(r"(Int64|UInt[0-9]+|Decimal|Float(32|64))\b", _ft))
+                    _numeric_tainted = sorted(fn for fn in _field_origins
+                                              if _is_numeric_field(fn))
                     _ref_fields = [fn for fn in sorted(_field_names)
                                    if any(_references_symbol(_a, fn) for _a in _val_atoms)]
                     if not _ref_fields and not _interval_ok(_val_atoms, _gsrc):
                         _gate_errs.append(f"GATE predicate '{_pred}' does not bound any tainted record field in an interval")
-                    for _fn in _ref_fields:
-                        if not _interval_ok(_val_atoms, _fn):
-                            _gate_errs.append(f"GATE predicate '{_pred}' does not bound field '{_fn}' in an interval (lower+upper bound or equality required)")
-                        _los = [int(m.group(1)) for _a in _val_atoms
-                                for m in [re.match(rf"^{_fn}\s*>=\s*(-?[0-9]+)$", _a)] if m]
-                        _his = [int(m.group(1)) for _a in _val_atoms
-                                for m in [re.match(rf"^{_fn}\s*<=\s*(-?[0-9]+)$", _a)] if m]
-                        if _los and _his and max(_his) - min(_los) > _max_width:
-                            _gate_errs.append(f"GATE field '{_fn}' interval width exceeds policy max_declassify_width {_max_width}")
+                    for _fn in _numeric_tainted:
+                        if _fn not in _ref_fields or not _interval_ok(_val_atoms, _fn):
+                            _gate_errs.append(f"GATE predicate '{_pred}' does not bound tainted field '{_fn}' in an interval (lower+upper bound or equality required for every tainted numeric field)")
+                    _width_names = tuple(_numeric_tainted) or ("val",)
+                    _conf_ok = False
+                    if "Model" in _src_taint:
+                        _floor0 = conf_floor.get(_gsrc, 0.95)
+                        if policy is not None:
+                            _floor0 = max(_floor0, policy.min_confidence_bps / 10000.0)
+                        _conf_ok = any(
+                            (m := re.match(r"^Conf\s*>=\s*([0-9]+(?:\.[0-9]+)?)$", _ca))
+                            and float(m.group(1)) >= _floor0 - 1e-12
+                            for _ca in _conf_atoms)
+                    _retained_fields = {
+                        fn: fo for fn, fo in _field_origins.items()
+                        if not _is_numeric_field(fn)
+                        and not (fo == "Model" and _conf_ok)}
                 elif not _interval_ok(_val_atoms, _gsrc) and not _interval_ok(_val_atoms, "val") and not _interval_ok(_val_atoms, "risk"):
                     _gate_errs.append(f"GATE predicate '{_pred}' does not bound the tainted value in an interval (lower+upper bound or equality required; Conf alone or a lone != declassifies almost everything)")
                 if policy is not None and policy.required_bounds:
@@ -784,7 +864,7 @@ def analyze_node_static(
                     for _pre in (node.spec.pre if node.spec else []):
                         _pre_atoms.extend(_split_gate_atoms(_pre))
                     _z = _gate_z3_check([_norm_atom(_a) for _a in _atoms], _extra, _pre_atoms,
-                                        max_width=None if _is_record else _max_width)
+                                        max_width=_max_width, width_names=_width_names)
                     if _z is None:
                         _gate_errs.append(f"GATE predicate '{_pred}' or PRE is not in the supported comparison fragment (fail-closed; unparseable PRE never discarded)")
                     else:
@@ -804,6 +884,9 @@ def analyze_node_static(
                 errors.append(f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    EPISTEMIC_GATE_CHECK\nVIOLATED: {_ge}")
             if _gate_errs and _src_taint:
                 tainted[ins.reg] = f"UnverifiedGate({_gsrc}:{_src_taint})"
+            elif _src_taint and _retained_fields:
+                # Bounded numeric fields declassify; retained fields do not.
+                field_tainted[ins.reg] = dict(_retained_fields)
             elif _src_taint and audit_log is not None:
                 audit_log.append(declassify_audit_record(
                     capsule_hash=node_hash, node=node.name, reg=ins.reg,

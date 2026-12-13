@@ -47,6 +47,6 @@
     %5 = SEND [%4, %3]
     %6 = RECV [%4]
     %7 = PERSIST_LOAD [0]
-    %8 = GATE %7 REQUIRE (val >= 0 AND val <= 1000000000) ELSE RET Rejected(0)
+    %8 = GATE %7 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
     %9 = PERSIST_DELTA [0, %6]
     RET %9

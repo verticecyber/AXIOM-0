@@ -10,12 +10,12 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0 OR MIT"}
 authors = [{name = "AXIOM-0 Contributors"}]
-dependencies = ["z3-solver>=4.13.4.0", "numpy>=1.22", "scipy>=1.9", "sympy>=1.11"]
+dependencies = ["z3-solver==4.13.4.0", "cryptography==44.0.0", "numpy>=1.22", "scipy>=1.9", "sympy>=1.11"]
 
 [project.optional-dependencies]
-smt = ["z3-solver>=4.13.4.0"]
+smt = ["z3-solver==4.13.4.0", "cryptography==44.0.0"]
 docs = ["mkdocs-material>=9.5.0"]
-dev = ["pytest>=7.0", "z3-solver>=4.13.4.0", "mkdocs-material>=9.5.0"]
+dev = ["pytest>=7.0", "z3-solver==4.13.4.0", "cryptography==44.0.0", "mkdocs-material>=9.5.0", "setuptools>=61.0", "wheel"]
 
 [project.scripts]
 axiom = "axiomc.cli:main"

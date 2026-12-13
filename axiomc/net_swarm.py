@@ -299,7 +299,7 @@ class AxiomDistributedSwarmClient:
                 raise ValueError(f"No distributed `!AXIOM-MSG` route configured for ?hole '{h.name}'")
 
             slice_l1 = extract_minimal_hole_slice_l1(base_prog, h)
-            scoped_gbnf = generate_scoped_gbnf(base_prog, target_name=h.name)
+            scoped_gbnf = generate_scoped_gbnf(base_prog, target_name=h.name, policy=self.policy)
 
             base_caveat = build_hole_caveat(h, cap_map, ttl_sec=300)
             if route.attenuated_caveat is not None:

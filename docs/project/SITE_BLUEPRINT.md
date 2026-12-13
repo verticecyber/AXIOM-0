@@ -196,9 +196,15 @@ sem prova real executada**; tiers fracos usam as palavras fracas
   `merkle-dag.svg` (SVG, versionados). Binários (logo/banner JPG/PNG)
   ficam fora do repo até upload manual do mantenedor; o site não pode
   depender deles.
-- Tema escuro como padrão (a landing atual já é), tipografia do sistema
-  ou fonte livre embutida no build, grade/blueprint como textura de fundo
-  (identidade atual da landing), ciano como acento.
+- **Direção de design (mantenedor, 2026-12-13): minimalista, sóbrio,
+  sério.** Princípio do site e do playground, condizente com verificação
+  formal e governança adversarial: paleta contida, tipografia limpa do
+  sistema, muito respiro, linhas finas em vez de painéis chamativos, sem
+  neon, sem gradiente espalhafatoso, sem textura decorativa competindo
+  com o texto. Banner/diagramas SVG podem existir, subordinados ao
+  conteúdo. A landing foi ajustada nessa direção junto do status da
+  rodada 4 da Fase 20; qualquer tema (claro ou escuro) segue o mesmo
+  princípio de contenção.
 - Componentes: selo de status por fase, caixa de veredito, bloco de
   cápsula copiável, tabela de maturidade de backends, linha do tempo de
   auditoria (rodadas e vereditos).

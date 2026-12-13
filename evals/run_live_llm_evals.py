@@ -229,7 +229,7 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
             v2_b = len(encode_l0_v2_binary(sr.synthesized_program))
         elif t.special_mode == "typed_gbnf":
             prog = parse_l1(t.sloppy_ax)
-            gbnf = generate_scoped_gbnf(prog, target_name="#gbnf_t", defined_regs=["%0"])
+            gbnf = generate_scoped_gbnf(prog, target_name="#gbnf_t", defined_regs=["%0"], policy=operator_policy())
             bad_taint = not validate_line_against_scoped_gbnf(prog, "%1 = CALL v.Pay [%0]", "#gbnf_t", ["%0"], policy=operator_policy())[0]
             bad_type = not validate_line_against_scoped_gbnf(prog, "%1 = ADD [amt, s]", "#gbnf_t", ["%0"], policy=operator_policy())[0]
             ok_gate = validate_line_against_scoped_gbnf(prog, "%1 = GATE %0 REQUIRE (Conf>=0.95 AND val >= 0 AND val <= 100) ELSE RET Rejected(0)", "#gbnf_t", ["%0"], policy=operator_policy())[0]

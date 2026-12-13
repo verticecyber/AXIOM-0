@@ -228,8 +228,17 @@ class AxiomMCPServer:
         return {"status": "REJECTED", "error": f"Unsupported transcode target '{to_layer}' (L2 format retired in Phase 18)"}
 
     def _tool_scoped_gbnf(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        # Phase 20 r4: operator policy is forwarded (r3 ressalva: it was
+        # dropped, so the grammar was generated without the authority
+        # that governs @cap/GATE). generate_scoped_gbnf fails closed
+        # when the program requires a policy and none is configured.
         prog = parse_l1(args["source"])
-        gbnf = generate_scoped_gbnf(prog, target_name=args.get("target"), defined_regs=args.get("defined_regs"))
+        try:
+            gbnf = generate_scoped_gbnf(prog, target_name=args.get("target"),
+                                        defined_regs=args.get("defined_regs"),
+                                        policy=self.policy)
+        except ValueError as exc:
+            return {"status": "REJECTED", "stage": "POLICY_REQUIRED", "error": str(exc)}
         return {"gbnf": gbnf}
 
 
