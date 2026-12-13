@@ -1,26 +1,81 @@
-site_name: AXIOM-0 Documentation (0.9.0-alpha Research Preview)
-site_description: Experimental Contract-Checked SSA Capsule DSL (0.9.0-alpha)
+# AXIOM-0 — documentação completa (MkDocs Material)
+#
+# A configuração efetiva do build é gerada por
+# scripts/build_documentacao.py, que monta a árvore de staging a partir
+# das fontes do repositório (docs/, docs/project/, spec/, status, README,
+# AGENTS, llms.txt), classifica cada página com selo
+# (normativo/evidência/histórico/plano), marca a quarentena v2.0.0 e
+# roda `mkdocs build --strict`.
+#
+# Regenerar localmente:
+#   pip install mkdocs-material
+#   python3 scripts/build_documentacao.py
+# Saída: docs/documentacao/ (HTML commitado como fallback enquanto os
+# workflows não estão ativos; Pages serve branch main, pasta /docs).
+# Com Actions ativo, o build roda no CI
+# (docs/project/ci-workflows/docs.yml.txt) e o HTML commitado pode sair.
+site_name: AXIOM-0 — Documentação
+site_description: >-
+  Documentação completa do AXIOM-0 (0.9.0-alpha research preview):
+  linguagem, verificação formal QF_BV, taint & capabilities, governança
+  e arquivo completo AX-*.
+site_url: https://verticecyber.github.io/AXIOM-0/documentacao/
 repo_url: https://github.com/verticecyber/AXIOM-0
-site_url: https://verticecyber.github.io/AXIOM-0/
+repo_name: verticecyber/AXIOM-0
+docs_dir: .docs-build/src
+use_directory_urls: true
 theme:
   name: material
-nav:
-  - Overview & Scope: index.md
-  - Quickstart: quickstart.md
-  - ISA & Grammar: isa-reference.md
-  - MCP, LSP & Query: mcp-lsp-query.md
-  - Internal Fault-Injection Checks: evals.md
-  - Capability-FFI & Wasm: ffi-and-wasm.md
-  - Numeric Domains & Fuel Loops: numeric-and-fuel.md
-  - Async, Streams & Persist: async-streams-persist.md
-  - Registry, Net Swarm & Replay: registry-net-replay.md
-  - Native Subset Compiler & Backends: autonomous-multi-backend.md
-  - Algebraic ABI & Structured I/O: algebraic-data-and-structured-io.md
-  - Multi-Theory, CEGIS & Trap-Trace: multitheory-cegis-traptrace.md
-  - Graph Workspace, Typed GBNF & Pruning: graph-typed-gbnf-pruning.md
-  - Binary L0v2 & Experimental Targets: v2-l0-native-evals.md
-  - Swarm & Lens: swarm-and-lens.md
-  - Security & Remediation Status: security.md
-  - Benchmarks: benchmarks.md
-  - Project Documentation (complete archive): project/README.md
-  - Site + Playground Blueprint: project/SITE_BLUEPRINT.md
+  language: pt-BR
+  font: false
+  palette:
+    scheme: default
+    primary: white
+    accent: blue grey
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.action.view
+plugins:
+  - search:
+      lang: [pt, en]
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+extra_css:
+  - assets/axiom.css
+extra:
+  generator: false
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+# A navegação completa (Comece aqui, Linguagem, Referência, Verificação
+# formal, Taint & Capabilities, Runtime e backends, Agentes, Governança
+# e auditoria, Projeto e roadmap, Arquivo completo AX-*) é gerada pelo
+# script a partir das fontes; ver .docs-build/mkdocs.yml após um build.

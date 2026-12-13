@@ -134,7 +134,7 @@ check capsules, run them, generate scoped GBNF grammars and synthesize
 constants without leaving their loop.
 
 A static site and structural playground preview lives in
-[`docs/`](docs/index.html). The playground validates capsule shape in
+[documentação completa no site](https://verticecyber.github.io/AXIOM-0/documentacao/) (manual pesquisável gerado de `docs/`, `docs/project/` e `spec/` por `scripts/build_documentacao.py`; landing em [`docs/`](docs/index.html)). The playground validates capsule shape in
 the browser only — real proof runs in the toolchain, never in
 JavaScript, and the page will never print `PROVED` for you.
 

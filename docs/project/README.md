@@ -3,7 +3,7 @@
 Exportada do Google Drive (`AXIOM-0 | AI-Native Language`) e dos artefatos locais em 2026-12-13, para validação local.
 Google Docs foram exportados como Markdown de texto (formatação simplificada, tabelas preservadas). Nomes preservam os IDs AX-*.
 
-**Status honesto:** Fase 20 rodadas 1–2 rejeitadas na re-auditoria externa (19 e 25 bypasses; P0-11/P1-11/P1-12 fechados). Rodada 3 entregue como `READY_FOR_REAUDIT`, aguardando re-auditoria externa. Fase 20 **não** está fechada nem `CLOSED_VERIFIED`; Fase 21 bloqueada.
+**Status honesto:** Fases 17–20 `CLOSED_VERIFIED`. Fase 20 fechada pela re-auditoria externa da rodada 4 sobre `c89b6b7` (2026-12-13), após rodadas 1–3 rejeitadas (19 + 25 + 3 bypasses); Fase 21 liberada e não iniciada. Documentação completa navegável no site: https://verticecyber.github.io/AXIOM-0/documentacao/ (gerada por `scripts/build_documentacao.py`).
 
 **Blueprint do site + playground:** [`SITE_BLUEPRINT.md`](SITE_BLUEPRINT.md) — plano executável do site GitHub Pages com documentação completa e playground em fases.
 

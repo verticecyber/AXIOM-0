@@ -1,14 +1,18 @@
 # AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground
 
-> **Estado:** plano executável, aprovado para construção em fases. Nada aqui
-> afirma que o site já existe além do preview estático atual
-> (`docs/index.html`).
+> **Estado (atualizado em 2026-12-13):** Pages ATIVO (branch `main`,
+> pasta `/docs`) com a landing minimalista/sóbria/séria em
+> `docs/index.html`, e documentação completa navegável em
+> `https://verticecyber.github.io/AXIOM-0/documentacao/`, gerada por
+> `scripts/build_documentacao.py` (MkDocs Material, build `--strict`,
+> HTML commitado em `docs/documentacao/` como fallback enquanto os
+> workflows não estão ativos). Playground P2/P3 e deploy via Actions
+> seguem como plano abaixo.
 >
-> **Status honesto do projeto (vale para todo o site):** Fase 20 rodadas 1–2
-> rejeitadas na re-auditoria externa (19 e 25 bypasses; P0-11/P1-11/P1-12
-> fechados); rodada 3 `READY_FOR_REAUDIT`, em validação local pelo mantenedor.
-> Fase 20 **não** está fechada nem `CLOSED_VERIFIED`; Fase 21 bloqueada.
-> Fases 17–19 `CLOSED_VERIFIED`. Nenhuma página do site pode afirmar
+> **Status honesto do projeto (vale para todo o site):** Fases 17–20
+> `CLOSED_VERIFIED`; Fase 20 fechada pela re-auditoria externa da
+> rodada 4 sobre `c89b6b7` (2026-12-13), após rodadas 1–3 rejeitadas
+> (19 + 25 + 3 bypasses). Fase 21 liberada e não iniciada. Nenhuma página do site pode afirmar
 > "zero-trust", "PROVED" ou paridade de backends além da evidência dos gates.
 
 ## 1. Objetivo e público
@@ -55,8 +59,10 @@ ao mesmo tempo:
   mas **não está ativo no caminho real**: o GitHub App não tem permissão
   `workflows` (403). O conteúdo está em
   `docs/project/ci-workflows/docs.yml.txt` para o mantenedor ativar.
-- GitHub Pages **ainda não ativado** (verificado em 2026-12-13:
-  `https://verticecyber.github.io/AXIOM-0/` responde 404).
+- GitHub Pages **ativo** desde 2026-12-13 (branch `main`, pasta
+  `/docs`); landing e documentação completa no ar. HTML dos docs é
+  gerado localmente e commitado em `docs/documentacao/` como fallback
+  até os workflows serem ativados — trade-off declarado, não escondido.
 
 ### Rota recomendada: MkDocs Material + GitHub Actions (com fallback)
 
@@ -109,7 +115,7 @@ título para citação estável por agentes.
 | Comece aqui | `README.md`, `docs/quickstart.md`, `docs/index.md` | Normativo/atual |
 | Linguagem | `docs/isa-reference.md`, `spec/SPEC_v0.9_Semantic_Draft.md`, `spec/AXIOM_PRIMER.txt`, `spec/axiom0_v0.1.gbnf` | Normativo |
 | Verificação formal | `docs/security.md`, relatórios F19 em `docs/project/03_*` | Normativo + evidência |
-| Taint & Capabilities | `docs/project/auditoria-fase20/*`, relatórios F20, `examples/operator_policy.py`, `examples/policy.axpolicy.json` | Em remediação — status visível em toda página |
+| Taint & Capabilities | `docs/project/auditoria-fase20/*`, relatórios F20, `examples/operator_policy.py`, `examples/policy.axpolicy.json` | Evidência — Fase 20 `CLOSED_VERIFIED` (r4), trilha completa visível |
 | Backends & runtime | `docs/autonomous-multi-backend.md`, `docs/ffi-and-wasm.md`, `docs/numeric-and-fuel.md`, `docs/async-streams-persist.md` | Maturidade por alvo (tabela do README) |
 | MCP/LSP & agentes | `docs/mcp-lsp-query.md`, `AGENTS.md`, `llms.txt` | Normativo |
 | Governança e auditoria | `docs/project/00_Governanca_e_Auditoria/*`, `docs/project/auditoria-adversarial/*`, `REMEDIATION_STATUS_v0.9.0-alpha.md` | Evidência; vereditos literais |
@@ -217,8 +223,8 @@ sem prova real executada**; tiers fracos usam as palavras fracas
 
 | Fase | Entrega | Depende de | Critério de aceite |
 | :--- | :--- | :--- | :--- |
-| S0 | Pages no ar com a landing atual (rota A) | Mantenedor ativar Pages (`main`/`/docs`) | URL pública responde 200 com status honesto |
-| S1 | MkDocs buildando local e em CI; nav completa incl. `docs/project/` rotulado; link-check `--strict` | Workflows ativados pelo mantenedor | Build verde; zero link quebrado; selos normativo/histórico visíveis |
+| S0 | Pages no ar com a landing atual (rota A) | Mantenedor ativar Pages (`main`/`/docs`) | ✅ Feito em 2026-12-13 — URL pública no ar com status honesto |
+| S1 | MkDocs buildando local e em CI; nav completa incl. `docs/project/` rotulado; link-check `--strict` | Workflows ativados pelo mantenedor | ✅ Build local `--strict` feito (`scripts/build_documentacao.py`, docs em `/documentacao/`); CI pendente de workflows |
 | S2 | Deploy via Actions (rota B) + busca + `llms.txt` gerado | S1 + Pages source = Actions | Push em `main` publica; busca encontra AX-PLAN-001 e o prompt r3 |
 | S3 | Playground P1 (validador + exemplos + share por URL) | S0 ou S2 | Exemplos com vereditos declarados; nenhum `PROVED` na UI |
 | S4 | Página de status gerada de fonte única + linha do tempo de auditoria | S1 | Um arquivo atualizado muda README e site juntos |
@@ -246,13 +252,13 @@ pública e o build.
 - Risco: playground P2/P3 pesado demais para mobile — mitigação: carregar
   sob demanda, declarar tamanho, manter P1 como caminho leve permanente.
 
-## 8. Checklist do dono (estado verificado em 2026-12-13)
+## 8. Checklist do dono (estado verificado em 2026-12-13, pós-fechamento da Fase 20)
 
 | Item | Estado verificado | Ação |
 | :--- | :--- | :--- |
-| GitHub Pages | ❌ Não ativado — URL pública responde 404 | Settings → Pages → `main` / `/docs` (fallback S0) |
+| GitHub Pages | ✅ Ativo (`main` / `/docs`); landing + documentação completa no ar | Nada — migração para Actions quando workflows forem ativados |
 | About: descrição | ❌ Vazia (busca do conector não retorna descrição) | Colar a descrição preparada (ver README/checklist entregue) |
 | About: topics | ❌ Nenhum visível | Adicionar topics preparados |
 | Social preview | ❌ Sem `banner.png` (conector não sobe binário) | Upload manual em Settings → General |
 | Workflows de CI/docs | ❌ Não ativos no caminho real (App sem permissão `workflows`, 403) | Copiar `docs/project/ci-workflows/*.yml.txt` → `.github/workflows/` e commitar com a própria conta |
-| Validação Fase 20 r3 | 🔄 Em curso localmente pelo mantenedor | Veredito externo fecha ou reabre por ID; site e README atualizam da fonte única |
+| Validação Fase 20 | ✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 `CLOSED_VERIFIED`, Fase 21 liberada e não iniciada | Kickoff da Fase 21 quando o mantenedor decidir |
