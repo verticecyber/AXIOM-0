@@ -1,6 +1,7 @@
 site_name: AXIOM-0 Documentation (0.9.0-alpha Research Preview)
 site_description: Experimental Contract-Checked SSA Capsule DSL (0.9.0-alpha)
-repo_url: https://github.com/axiom-lang/axiom0
+repo_url: https://github.com/verticecyber/AXIOM-0
+site_url: https://verticecyber.github.io/AXIOM-0/
 theme:
   name: material
 nav:
@@ -21,3 +22,5 @@ nav:
   - Swarm & Lens: swarm-and-lens.md
   - Security & Remediation Status: security.md
   - Benchmarks: benchmarks.md
+  - Project Documentation (complete archive): project/README.md
+  - Site + Playground Blueprint: project/SITE_BLUEPRINT.md

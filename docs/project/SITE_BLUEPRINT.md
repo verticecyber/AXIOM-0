@@ -1,0 +1,252 @@
+# AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground
+
+> **Estado:** plano executável, aprovado para construção em fases. Nada aqui
+> afirma que o site já existe além do preview estático atual
+> (`docs/index.html`).
+>
+> **Status honesto do projeto (vale para todo o site):** Fase 20 rodadas 1–2
+> rejeitadas na re-auditoria externa (19 e 25 bypasses; P0-11/P1-11/P1-12
+> fechados); rodada 3 `READY_FOR_REAUDIT`, em validação local pelo mantenedor.
+> Fase 20 **não** está fechada nem `CLOSED_VERIFIED`; Fase 21 bloqueada.
+> Fases 17–19 `CLOSED_VERIFIED`. Nenhuma página do site pode afirmar
+> "zero-trust", "PROVED" ou paridade de backends além da evidência dos gates.
+
+## 1. Objetivo e público
+
+Um site público em `https://verticecyber.github.io/AXIOM-0/` que sirva,
+ao mesmo tempo:
+
+1. **Humanos avaliando o projeto** — o que é, o que já foi provado, o que
+   ainda não, como rodar, como auditar.
+2. **Agentes de IA** — o cliente primário do AXIOM-0 (FUBU). O site é também
+   uma interface legível por máquina: `llms.txt` na raiz, páginas com
+   estrutura previsível, exemplos copiáveis, status em texto puro.
+3. **Auditores externos** — trilha completa de governança: plano, relatórios
+   de fase, auditoria adversarial, prompts de re-auditoria e vereditos,
+   sem maquiagem.
+
+### Princípios
+
+- **Honestidade de status é feature, não disclaimer.** Toda página que
+  menciona uma capacidade mostra o gate que a sustenta (fase + estado).
+  Capacidade sem gate fechado aparece como "em remediação" ou "planejado".
+- **Docs como fonte única no repo.** O site é gerado a partir dos arquivos
+  do repositório (`docs/`, `docs/project/`, `spec/`). Nada de conteúdo que
+  só exista no site: se não está no repo, não está no site.
+- **FUBU — For Us, By Us.** A documentação é escrita para agentes primeiro
+  (contratos, exemplos executáveis, IDs estáveis AX-*) e legível por
+  humanos sem tradução.
+- **Zero custo de operação.** GitHub Pages + build estático. Sem backend,
+  sem analytics invasivo, sem dependência de serviço pago.
+
+## 2. Arquitetura
+
+### Estado atual (2026-12-13)
+
+- `docs/index.html` — landing estática com playground estrutural
+  (valida forma da cápsula no browser, nunca emite `PROVED`).
+- `docs/*.md` — 17 páginas de documentação técnica + `docs/index.md`.
+- `docs/project/` — 82 arquivos de documentação completa exportada do Drive
+  (governança, plano, specs AX-*, relatórios, auditoria, prompts) com
+  índice em `docs/project/README.md`.
+- `mkdocs.yml` — configuração MkDocs Material já presente, com navegação
+  das páginas técnicas.
+- `.github/workflows/docs.yml` — workflow de docs existe no repo local,
+  mas **não está ativo no caminho real**: o GitHub App não tem permissão
+  `workflows` (403). O conteúdo está em
+  `docs/project/ci-workflows/docs.yml.txt` para o mantenedor ativar.
+- GitHub Pages **ainda não ativado** (verificado em 2026-12-13:
+  `https://verticecyber.github.io/AXIOM-0/` responde 404).
+
+### Rota recomendada: MkDocs Material + GitHub Actions (com fallback)
+
+| Rota | Prós | Contras |
+| :--- | :--- | :--- |
+| **A. Pages direto de `/docs` (branch)** | Zero build; funciona hoje só ativando Pages; `index.html` atual vai ao ar como está | Markdown vira página só via Jekyll (tema pobre, sem busca decente); `docs/project/` fica cru; navegação manual |
+| **B. MkDocs Material via Actions (recomendada)** | Busca, navegação, tema escuro, código copiável, `llms.txt` gerado; usa o `mkdocs.yml` que já existe; deploy reproduzível | Depende de o mantenedor ativar workflows + Pages com source "GitHub Actions" |
+| **C. Gerador customizado** | Controle total | Custo de manutenção sem ganho real nesta fase — **não fazer** |
+
+**Decisão do blueprint:** rota **B** como alvo, rota **A** como fallback
+imediato (ativar Pages de `/docs` já coloca a landing no ar enquanto os
+workflows não são ativados; migrar depois trocando a source do Pages).
+
+### Estrutura de URLs (alvo)
+
+```text
+/                              landing (hero, status, playground embutido)
+/docs/                         documentação técnica (MkDocs)
+/docs/quickstart/              primeiros passos
+/docs/language/                referência da linguagem e ISA
+/docs/verification/            verificação formal QF_BV, tiers de veredito
+/docs/taint-capabilities/      taint, GATE, políticas @cap (Fase 20)
+/docs/governance/              plano, governança, auditoria, vereditos
+/docs/reference/               spec normativa, primer, GBNF
+/docs/project/                 arquivo completo AX-* (histórico + normativo)
+/playground/                   playground (ver seção 4)
+/llms.txt                      índice para agentes
+```
+
+Regras: URL estável por página; renomear página exige redirect
+(`mkdocs-redirects`) ou nota no changelog; IDs AX-* aparecem na URL ou no
+título para citação estável por agentes.
+
+### Deploy
+
+1. **Agora (fallback):** Settings → Pages → Deploy from a branch →
+   `main` / `/docs`. Landing atual no ar sem build.
+2. **Alvo:** mantenedor copia `docs/project/ci-workflows/*.yml.txt` para
+   `.github/workflows/` (sem `.txt`), commita com a própria conta; Pages
+   source vira "GitHub Actions"; `docs.yml` builda o MkDocs e publica.
+3. Build deve falhar em link quebrado (`mkdocs build --strict`) — link
+   morto em doc de auditoria é defeito, não detalhe.
+
+## 3. Mapa de conteúdo
+
+### Seções e fontes
+
+| Seção do site | Fontes no repo | Natureza |
+| :--- | :--- | :--- |
+| Comece aqui | `README.md`, `docs/quickstart.md`, `docs/index.md` | Normativo/atual |
+| Linguagem | `docs/isa-reference.md`, `spec/SPEC_v0.9_Semantic_Draft.md`, `spec/AXIOM_PRIMER.txt`, `spec/axiom0_v0.1.gbnf` | Normativo |
+| Verificação formal | `docs/security.md`, relatórios F19 em `docs/project/03_*` | Normativo + evidência |
+| Taint & Capabilities | `docs/project/auditoria-fase20/*`, relatórios F20, `examples/operator_policy.py`, `examples/policy.axpolicy.json` | Em remediação — status visível em toda página |
+| Backends & runtime | `docs/autonomous-multi-backend.md`, `docs/ffi-and-wasm.md`, `docs/numeric-and-fuel.md`, `docs/async-streams-persist.md` | Maturidade por alvo (tabela do README) |
+| MCP/LSP & agentes | `docs/mcp-lsp-query.md`, `AGENTS.md`, `llms.txt` | Normativo |
+| Governança e auditoria | `docs/project/00_Governanca_e_Auditoria/*`, `docs/project/auditoria-adversarial/*`, `REMEDIATION_STATUS_v0.9.0-alpha.md` | Evidência; vereditos literais |
+| Projeto / roadmap | `docs/project/01_Planejamento_e_Roadmap/*` (AX-PLAN-001/002), `AX-MAN-001(-EN)`, `AX-PAPER-001` | Plano e manifesto |
+| Arquivo completo | `docs/project/` inteiro (82 arquivos) com índice | Histórico + normativo, rotulado por arquivo |
+
+### Normativo vs. histórico
+
+- Todo documento AX-* ganha um selo no topo da página gerada:
+  `normativo` (spec vigente), `evidência` (relatório/veredito de fase),
+  `histórico` (baseline quarentenada, drafts v2.0.0) ou `plano`.
+- Documentos da baseline v2.0.0 quarentenada **nunca** aparecem sem o selo
+  de quarentena e link para a auditoria que os rebaixou. Claim antiga sem
+  contexto é o defeito que a Fase 17 existiu para matar.
+- A página de status é gerada de uma fonte única
+  (`REMEDIATION_STATUS_v0.9.0-alpha.md` + tabela do README): um lugar para
+  atualizar quando um veredito chegar, site inteiro consistente.
+
+### Busca, idiomas, versionamento
+
+- **Busca:** busca nativa do MkDocs Material (client-side, sem serviço).
+- **PT/EN:** o repo já mistura os dois (técnico em EN, governança em PT,
+  `AX-MAN-001-EN` existe). Curto prazo: declarar o idioma por página e
+  manter; médio prazo: `mkdocs-static-i18n` só para Comece aqui +
+  Linguagem. Não traduzir arquivo histórico.
+- **Versionamento:** por fase/gate, não por release semântica ainda.
+  Snapshot do site a cada fechamento de fase (`mike` ou tag + artefato),
+  para auditor citar o estado exato que re-auditou.
+
+## 4. Playground
+
+Evolução do validador estrutural que já vive em `docs/index.html`.
+Regra de ouro, em todas as fases: **o playground nunca emite `PROVED`
+sem prova real executada**; tiers fracos usam as palavras fracas
+(`STRUCTURE_OK`, `FUZZ_BOUNDED`, `RUNTIME_CHECKED`), nunca a forte.
+
+### Fase P1 — Validador de cápsula + exemplos guiados (client-side puro)
+
+- Editor com destaque de sintaxe leve, validação estrutural em JS
+  (cabeçalho, `IN/OUT/CAPS/BUDGET`, `PRE/POST`, registradores SSA nomeados,
+  operandos balanceados) com erros estruturados e localizados.
+- Exemplos pré-carregados ligados aos docs: cápsula válida, PRE
+  contraditória (prova vácua rejeitada), overflow de borda, GATE com
+  tautologia (não desclassifica), abstenção tipada `Escalated`.
+- Compartilhamento por URL (`#c=` com a cápsula comprimida em base64url),
+  sem servidor.
+- Critério de aceite: os exemplos produzem exatamente os vereditos
+  declarados; nenhum caminho de UI mostra `PROVED`.
+
+### Fase P2 — Parser/AST reais no browser (Pyodide ou WASM)
+
+- Rodar o parser e o analisador estático reais do `axiomc` no browser:
+  Pyodide (Python→WASM) carregando o pacote, ou build WASM dedicado.
+  Decisão por medição: tamanho do payload, tempo de boot, fidelidade.
+- Saída: AST navegável, diagnósticos idênticos aos do CLI, GBNF escopado
+  gerado para a cápsula.
+- Sandboxing: sem `eval` de código do usuário fora do interpretador
+  isolado; limites duros de tamanho de entrada (ex.: 64 KiB), tempo de
+  execução e memória; tudo client-side, nada sai do browser.
+- Critério de aceite: mesma entrada → mesmos diagnósticos que
+  `axiom check` local, numa matriz de casos compartilhada com os testes.
+
+### Fase P3 — Verificação Z3 no browser (se viável, com limites honestos)
+
+- Z3 via WASM (`z3-solver` web build) para obrigações QF_BV pequenas:
+  `PROVED` só quando o solver real disser `unsat` na negação, com
+  checagem de satisfiabilidade/não-vacuidade igual à do toolchain.
+- Timeout fail-closed (`UNKNOWN_TIMEOUT`), teto de complexidade declarado
+  na UI; acima do teto, o playground diz "rode local" e entrega o comando.
+- Critério de aceite: nenhum `PROVED` sem `unsat` real; casos da matriz
+  adversarial P0 reproduzem o veredito do toolchain ou declaram limite.
+
+### Transversal
+
+- Acessibilidade: teclado completo, contraste AA, `prefers-reduced-motion`,
+  funciona em mobile (editor empilha, exemplos primeiro).
+- Cada exemplo linka para a página de doc que explica o conceito e para o
+  teste adversarial correspondente no repo.
+- Sem contas, sem telemetria de conteúdo, sem upload de cápsulas.
+
+## 5. Design e identidade
+
+- Assets existentes: `docs/assets/banner.svg`, `gate-taint.svg`,
+  `merkle-dag.svg` (SVG, versionados). Binários (logo/banner JPG/PNG)
+  ficam fora do repo até upload manual do mantenedor; o site não pode
+  depender deles.
+- Tema escuro como padrão (a landing atual já é), tipografia do sistema
+  ou fonte livre embutida no build, grade/blueprint como textura de fundo
+  (identidade atual da landing), ciano como acento.
+- Componentes: selo de status por fase, caixa de veredito, bloco de
+  cápsula copiável, tabela de maturidade de backends, linha do tempo de
+  auditoria (rodadas e vereditos).
+- SEO/social: meta description e Open Graph em todas as páginas;
+  `banner.png` 1280×640 como social preview (upload manual do mantenedor
+  em Settings → General → Social preview); `llms.txt` atualizado a cada
+  fase do site.
+
+## 6. Fases de execução
+
+| Fase | Entrega | Depende de | Critério de aceite |
+| :--- | :--- | :--- | :--- |
+| S0 | Pages no ar com a landing atual (rota A) | Mantenedor ativar Pages (`main`/`/docs`) | URL pública responde 200 com status honesto |
+| S1 | MkDocs buildando local e em CI; nav completa incl. `docs/project/` rotulado; link-check `--strict` | Workflows ativados pelo mantenedor | Build verde; zero link quebrado; selos normativo/histórico visíveis |
+| S2 | Deploy via Actions (rota B) + busca + `llms.txt` gerado | S1 + Pages source = Actions | Push em `main` publica; busca encontra AX-PLAN-001 e o prompt r3 |
+| S3 | Playground P1 (validador + exemplos + share por URL) | S0 ou S2 | Exemplos com vereditos declarados; nenhum `PROVED` na UI |
+| S4 | Página de status gerada de fonte única + linha do tempo de auditoria | S1 | Um arquivo atualizado muda README e site juntos |
+| S5 | Playground P2 (parser/AST reais) | S3 + medição Pyodide/WASM | Diagnósticos iguais aos do CLI na matriz compartilhada |
+| S6 | Playground P3 (Z3 WASM) — só se viável | S5 | `PROVED` apenas com `unsat` real; timeout fail-closed |
+| S7 | i18n PT/EN das seções principais + snapshots por fase | S2 | Comece aqui e Linguagem nos dois idiomas; snapshot citável por gate |
+
+Cada fase é executável por agente local ou por Muse a partir deste
+blueprint + repo clonado, sem contexto externo. Quem implementa uma fase
+do site não declara o próprio aceite: critério conferido contra a URL
+pública e o build.
+
+## 7. Riscos e o que NÃO fazer agora
+
+- **Não** construir gerador customizado, backend, contas ou comentários.
+- **Não** publicar claim de capacidade sem gate (zero-trust, paridade,
+  "production-ready") — nem em meta tag, nem em alt text.
+- **Não** esconder as reprovações: rodadas 1–2 e os bypasses são parte do
+  site, linkados da página de status.
+- **Não** depender de asset binário que o conector não sobe; SVG primeiro.
+- **Não** traduzir o arquivo histórico; traduzir só a superfície atual.
+- Risco: MkDocs renderizar os 82 docs AX-* com tabelas/links internos do
+  Drive quebrados — mitigação: build `--strict` + selo de arquivo, e
+  correção de links na fonte, nunca no HTML gerado.
+- Risco: playground P2/P3 pesado demais para mobile — mitigação: carregar
+  sob demanda, declarar tamanho, manter P1 como caminho leve permanente.
+
+## 8. Checklist do dono (estado verificado em 2026-12-13)
+
+| Item | Estado verificado | Ação |
+| :--- | :--- | :--- |
+| GitHub Pages | ❌ Não ativado — URL pública responde 404 | Settings → Pages → `main` / `/docs` (fallback S0) |
+| About: descrição | ❌ Vazia (busca do conector não retorna descrição) | Colar a descrição preparada (ver README/checklist entregue) |
+| About: topics | ❌ Nenhum visível | Adicionar topics preparados |
+| Social preview | ❌ Sem `banner.png` (conector não sobe binário) | Upload manual em Settings → General |
+| Workflows de CI/docs | ❌ Não ativos no caminho real (App sem permissão `workflows`, 403) | Copiar `docs/project/ci-workflows/*.yml.txt` → `.github/workflows/` e commitar com a própria conta |
+| Validação Fase 20 r3 | 🔄 Em curso localmente pelo mantenedor | Veredito externo fecha ou reabre por ID; site e README atualizam da fonte única |

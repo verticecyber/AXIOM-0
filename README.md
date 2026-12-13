@@ -94,7 +94,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 17 · AX-TRUTH | Quarantine, claim revocation, honest status | ✅ Closed (externally re-audited) |
 | 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | ✅ Closed (externally re-audited) |
 | 19 · AX-SOUND-SMT | Bit-precise QF_BV semantics, non-vacuous proof | ✅ Closed (externally re-audited) |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Rounds 1–2 rejected (19 + 25 bypasses); Round 3 `READY_FOR_REAUDIT`, awaiting external re-audit — not closed |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Rounds 1–2 rejected (19 + 25 bypasses); Round 3 `READY_FOR_REAUDIT`, under local validation by the maintainer, awaiting external re-audit — not closed |
 | 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ⏳ Blocked on Phase 20 |
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ⏳ Planned |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ⏳ Planned |
@@ -121,6 +121,8 @@ They return only with evidence, phase by phase.
 ## Quickstart
 
 ```bash
+git clone https://github.com/verticecyber/AXIOM-0.git
+cd AXIOM-0
 pip install -e ".[smt]"
 ./axiom check examples/numeric_fuel_domains/finance_settlement.ax
 ./axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
@@ -172,6 +174,30 @@ To continue validation locally: clone this repository, install the
 pinned SMT dependency from `requirements.lock`, and run
 `python3 -B -m unittest discover -s tests -p "test_*.py" -v`.
 
+## Documentation
+
+- **Complete project documentation** — master plan, governance, language
+  reference, paper, manifesto, phase reports, adversarial audit and
+  re-audit prompts: [`docs/project/`](docs/project/README.md)
+- **Technical documentation** — quickstart, ISA, MCP/LSP, backends,
+  security: [`docs/`](docs/index.md)
+- **Normative spec** — [`spec/SPEC_v0.9_Semantic_Draft.md`](spec/SPEC_v0.9_Semantic_Draft.md)
+- **Site + playground blueprint** — the executable plan for the GitHub
+  Pages site, full documentation navigation and playground phases:
+  [`docs/project/SITE_BLUEPRINT.md`](docs/project/SITE_BLUEPRINT.md)
+- **Continue the Phase 20 validation** — Round 3 re-audit prompt:
+  [`docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R3.md`](docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R3.md)
+  (Grok/Sonnet variants alongside it)
+- **For agents** — [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt)
+
+## Contributing and security
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md),
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and
+[`SECURITY.md`](SECURITY.md). Whoever implements a phase does not close
+it; see Governance above.
+
 ## License
 
-Dual-licensed under Apache-2.0 OR MIT, at your option.
+Dual-licensed under [Apache-2.0](LICENSE-APACHE) OR [MIT](LICENSE-MIT),
+at your option.

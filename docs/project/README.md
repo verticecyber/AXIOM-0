@@ -5,6 +5,8 @@ Google Docs foram exportados como Markdown de texto (formatação simplificada, 
 
 **Status honesto:** Fase 20 rodadas 1–2 rejeitadas na re-auditoria externa (19 e 25 bypasses; P0-11/P1-11/P1-12 fechados). Rodada 3 entregue como `READY_FOR_REAUDIT`, aguardando re-auditoria externa. Fase 20 **não** está fechada nem `CLOSED_VERIFIED`; Fase 21 bloqueada.
 
+**Blueprint do site + playground:** [`SITE_BLUEPRINT.md`](SITE_BLUEPRINT.md) — plano executável do site GitHub Pages com documentação completa e playground em fases.
+
 ## Estrutura
 
 - `00_Governanca_e_Auditoria/` — AX-GOV-001, AX-PAPER-001, AX-MAN-001(-EN), AX-LAUNCH-001, ADRs, análise do Grok
