@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420">
+<rect width="1280" height="420" fill="#0a0e13"/>
+<text x="640" y="56" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="40" fill="#e8eef5">SECURITY TAINT LATTICE</text>
+<text x="640" y="90" text-anchor="middle" font-family="ui-monospace,monospace" font-size="16" fill="#93a5b8" letter-spacing="3">INFORMATION FLOW VERIFICATION</text>
+<text x="70" y="205" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="30" fill="#fbbf24">UNTRUSTED</text>
+<text x="70" y="240" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="30" fill="#e8eef5">DATA STREAM</text>
+<text x="70" y="272" font-family="ui-monospace,monospace" font-size="16" fill="#fbbf24">⊤ TAINTED</text>
+<g stroke="#fbbf24" stroke-width="6"><line x1="330" y1="200" x2="500" y2="200"/><line x1="330" y1="230" x2="500" y2="230"/></g>
+<rect x="510" y="130" width="260" height="180" rx="18" fill="#10161f" stroke="#22d3ee" stroke-width="5"/>
+<text x="640" y="228" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="52" fill="#e8eef5">GATE</text>
+<text x="640" y="262" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14" fill="#93a5b8">SECURITY TAINT BARRIER</text>
+<path d="M770 180 H980" stroke="#f87171" stroke-width="7" fill="none"/>
+<text x="1000" y="172" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="28" fill="#f87171">✕ BLOCKED</text>
+<text x="1000" y="202" font-family="ui-monospace,monospace" font-size="15" fill="#93a5b8">UNSAFE / TAINTED</text>
+<path d="M770 270 H980" stroke="#34d399" stroke-width="7" fill="none"/>
+<text x="1000" y="262" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="28" fill="#34d399">✓ TRUSTED</text>
+<text x="1000" y="292" font-family="ui-monospace,monospace" font-size="15" fill="#93a5b8">VERIFIED / SANITIZED // ⊥ CLEAN</text>
+</svg>
