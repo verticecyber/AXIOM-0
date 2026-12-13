@@ -1,71 +1,165 @@
-# AXIOM-0
+<p align="center">
+  <img src="docs/assets/banner.png" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
+</p>
 
-**Intent as Contract. Proof as Compiler.**
+<h1 align="center">AXIOM-0</h1>
+
+<p align="center"><strong>Intent as Contract. Proof as Compiler.</strong></p>
+
+<p align="center">
+  <a href="#status"><img alt="Status: 0.9.0-alpha Research Preview" src="https://img.shields.io/badge/Status-0.9.0--alpha%20Research%20Preview-orange.svg"></a>
+  <a href="#license"><img alt="License: Apache-2.0 OR MIT" src="https://img.shields.io/badge/License-Apache--2.0%20OR%20MIT-blue.svg"></a>
+  <img alt="Verifier: Z3 QF_BV" src="https://img.shields.io/badge/Verifier-Z3%20QF__BV-informational.svg">
+  <img alt="Runtime: C11 / WASM" src="https://img.shields.io/badge/Runtime-C11%20%2F%20WASM-informational.svg">
+</p>
 
 AXIOM-0 is an AI-native programming language and verifiable inter-agent
 protocol, designed for the way language models actually work: generating
 tokens under uncertainty, without persistent memory, inside a finite
 context budget.
 
-Instead of asking a model to "write correct code and hope", AXIOM-0 makes
-the model declare a contract first — preconditions, postconditions, effects,
-capabilities — and lets a bit-precise verifier decide whether the capsule
-honors it.
+Instead of asking a model to write code and hope it is correct, AXIOM-0
+makes the model declare a **contract** first — preconditions,
+postconditions, effects, capabilities — and lets a bit-precise verifier
+decide whether the capsule honors it. When it does not, the model gets a
+structured repair delta, not a stack trace.
+
+> **FUBU — For Us, By Us.** A language whose client is the AI: contracts
+> instead of comments, uncertainty as a typed value instead of a hidden
+> failure mode, and proof as a compiler pass instead of a review ritual.
+
+## Why
+
+LLM-generated code fails in ways human code does not: plausible-looking
+arithmetic that overflows at the boundary, untrusted text flowing into
+privileged actions, fabricated confidence, silent assumption drift
+between agents. AXIOM-0 attacks those failure modes structurally:
+
+- **Capsules, not files.** The unit of code is a small SSA capsule with a
+  machine-checkable contract (`PRE` / `POST` / `TEST`) attached to the body.
+- **Bit-precise proof.** `Int64` is verified as `BitVec(64)` in Z3
+  (QF_BV), so overflow, division and shift semantics match the hardware
+  exactly. `PROVED` means the postcondition holds for every input
+  satisfying the precondition — with satisfiability and non-vacuity
+  checked, never assumed.
+- **Epistemic taint.** Data from the outside world or from a model
+  carries its origin in the type. It reaches a capability only through a
+  `GATE` whose predicate is proved against an Architect-signed policy.
+  Tautologies do not declassify.
+- **Capabilities, not ambient authority.** Effects are explicit `@cap`
+  declarations governed by external policy, fail-closed without a handler.
+- **Honest verdicts.** `PROVED`, `FUZZ_BOUNDED` and `RUNTIME_CHECKED` are
+  disjoint statuses. Weaker tiers never print the stronger word.
+- **Typed abstention.** A model that does not know can say so,
+  structurally: `Escalated` results and `Union[Ok, Uncertain]` instead of
+  invented confidence.
+
+<p align="center">
+  <img src="docs/assets/gate-taint.jpg" alt="The GATE: untrusted data crosses into trusted territory only through a proved predicate" width="100%">
+</p>
+
+## A capsule
+
+```text
+!AXIOM v0.1 @verified
+@node #increment
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=16]
+  SPEC:
+    PRE: x >= 0 AND x < 1000000
+    POST: OUT == x + 1
+  BODY:
+    %next = ADD [x, 1]
+    RET %next
+```
+
+Remove the `POST`, or make the `PRE` contradictory, and the verifier
+rejects the capsule: vacuous proof is treated as a bug, not a feature.
 
 ## Status
 
 > **Research preview — v0.9.0-alpha, under adversarial remediation.**
 >
-> An earlier internal baseline was quarantined after an external red-team
-> audit found that several guarantees did not hold. The project is being
-> rebuilt phase by phase, each phase closing only after independent
-> re-audit re-executes the adversarial test matrix. Claims in this README
-> are limited to what the current phase gates have verified.
+> An earlier internal baseline carried release labels it had not earned.
+> An external red-team audit quarantined it, and the project is being
+> rebuilt phase by phase. Each phase closes only after an independent
+> re-audit re-executes the adversarial test matrix against the delivered
+> artifact. Claims in this README are limited to what the phase gates
+> have verified.
 
-- Phases 17–19 (truth/quarantine, parser safety, sound SMT): closed after
-  external re-audit.
-- Phase 20 (taint & capabilities): implemented, awaiting external
-  re-audit before public code snapshot.
-- Phases 21–25 (Merkle-DAG identity, native safety, backend parity,
-  zero-trust protocol, real evaluation): in progress.
+| Phase | Scope | State |
+| :--- | :--- | :--- |
+| 17 · AX-TRUTH | Quarantine, claim revocation, honest status | ✅ Closed (externally re-audited) |
+| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | ✅ Closed (externally re-audited) |
+| 19 · AX-SOUND-SMT | Bit-precise QF_BV semantics, non-vacuous proof | ✅ Closed (externally re-audited) |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | 🔄 Round 2 under external re-audit |
+| 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ⏳ Blocked on Phase 20 |
+| 22 · AX-NATIVE-SAFE | Native runtime memory safety | ⏳ Planned |
+| 23 · AX-BACKEND-PARITY | Differential backend parity | ⏳ Planned |
+| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ⏳ Planned |
+| 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ⏳ Planned |
 
-## Core ideas
+Words like "zero-trust" and "bit-for-bit parity" were revoked once.
+They return only with evidence, phase by phase.
 
-- **Capsules, not files.** The unit of code is a small SSA capsule with a
-  machine-checkable contract (`PRE` / `POST` / `TEST`) attached to the body.
-- **Bit-precise proof.** `Int64` is verified as `BitVec(64)` in Z3 (QF_BV),
-  so overflow, division and shift semantics match the hardware exactly.
-  `PROVED` means the postcondition holds for every input satisfying the
-  precondition — with non-vacuity checked, never assumed.
-- **Epistemic taint.** Data from the outside world or from a model carries
-  its origin in the type. It can only reach a capability through a `GATE`
-  whose predicate is proved against an Architect-signed policy.
-- **Capabilities, not ambient authority.** Effects are explicit `@cap`
-  declarations governed by external policy, fail-closed without a handler.
-- **Honest verdicts.** `PROVED`, `FUZZ_BOUNDED` and `RUNTIME_CHECKED` are
-  disjoint statuses. Weaker tiers never print the stronger word.
-- **Typed abstention.** A model that does not know can say so, structurally:
-  `Escalated` results and `Union[Ok, Uncertain]` instead of fabricated
-  confidence.
+## Backend maturity
 
-## What AXIOM-0 is not
+| Target | Maturity in `0.9.0-alpha` | Notes |
+| :--- | :--- | :--- |
+| **C11** (`codegen_c.py` + `axiom_rt.h`) | Primary reference runtime | Checked 64-bit two's-complement arithmetic, bounded linear arena, structured concurrency |
+| **x86_64 ELF64** (`codegen_x86_64.py`) | Active scalar subset | Up to 6 scalar parameters, local `@node` calls; differential parity in Phase 23 |
+| **WebAssembly** (`codegen_wasm.py`) | Under remediation | `Int64` overflow currently wraps instead of trapping; Phase 23 |
+| **`axiom-native`** (standalone C11) | Experimental subset | 22-opcode scalar subset, interval checking; hardening in Phase 22 |
+| **aarch64 / WGSL / CUDA** | Quarantined prototypes | Behind `--experimental-target`; not silicon-verified in CI |
 
-- Not a general-purpose replacement for Python, Rust or C++.
-- Not a production system. The 0.9.x series is a research preview for
-  critical kernels: policy checks, finance arithmetic, FFI/LLM boundaries.
-- Not "zero-trust" or "bit-for-bit parity" until the corresponding phases
-  close under re-audit. Those words were revoked once; they return only
-  with evidence.
+<p align="center">
+  <img src="docs/assets/merkle-dag.jpg" alt="Content-addressed Merkle-DAG identity (Phase 21)" width="100%">
+</p>
 
-## Playground
+## Quickstart
 
-A static preview of the project site and playground lives in
-[`docs/`](docs/index.html). The in-browser playground is a structural
-preview only — real verification runs in the toolchain, not in JavaScript.
+```bash
+pip install -e ".[smt]"
+./axiom check examples/numeric_fuel_domains/finance_settlement.ax
+./axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
+python3 -B -m unittest discover -s tests -p "test_*.py" -v
+```
 
-## Philosophy
+The toolchain also exposes an MCP server (`axiom mcp`) so agents can
+check capsules, run them, generate scoped GBNF grammars and synthesize
+constants without leaving their loop.
 
-**FUBU — For Us, By Us.** A language whose client is the AI: contracts
-instead of comments, structured repair deltas instead of stack traces,
-context budgets instead of file trees, and uncertainty as a typed value
-instead of a hidden failure mode.
+A static site and structural playground preview lives in
+[`docs/`](docs/index.html). The playground validates capsule shape in
+the browser only — real proof runs in the toolchain, never in
+JavaScript, and the page will never print `PROVED` for you.
+
+## Explicitly out of scope for the 0.9.x series
+
+1. **Not a replacement for Python, Rust or C++.** AXIOM-0 targets small,
+   contract-critical capsules: policy checks, bounded arithmetic and
+   fixed-point kernels, FFI/LLM boundary validation. Not CRUD, not web
+   servers, not general software engineering.
+2. **No debugger, no REPL, no broad standard library, no ambient I/O.**
+   All external I/O crosses explicit `@extern` / `@cap` handlers in the
+   host application.
+3. **Side channels** (timing, cache, power, host-observable exit codes)
+   are outside the 0.9.x threat model.
+4. **Current eval harnesses are deterministic fault-injection checks**
+   with hand-written fixtures, not live LLM evaluations. The real
+   evaluation is pre-registered for Phase 25.
+
+## Governance
+
+This project is developed under an adversarial protocol: whoever
+implements a phase does not close it. The executor's maximum status is
+`READY_FOR_REAUDIT`; `CLOSED_VERIFIED` requires an external auditor to
+re-execute the attack matrix against the delivered artifact. The first
+round of Phase 20 was rejected with 19 working bypasses. That is the
+system working as designed.
+
+## License
+
+Dual-licensed under Apache-2.0 OR MIT, at your option.
