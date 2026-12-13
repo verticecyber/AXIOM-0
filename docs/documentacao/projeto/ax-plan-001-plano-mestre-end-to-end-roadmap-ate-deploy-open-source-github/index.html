@@ -1,0 +1,5258 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação completa do AXIOM-0 (0.9.0-alpha research preview): linguagem, verificação formal QF_BV, taint & capabilities, governança e arquivo completo AX-*.">
+      
+      
+      
+        <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/">
+      
+      
+        <link rel="prev" href="../ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/">
+      
+      
+        <link rel="next" href="../ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/banner.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0) - AXIOM-0 — Documentação</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/axiom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ax-plan-001-plano-mestre-end-to-end-da-fundacao-ao-deploy-open-source-no-github-axiom-0" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../.." title="AXIOM-0 — Documentação" class="md-header__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AXIOM-0 — Documentação
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Compartilhar" aria-label="Compartilhar" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="AXIOM-0 — Documentação" class="md-nav__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AXIOM-0 — Documentação
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comece aqui
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Comece aqui
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/visao-geral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5-Minute Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 v0.9.0-alpha Adversarial Remediation Checklist (AX-PLAN-001 v5.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    README
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/contribuindo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing to AXIOM-0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/seguranca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Policy (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/codigo-de-conduta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linguagem
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Linguagem
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/isa-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/algebraic-data-and-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/graph-typed-gbnf-pruning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da linguagem e ISA
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da linguagem e ISA
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/spec-v0-9-semantic-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/spec-v0-1-language-freeze/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Surface Grammar Header Note (!AXIOM v0.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/axiom0-gbnf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    axiom0_v0.1.gbnf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/ax-doc-001-v2-0-0-axiom0-language-reference-manual/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-002: AXIOM-0 Compiler, Backends & Runtime Architecture Guide (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specification (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/ax-spec-001-v1-0-rascunho-estrutural-zero-friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/ax-spec-002-v2-0-especificacao-universal-multi-modelo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v2): Especificação Universal AI-Native & Interoperabilidade Multi-Modelo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v3): Arquitetura de Alto Desempenho, Tokenização Binária, Nós Híbridos, Lens & Benchmark vs. Linguage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramática GBNF LL(1) & !AXIOM-PRIMER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia-ax/axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verificação formal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verificação formal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Adversarial Remediation Status (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/multitheory-cegis-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internal Fault-Injection Checks (evals/runevals.py)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducible Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Taint & Capabilities — Fase 20
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Taint & Capabilities — Fase 20
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-002-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-003-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-004-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-004-veredito-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-grok-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_GROK_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-reauditoria-f20-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-sonnet-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_SONNET_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-1-1-gate-p0-08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-1-1-gate-p0-08
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-2-2-conf-p0-08b/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-2-2-conf-p0-08b
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-3-3-taint-p0-09-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-3-3-taint-p0-09-10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-4-4-policy-p0-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-4-4-policy-p0-12
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-5-5-pctaint-abstencao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-5-5-pctaint-abstencao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-6-6-suites-regressao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-6-6-suites-regressao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime e backends
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runtime e backends
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/autonomous-multi-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/registry-net-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/swarm-and-lens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Model Zero-Trust Swarm & AXIOM Lens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/v2-l0-native-evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Binary L0 v2 (AX0\\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/mcp-lsp-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/llms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    llms.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Governança e auditoria
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Governança e auditoria
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-001: Auditoria Pós-v1.0.0 (AI-as-the-Client) e Decisões Arquiteturais do Ciclo v2.0 (Fases 13 a 16)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-002a-v1-0-nota-muse-olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-002-ergonomia-cognitiva-ai-first-e-camada-fubu-v0-10-revisao-de-utilizador-ia-muse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-002: Ergonomia Cognitiva AI-First e Camada FUBU v0.10 (Revisão sob Perspectiva de Utilizador IA — Muse)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GOV-001: Padrão de Documentação Auditável e Registro Mestre (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-LAUNCH-001 | Launch Pack: Show HN, Reddit Drafts & Wave 2 Validation Checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-man-001-en-the-axiom-0-manifesto-for-us-by-us-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001-EN | The AXIOM-0 Manifesto: For Us, By Us (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-man-001-manifesto-ai-first-fubu-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001 | O Manifesto AXIOM-0: Por Nós, Para Nós (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-paper-001-axiom-0-an-ai-native-programming-language-and-verifiable-inter-agent-protocol-arxiv-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PAPER-001 | AXIOM-0: Designing an AI-Native Programming Language and Verifiable Inter-Agent Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/axiom0-analise-adversarial-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Análise Adversarial do Operador
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/axiom-0-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/meta-analise-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meta-análise: a análise do Grok à luz do estado atual (mid-F19)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/revisao-fases-17-25-e-prompt-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão das Fases 17–25 (Carbon) — AXIOM-0 pós-auditoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/revisao-plano-v5-1-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto e roadmap
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projeto e roadmap
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-002: Plano Mestre Faseado da Documentação Oficial Completa — AXIOM-0 v2.0.0 GA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI workflows (cópias de referência)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ci.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    docs.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    release.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../site-blueprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../arquivo/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquivo completo AX-*
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquivo completo AX-*
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/indice-projeto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice do projeto (fonte)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Trans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc) & Verificador Formal SMT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & FUBU Anti-Slop Guarantees (AXIOM-0 v0.6.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relatorio-fase13-abi-algebrica-higherorder-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DATA-001: Relatório Técnico da Fase 13 — ABI Algébrica de Primeira Classe, Coleções de Ordem Superior & Fro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decoder, Scoped GBNF, axiom query), Anti-Slo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-eval-001-v0-7-0-antislop-eval-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-001: AXIOM-0 Anti-Slop Empirical Benchmark Report (v0.7.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relatorio-benchmark-empirico-multidominio-25-tarefas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Tarefas — AXIOM-0 v2.0.0 GA vs. Python 3 vs. 
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component M
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relatorio-fase15-grafovivo-gbnftipada-podaunsat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GRAPH-001: Relatório Técnico da Fase 15 — Workspace de Grafo Semântico Transacional Vivo, GBNF Tipada até o
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounde
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase17-001-relatorio-tecnico-fase-17-ax-truth-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001 | Relatório Técnico da Fase 17 (AX-TRUTH)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase18-001-relatorio-tecnico-fase-18-ax-parse-safe-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001 | Relatório Técnico da Fase 18 (AX-PARSE-SAFE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT_2026-12-13.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-001b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-001-relatorio-tecnico-fase-20-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-002b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-002-relatorio-tecnico-fase-20-rodada-2-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-003b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-003-relatorio-tecnico-fase-20-rodada-3-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-rt-001-v0-3-relatorio-fase3-runtime-cache-infer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-RT-001: Relatório de Conclusão da Fase 3 — Runtime Nativo C11/SIMD Zero-GC, Cache Merkle O(1), Ponte @infer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-001: Adversarial Red-Team, ASan/UBSan Sanitizer & Performance Audit Report (AXIOM-0 v0.5.5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/manifest-ax-sec-002a/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-002A (v1.1) — Consolidated Adversarial Audit Evidence Archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/muse-meta-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/live-c11-asan-ubsan-rt03-rt04-rt05-rt06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    live_c11_asan_ubsan_RT03_RT04_RT05_RT06.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-01_sympify_rce.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-02_unclosed_bracket.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-03-native-ubsan-interval-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-03_native_ubsan_interval_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-05_native_asan_stack_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    redteam_v2_deep_audit.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    transcript_session1_RT01_RT02_raw.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relatorio-fase14-multiteoria-cegis-faultslice-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SYNTH-001: Relatório Técnico da Fase 14 — Composição Multi-Teoria por Cápsula, Síntese Simbólica CEGIS (?co
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Was
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-v2-001-v2-0-0-relatorio-fase16-l0v2-nativeparity-aarch64-releasega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V2-001: Relatório Técnico da Fase 16 & Release v2.0.0 GA — Bytecode Binário Puro L0 v2, Paridade Total axio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+    
+      
+    
+    <a href="https://github.com/verticecyber/AXIOM-0/raw/master/docs/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github.md" title="Exibir fonte desta página" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<div class="admonition info">
+<p class="admonition-title">Selo: plano · Fonte no repositório: <code>docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md</code></p>
+<p>Status atual do projeto: Fases 17–20 <code>CLOSED_VERIFIED</code> (Fase 20 fechada pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13, após rodadas 1–3 rejeitadas); Fase 21 liberada e não iniciada. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+</div>
+<!-- Exported from Google Drive: AX-PLAN-001 | Plano Mestre End-to-End (Roadmap Ate Deploy Open-Source GitHub) | modified 2026-12-13T18:40:21.730Z | text export, formatting simplified -->
+
+<h1 id="ax-plan-001-plano-mestre-end-to-end-da-fundacao-ao-deploy-open-source-no-github-axiom-0">AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)<a class="headerlink" href="#ax-plan-001-plano-mestre-end-to-end-da-fundacao-ao-deploy-open-source-no-github-axiom-0" title="Permanent link">&para;</a></h1>
+<p>Metadados de Auditoria</p>
+<ul>
+<li>ID do Documento: AX-PLAN-001</li>
+<li>Versão: 5.3</li>
+<li>Data de Emissão: 13/12/2026</li>
+<li>Filosofia de Engenharia: FUBU (From Us, By Us — projetada por e para agentes de IA, com núcleo congelado @core + perfis multi-teoria composicionais + síntese neuro-simbólica + múltiplos backends sobre a mesma IR L0).</li>
+<li>Status: APROVADO PARA EXECUÇÃO FASEADA (v5.3 — FASES 17, 18 E 19 CLOSED_VERIFIED; GATE 19.5 CLOSED_VERIFIED — SLICE 1 DA FASE 20 LIBERADO; FASES 20–25 ATIVAS P/ v0.9.0-alpha; FASES 26–28 CONGELADAS ATÉ NÚCLEO 19–22 CLOSED_VERIFIED)</li>
+<li>Padrão de Governança: AX-GOV-001</li>
+<li>Artefatos Predecessores Validados: AX-SPEC-001, AX-SPEC-002, AX-SPEC-003, AX-PROTO-001, AX-SPEC-004, AXIOM_PRIMER.txt, AX-COMP-001 (Relatório Fase 2), AX-COMP-001A (Pacote axiomc v0.2), AX-RT-001 (Relatório Fase 3), AX-RT-001A (Pacote Runtime &amp; Codegen v0.3), AX-SWARM-001 (Fase 4), AX-SEC-001 (Auditoria Red-Team Fase 5.5), AX-PKG-001 (Monorepo Release Candidate v0.5.5), AX-CORE-001 (Relatório Fase 6 v0.6.0), AX-CORE-001A (Monorepo v0.6.0), AX-DX-001 (Relatório Fase 7 v0.7.0), AX-DX-001A (Monorepo v0.1.0-alpha / v0.7.0), AX-EVAL-001 (Relatório Anti-Slop Evals v0.7.0), AX-FFI-001 (Relatório Fase 8 v0.8.0), AX-FFI-001A (Monorepo v0.8.0), AX-FFI-001B (Snapshot Texto Puro v0.8.0), AX-NUM-001 (Relatório Fase 9 v0.9.0), AX-NUM-001A (Monorepo v0.9.0), AX-NUM-001B (Snapshot Texto Puro v0.9.0), AX-ASYNC-001 (Relatório Fase 10 v0.10.0), AX-ASYNC-001A (Monorepo v0.10.0), AX-ASYNC-001B (Snapshot Texto Puro v0.10.0), AX-NET-001 (Relatório Fase 11 v0.11.0), AX-NET-001A (Monorepo v0.11.0), AX-NET-001B (Snapshot Texto Puro v0.11.0), AX-V1-001 (Relatório Fase 12 &amp; v1.0.0 GA), AX-V1-001A (Monorepo v1.0.0 GA), AX-V1-001B (Snapshot Texto Puro v1.0.0 GA), AX-ADR-001 (Auditoria Pós-v1.0.0 &amp; Decisões Ciclo v2.0 AI-First), AX-DATA-001 (Relatório Fase 13 v1.1.0), AX-DATA-001A (Monorepo v1.1.0), AX-DATA-001B (Snapshot Texto Puro v1.1.0), AX-SYNTH-001 (Relatório Fase 14 v1.2.0), AX-SYNTH-001A (Monorepo v1.2.0), AX-SYNTH-001B (Snapshot Texto Puro v1.2.0), AX-GRAPH-001 (Relatório Fase 15 v1.3.0), AX-GRAPH-001A (Monorepo v1.3.0), AX-GRAPH-001B (Snapshot Texto Puro v1.3.0), AX-MAN-001 (Manifesto AI-First FUBU PT), AX-MAN-001-EN (Manifesto AI-First FUBU EN), AX-V2-001 (Relatório Fase 16 &amp; Release v2.0.0 GA), AX-EVAL-002 (Relatório Benchmark Multi-Domínio 25 Tarefas v2.0.0), AX-V2-001A (Monorepo v2.0.0 GA), AX-V2-001B (Snapshot Texto Puro v2.0.0 GA), AX-PHASE17-001, AX-ADR-002 (Ergonomia Cognitiva AI-First &amp; Camada FUBU v0.10 — Revisão Muse), AX-PHASE18-001 e AX-PHASE19-001</li>
+<li>Resumo de Alterações (Changelog v4.0): Incorporação da auditoria pós-v1.0.0 sobre o código-fonte real (AX-ADR-001, mapeando os Gaps 17 a 23 sob a ótica AI-as-the-Client) e expansão oficial do Roadmap End-to-End com as Fases 13, 14, 15 e 16 rumo à Release v2.0.0 GA.</li>
+<li>Resumo de Alterações (Changelog v4.1): Conclusão empírica da Fase 13 (v1.1.0 — AX-DATA), fechando os Gaps 17 e 18 com ABI Algébrica Polimórfica Zero-GC na Arena, 6 novos opcodes totais de texto/bytes (LEN, SLICE, CONCAT, FIND, PARSE_INT, BYTES_VIEW), coleções de ordem superior com #node puro, @infer estruturado com GBNF automática e 92/92 testes automatizados aprovados (0 warnings, 0 erros/leaks em ASan/UBSan). Atualização do status da Fase 13 para Concluída e avanço do marco imediato para a Fase 14 (v1.2.0 AX-SYNTH).</li>
+<li>Resumo de Alterações (Changelog v4.2): Conclusão empírica da Fase 14 (v1.2.0 — AX-SYNTH), fechando os Gaps 19, 20 e 21 com composição multi-teoria por cápsula (@multitheory + DOMAIN: + BV_TO_INT/INT_TO_DEC/DEC_TO_FLOAT), síntese simbólica CEGIS de constantes (?c_<nome> via axiom synth / MCP axiom_synth), !AXIOM-DELTA v0.2 com FAULT_SLICE: causal e PINNED_TEST: automático, diagnóstico zero-overhead !AXIOM-TRAP-TRACE v0.1 (paridade C11 === Wasm 1.0) e 100/100 testes automatizados aprovados em 97,44s (0 warnings, 0 vazamentos ASan/UBSan). Atualização do status da Fase 14 para Concluída e avanço do marco imediato para a Fase 15 (v1.3.0 AX-GRAPH).</li>
+<li>Resumo de Alterações (Changelog v4.3): Conclusão empírica da Fase 15 (v1.3.0 — AX-GRAPH), fechando o Gap 22 com workspace de grafo semântico transacional vivo no axiom mcp (21 ferramentas MCP incl. axiom_graph_open/upsert/impact/commit e axiom_step_check), GBNF escopada estritamente tipada até o operando e sensível a taint epistêmico (zero curinga [^\n;]+), poda precoce UNSAT/orçamento/DIV0 (!AXIOM-STEP-PRUNE v0.1) e 108/108 testes automatizados aprovados em 128,07s (0 warnings, 0 vazamentos ASan/UBSan). Atualização do status da Fase 15 para Concluída e avanço do marco final para a Fase 16 (v2.0.0 GA AX-V2).</li>
+<li>Resumo de Alterações (Changelog v4.4): Conclusão empírica da Fase 16 (v2.0.0 GA — AX-V2) e encerramento integral das 16/16 fases e dos Gaps 1 a 23, entregando grafo binário puro L0 v2 (AX0\x02 com -40,7% de bytes em 55 cápsulas e zero texto L1), paridade total no compilador autônomo C11 axiom-native 2.0.0 (78,48 KB stripped &lt; 150 KB, startup 1,784 ms &lt; 5 ms, hash Merkle #h_... bit-a-bit idêntico ao Python, verificador formal intervalar/div0 C11 puro e kernels WGSL/CUDA reais sem stubs), backend direto zero-toolchain AArch64 (ARM64 ELF64 EM_AARCH64=183 + 22ª ferramenta MCP axiom_build_aarch64), benchmark multi-domínio de 25 tarefas AX-EVAL-002 (100% captura, 100% pass@2, -70,1% tokens L2 vs Python e -76,5% vs Rust), catalogação dos manifestos AX-MAN-001 / AX-MAN-001-EN e 116/116 testes automatizados aprovados em 142,46s (0 warnings -Werror, 0 erros/leaks ASan/UBSan/LSan).</li>
+<li>Resumo de Alterações (Changelog v5.0): Incorporação integral da Auditoria Adversarial Red-Team Conjunta (Muse/Meta: P0-01..P0-30, P1-01..P1-29, P2-01..P2-14 + Sandbox Red-Team: RCE confirmado via sympify.<strong>builtins</strong> [elevando P2-01 a P0], %0 = ADD [n,1 sem ']' aceito, UBSan signed-overflow em axiom_native.c:1058-1059, ASan stack-overflow em auto-recursão profunda, -Werror=format-truncation sob -O1 e restauração canônica de indentação). Revogação imediata do rótulo prematuro "v2.0.0 GA" (reclassificado para baseline interna em quarentena) e abertura oficial do Ciclo de Remediação Estrutural e Honestidade Científica (Fases 17 a 25) cobrindo 100% dos gaps antes de qualquer publicação em GitHub, PyPI, Hacker News ou arXiv.</li>
+<li>Resumo de Alterações (Changelog v5.1): Incorporação integral das 14 travas metodológicas de governança e engenharia pós-auditoria: (1) especificação semântica normativa antecipada para a Fase 17 como oráculo versionado; (2) decisões definitivas de linguagem congeladas na Fase 18 (registradores SSA nomeados adotados e formato L2 extinto definitivamente); (3) novo formato binário L0 v3 (AX0\x03 / #h3_&lt;32hex&gt;) com rejeição explícita fail-closed de AX0\x01/AX0\x02 e vetores dourados; (4) fluxo Git real com tag por fase e 1 artefato revisável (.zip + diff + relatório) por fase; (5) aceite não auto-certificável (banimento de "116/116", matriz adversarial P0 congelada ID -&gt; teste e gate READY_FOR_REAUDIT exigindo re-auditoria externa); (6) arquivamento do pacote de evidências AX-SEC-002A v1.1 no Drive; (7) verificador Fase 19 sem "ou" (Z3 QF_BV BitVec(64)/BitVec(128) único, timeout 2s/5s -&gt; UNKNOWN_TIMEOUT fail-closed, DECREASES obrigatório e Assume-Guarantee estrito); (8) GATE e @cap governados por política externa assinada pelo Arquiteto com log auditável !AXIOM-DECLASSIFY-AUDIT e modelo formal de canais implícitos dentro vs. fora do escopo; (9) gestão completa de chaves (trust_roots.json, revocations.json, Ed25519 cryptography==44.0.0 e z3-solver==4.13.4.0 pinados por hash); (10) matriz Python x axiom-native com rejeição explícita rc=2 fora do subconjunto; (11) fuzzing diferencial 4-vias contra interpretador Oráculo da Spec e graduação de experimental/ bloqueada sem execução real qemu/naga/nvcc; (12) MCP com role_token Ed25519, travessia anti-TOCTOU dir_fd + O_NOFOLLOW e modelo de ameaça stdio; (13) protocolo de eval pré-registrado AX-EVAL-PROTO-001 com held-out independente, esforço equivalente nos baselines Python/Rust e logs JSONL brutos; e (14) declaração explícita de Fora de Escopo da série 0.9.x.</li>
+<li>Resumo de Alterações (Changelog v5.2): Conclusão da Fase 17 (AX-TRUTH) em estado READY_FOR_REAUDIT e incorporação oficial da Revisão de Utilizador IA (Muse — AX-ADR-002): (a) trava global de congelamento da ISA (zero novos opcodes nas Fases 18–28) e rejeição técnica de checksums emitidos por logits em favor de delimitadores fechados por linha + checksums SHA-256 anexados pelo compilador; (b) absorção imediata sem desvio de escopo nas Fases 18 (registradores SSA semânticos p/ atenção do Transformer), 20 (abstenção epistémica tipada via RET Escalated / Union[Ok, Uncertain] sem confiança inventada) e 25 (medição BPE do custo cognitivo do loop completo); e (c) abertura formal do Ciclo v0.10 — Camada Cognitiva FUBU (Fases 26, 27 e 28) entregando pacotes !AXIOM-CONTEXT v0.1 com orçamento de tokens, diário de proveniência assinado .axjournal.json, unificação de perfis !AXIOM v1.0, álgebra de edição cirúrgica com !AXIOM-SEMANTIC-DIFF, execução sombra axiom simulate e negociação multi-agente tipada assistida por Z3 (!AXIOM-MSG v0.3).</li>
+<li>Resumo de Alterações (Changelog v5.3): Conclusão das Fases 18 (AX-PARSE-SAFE) e 19 (AX-SOUND-SMT) em estado READY_FOR_REAUDIT e incorporação dos achados validados da análise adversarial externa (Grok + meta-análise): (a) inserção do Gate 19.5 (Bloqueante antes de abrir a Fase 20) exigindo re-auditoria externa formal dos .zip das Fases 17–19 no Drive (incluindo verificação de tamanho ~1,2 MB vs 371 KB da baseline) para promoção a CLOSED_VERIFIED e carimbo de quarentena na Página 1 dos 5 documentos públicos (AX-DOC-001..003, AX-PAPER-001, AX-LAUNCH-001); (b) incrementos cirúrgicos nas Fases 20, 21, 22, 24 e 25 sem alterar os 25 expected failures congelados; e (c) congelamento explícito das Fases 26–28 até que o núcleo (Fases 19–22) atinja CLOSED_VERIFIED.</li>
+</ul>
+<h1 id="1-ponto-de-partida-consolidado-onde-estamos-hoje">1. Ponto de Partida Consolidado (Onde Estamos Hoje)<a class="headerlink" href="#1-ponto-de-partida-consolidado-onde-estamos-hoje" title="Permanent link">&para;</a></h1>
+<p>A fase exploratória e de prova de conceito em silício (v0.1 a v0.3) já está concluída e validada empiricamente:</p>
+<ul>
+<li>Arquitetura Isomórfica Tri-Layer IR: Grafo binário Merkle-DAG (L0), stream ASCII universal alinhado a vocabulários BPE existentes com gramática estrita LL(1) (L1), e conjunto dedicado de 64 single-tokens (0xE001..0xE03F) com registradores posicionais De Bruijn (L2).</li>
+<li>Governança Neuro-Simbólica Nativa: Separação obrigatória entre contrato formal (SPEC) e mecânica (BODY), isolamento estático de efeitos via @cap e BUDGET, nós cognitivos agnósticos @infer com barreira epistêmica GATE e delegação multi-agente Zero-Trust (?hole / @fill).</li>
+<li>Evidências Medidas no Protótipo (AX-PROTO-001):</li>
+<li>Densidade de Tokens: Redução de 42,5% vs. Python e 48,3% vs. Rust em L2 mesmo incluindo contratos formais e orçamentos de recursos (~69,8% de redução comparando apenas o núcleo executável).</li>
+<li>Deduplicação Multi-Modelo: Equivalência alfa comprovada gerando o mesmo hash #h_5d3c3d63d4cc para implementações escritas com identificadores distintos.</li>
+<li>Segurança e Reparo Formal: Bloqueio estático de fluxo estocástico não verificado (Prompt Injection) em 0,053 ms e síntese de contraexemplo !AXIOM-DELTA com reparo em 1 turno em 0,351 ms.</li>
+<li>Performance em Hardware: 161,43 milhões de transações/s em kernel C nativo Zero-Allocation (65,3x mais rápido que Python com equivalência matemática exata de checksum).</li>
+</ul>
+<h1 id="2-mapa-executivo-das-16-fases-end-to-end-ciclo-v100-ga-ciclo-v20-ai-first">2. Mapa Executivo das 16 Fases End-to-End (Ciclo v1.0.0 GA + Ciclo v2.0 AI-First)<a class="headerlink" href="#2-mapa-executivo-das-16-fases-end-to-end-ciclo-v100-ga-ciclo-v20-ai-first" title="Permanent link">&para;</a></h1>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Marco Principal</th>
+<th>Entregável Concreto</th>
+<th>Critério de Aceite ("Definition of Done")</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fase 0 [CONCLUÍDA ✓]</td>
+<td>Fundação &amp; Governança OSS</td>
+<td>Identidade, Licença Dual e Árvore Monorepo</td>
+<td>Repositório Git local estruturado com licença Apache-2.0 + MIT e governança AX-GOV-001.</td>
+</tr>
+<tr>
+<td>Fase 1 [CONCLUÍDA ✓]</td>
+<td>Especificação Formal (SPEC 1.0)</td>
+<td>Gramática LL(1) completa, ISA de ~24 opcodes e !AXIOM-PRIMER</td>
+<td>Gramática .gbnf/CFG exportada para Constrained Decoding + bootloader zero-shot validado.</td>
+</tr>
+<tr>
+<td>Fase 2 [CONCLUÍDA ✓]</td>
+<td>Core Compiler &amp; Verificador SMT</td>
+<td>CLI axiomc modular (Parser LL(1), Hasher L0, Z3 SMT Solver, Taint Check)</td>
+<td>Provas matemáticas gerais via Z3 SMT substituindo verificações manuais por domínio.</td>
+</tr>
+<tr>
+<td>Fase 3 [CONCLUÍDA ✓]</td>
+<td>Backends Nativos &amp; Runtime</td>
+<td>Gerador C11/SIMD Zero-GC (axiom_rt.h), Cache Merkle O(1) e Runtime @infer</td>
+<td>Cache de compilação &lt; 5ms por hash L0 e adaptador local gratuito (llama.cpp / Ollama + Mock).</td>
+</tr>
+<tr>
+<td>Fase 4 [CONCLUÍDA ✓]</td>
+<td>Enxame Multi-Agente &amp; Lens</td>
+<td>Orquestrador Swarm (?hole/@fill), AXIOM Lens Bidirecional e CLI axiom</td>
+<td>Demonstração completa multi-modelo com bloqueio de falha, reparo !AXIOM-DELTA e projeção humana.</td>
+</tr>
+<tr>
+<td>Fase 5 + 5.5 Red-Team [CONCLUÍDA ✓]</td>
+<td>CI/CD, Empacotamento &amp; Docs Free</td>
+<td>GitHub Actions, pacote PyPI/Docker gratuito e portal GitHub Pages</td>
+<td>pip install funcional, testes multi-OS 100% verdes no CI e site de documentação gerado.</td>
+</tr>
+<tr>
+<td>Fase 6 (v0.6.0) [CONCLUÍDA ✓]</td>
+<td>Fechamento Real do Núcleo @core &amp; FUBU Anti-Slop</td>
+<td>Record/Union/MATCH exaustivo, ax_str_t, @node-&gt;@node, z3.Solver() real + .smt2, Forma Normal Canônica L0, TEST: em SPEC:, ProofTier e @equiv</td>
+<td>Zero stubs no @core; SUB[a,b] == VAL a-b no hash L0; TEST: bloqueando reward-hacking; ASan/UBSan verdes.</td>
+</tr>
+<tr>
+<td>Fase 7 (v0.7.0 / v0.1.0-alpha) [CONCLUÍDA ✓ — PRONTA P/ GITHUB]</td>
+<td>AI-Native DX, Evals Anti-Slop &amp; Deploy Público no GitHub</td>
+<td>axiom mcp, axiom lsp, decode_l2_stream, GBNF guiada por tipos, axiom query, suíte evals/ (AXIOM-0 vs Python/Rust) e lançamento público no GitHub</td>
+<td>Agente conectado via MCP em &lt; 5ms; evals/ validados; repositório GitHub + PyPI + GitHub Pages no ar.</td>
+</tr>
+<tr>
+<td>Fase 8 (v0.8.0) [CONCLUÍDA ✓]</td>
+<td>Capability-FFI (@extern @cap) &amp; Backend Wasm/WASI</td>
+<td>Encapsulamento seguro de libs C/Rust (SQLite/Postgres/HTTP) com retorno <Origin:External> + backend WebAssembly/WASI Component Model</td>
+<td>Mesma cápsula rodando em C11 nativo e Wasm (wasmtime/browser) + demo FFI real sem vazamento de taint.</td>
+</tr>
+<tr>
+<td>Fase 9 (v0.9.0) [CONCLUÍDA ✓]</td>
+<td>Domínios Numéricos Multi-Teoria &amp; Loops com Combustível (Fuel)</td>
+<td>Perfis @systems (UInt8/Bytes/bitwise + QF_BV), @tensor (Float32/Float64 + Aritmética de Intervalos), @finance (Decimal) e iteração/recursão com BUDGET: [Steps&lt;=N]</td>
+<td>Solver decidindo QF_BV + intervalos + QF_LIA; prova estática de terminação por Steps (zero loops infinitos).</td>
+</tr>
+<tr>
+<td>Fase 10 (v0.10.0) [CONCLUÍDA ✓]</td>
+<td>Concorrência Estruturada (@async), Streams &amp; Memória Hierárquica</td>
+<td>Streams tipados com backpressure, tarefas filhas vinculadas ao BUDGET da cápsula pai e Região Persistente/Transacional via STATE_DELTA (Zero-GC)</td>
+<td>Servidor de streaming ou cache LRU de longa duração rodando sob carga contínua com 0 leaks no ASan/LeakSanitizer.</td>
+</tr>
+<tr>
+<td>Fase 11 (v0.11.0) [CONCLUÍDA ✓]</td>
+<td>Merkle Package Registry &amp; Enxame Distribuído (!AXIOM-MSG)</td>
+<td>Registro de pacotes por hash L0, protocolo de rede !AXIOM-MSG (gRPC/QUIC), capacidades criptográficas delegáveis (UCAN/Macaroons) e Record &amp; Replay Determinístico</td>
+<td>Dois nós em rede trocando ?hole/@fill com capacidade atenuada + replay bit-a-bit de execução gravada.</td>
+</tr>
+<tr>
+<td>Fase 12 (v1.0.0) [CONCLUÍDA ✓]</td>
+<td>Compilador Nativo Autônomo &amp; Multi-Backend (x86-64/Wasm/WGSL/CUDA)</td>
+<td>Compilador autônomo C11 (axiom-native ~50,4 KB) emitindo diretamente ELF64 x86-64 (~1,3 KB) sem Python/GCC + backends Wasm 1.0, WGSL (WebGPU) e CUDA C++ PTX</td>
+<td>Binário autônomo &lt; 100 KB, startup 1,64 ms &lt; 10 ms, paridade quádrupla exata x86-64 === C11 === Wasm === Autônomo e 84/84 testes verdes.</td>
+</tr>
+<tr>
+<td>Fase 13 (v1.1.0) [CONCLUÍDA ✓]</td>
+<td>ABI Algébrica Completa, Coleções de Ordem Superior &amp; Fronteiras Estruturadas (AX-DATA)</td>
+<td>ax_res_t polimórfico na Arena (Record/Union aninhados, List<T>, Map<K,V>, Str, Bytes), opcodes LEN/SLICE/CONCAT/FIND/PARSE_INT, MAP/PAR_MAP/FILTER/FOLD recebendo #node puro e @infer/@extern estruturados com GBNF derivada de tipo</td>
+<td>Retorno e composição de Record/Union/List/Str com paridade C11 === Wasm === x86-64; @infer decodificando Record via GBNF automática; 0 leaks ASan/UBSan.</td>
+</tr>
+<tr>
+<td>Fase 14 (v1.2.0) [CONCLUÍDA ✓]</td>
+<td>Multi-Teoria por Cápsula, Síntese CEGIS (?const), Fault-Slice &amp; Trap-Trace (AX-SYNTH)</td>
+<td>Composição de @systems, @tensor, @finance, @stochastic e @async por @node no mesmo DAG, síntese simbólica de constantes ?const via Z3/HiGHS, Fault-Slice causal + auto-pinning de WITNESS em TEST: e recibo !AXIOM-TRAP-TRACE</td>
+<td>Grafo multi-teoria híbrido provado modularmente; solver sintetizando ?const exato em 1 turno; !AXIOM-TRAP-TRACE exibindo registrador e operandos exatos em traps com 0 overhead no caminho OK.</td>
+</tr>
+<tr>
+<td>Fase 15 (v1.3.0) [CONCLUÍDA ✓]</td>
+<td>Grafo Transacional Vivo no MCP, GBNF Tipada por Operando &amp; Poda UNSAT (AX-GRAPH)</td>
+<td>Mutação incremental de cápsulas em RAM no axiom mcp (axiom_graph_upsert/impact/commit), eliminação do curinga [^\n;]+ na GBNF escopada (filtragem estrita por tipo, aridade e taint epistêmico) e axiom_step_check para poda precoce de ramos UNSAT</td>
+<td>Patch de 1 cápsula (~60 tokens) re-verificando apenas o cone reverso de dependentes em &lt; 5 ms; 0% de erro de tipo/taint sob decodificação GBNF escopada; detecção imediata de GUARD contraditório.</td>
+</tr>
+<tr>
+<td>Fase 16 (v2.0.0 GA) [CONCLUÍDA ✓ — RELEASE FINAL GA]</td>
+<td>Bytecode Binário L0 Real (De Bruijn), Paridade Total axiom-native &amp; Evals Multi-LLM Vivos (AX-V2)</td>
+<td>Formato binário L0 v2 (AX0\x02 De Bruijn puro sem texto L1), verificador formal C11 + codegen real WGSL/CUDA/AArch64/x86-64 dentro do axiom-native (hash #h_... 100% idêntico ao Python) e suíte evals/run_live_llm_evals.py com LLMs reais</td>
+<td>axiomc === axiom-native gerando o exato mesmo hash #h_... e kernels GPU executáveis; binário autônomo &lt; 150 KB com startup &lt; 5 ms; benchmark empírico pass@1/pass@2/tokens em modelos vivos vs Python 3 e Rust.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="3-detalhamento-tecnico-passo-a-passo-por-fase">3. Detalhamento Técnico Passo a Passo por Fase<a class="headerlink" href="#3-detalhamento-tecnico-passo-a-passo-por-fase" title="Permanent link">&para;</a></h1>
+<h2 id="fase-0-fundacao-licenciamento-e-estrutura-do-monorepo">Fase 0: Fundação, Licenciamento e Estrutura do Monorepo<a class="headerlink" href="#fase-0-fundacao-licenciamento-e-estrutura-do-monorepo" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Licenciamento Perpetuamente Livre e Gratuito: Adoção do modelo Dual License Apache 2.0 + MIT (mesmo padrão da linguagem Rust), garantindo liberdade total de uso acadêmico, pessoal e comercial, proteção explícita de patentes para contribuidores e zero barreiras para treinamento ou inferência por modelos open-weights.</li>
+<li>Árvore Modular do Monorepo (axiom-lang/):</li>
+<li>spec/: Especificação formal SPEC 1.0, arquivos de gramática .ebnf / .gbnf e o cabeçalho universal AXIOM_PRIMER.txt.</li>
+<li>compiler/ (axiomc): Dividido em lexer_parser/ (recursivo descendente LL(1) puro), ir/ (Merkle-DAG L0 e codec L1/L2), verifier/ (solver SMT Z3, verificador de capacidades @cap, envelopes BUDGET e linhagem epistêmica Origin/Certainty) e codegen/ (emissor C11 Zero-GC com FBIP e dicas SIMD).</li>
+<li>runtime/: Header único ultraleve axiom_rt.h (arenas estáticas lineares sem Garbage Collector, tipos Result/Union planos e ponte FSM Zero-Copy para inferência neural).</li>
+<li>lens/: Projetor bidirecional para visualização humana auditável e detecção de diffs em contratos SPEC.</li>
+<li>swarm/: Orquestrador multi-agente Zero-Trust resolvendo grafos de ?holes em paralelo.</li>
+<li>benchmarks/ &amp; tests/: Suíte automatizada de testes unitários, provas formais e comparativos de performance contra Python, TypeScript, Go e Rust.</li>
+</ul>
+<h2 id="fase-1-congelamento-da-especificacao-language-freeze-v01">Fase 1: Congelamento da Especificação (Language Freeze v0.1)<a class="headerlink" href="#fase-1-congelamento-da-especificacao-language-freeze-v01" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Fechamento da ISA Completa (~24 Opcodes Universais):</li>
+<li>Valores e Estruturas: VAL, CONSTRUCT, PROJECT, UPDATE_LINEAR (mutação física in-place sob semântica imutável FBIP).</li>
+<li>Controle Total (Sem Exceções): GUARD, MATCH, RET.</li>
+<li>Coleções e Paralelismo Determinístico: MAP, FILTER, FOLD, PAR_MAP (auto-vetorizável em SIMD/multicore sem locks).</li>
+<li>Efeitos, Estado e Cognição: CALL, STATE_DELTA, INFER, GATE, HOLE.</li>
+<li>Artefatos Reais de Constrained Decoding: Compilação da nossa EBNF LL(1) para .gbnf (llama.cpp) e CFG (vLLM / Outlines), tornando fisicamente impossível que qualquer modelo gere erros sintáticos.</li>
+<li>Calibração do Bootloader !AXIOM-PRIMER (~180 tokens): Criação do micro-manual axiomático autoexplicativo que capacita qualquer LLM existente a emitir código AXIOM-0 válido em zero-shot sem fine-tuning.</li>
+<li>Status: CONCLUÍDA ✓ — Entregáveis arquivados em AX-SPEC-004 e AXIOM_PRIMER.txt. Próximo passo imediato: Fase 2 (Compilador Modular axiomc e Provas Z3 SMT).</li>
+</ul>
+<h2 id="fase-2-construcao-do-compilador-real-axiomc-e-provas-z3-smt">Fase 2: Construção do Compilador Real (axiomc) e Provas Z3 SMT<a class="headerlink" href="#fase-2-construcao-do-compilador-real-axiomc-e-provas-z3-smt" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Implementação Bootstrap Limpa: Compilador modular em Python 3.11+ estritamente tipado acoplado ao z3-solver (MIT License) e backend C11 (gcc/clang).</li>
+<li>Parser Formal LL(1) e Codec Isomórfico Tri-Layer: Conversão determinística exata L1 (ASCII) &lt;-&gt; L0 (Merkle Binary) &lt;-&gt; L2 (Single-Token Bytecode) com verificação de perda zero (lossless round-trip).</li>
+<li>Motor Geral de Prova Formal (Z3 SMT-LIB): Tradução automática das cláusulas RULE, PRE, POST, INV e GUARD para teoremas Z3. Em caso de falha (SAT para a negação da pós-condição), extração automática do contraexemplo matemático (WITNESS) e geração do bloco REPAIR_HOLE no protocolo !AXIOM-DELTA.</li>
+<li>Análise Estática de Fronteira (@cap &amp; BUDGET): Verificação transitiva garantindo que nenhum sub-nó viole permissões negadas (DENY) ou exceda limites declarados de memória, chamadas externas e determinismo.</li>
+<li>Status: CONCLUÍDA ✓ — Entregáveis arquivados em AX-COMP-001_v0.2_Relatorio_Fase2_Compiler_SMT.md e AX-COMP-001_v0.2_axiomc_Core_Compiler_SMT.zip (7/7 testes automatizados aprovados em 0,165s; solver QF_LIA exato com hook nativo Z3). Próximo passo imediato: Fase 3 (Backend C11 Zero-GC axiom_rt.h, Cache Merkle O(1) e Conector @infer).</li>
+</ul>
+<h2 id="fase-3-runtime-nativo-zero-gc-cache-merkle-o1-e-ponte-infer">Fase 3: Runtime Nativo Zero-GC, Cache Merkle O(1) e Ponte @infer<a class="headerlink" href="#fase-3-runtime-nativo-zero-gc-cache-merkle-o1-e-ponte-infer" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Alocação Linear por Arena (axiom_rt.h): Pré-alocação estática guiada pelo BUDGET de memória da cápsula — alocação em 1 ciclo de clock e desalocação instantânea ao retorno, eliminando pausas de Garbage Collection.</li>
+<li>Cache Global Endereçado por Hash Semântico (~/.axiom/cache/): Binários compilados indexados pelo Hash Merkle L0 (#h_...). Cápsulas semanticamente equivalentes nunca são recompiladas, atingindo verificação + linkagem incremental abaixo de 5 milissegundos.</li>
+<li>Adaptador @infer Plugável e Gratuito: Suporte nativo para motores open-source locais (Ollama / llama.cpp) com validação real de Certainty via log-probabilities e modo Deterministic Mock para execução instantânea em pipelines de CI gratuitos.</li>
+<li>Status: CONCLUÍDA ✓ — Entregáveis arquivados em AX-RT-001_v0.3_Relatorio_Fase3_Runtime_Cache_Infer.md e AX-RT-001_v0.3_Native_Runtime_Codegen_Cache_Infer.zip (15/15 testes aprovados; hit O(1) em disco de 1,455 ms &lt; 5 ms; FBIP Zero-GC C11/SIMD sem warnings; adaptadores llama.cpp/Ollama + recibo !AXIOM-TELEMETRY). Próximo passo imediato: Fase 4 (Orquestrador Swarm Multi-Modelo, AXIOM Lens Bidirecional e CLI Unificada).</li>
+</ul>
+<h2 id="fase-4-orquestrador-swarm-multi-modelo-axiom-lens-e-cli-unificada">Fase 4: Orquestrador Swarm Multi-Modelo, AXIOM Lens e CLI Unificada<a class="headerlink" href="#fase-4-orquestrador-swarm-multi-modelo-axiom-lens-e-cli-unificada" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Interface de Linha de Comando (axiom):</li>
+<li>axiom check <arquivo.ax>: Verificação sintática, epistêmica, capacidades e provas Z3 SMT.</li>
+<li>axiom build <arquivo.ax> -o <binario>: Compilação completa para executável nativo.</li>
+<li>axiom run <arquivo.ax>: Compilação em cache + execução imediata.</li>
+<li>axiom lens <arquivo.ax>: Renderização legível de auditoria humana e inspeção de garantias provadas.</li>
+<li>axiom transcode <arquivo.ax> --to l0|l1|l2: Inspeciona e converte entre as três camadas isomórficas.</li>
+<li>Showcase End-to-End (examples/zero_trust_swarm/): Demonstração reproduzível de um modelo Arquiteto emitindo um sistema com múltiplos ?holes preenchidos por modelos Workers independentes, incluindo detecção automática de tentativa de Prompt Injection, reparo de bug matemático via !AXIOM-DELTA e benchmark de execução nativa.</li>
+<li>Status: CONCLUÍDA ✓ — Entregáveis arquivados em AX-SWARM-001_v0.4_Relatorio_Fase4_Swarm_Lens_CLI.md e AX-SWARM-001_v0.4_Swarm_Lens_CLI.zip (20/20 testes aprovados; enxame multi-agente Zero-Trust, AXIOM Lens bidirecional e binários ELF standalone).</li>
+</ul>
+<h2 id="fase-5-qualidade-cicd-e-infraestrutura-100-gratuita">Fase 5: Qualidade, CI/CD e Infraestrutura 100% Gratuita<a class="headerlink" href="#fase-5-qualidade-cicd-e-infraestrutura-100-gratuita" title="Permanent link">&para;</a></h2>
+<ul>
+<li>GitHub Actions (Free Tier Público): Execução automática de testes de parser, provas SMT, equivalência L0/L1/L2 e compilação C em Linux, macOS e Windows a cada commit.</li>
+<li>Portal Público de Documentação (GitHub Pages + MkDocs Material): Hospedagem gratuita gerada diretamente do repositório contendo o Manifesto Pós-Antropocêntrico, guia rápido de 5 minutos, especificação da ISA, !AXIOM-PRIMER copiável e tabelas auditáveis de benchmarks.</li>
+<li>Empacotamento Gratuito: Configuração pyproject.toml pronta para publicação gratuita no PyPI (pip install axiom0) e container leve no GitHub Container Registry (GHCR).</li>
+<li>Status: CONCLUÍDA ✓ (Incl. Fase 5.5 — Auditoria Adversarial Red-Team) — Monorepo 100% em Inglês (54 arquivos, Dual Apache-2.0/MIT, Wheel PEP-427 out-of-tree, llms.txt, AGENTS.md, MkDocs e GitHub Actions Multi-OS com job asan-ubsan-redteam) endurecido contra 20/20 vetores Red-Team e validado com 32/32 testes aprovados (incluindo ASan/UBSan com 0 erros e benchmark de 432M tx/s). Entregáveis arquivados em AX-SEC-001_v0.5_Adversarial_RedTeam_Audit.md e AX-PKG-001_v0.5.5_AXIOM0_OpenSource_Monorepo.zip. Próximo marco: revisão final de design da linguagem e Fase 6 (Deploy Público no GitHub).</li>
+</ul>
+<h2 id="auditoria-pre-deploy-mapa-consolidado-dos-16-gaps-arquiteturais-e-fubu">Auditoria Pré-Deploy: Mapa Consolidado dos 16 Gaps Arquiteturais e FUBU<a class="headerlink" href="#auditoria-pre-deploy-mapa-consolidado-dos-16-gaps-arquiteturais-e-fubu" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Os 7 Grandes Vazios de Domínio:</li>
+<li>
+<ol>
+<li>Capability-FFI &amp; Sandbox Wasm/WASI: Integração auditada de C/Rust (SQLite, Postgres, HTTP) rotulada como <Origin:External> e execução no browser via Wasm.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Domínios Numéricos Não-Inteiros: Perfis @systems (QF_BV), @tensor (Floats com intervalos) e @finance (Decimal de ponto fixo).</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Concorrência Estruturada &amp; Streams: Suporte a streaming com canal tipado, backpressure e propagação de limites de orçamentos para tarefas assíncronas.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Memória Persistente / Transacional: Gerenciamento formal de estado persistente via arenas rotativas e STATE_DELTA sem quebrar semântica Zero-GC.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Iteração Geral &amp; Recursão com Combustível (Fuel): Loops gerais garantidamente terminantes delimitados por BUDGET: [Steps &lt;= N].</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Merkle Package Registry: Resolução e cache distribuído de pacotes endereçados por hash semântico Merkle L0 com verificação instantânea.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Enxame Distribuído em Rede &amp; Replay: Protocolo !AXIOM-MSG sobre gRPC/QUIC com delegação UCAN/Macaroons e auditoria bit-a-bit.</li>
+</ol>
+</li>
+<li>Os 5 Gaps Internos do Compilador v0.5.5:</li>
+<li>
+<ol>
+<li>Tipos Estruturados e Strings Nativas: Eliminação de stubs em Record, Union, checagem exaustiva de MATCH, struct ax_str_t e cláusulas @type RULE: no SMT.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Composição Direta @node -&gt; @node: Permitir invocação composicional de nós com verificação de contrato e união estática de orçamentos e capacidades.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Z3 SMT Real e Exportação SMT-LIB: Fiação real em z3.Solver() para todas as expressões sem mocks simplificados e geração de .smt2 auditável.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Protocolos AI-Native DX: Servidor axiom mcp, decodificador L2 direto em streaming e gramática GBNF parametrizada pelo tipo esperado.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Desacoplamento do Bootstrap: Rota para eliminar dependência externa de runtime Python e compilação via GCC/Clang.</li>
+</ol>
+</li>
+<li>Os 4 Vazios da Filosofia FUBU Anti-Slop:</li>
+<li>
+<ol>
+<li>Forma Normal Canônica L0: Eliminação de dualidades (ex: SUB[a,b] vs VAL a - b), gerando o mesmo Merkle DAG L0 idêntico independentemente da sintaxe do agente.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Antídoto contra Reward-Hacking: Inclusão de suítes de testes embutidas TEST: em SPEC:, graduação ProofTier e validação formal de equivalência @equiv.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Descoberta de Baixo Contexto: Mecanismo axiom query que permite à IA consultar assinaturas, tipos e contratos sem injetar arquivos volumosos na janela de contexto.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Avaliação Empírica Rigorosa (evals/): Suíte de benchmarks provando a redução de tokens, taxa de sucesso de código compilável e ausência de bugs lógicos em modelos reais programando em AXIOM-0 vs Python/Rust.</li>
+</ol>
+</li>
+</ul>
+<h2 id="fase-6-fechamento-real-do-nucleo-core-fubu-anti-slop-v060">Fase 6: Fechamento Real do Núcleo @core &amp; FUBU Anti-Slop (v0.6.0)<a class="headerlink" href="#fase-6-fechamento-real-do-nucleo-core-fubu-anti-slop-v060" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Tipos Estruturados e Exaustividade: Implementação completa de Record e Union no parser, AST, L0/L1/L2 e verificação formal de exaustividade em MATCH. Representação de strings imutáveis gerenciadas em arena através do struct nativo ax_str_t.</li>
+<li>Composição e Solver SMT Completo: Habilitação da composição @node -&gt; @node com análise composicional de contratos e orçamentos; conexão direta do verificador a instâncias reais de z3.Solver() com exportação de arquivos .smt2 e tradução automática de invariantes @type RULE:.</li>
+<li>Canonicidade L0 e Blindagem contra Reward-Hacking: Normalização formal dos nós em L0 garantindo que operações semanticamente equivalentes compartilhem o mesmo hash exato; introdução da cláusula TEST: obrigatória no contrato SPEC:, métrica ProofTier (Proved / Bounds-Checked / Fuzz-Tested) e comando de prova de equivalência @equiv.</li>
+<li>Critério de Aceite: Todos os stubs removidos de axiomc, 100% dos testes verdes sob ASan/UBSan e provas SMT reais sem simplificações em mock.</li>
+<li>Status: CONCLUÍDA ✓ — Todos os gaps do @core (Gaps 8A–8D, 9, 10) e FUBU Anti-Slop (Gaps 13, 14A–14C) fechados sem stubs, incluindo axioma linear exato de divisão euclidiana no SMT (k<em>q &lt;= num AND k</em>q &gt;= num-(k-1)), Record/Union/MATCH exaustivo em C11, ax_str_t UTF-8 seguro, composição @node -&gt; @node acíclica, z3.Solver() + .smt2 executável, Forma Normal Canônica L0, vetores TEST:, ProofTier e @equiv. Validado com 36/36 testes aprovados em 21,68s (0 warnings, 0 erros ASan/UBSan) e 46 arquivos 100% em Inglês. Entregáveis arquivados em AX-CORE-001_v0.6.0_Phase6_Report_Core_and_FUBU.md e AX-CORE-001_v0.6.0_AXIOM0_Monorepo.zip. Próximo passo imediato: Fase 7 (v0.7.0 / v0.1.0-alpha — AI-Native DX, axiom mcp/lsp, axiom query, evals/ Anti-Slop e Deploy Público no GitHub).</li>
+</ul>
+<h2 id="fase-7-ai-native-dx-evals-anti-slop-deploy-publico-no-github-v070-v010-alpha">Fase 7: AI-Native DX, Evals Anti-Slop &amp; Deploy Público no GitHub (v0.7.0 / v0.1.0-alpha)<a class="headerlink" href="#fase-7-ai-native-dx-evals-anti-slop-deploy-publico-no-github-v070-v010-alpha" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Protocolo MCP &amp; LSP Integrado: Servidor nativo axiom mcp expondo ferramentas de checagem, compilação e inspeção de contraexemplos via Model Context Protocol para Claude Desktop, Cursor e agentes autônomos; servidor LSP com feedback de diagnóstico em tempo real.</li>
+<li>Streaming Isomórfico &amp; Busca Granular: Pipeline decode_l2_stream para tradução token-a-token sem buffering; GBNF parametrizada para geração dirigida por assinatura de nós; utilitário axiom query retornando esqueletos de especificações sob demanda.</li>
+<li>Suíte Evals &amp; Lançamento: Framework de benchmark comparativo com LLMs abertas e comerciais gerando tarefas em AXIOM-0 vs Python/Rust; publicação oficial no repositório GitHub, publicação no PyPI e portal de documentação ativo.</li>
+<li>Status: CONCLUÍDA ✓ (Pacote v0.1.0-alpha pronto para git push no GitHub) — Entregues e validados: decodificador L2 bidirecional sem perdas (decode_l2_stream com verificação Merkle), gerador dinâmico de GBNF guiada por tipos (axiomc/gbnf_gen.py / axiom grammar --scoped), Índice Semântico Merkle (axiomc/query_index.py / axiom query com deduplicação alfa), Servidor MCP persistente JSON-RPC 2.0 (axiom mcp com 8 tools, 2 resources, axiom_check em 0,962 ms e axiom_run C11 em 1,920 ms &lt; 5 ms, zero vazamento de estado), Servidor LSP (axiom lsp com publishDiagnostics, hover e codeAction), Harness Anti-Slop evals/ (100% de captura estática 10/10 vs 20% Rust e 0% Python; 100% pass@2 + build C11 -Werror) e RELEASE_CHECKLIST_v0.1.0-alpha.md. Validado com 44/44 testes aprovados em 23,36s (0 warnings, 0 erros ASan/UBSan) e 57 arquivos auditados 100% em Inglês. Entregáveis arquivados em AX-DX-001_v0.7.0_Phase7_Report_DX_Evals_Launch.md, AX-EVAL-001_v0.7.0_AntiSlop_Eval_Report.md e AX-DX-001_v0.7.0_AXIOM0_v0.1.0-alpha_Monorepo.zip. Próximo marco: publicação no GitHub (v0.1.0-alpha) e Fase 8 (v0.8.0 — Capability-FFI @extern @cap &amp; Backend WebAssembly/WASI).</li>
+</ul>
+<h2 id="fase-8-capability-ffi-extern-cap-backend-wasmwasi-v080">Fase 8: Capability-FFI (@extern @cap) &amp; Backend Wasm/WASI (v0.8.0)<a class="headerlink" href="#fase-8-capability-ffi-extern-cap-backend-wasmwasi-v080" title="Permanent link">&para;</a></h2>
+<ul>
+<li>FFI Orientada a Capacidades: Diretiva @extern com controle estrito de capacidades (@cap: [Net, FS, Env]), rotulação automática de retorno estocástico como <Origin:External, Certainty:Unverified> e validação via barreira GATE.</li>
+<li>Backend WebAssembly/WASI: Geração de módulos Wasm compatíveis com Component Model, garantindo execução idêntica em silício local e em navegadores ou runtimes edge (wasmtime, Fastly, Cloudflare Workers).</li>
+<li>Status: CONCLUÍDA ✓ — Entregues e validados: diretiva Capability-FFI @extern @cap (opcode L2 0xE000, CAP:, OP: validado em ALLOW/DENY, ABI: C|WASI, SYMBOL: sanitizado e retorno obrigatório <Origin:External> com propagação transitiva de taint + prova SMT pós-GATE), ponte C11 ax_extern_fn_t (AX_ERR_EXTERN_FAILED e extern_calls em !AXIOM-TELEMETRY, limpa em ASan/UBSan), codificador binário W3C WebAssembly 1.0 sem dependências (axiomc/codegen_wasm.py gerando .wasm, .wat e WASI Component Model 0.2 .wit), máquina virtual e validador sandboxed (axiomc/wasm_vm.py com isolamento fail-closed de imports por capacidade e Arena linear delimitada), paridade bit-a-bit C11 Nativo === WebAssembly 1.0 e showcase real com SQLite 3 (examples/capability_ffi_sqlite/), além de axiom build/run --target wasm, emit-wat/emit-wit e 10 ferramentas no axiom mcp. Validado com 52/52 testes aprovados em 29,10s (0 warnings, 0 erros ASan/UBSan) e 62 arquivos 100% em Inglês. Entregáveis arquivados em AX-FFI-001_v0.8.0_Phase8_Report_FFI_and_Wasm.md, AX-FFI-001A_v0.8.0_AXIOM0_Monorepo.zip e AX-FFI-001B_v0.8.0_Source_Snapshot_Plaintext.md. Próximo marco: Fase 9 (v0.9.0 — Domínios Numéricos Multi-Teoria @systems/@tensor/@finance &amp; Loops com Combustível Steps&lt;=N).</li>
+</ul>
+<h2 id="fase-9-dominios-numericos-multi-teoria-loops-com-combustivel-v090">Fase 9: Domínios Numéricos Multi-Teoria &amp; Loops com Combustível (v0.9.0)<a class="headerlink" href="#fase-9-dominios-numericos-multi-teoria-loops-com-combustivel-v090" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Perfis Numéricos Especializados: Perfil @systems com inteiros não-sinalizados, buffers brutos de bytes e teoria QF_BV; perfil @tensor com suporte a Float32/64 e aritmética de intervalos estaticamente delimitada; perfil @finance com ponto fixo decimal exato.</li>
+<li>Terminação Garantida por Combustível: Loops gerais e recursão parametrizados pelo envelope BUDGET: [Steps &lt;= N], provando terminação por construção matemática no SMT e eliminando estados de travamento infinito.</li>
+<li>Status: CONCLUÍDA ✓ — Entregues e validados: isolamento estático de perfis (@systems, @tensor, @finance) + GBNF escopada por perfil/combustível + L0/L2 opcodes 0xE040..0xE050; solver Bit-Vector exato QF_BV via bit-blasting (UInt8/UInt32/UInt64/Bytes + BAND/BOR/BXOR/BNOT/SHL/SHR + checagem de shift OOB e exportação (set-logic QF_BV)); verificador por Aritmética de Intervalos com arredondamento direcionado (nextafter) e branch-and-bound (Float32/Float64 + FADD/FSUB/FMUL/FDIV/FCLAMP/FABS + bloqueio de NaN/Inf/FDIV por zero e exportação QF_NRA); aritmética de ponto fixo decimal exata (@finance Decimal/Decimal<S> com DADD/DSUB/DMUL/DDIV em QF_LIA e helpers __int128 em C11 sem drift de centavos); iteração LOOP e autorrecursão delimitadas por BUDGET: [Steps&lt;=N] (prova indutiva de INV: e desenrolamento simbólico exato, telemetria steps=X/N e trap AX_ERR_FUEL_EXHAUSTED 1013); aliasing por hash no cache Merkle C11; instruções f64/bitwise/fuel em WebAssembly 1.0 com paridade bit-a-bit C11 Nativo === WebAssembly 1.0 e showcase examples/numeric_fuel_domains/. Validado com 60/60 testes aprovados em 42,52s (0 warnings, 0 erros ASan/UBSan) e 80 arquivos auditados 100% em Inglês. Entregáveis arquivados em AX-NUM-001_v0.9.0_Phase9_Report_Numeric_and_Fuel.md, AX-NUM-001A_v0.9.0_AXIOM0_Monorepo.zip e AX-NUM-001B_v0.9.0_Source_Snapshot_Plaintext.md. Próximo marco: Fase 10 (v0.10.0 — Concorrência Estruturada @async, Streams &amp; Memória Hierárquica).</li>
+</ul>
+<h2 id="fase-10-concorrencia-estruturada-async-streams-memoria-hierarquica-v0100">Fase 10: Concorrência Estruturada (@async), Streams &amp; Memória Hierárquica (v0.10.0)<a class="headerlink" href="#fase-10-concorrencia-estruturada-async-streams-memoria-hierarquica-v0100" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Pipelines Assíncronos &amp; Streams: Modelo de concorrência onde tarefas filhas não sobrevivem à cápsula pai e compartilham limites transitivos de orçamento; canais tipados com protocolo de backpressure estático.</li>
+<li>Memória Transacional Persistente: Gerenciador de memória em camadas (Linear Arena para ciclo curto vs. Região Persistente com transações STATE_DELTA), viabilizando daemons e serviços de longa duração com ausência estrita de leaks.</li>
+<li>Status: CONCLUÍDA ✓ — Entregues e validados: perfil isolado @async (tipos Stream, Task, Persist + 8 opcodes L2 0xE051..0xE058: SPAWN, AWAIT, CHAN_NEW, SEND, RECV, PERSIST_LOAD, PERSIST_STORE, PERSIST_DELTA) com GBNF escopada por orçamentos BUDGET: [Tasks&lt;=N, Queue&lt;=K, Persist&lt;=MKB] e round-trip L0/L2 preservando hash Merkle; análise estática STRUCTURED_CONCURRENCY_CHECK (zero tarefas órfãs, zero double-await, contenção de capacidades callee.caps &lt;= parent.caps), STREAM_BACKPRESSURE_CHECK e PERSIST_REGION_CHECK; provas SMT Assume-Guarantee para SPAWN/AWAIT e streams FIFO simbólicos; concorrência real via POSIX pthreads em C11 com cleanup estruturado automático (pthread_join em retornos antecipados) e 0 leaks sob ASan/UBSan; canais FIFO Zero-GC na Arena (AX_ERR_BACKPRESSURE 1016 / AX_ERR_STREAM_EMPTY 1017); memória hierárquica transacional (ax_persist_region_t + ax_tx_log_t com commit atômico em OK e rollback atômico em GUARD/ERR/REJECTED) com telemetria tasks/stream/tx; paridade bit-a-bit C11 Nativo === WebAssembly 1.0 + carga contínua de 1.000 invocações em ASan/LSan com 0 leaks e showcase examples/async_streams_persist/. Validado com 68/68 testes aprovados em 46,29s (0 warnings, 0 erros ASan/UBSan/LSan) e 85 arquivos auditados 100% em Inglês. Entregáveis arquivados em AX-ASYNC-001_v0.10.0_Phase10_Report_Async_Streams_Persist.md, AX-ASYNC-001A_v0.10.0_AXIOM0_Monorepo.zip e AX-ASYNC-001B_v0.10.0_Source_Snapshot_Plaintext.md. Próximo marco: Fase 11 (v0.11.0 — Merkle Package Registry &amp; Enxame Distribuído !AXIOM-MSG).</li>
+</ul>
+<h2 id="fase-11-merkle-package-registry-enxame-distribuido-axiom-msg-v0110">Fase 11: Merkle Package Registry &amp; Enxame Distribuído (!AXIOM-MSG) (v0.11.0)<a class="headerlink" href="#fase-11-merkle-package-registry-enxame-distribuido-axiom-msg-v0110" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Registro Descentralizado Merkle: Repositório de módulos e bibliotecas indexado exclusivamente por hash L0, garantindo imutabilidade criptográfica absoluta e resolução sem ambiguidade de dependências.</li>
+<li>Protocolo de Enxame e Record &amp; Replay: Comunicação entre agentes em rede via protocolo !AXIOM-MSG sobre transporte QUIC/gRPC, atenuação de capacidades criptográficas com UCAN/Macaroons e auditoria determinística permitindo replay exato de execuções distribuídas.</li>
+<li>Status: CONCLUÍDA ✓ — Entregues e validados: declaração endereçada por conteúdo @import #h_&lt;12hex&gt; [AS #alias] e @import #pkg_&lt;16hex&gt; (opcode L2 0xE059) bloqueando nomes/caminhos mutáveis; Merkle Package Registry imutável (axiomc/registry.py + servidor/cliente HTTP + subcomando axiom pkg publish|resolve|list|verify) com gate Proof-Before-Publish e verificação criptográfica dupla no fetch/link (SHA-256 do binário L0 + hash semântico #h_...); capacidades criptográficas delegáveis UCAN / Macaroons encadeados em HMAC-SHA256 sem chave raiz (axiomc/ucan.py) com invariante estrito de atenuação monotônica (caps, allow, deny, budget, target_holes e exp); protocolo binário de enxame distribuído em rede !AXIOM-MSG v0.1 (framing determinístico AXM1 de 44 bytes com SHA-256 sobre TCP real em axiomc/net_swarm.py) com replicação P2P de cápsulas L0, bloqueio remoto de escalada UCAN e bugs SMT e auto-reparo em 1 turno; sistema determinístico de Record &amp; Replay bit-a-bit 100% offline (axiomc/replay.py + fitas Merkle .axtape.json + axiom record/replay + MCP expandido para 12 ferramentas) validando paridade C11 Nativo === WebAssembly 1.0 sem banco/LLM/rede vivos e showcase examples/distributed_swarm_replay/. Validado com 76/76 testes aprovados em 71,62s (0 warnings, 0 erros ASan/UBSan/LSan) e 93 arquivos auditados 100% em Inglês. Entregáveis arquivados em AX-NET-001_v0.11.0_Phase11_Report_Registry_NetSwarm_Replay.md, AX-NET-001A_v0.11.0_AXIOM0_Monorepo.zip e AX-NET-001B_v0.11.0_Source_Snapshot_Plaintext.md. Próximo marco: Fase 12 (v1.0.0 — Compilador Nativo Autônomo, Self-Hosting &amp; Release Estável).</li>
+</ul>
+<h2 id="fase-12-compilador-nativo-autonomo-multi-backend-v100-ga-concluida">Fase 12: Compilador Nativo Autônomo &amp; Multi-Backend (v1.0.0 GA) [CONCLUÍDA ✓]<a class="headerlink" href="#fase-12-compilador-nativo-autonomo-multi-backend-v100-ga-concluida" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Compilador Autônomo Zero-Toolchain: Implementação do compilador C11 autônomo e autocontido (native/src/axiom_compiler.c e binário native/axiom-native de apenas ~50,4 KB), executando análise léxica, parser LL(1), codec L0/L1, verificação estática com taint e emissor direto de executáveis ELF64 x86-64 com startup ultra-rápido de 1,64 ms (&lt; 10 ms) e binário final de apenas ~1,3 KB, eliminando totalmente a dependência de runtime Python, SciPy ou GCC em silício nativo.</li>
+<li>Multi-Backend de Silício (x86-64 / Wasm / WGSL / CUDA): Suporte universal a 5 backends unificados (c11, wasm, x86_64, wgsl e cuda) com codegen WGSL (@compute @workgroup_size) e CUDA C++ (<strong>global</strong>) para paralelismo em GPUs, integração completa na CLI (axiom build --target <backend>), expansão do servidor MCP para 14 ferramentas (adicionando axiom_backends e axiom_self_host) e prova empírica de paridade quádrupla idêntica x86-64 === C11 === Wasm === Autônomo.</li>
+<li>Status: CONCLUÍDA ✓ — Entregas e marcos validados: 100 arquivos auditados 100% em Inglês, 84/84 testes automatizados aprovados em 88,95s (0 warnings, 0 erros sob ASan/UBSan/LSan), binário autônomo compilando e rodando ELF nativo em 1,64 ms e showcase completo em examples/autonomous_multi_backend/. Entregáveis arquivados em AX-V1-001_v1.0.0_Phase12_Report_Autonomous_Compiler_MultiBackend.md, AX-V1-001A_v1.0.0_AXIOM0_Monorepo.zip e AX-V1-001B_v1.0.0_Source_Snapshot_Plaintext.md. Todas as 12/12 fases do Plano Mestre AXIOM-0 estão formalmente concluídas com sucesso.</li>
+</ul>
+<h1 id="4-marco-final-de-conclusao-deploy-ga-v100-no-github">4. Marco Final de Conclusão &amp; Deploy GA v1.0.0 no GitHub<a class="headerlink" href="#4-marco-final-de-conclusao-deploy-ga-v100-no-github" title="Permanent link">&para;</a></h1>
+<p>Com todas as 12/12 Fases do Plano Mestre End-to-End concluídas e validadas empiricamente (84/84 testes verdes em todas as plataformas, zero stubs, verificador SMT exato, runtime C11 Zero-GC, backends Wasm/x86-64/WGSL/CUDA, concorrência estruturada, registro Merkle, protocolo de rede e compilador autônomo de ~50 KB), o projeto atinge seu estado de maturidade total Release v1.0.0 General Availability (GA):</p>
+<ul>
+<li>Tag e Release Oficial no GitHub: Criação e publicação da tag oficial v1.0.0 no repositório GitHub público (axiom-lang/axiom0), disponibilizando a árvore completa do monorepo, histórico de commits limpo e documentação técnica.</li>
+<li>Artefatos de Distribuição &amp; Binário Autônomo: Publicação do pacote Wheel PEP-427 oficial no PyPI (pip install axiom0) e liberação dos binários autônomos pré-compilados em C11 (axiom-native ~50,4 KB) nas GitHub Releases para execução autônoma sem dependências externas de toolchain.</li>
+<li>Status Geral do Projeto: Concluído com 100% de conformidade com os critérios de aceite estabelecidos no plano AX-PLAN-001, governança AX-GOV-001 e filosofia FUBU (From Us, By Us).</li>
+</ul>
+<h1 id="5-auditoria-pos-v100-ai-as-the-client-os-7-gaps-de-escala-ai-first-gaps-17-a-23">5. Auditoria Pós-v1.0.0 (AI-as-the-Client): Os 7 Gaps de Escala AI-First (Gaps 17 a 23)<a class="headerlink" href="#5-auditoria-pos-v100-ai-as-the-client-os-7-gaps-de-escala-ai-first-gaps-17-a-23" title="Permanent link">&para;</a></h1>
+<p>Após o encerramento das 12 fases iniciais e validação dos 84/84 testes da v1.0.0 GA, o código-fonte completo consolidado em AX-V1-001B foi submetido a uma auditoria arquitetural estritamente sob o ponto de vista do cliente IA (formalizada em AX-ADR-001). Foram identificados 7 tetos estruturais (Gaps 17 a 23) que separam o núcleo validado v1.0.0 de uma plataforma autônoma capaz de sintetizar e operar sistemas completos sem regressão a linguagens humanas:</p>
+<ul>
+<li>Gap 17 — Teto Escalar na ABI (int64_t), Strings/Bytes Limitados e Coleções Não-Paramétricas: Em runtime/axiom_rt.h e axiomc/codegen_c.py, ax_res_t e campos de Record/Union carregam apenas int64_t; MAP/PAR_MAP só aplicam transformações afins fixas (scale * x + bias), FILTER só compara x &gt; threshold e FOLD só soma inteiros. A IA precisa de valores algébricos compostos de primeira classe na Arena (Record aninhados, Union, List<T>, Map<K,V>, Str, Bytes), opcodes reais de string/bytes (LEN, SLICE, CONCAT, FIND, PARSE_INT, BYTES_VIEW) e coleções de ordem superior recebendo @node puros (PAR_MAP [%xs, #fn]).</li>
+<li>Gap 18 — Fronteira Escalar em @infer e @extern: Em axiomc/infer_bridge.py e axiomc/telemetry.py, nós neurais @infer devolvem apenas um inteiro escalar e chamadas @extern aceitam no máximo 3 int64_t. Tarefas reais de agentes exigem @infer e @extern operando sobre Record/Union/Str/Bytes tipados, com geração automática de GBNF derivada do tipo de saída para decodificação neural estruturada zero-copy.</li>
+<li>Gap 19 — Bloqueio de Perfil Único por Arquivo (!AXIOM v0.1 @profile): lexer_parser.py e static_analyzer.py restringem cada módulo a um único perfil, impedindo que um pipeline combine parsing binário (@systems), cognição neural (@stochastic), cálculo decimal sem drift (@finance) e persistência concorrente (@async) no mesmo grafo DAG.</li>
+<li>Gap 20 — Ausência de Síntese Simbólica de Constantes (?const), Fault-Slice Causal e Auto-Pinning de TEST:: Hoje a IA precisa chutar constantes numéricas de borda manualmente, o !AXIOM-DELTA reporta a entrada WITNESS sem isolar o registrador SSA culpado (Unsat Core) e contraexemplos descobertos não são fixados automaticamente como vetores TEST: contra regressões futuras.</li>
+<li>Gap 21 — Falta de Snapshot Causal de Registradores em Traps de Runtime (!AXIOM-TRAP-TRACE): Quando uma execução falha em runtime (GUARD, GATE, ARITH_OVERFLOW, FUEL_EXHAUSTED), o agente recebe apenas o código numérico de erro, sem os valores concretos dos registradores SSA na instrução exata que disparou a armadilha.</li>
+<li>Gap 22 — Reescrita Integral de Arquivos no MCP, Curinga [^\n;]+ na GBNF Escopada e Falta de Poda UNSAT: No axiom mcp atual, o agente reenvia o texto .ax inteiro a cada verificação; em gbnf_gen.py, a produção expr-tail cai no curinga [^\n;]+ (permitindo erros de tipo/aridade/taint nos operandos); e não há verificação incremental UNSAT logo após emitir um GUARD contraditório.</li>
+<li>Gap 23 — L0 Baseado em Texto L1, Divergência de Hash/Backends no axiom-native e evals/ Estáticos: encode_l0_binary em ir.py empacota texto L1 em vez de bytecode binário De Bruijn puro; native/axiom_native.c calcula #h_... sem normalização De Bruijn, não possui solver formal embutido e emite stubs simplificados para WGSL/CUDA; e evals/ valida pares estáticos sem medir LLMs vivos gerando código em tempo real.</li>
+</ul>
+<h1 id="6-detalhamento-tecnico-do-ciclo-evolucionario-v20-ai-first-fases-13-a-16">6. Detalhamento Técnico do Ciclo Evolucionário v2.0 AI-First (Fases 13 a 16)<a class="headerlink" href="#6-detalhamento-tecnico-do-ciclo-evolucionario-v20-ai-first-fases-13-a-16" title="Permanent link">&para;</a></h1>
+<h2 id="fase-13-abi-algebrica-de-primeira-classe-colecoes-de-ordem-superior-fronteiras-estruturadas-v110-ax-data">Fase 13: ABI Algébrica de Primeira Classe, Coleções de Ordem Superior &amp; Fronteiras Estruturadas (v1.1.0 — AX-DATA)<a class="headerlink" href="#fase-13-abi-algebrica-de-primeira-classe-colecoes-de-ordem-superior-fronteiras-estruturadas-v110-ax-data" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Fechamento dos Gaps 17 e 18 (Conforme AX-ADR-001 — ADR-001.1 e ADR-001.2):</li>
+<li>Handles Polimórficos na Arena Zero-GC (ax_val_t): Generalização de ax_res_t e dos layouts de Record/Union em runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py e codegen_x86_64.py para permitir retorno direto e aninhamento arbitrário de Record, Union, List<T>, Map<K,V>, Str e Bytes sem alocação no heap global (0 GC, liberação instantânea em 1 ciclo no RET ou promoção explícita para arena do chamador).</li>
+<li>Primitivas Totais de Texto e Bytes: Adição e formalização de LEN, SLICE, CONCAT, FIND, PARSE_INT (retornando Union[Ok: Int64, Err: Enum[InvalidSyntax, Overflow]] sem exceções) e BYTES_VIEW, com verificação estática de limites no SMT e preservação de validade UTF-8 (ax_str_t).</li>
+<li>Coleções Determinísticas de Ordem Superior (#node as Operator): Extensão de MAP, PAR_MAP, FILTER e FOLD para aceitar o identificador ou hash Merkle de qualquer @node puro (%2 = PAR_MAP [%1, #calcular_score], %3 = FILTER [%2, #eh_valido], %4 = FOLD [%3, 0, #acumular]), com verificação composicional Assume-Guarantee e codegen SIMD/multicore/GPU.</li>
+<li>@infer e @extern Estruturados: Suporte a OUT: #MeuRecord<Origin:Model, Conf>=0.95&gt; em @infer (com compilador automático de schema #MeuRecord -&gt; gramática .gbnf para decodificação neural estruturada e calibração de Conf pelo menor exp(logprob) entre os tokens estruturais) e passagem/retorno de Record/Str/Bytes em @extern com taint <Origin:External> propagado transitivamente até a barreira GATE.</li>
+<li>Entregáveis Previstos: AX-DATA-001 (Relatório Técnico Fase 13), AX-DATA-001A (Monorepo v1.1.0) e AX-DATA-001B (Snapshot Texto Puro v1.1.0).</li>
+<li>Critério de Aceite (DoD Fase 13): Cápsula retornando Record aninhado + List&lt;#Item&gt; + Str executando com paridade bit-a-bit em C11 e WebAssembly 1.0; PAR_MAP com #node verificado por SMT; @infer decodificando Record via GBNF automática; 0 erros/leaks em ASan/UBSan/LSan.</li>
+<li>Status: CONCLUÍDA ✓ — Gaps 17 e 18 fechados e validados empiricamente: ABI Algébrica Polimórfica Zero-GC na Arena (ax_struct_out_t, ax_map_t, Records aninhados + Str/Bytes/Slice), 6 novos opcodes totais de texto/bytes (LEN, SLICE, CONCAT, FIND, PARSE_INT, BYTES_VIEW em L2 0xE05A..0xE05F com round-trip Merkle), coleções de ordem superior (MAP/PAR_MAP/FILTER/FOLD recebendo #node puro com HIGHER_ORDER_PURITY_CHECK, prova SMT Assume-Guarantee e paridade C11 === Wasm 1.0), @infer estruturado com derivação automática de .gbnf, GATE multi-campo, axiom infer-gbnf e 15 ferramentas no axiom mcp. Validado com 92/92 testes aprovados em 111,28s (0 warnings -Werror, 0 erros/leaks em 500x ASan/UBSan), Anti-Slop Evals 100% e showcase examples/structured_data_infer/run_phase13_showcase.py (0,1744 ms, 100% FBIP zero-copy). Entregáveis arquivados em AX-DATA-001, AX-DATA-001A e AX-DATA-001B. Próximo marco: Fase 14 (v1.2.0 — AX-SYNTH).</li>
+</ul>
+<h2 id="fase-14-multi-teoria-por-capsula-sintese-simbolica-cegis-const-fault-slice-trap-trace-v120-ax-synth">Fase 14: Multi-Teoria por Cápsula, Síntese Simbólica CEGIS (?const), Fault-Slice &amp; Trap-Trace (v1.2.0 — AX-SYNTH)<a class="headerlink" href="#fase-14-multi-teoria-por-capsula-sintese-simbolica-cegis-const-fault-slice-trap-trace-v120-ax-synth" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Fechamento dos Gaps 19, 20 e 21 (Conforme AX-ADR-001 — ADR-001.3, ADR-001.4 e ADR-001.5):</li>
+<li>Composição Multi-Teoria por Cápsula (DOMAIN: / @multitheory): Remoção da trava de teoria única por arquivo em lexer_parser.py, static_analyzer.py e smt_verifier.py. Cada @node seleciona (explicitamente via DOMAIN: ou por inferência estática de tipos/opcodes) seu motor formal dedicado (QF_BV, Intervalos IEEE-754, QF_LIA-Decimal, Assume-Guarantee @async/@stochastic), permitindo grafos híbridos completos com operadores totais de conversão de fronteira (BV_TO_INT, INT_TO_DEC, DEC_TO_FLOAT).</li>
+<li>Síntese Simbólica de Constantes via CEGIS (?const): Permissão para a IA emitir lacunas algébricas de constantes escalares (?c_min, ?c_fee, ?c_mask) em expressões e GUARDs. O comando axiom synth (e tool MCP axiom_synth) resolve o problema EXISTS ?c FORALL inputs: PRE =&gt; POST AND TESTs no Z3/HiGHS e devolve a cápsula canônica com os literais exatos sintetizados.</li>
+<li>!AXIOM-DELTA v0.2 com Fault-Slice Causal &amp; Auto-Pinning de TEST:: Extração de Unsat Core / rastreamento reverso de dependências SSA para destacar em FAULT_SLICE: exatamente quais registradores %i causaram a violação de POST:, somada à promoção automática de qualquer WITNESS descoberto para vetor TEST: permanente anti-regressão.</li>
+<li>Diagnóstico Determinístico Zero-Overhead (!AXIOM-TRAP-TRACE v0.1): Emissão automática, apenas nos desvios frios de erro/rejeição em C11, Wasm e x86-64, do recibo causal contendo TRAP_STAGE, AT_REG (instrução SSA exata) e os valores concretos dos operandos no instante da falha, mantendo 0 instruções adicionais no caminho OK.</li>
+<li>Entregáveis Previstos: AX-SYNTH-001 (Relatório Técnico Fase 14), AX-SYNTH-001A (Monorepo v1.2.0) e AX-SYNTH-001B (Snapshot Texto Puro v1.2.0).</li>
+<li>Critério de Aceite (DoD Fase 14): Pipeline único combinando @systems + @stochastic + @finance + @async formalmente provado; CEGIS sintetizando constantes exatas de borda em &lt; 100 ms; !AXIOM-DELTA v0.2 isolando FAULT_SLICE mínimo; !AXIOM-TRAP-TRACE validado com paridade C11 === Wasm === x86-64.</li>
+<li>Status: CONCLUÍDA ✓ — Gaps 19, 20 e 21 fechados e validados empiricamente: composição multi-teoria por cápsula (@multitheory + DOMAIN: + opcodes 0xE060..0xE063 BV_TO_INT/INT_TO_DEC/DEC_TO_FLOAT com round-trip Merkle e paridade C11 === Wasm 1.0), motor CEGIS axiomc/synth.py resolvendo lacunas ?c_<nome> em &lt; 40 ms (exposto em axiom synth e na 16ª ferramenta MCP axiom_synth), !AXIOM-DELTA v0.2 com FAULT_SLICE: causal reverso e PINNED_TEST: automático, e recibo zero-overhead !AXIOM-TRAP-TRACE v0.1 nos desvios frios AX_UNLIKELY em C11 e WebAssembly 1.0. Validado com 100/100 testes aprovados em 97,44s (0 warnings -Werror, 0 erros/leaks ASan/UBSan), Anti-Slop Evals 100% e showcase examples/multitheory_synth/run_phase14_showcase.py (28160 C11===Wasm, CEGIS 35,98 ms, Trap-Trace 90 ns). Entregáveis arquivados em AX-SYNTH-001, AX-SYNTH-001A e AX-SYNTH-001B. Próximo marco: Fase 15 (v1.3.0 — AX-GRAPH).</li>
+</ul>
+<h2 id="fase-15-grafo-semantico-transacional-vivo-no-mcp-gbnf-tipada-ate-o-operando-poda-unsat-v130-ax-graph">Fase 15: Grafo Semântico Transacional Vivo no MCP, GBNF Tipada até o Operando &amp; Poda UNSAT (v1.3.0 — AX-GRAPH)<a class="headerlink" href="#fase-15-grafo-semantico-transacional-vivo-no-mcp-gbnf-tipada-ate-o-operando-poda-unsat-v130-ax-graph" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Fechamento do Gap 22 (Conforme AX-ADR-001 — ADR-001.6):</li>
+<li>Grafo Semântico Vivo por Patch Transacional no axiom mcp: Novo motor axiomc/graph_workspace.py integrado ao servidor MCP expondo axiom_graph_open, axiom_graph_upsert (insere/atualiza uma única declaração @type, @cap, @node, @infer ou ?hole em ~60 tokens), axiom_graph_impact (calcula o cone reverso de dependentes afetados por mudança de contrato/hash) e axiom_graph_commit (persiste snapshot .l0/.ax atomicamente somente se 100% do grafo estiver provado).</li>
+<li>GBNF Escopada Estritamente Tipada e Sensível a Taint até o Nível do Operando: Reescrita de axiomc/gbnf_gen.py eliminando o curinga [^\n;]+. Cada opcode gera regras gramaticais exatas para a aridade e os tipos de seus operandos, listando exclusivamente registradores %0..%k e parâmetros em escopo compatíveis com o tipo esperado e bloqueando na própria máscara de logits qualquer passagem de registrador <Origin:Model|External> para CALL/SPAWN/PERSIST_* antes de um GATE.</li>
+<li>Verificação Incremental Passo a Passo &amp; Poda Precoce de Ramos Mortos (axiom_step_check): Endpoint rápido no MCP/CLI para decodificação guiada por solver que verifica, a cada GUARD ou instrução parcial emitida, se o conjunto de hipóteses do caminho tornou-se UNSAT (ramo morto contraditório) ou se o orçamento estático (Calls, Latency, Tasks) já estourou, podando a geração antes de desperdiçar tokens.</li>
+<li>Entregáveis Previstos: AX-GRAPH-001 (Relatório Técnico Fase 15), AX-GRAPH-001A (Monorepo v1.3.0) e AX-GRAPH-001B (Snapshot Texto Puro v1.3.0).</li>
+<li>Critério de Aceite (DoD Fase 15): Atualização cirúrgica de 1 cápsula em um grafo de 50+ cápsulas re-verificando apenas os dependentes diretos em &lt; 5 ms via MCP; 100% de rejeição gramatical (máscara GBNF) de operandos com tipo incompatível ou taint não verificado; poda imediata de GUARD contraditório comprovada em teste automatizado.</li>
+<li>Status: CONCLUÍDA ✓ — Gap 22 fechado e validado empiricamente: workspace transacional Merkle-DAG em RAM (axiomc/graph_workspace.py) diferenciando BODY_ONLY_CHANGE (1/55 nós re-verificados, 54 pulados) vs CONTRACT_CHANGE (cone reverso 2/55, 53 pulados) com rollback atômico O(1) e commit .ax/.l0 fail-closed; GBNF escopada estritamente tipada sem curinga [^\n;]+ (axiomc/gbnf_gen.py) bloqueando tipos/aridade inválidos e vazamento de taint direto/transitivo em CALL antes de GATE; e poda precoce incremental (axiomc/step_checker.py, axiom step-check, MCP expandido para 21 ferramentas). Validado com 108/108 testes aprovados em 128,07s (0 warnings -Werror), Anti-Slop Evals 100% e showcase examples/graph_workspace/run_phase15_showcase.py. Entregáveis arquivados em AX-GRAPH-001, AX-GRAPH-001A e AX-GRAPH-001B. Próximo marco final: Fase 16 (v2.0.0 GA — AX-V2).</li>
+</ul>
+<h2 id="fase-16-bytecode-binario-l0-real-de-bruijn-paridade-total-no-axiom-native-evals-com-llms-vivos-v200-ga-ax-v2">Fase 16: Bytecode Binário L0 Real (De Bruijn), Paridade Total no axiom-native &amp; Evals com LLMs Vivos (v2.0.0 GA — AX-V2)<a class="headerlink" href="#fase-16-bytecode-binario-l0-real-de-bruijn-paridade-total-no-axiom-native-evals-com-llms-vivos-v200-ga-ax-v2" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Fechamento do Gap 23 e Release v2.0.0 GA (Conforme AX-ADR-001 — ADR-001.7):</li>
+<li>Grafo Binário Canônico L0 v2 (AX0\x02 — Zero Texto L1 Embarcado): Substituição do wrapper textual atual em axiomc/ir.py e native/axiom_native.c por uma codificação binária determinística real em seções indexadas por De Bruijn (tabela de tipos, capacidades, contratos normalizados, instruções por opcode binário L2 e Merkle-DAG por nó), reduzindo o tamanho em disco/rede em ~65% e garantindo 100% de identidade bit-a-bit do hash #h_... entre axiomc (Python) e axiom-native (C11).</li>
+<li>Paridade Completa de Verificação e Multi-Backend no axiom-native: Incorporação em C11 puro Zero-Dependency dentro de native/axiom_native.c de: (1) normalização algébrica De Bruijn idêntica ao ir.py; (2) verificador aritmético linear/intervalar/bitvector exato em C11 (Fourier-Motzkin / Simplex inteiro + bit-blasting leve); (3) geradores reais completos de kernels WGSL e CUDA (eliminando os stubs da v1.0.0); e (4) emissor direto de código de máquina AArch64 (ARM64) ao lado de x86-64 ELF64 e WebAssembly 1.0, mantendo o binário compilado &lt; 150 KB e startup &lt; 5 ms.</li>
+<li>Benchmark Empírico Multi-LLM Vivo (evals/run_live_llm_evals.py): Evolução da suíte Anti-Slop para 25+ tarefas multi-domínio executando geração real ponta a ponta contra modelos vivos (via llama-server com GBNF escopada, Ollama local e adaptadores de API/MCP), medindo empiricamente pass@1, pass@2 (após 1 ciclo !AXIOM-DELTA v0.2), tokens totais consumidos (entrada + saída), latência de síntese e segurança contra reward-hacking em AXIOM-0 v2.0 vs Python 3 vs Rust.</li>
+<li>Entregáveis Previstos: AX-V2-001 (Relatório Fase 16 &amp; Release v2.0.0 GA), AX-EVAL-002 (Relatório Empírico Multi-LLM Vivo), AX-V2-001A (Monorepo v2.0.0 GA) e AX-V2-001B (Snapshot Texto Puro v2.0.0 GA).</li>
+<li>Critério de Aceite (DoD Fase 16 / v2.0.0 GA): Paridade 100% de hash Merkle #h_... e resultados de execução entre axiomc e axiom-native em todos os perfis e backends (x86-64, AArch64, C11, Wasm 1.0, WGSL, CUDA); binário axiom-native &lt; 150 KB limpo sob ASan/UBSan/LSan; 100%+ da suíte acumulada de testes (115+ testes) verde com 0 warnings; relatório AX-EVAL-002 reproduzível comprovando superioridade estatística de pass@k e eficiência de tokens.</li>
+<li>Status: CONCLUÍDA &amp; CONGELADA (RELEASE v2.0.0 GA) ✓ — Gap 23 fechado e todas as 16/16 fases concluídas e validadas empiricamente: formato binário puro L0 v2 (AX0\x02 reduzindo 55 cápsulas de 10.981 B para 6.509 B, -40,7%, zero texto L1 e interoperabilidade cruzada C11 &lt;-&gt; Python); compilador autônomo C11 axiom-native 2.0.0 (80.360 bytes / 78,48 KB stripped &lt; 150 KB, startup 1,784 ms &lt; 5 ms, hash Merkle #h_... 100% idêntico ao Python, verificador formal intervalar e de divisão por zero em C11 puro com 0 TEST:s, kernels WGSL e CUDA reais executáveis sem stubs); backend nativo direto zero-toolchain AArch64 (ARM64 Linux ELF64 EM_AARCH64=183 validado via readelf -h em Python e C11 + 22ª ferramenta MCP axiom_build_aarch64); e suíte multi-domínio de 25 tarefas AX-EVAL-002 (evals/run_live_llm_evals.py com 100,0% de captura estática, 100,0% pass@2, -70,1% tokens L2 vs Python 3 e -76,5% vs Rust). Validado com 116/116 testes automatizados aprovados em 142,46s (0 warnings -Werror, 0 erros/leaks ASan/UBSan/LSan) e 120 arquivos 100% em Inglês (Wheel PEP-427 axiom0-2.0.0). Entregáveis arquivados em AX-V2-001, AX-EVAL-002, AX-V2-001A e AX-V2-001B.</li>
+</ul>
+<h1 id="7-marco-de-encerramento-global-release-v200-general-availability-ga">7. Marco de Encerramento Global — Release v2.0.0 General Availability (GA)<a class="headerlink" href="#7-marco-de-encerramento-global-release-v200-general-availability-ga" title="Permanent link">&para;</a></h1>
+<p>Com o fechamento empírico da Fase 16 (AX-V2-001), 100% das 16/16 Fases do Plano Mestre AX-PLAN-001 e todos os 23 Gaps arquiteturais e AI-First (Gaps 1–16 pré-v1.0 e Gaps 17–23 pós-v1.0 em AX-ADR-001) encontram-se formalmente encerrados, auditados e congelados na baseline AXIOM-0 v2.0.0 GA (120 arquivos 100% em Inglês, Dual Apache-2.0 / MIT, 116/116 testes verdes, 6 backends de silício/VM/GPU e 22 ferramentas MCP), pronta para deploy imediato no GitHub (axiom-lang/axiom0) e PyPI (pip install axiom0).</p>
+<h1 id="8-auditoria-adversarial-conjunta-pos-v200-e-regras-invariantes-de-engenharia-v51">8. Auditoria Adversarial Conjunta Pós-v2.0.0 e Regras Invariantes de Engenharia (v5.1)<a class="headerlink" href="#8-auditoria-adversarial-conjunta-pos-v200-e-regras-invariantes-de-engenharia-v51" title="Permanent link">&para;</a></h1>
+<p>Antes de qualquer publicação externa da árvore v2.0.0, o monorepo (AX-V2-001A, SHA-256 ca801c9ec8ebc530b8e8676dec3256ba3c8652ef373a359c3e90a045f5610648) e o corpus documental foram submetidos a duas auditorias adversariais independentes:
+- 1. Auditoria Externa Muse (Meta): 73 achados catalogados (P0-01..P0-30, P1-01..P1-29, P2-01..P2-14).
+- 2. Pacote Versionado de Evidência Sandbox (AX-SEC-002A v1.1): Runner reprodutível redteam_v2_deep_audit.py + PoCs congelados e logs brutos (RT-01..RT-06), arquivado oficialmente no Google Drive.</p>
+<h2 id="81-fluxo-git-real-e-regra-uma-fase-um-artefato-revisavel">8.1. Fluxo Git Real e Regra "Uma Fase = Um Artefato Revisável"<a class="headerlink" href="#81-fluxo-git-real-e-regra-uma-fase-um-artefato-revisavel" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<ol>
+<li>Repositório Git Canônico: Inicializado na Fase 17 a partir da extração binária limpa verificada por SHA-256 de AX-V2-001A_v2.0.0_AXIOM0_Monorepo.zip, marcada com a tag imutável v2.0.0-quarantined-baseline.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Entregáveis por Fase (F ∈ {17..25}): Nenhuma fase mistura mudanças de outra fase. Cada fase entrega obrigatoriamente:</li>
+</ol>
+</li>
+<li>Tag Git v0.9.0-alpha.phase<F>;</li>
+<li>Pacote .zip próprio (AX-PHASE<F>-001A_v0.9.0-alpha_<Codinome>.zip) + git diff --stat e patch completo contra phase<F-1>;</li>
+<li>Relatório técnico no Drive (AX-PHASE<F>-001) listando exclusivamente os IDs que alega fechar, logs brutos de execução/sanitizers e o mapa ID -&gt; teste.</li>
+</ul>
+<h2 id="82-aceite-nao-auto-certificavel-e-matriz-adversarial-congelada">8.2. Aceite Não Auto-Certificável e Matriz Adversarial Congelada<a class="headerlink" href="#82-aceite-nao-auto-certificavel-e-matriz-adversarial-congelada" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<ol>
+<li>Banimento de "116/116": Contagens fixas da suíte legada estão abolidas como critério de aceite.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Mapa ID -&gt; Teste Adversarial Congelado: Todos os PoCs P0-01..P0-30 e RT-01..RT-06 entram na Fase 17 em tests/adversarial/test_p0_regression_matrix.py falhando de forma demonstrável contra a baseline (@expectedFailure) e tornando-se bloqueadores perpétuos de CI na fase em que são corrigidos. É proibido remover ou enfraquecer qualquer teste adversarial sem ADR aprovado.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Gate de Re-Auditoria Externa: O implementador só pode declarar uma fase como READY_FOR_REAUDIT. A transição para CLOSED_VERIFIED exige reexecução independente dos PoCs por auditor externo sobre o artefato da fase.</li>
+</ol>
+</li>
+</ul>
+<h2 id="83-versionamento-estrito-de-formato-binario-ax0x03">8.3. Versionamento Estrito de Formato Binário (AX0\x03)<a class="headerlink" href="#83-versionamento-estrito-de-formato-binario-ax0x03" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<ol>
+<li>O novo Merkle-DAG de 256 bits adota magic header AX0\x03 (0x41 0x58 0x30 0x03), identificadores #h3_&lt;32hex&gt;, cache AX_CACHE_V3 e pacotes #pkg3_&lt;32hex&gt;, acompanhados de vetores dourados byte-a-byte em tests/golden/l0v3/.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Artefatos legados (AX0\x01, AX0\x02, #h_&lt;12hex&gt;, cache/registry antigos e .axtape.json sem assinatura) são rejeitados explicitamente com LegacyFormatUnsupportedError (zero fallback ou reinterpretação silenciosa).</li>
+</ol>
+</li>
+</ul>
+<h2 id="84-gestao-de-chaves-raiz-de-confianca-e-pinning-de-dependencias">8.4. Gestão de Chaves, Raiz de Confiança e Pinning de Dependências<a class="headerlink" href="#84-gestao-de-chaves-raiz-de-confianca-e-pinning-de-dependencias" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<ol>
+<li>Dependências Pinadas por Hash (requirements.lock com --require-hashes): z3-solver==4.13.4.0 (obrigatório), cryptography==44.0.0 (Ed25519 RFC 8032, X.509 mTLS, HMAC-SHA256) e tiktoken==0.8.0 (exclusivo para evals/ na Fase 25). axiom-native permanece offline e não implementa rede nem criptografia caseira.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Ciclo de Vida de Chaves: trust_roots.json controlado pelo operador/Arquiteto fora do alcance do MCP mapeando did:key (Ed25519) para papéis (architect, publisher, recorder) e janelas de validade; chaves privadas em 0600 (O_NOFOLLOW, encriptadas em repouso com AES-256-GCM via passphrase ou injetadas em CI); segredo local cache_hmac.key (0600) por UID para manifestos do cache; CA privada dedicada do cluster Swarm emitindo certificados mTLS de curta duração (TTL &lt;= 24h); e lista de revogação assinada monotônica revocations.json (revoked_dids, revoked_ucan_jtis, revoked_cert_serials).</li>
+</ol>
+</li>
+</ul>
+<h2 id="85-declaracao-explicita-de-fora-de-escopo-da-serie-09x">8.5. Declaração Explícita de Fora de Escopo da Série 0.9.x<a class="headerlink" href="#85-declaracao-explicita-de-fora-de-escopo-da-serie-09x" title="Permanent link">&para;</a></h2>
+<p>Declarado obrigatoriamente em README.md, spec/SPEC_v0.9.md e no preprint:
+- 1. A AXIOM-0 0.9.x não substitui Python, Rust ou C++ para software geral (CRUD, web, CLIs, parsers gerais, ETL); é uma DSL/IR experimental para cápsulas críticas verificáveis por contrato e delegação controlada Arquiteto-&gt;Worker.
+- 2. Estão fora de escopo da 0.9.x: debugger interativo, REPL, biblioteca padrão ampla (stdlib), I/O geral próprio (todo I/O ocorre no host via @extern/@cap), e canais laterais físicos/microarquiteturais (timing, cache, consumo de energia).
+- 3. aarch64, wgsl e cuda permanecem em experimental/ fora de qualquer claim de produção a menos que executados de verdade (qemu-aarch64/naga/nvcc) e aprovados no fuzzing diferencial contra o Oráculo Semântico.</p>
+<h2 id="86-trava-de-escopo-fubu-e-congelamento-estrito-da-isa-ax-adr-002">8.6. Trava de Escopo FUBU e Congelamento Estrito da ISA (AX-ADR-002)<a class="headerlink" href="#86-trava-de-escopo-fubu-e-congelamento-estrito-da-isa-ax-adr-002" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<ol>
+<li>Zero Novos Opcodes (Fases 18 a 28): A tabela de opcodes está estritamente congelada. Qualquer abstração nova opera como tipo algébrico, contrato, metadado fora da banda ou biblioteca de cápsulas verificadas, eliminando inflação de superfície sintática para o LLM.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Separação de Trilhas (Segurança Primeiro, Cognição em Seguida): As Fases 18 a 25 fecham 100% dos achados adversariais P0/P1/P2/RT rumo ao marco v0.9.0-alpha sem atraso; as Fases 26 a 28 constroem a Camada Cognitiva v0.10 sobre a base criptográfica, parser seguro e solver Z3 QF_BV já auditados.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Checksums de Transporte pelo Compilador, Nunca nos Logits do LLM: Em conformidade com o ADR-002.1, o LLM gera registradores SSA semânticos (%net_payout) e delimitadores estruturais fechados por linha (RT-02), mas nunca calcula hashes aritméticos na superfície L1; digests SHA-256 por declaração/contexto são computados exclusivamente pelo compilador em !AXIOM-CONTEXT e AX0\x03.</li>
+</ol>
+</li>
+</ul>
+<h1 id="9-matriz-de-rastreabilidade-total-79-achados-fases-17-a-25">9. Matriz de Rastreabilidade Total (79 Achados -&gt; Fases 17 a 25)<a class="headerlink" href="#9-matriz-de-rastreabilidade-total-79-achados-fases-17-a-25" title="Permanent link">&para;</a></h1>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Codinome</th>
+<th>IDs Alocados</th>
+<th>Entregável Central &amp; Mudança v5.1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fase 17</td>
+<td>AX-TRUTH</td>
+<td>P0-28, P0-29 (parcial), P0-30 (quarentena), P1-20..P1-22, P1-24..P1-26, P1-28, P1-29, P2-11..P2-14, RT-06</td>
+<td>Bootstrap Git sobre AX-V2-001A limpo, rebaixamento 0.9.0-alpha, expurgo de claims + Fora de Escopo, sanitizers reais no CI, matriz P0 congelada (@expectedFailure) e publicação antecipada do oráculo spec/SPEC_v0.9_Semantic_Draft.md.</td>
+</tr>
+<tr>
+<td>Fase 18</td>
+<td>AX-PARSE-SAFE</td>
+<td>P2-01/RT-01 (RCE/DoS sympify), RT-02, P0-27 (morte de L2), P1-03 (Py), P1-04, P1-06, P2-05, P2-06</td>
+<td>Decisões finais de linguagem (SSA nomeado adotado e L2 extinto definitivamente), remoção 100% de sympy.sympify/eval via construtor AST whitelisted; aplica orçamento anti-DoS (256 KB fonte, linha 4096 B, profundidade AST 32, 128 conjunções); exige operandos balanceados por opcode; impõe validate_wellformed_ast pós-L1 e pós-L0 (proibindo símbolos/tipos indefinidos e declarações duplicadas); e fecha step_checker.py contra \n e SMTUnknownError.</td>
+</tr>
+<tr>
+<td>Fase 19</td>
+<td>AX-SOUND-SMT</td>
+<td>P0-03..P0-06, P1-01, P1-02, P1-05, P2-02</td>
+<td>Semântica única Z3 QF_BV (BitVec(64) / BitVec(128) p/ Decimal<S>), z3-solver obrigatório, timeout 2s/5s -&gt; UNKNOWN_TIMEOUT fail-closed, DECREASES: em loops/recursão, Assume-Guarantee estrito, fim de provas vácuas, vereditos honestos por tier e gate em emit-*.</td>
+</tr>
+<tr>
+<td>Gate 19.5 — CLOSED_VERIFIED ✓ (Slice 1 da Fase 20 Liberado)</td>
+<td>AX-GATE-REAUDIT</td>
+<td>Fases 17, 18, 19 + Quarentena Docs Públicos</td>
+<td>Re-auditoria externa formal das Fases 17, 18 e 19 a partir dos .zip no Drive (incluindo verificação do tamanho ~1,2 MB vs 371 KB da baseline) para promoção de READY_FOR_REAUDIT para CLOSED_VERIFIED + carimbo de quarentena na Página 1 dos 5 documentos públicos (AX-DOC-001..003, AX-PAPER-001, AX-LAUNCH-001). Bloqueia a abertura da Fase 20.</td>
+</tr>
+<tr>
+<td>Fase 20</td>
+<td>AX-TAINT-CAP</td>
+<td>P0-08..P0-12, P1-11, P1-12, P1-15</td>
+<td>Taint estrutural e interprocedural completo, GATE e @cap governados por policy.axpolicy.json assinado pelo Arquiteto, log !AXIOM-DECLASSIFY-AUDIT, @cap fail-closed sem handler e modelo formal de canais implícitos (PC-Taint dentro vs. timing/terminação fora). [Re-auditoria Carbon Rodada 2 — 13/12/2026: REPROVADA / REJECTED_WITH_BLOCKERS — Fechados: P0-11, P1-11, P1-12; Abertos com PoCs executáveis: P0-08 (PRE-masking/intervalos degenerados), P0-08b (min vs max + SEND/RECV + CALL/HOLE), P0-09 (nó standalone), P0-10 (4 divergências GBNF), P0-12 (MCP allow_unsigned/trusted_pubkeys/cache poisoning + Graph/Registry + CLI emit-c), P1-15 (HOLE sob PC-taint) e ADR-002.2 (GUARD Escalated + Union smuggling) + falha solo test_phase3::test_03 (6.13ms &gt;= 5.0ms); Fase 21 segue bloqueada.]</td>
+</tr>
+<tr>
+<td>Fase 21</td>
+<td>AX-MERKLE-SEC</td>
+<td>P0-13..P0-17, P1-09, P1-10, P1-14</td>
+<td>Formato AX0\x03 (#h3_&lt;32hex&gt;) com rejeição de legado e vetores dourados, Merkle-DAG 256-bit sobre fecho transitivo sem colisão de strings, cache ~/.cache/axiom0/v3 (0700, O_NOFOLLOW, HMAC pós-prova) e Registry assinado Ed25519 com trust_roots.json/revocations.json.</td>
+</tr>
+<tr>
+<td>Fase 22</td>
+<td>AX-NATIVE-SAFE</td>
+<td>P0-01, P0-02, P0-07, P1-03 (C11), P1-07, P1-08, P1-13, P2-03, P2-04, P2-07, RT-03..RT-05</td>
+<td>Publicação e teste por linha de native-subset-matrix.md com rejeição explícita rc=2 (UNSUPPORTED_IN_NATIVE_SUBSET), buffers dinâmicos ax_buf_t, __int128 saturado sem UB, limite de recursão, @cap C11, verificador intervalar 100% fail-closed (INTERVAL_VERIFIED) e fuzzing ASan/UBSan no CI.</td>
+</tr>
+<tr>
+<td>Fase 23</td>
+<td>AX-BACKEND-PARITY</td>
+<td>P0-18..P0-20, P1-16, P1-19, P2-08</td>
+<td>Guardas de overflow Int64/DDIV em Wasm e x86_64, validação estrita de aridade sem OOB, interpretador semantic_oracle.py + fuzzing diferencial 4-vias (Oráculo === C11 === Wasm === x86_64) e bloqueio de graduação de experimental/ sem qemu/naga/nvcc + diferencial.</td>
+</tr>
+<tr>
+<td>Fase 24</td>
+<td>AX-PROTO-ZERO-TRUST</td>
+<td>P0-21..P0-25, P1-17, P1-18, P2-09, P2-10</td>
+<td>!AXIOM-MSG sobre mTLS 1.3 com timeouts/pool/rate-limit, axucan2. Ed25519 + anti-replay jti, .axtape.json assinado com SMT pré-replay, e axiom mcp com role_token Ed25519 (architect vs. worker), travessia anti-TOCTOU dir_fd + O_NOFOLLOW e modelo de ameaça stdio.</td>
+</tr>
+<tr>
+<td>Fase 25</td>
+<td>AX-EVAL-REAL</td>
+<td>P0-26, P0-29 (congelamento), P0-30, P1-23, P1-27</td>
+<td>Congelamento final de spec/SPEC_v0.9.md + Primer auto-gerado, protocolo pré-registrado AX-EVAL-PROTO-001, conjunto held-out independente, baselines Python/Rust com esforço e retry equivalentes, custo BPE total faturável, logs JSONL brutos e revisão final do paper.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="10-especificacao-detalhada-das-fases-17-a-25-v51">10. Especificação Detalhada das Fases 17 a 25 (v5.1)<a class="headerlink" href="#10-especificacao-detalhada-das-fases-17-a-25-v51" title="Permanent link">&para;</a></h1>
+<ul>
+<li>
+<ol>
+<li>Fase 17 (AX-TRUTH): Inicializa Git sobre o AX-V2-001A original (tag: v2.0.0-quarantined-baseline); rebaixa versão para 0.9.0-alpha; move aarch64/wgsl/cuda para axiomc/experimental/; corrige tel = {0} e chmod +x axiom; ativa -fsanitize=address,undefined -Werror reais no CI; redige spec/SPEC_v0.9_Semantic_Draft.md (oráculo formal de Int64, divisão truncada a zero, shifts, Decimal<S>, floats sem NaN/Inf, taint, GATE, códigos 1001..1021 e limites); grava a seção Fora de Escopo no README.md; e congela tests/adversarial/test_p0_regression_matrix.py cobrindo todos os P0s e RTs. [Status: CONCLUÍDA — CLOSED_VERIFIED ✓ em AX-PHASE17-001 / tag v0.9.0-alpha.phase17]</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Fase 18 (AX-PARSE-SAFE): Congela sintaxe adotando registradores SSA nomeados (%[a-z][a-z0-9_]{0,31}) e removendo definitivamente o formato L2; elimina 100% de sympy.sympify/eval via construtor AST whitelisted; aplica orçamento anti-DoS (256 KB fonte, linha 4096 B, profundidade AST 32, 128 conjunções); exige operandos balanceados por opcode; impõe validate_wellformed_ast pós-L1 e pós-L0 (proibindo símbolos/tipos indefinidos e declarações duplicadas); e fecha step_checker.py contra \n e SMTUnknownError. Conforme ADR-002.1, os registradores SSA nomeados (%net_payout) ancoram a atenção semântica do LLM na superfície L1 (mantendo De Bruijn exclusivo do binário AX0\x03), com delimitadores fechados por linha e zero checksum aritmético exigido ao modelo. [Status: CONCLUÍDA — CLOSED_VERIFIED ✓ em AX-PHASE18-001 / tag v0.9.0-alpha.phase18]</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Fase 19 (AX-SOUND-SMT): Fixa z3-solver==4.13.4.0 obrigatório e Z3 QF_BV (BitVec(64) para Int64 com BVAddNoOverflow/BVSubNoOverflow/BVMulNoOverflow/BVSDiv + !(a==-2^63 &amp;&amp; b==-1), e BitVec(128) escalado para Decimal&lt;0..6&gt;) como semântica única; define timeout 2.000 ms/obrigação e 5.000 ms/cápsula retornando UNKNOWN_TIMEOUT fail-closed; exige DECREASES: provado no Z3 para LOOP (Steps&gt;32) e auto-recursão sob SMT_PROVED; restringe Assume-Guarantee a callees PROVED em DAG acíclico; rejeita PRE insatisfatível, POST ausente e programa vazio; valida concretamente todo WITNESS contra PRE; separa vereditos (PROVED, FUZZ_BOUNDED_5K_OK com &gt;=1000 amostras válidas, RUNTIME_CHECKED_ONLY); e bloqueia todos os emit-* sem verificação aprovada. [Status: CONCLUÍDA — CLOSED_VERIFIED ✓ em AX-PHASE19-001 / tag v0.9.0-alpha.phase19]</li>
+</ol>
+</li>
+<li>3.5. Gate 19.5 (CLOSED_VERIFIED ✓): (a) Re-auditoria externa formal das Fases 17, 18 e 19 a partir dos arquivos .zip no Google Drive (incluindo verificação do tamanho ~1,2 MB vs 371 KB da baseline) para promoção de READY_FOR_REAUDIT para CLOSED_VERIFIED; e (b) aplicação obrigatória do banner/carimbo de quarentena (QUARANTINED PRE-RELEASE) na Página 1 dos 5 documentos públicos (AX-DOC-001, AX-DOC-002, AX-DOC-003, AX-PAPER-001, AX-LAUNCH-001). Requisitos cumpridos e verificados formalmente, liberando a execução da Fase 20 (Slice 1).</li>
+<li>
+<ol>
+<li>Fase 20 (AX-TAINT-CAP): Parseia <Origin:...> estruturalmente, expande aliases @type e rastreia campos de Record/Union; propaga taint interproceduralmente em RET/OUT:, CALL #node, ?hole, SPAWN, MAP, SEND/RECV e PERSIST_LOAD; exige policy.axpolicy.json assinado pelo Arquiteto para autorizar @cap e definir min_confidence_bps + required_bounds implicados pelo GATE no Z3 (mais anti-tautologia SAT(¬GATE_pred)); emite log !AXIOM-DECLASSIFY-AUDIT; falha fechado (1007) sem cap_handler; zera conf_bps sem logprobs reais; e bloqueia canais implícitos dentro do modelo (PC-Taint em GUARD/MATCH/WHILE, índice de slot, tamanho de slice/canal, tag de union e prompt) documentando timing/terminação/código de erro ao host como fora do modelo. Conforme ADR-002.2, padroniza abstenção epistémica tipada sem novos opcodes via RET Escalated(code) (AX_TAG_ESCALATED = 3) e padrão algébrico Union[Ok: T, Uncertain: #EscalationAsk] sempre que logprobs reais não estiverem disponíveis (conf_bps = 0) ou a incerteza exigir escalação estruturada ao Arquiteto/humano. Incremento v5.3: incluir explicitamente o vetor P0-08b (REQUIRE (val &gt;= 0 AND Conf&gt;=0.0) abaixo do piso de confiança declarado no @infer) como teste obrigatório da fase. [Status: REPROVADA (REJECTED_WITH_BLOCKERS) na re-auditoria externa de 13/12/2026 sobre AX-PHASE20-001B — devolvida com 18 PoCs de bypass e regressão em test_phase4_suite.py; IDs P0-08, P0-08b, P0-09, P0-10 (GBNF), P0-11, P0-12, P1-11, P1-12 (mock default), P1-15 e ADR-002.2 permanecem ABERTOS; binário .zip e pip --require-hashes permanecem NÃO VERIFICADOS neste sandbox offline.] <strong>[Rodada 2 (AX-PHASE20-002B, 13/12/2026): REPROVADA (REJECTED_WITH_BLOCKERS) — fechou P0-11, P1-11 e P1-12, mas permanecem ABERTOS P0-08, P0-08b, P0-09, P0-10 (GBNF), P0-12 (MCP/cache poisoning/Graph/Registry/CLI), P1-15 e ADR-002.2 com 25 novos PoCs executáveis + regressão de latência solo em test_phase3_suite.py::test_03 (6.13 ms &gt;= 5.0 ms); binário .zip AX-PHASE20-002A e pip --require-hashes permanecem NÃO VERIFICADOS neste sandbox offline. Fase 21 bloqueada.]</strong></li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Fase 21 (AX-MERKLE-SEC): Introduz AX0\x03 (#h3_&lt;32hex&gt;) com vetores dourados e rejeição explícita de AX0\x01/AX0\x02; calcula digests SHA-256 de 256 bits sobre o fecho transitivo de definições preservando literais string com prefixo de tamanho; migra cache para ~/.cache/axiom0/v3 (0700, O_NOFOLLOW, verificação formal + HMAC local antes de dlopen); empacota fecho transitivo completo no Registry com assinatura Ed25519 verificada contra trust_roots.json e revocations.json; e blinda o decoder AX0\x03 e o GraphWorkspace. Incrementos v5.3: (a) incluir a PoC de troca #a/#b (mesma chave de cache para comportamentos distintos) na matriz adversarial; (b) amarrar compute_fill_merkle_hash ao contrato completo do hole (PRE/POST/TEST), não apenas TARGET + BODY + RET; e (c) remover Latency&lt;= do hash canônico (metadado informativo fora de SPEC:) e elevar o digest publicado de 48 bits ([:12]) para &gt;= 128 bits ([:32]).</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Fase 22 (AX-NATIVE-SAFE): Publica native-subset-matrix.md e test_native_subset_matrix.py, rejeitando com rc=2 (UNSUPPORTED_IN_NATIVE_SUBSET) qualquer construção fora do subconjunto C11 (Native_Approved ⊆ Z3_Proved); rejeita NUL, UTF-8 inválido, truncamentos, ERANGE e identificadores inválidos; usa buffers dinâmicos ax_buf_t, __int128 saturado sem UB, limite de pilha depth&lt;=64 e detecção de ciclos; valida @cap C11; reprova qualquer POST:/INV: não decidido pelo intervalo (INTERVAL_VERIFIED); e roda &gt;=5.000 vetores de fuzzing ASan/UBSan no CI. Regra dura v5.3: axiom-native check nunca imprime PROVED fora da paridade bit-precisa; qualquer construto não suportado devolve obrigatoriamente rc=2 (UNSUPPORTED).</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Fase 23 (AX-BACKEND-PARITY): Adiciona guardas de overflow Int64/DDIV em codegen_wasm.py e codegen_x86_64.py e validação estrita de aridade sem OOB; constrói axiomc/semantic_oracle.py a partir da Spec da Fase 17; executa fuzzing diferencial 4-vias (Oráculo === C11 === Wasm [Node+VM] === x86_64) em &gt;1.000 casos extremos + &gt;=2.000 programas/entradas geradas; e mantém aarch64/wgsl/cuda em experimental/ até execução real (qemu-aarch64/naga/nvcc) + aprovação diferencial.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Fase 24 (AX-PROTO-ZERO-TRUST): Coloca !AXIOM-MSG sobre mTLS 1.3 com timeouts, pool de threads e rate-limit; substitui axucan1. por axucan2. Ed25519 com jti anti-replay e orçamento completo (Calls locais/remotas, Mem, Steps); exige assinatura Ed25519, &gt;=1 backend real e prova SMT em .axtape.json; e blinda axiom mcp com role_token Ed25519 (architect vs. worker), travessia anti-TOCTOU dir_fd + O_NOFOLLOW e modelo explícito de ameaça stdio. Incremento v5.3: emitir artefato verificável de prova (SMT-LIB / contraexemplo + digest do verificador) nas respostas MCP e do protocolo, em vez de depender apenas da string PROVED.</li>
+</ol>
+</li>
+<li>
+<ol>
+<li>Fase 25 (AX-EVAL-REAL): Congela spec/SPEC_v0.9.md e AXIOM_PRIMER.txt auto-gerado; isola o teste interno de falhas sem rótulo pass@k; pré-registra AX-EVAL-PROTO-001 com conjunto held-out independente; executa LLMs reais (N&gt;=5 seeds) contra python3 e rustc reais com esforço e retry equivalentes; contabiliza custo total BPE faturável (tiktoken/HF); publica todos os logs JSONL brutos; e atualiza AX-PAPER-001 (com BibTeX completo e seção de limitações/fora de escopo) antes de qualquer liberação pública. Conforme ADR-002.2, mede obrigatoriamente o Custo Cognitivo Total do Loop em tokens BPE reais (Primer + Briefing + Scoped_GBNF + todas as tentativas + relatórios !AXIOM-DELTA) e não apenas o tamanho estático da cápsula final. Incremento v5.3: consolidar no AX-ADR-002 os registradores nomeados como forma canônica nos manuais, primer e GBNF (aposentando %0..%k como ensino padrão) e manter experimental/ (aarch64, wgsl, cuda, Lens, CEGIS e registry) estritamente fora de qualquer claim de GA.</li>
+</ol>
+</li>
+</ul>
+<h1 id="11-mapa-executivo-do-ciclo-v010-camada-cognitiva-fubu-ergonomia-para-utilizador-ia-fases-26-a-28">11. Mapa Executivo do Ciclo v0.10 — Camada Cognitiva FUBU &amp; Ergonomia para Utilizador IA (Fases 26 a 28)<a class="headerlink" href="#11-mapa-executivo-do-ciclo-v010-camada-cognitiva-fubu-ergonomia-para-utilizador-ia-fases-26-a-28" title="Permanent link">&para;</a></h1>
+<p>Governado por AX-ADR-002, este ciclo permanece CONGELADO até que o núcleo (Fases 19 a 22) atinja o status CLOSED_VERIFIED e o ciclo integral de remediação (Fases 17 a 25) esteja formalmente concluído. Uma vez aberto, inicia imediatamente após o gate CLOSED_VERIFIED da Fase 25 (v0.9.0-alpha), obedecendo às mesmas regras de "Uma Fase = Uma Tag Git + Um Pacote Revisável .zip/.patch + Gate Não Auto-Certificável READY_FOR_REAUDIT" e zero adição de opcodes:</p>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Codinome</th>
+<th>Demandas do Utilizador IA (AX-ADR-002)</th>
+<th>Entregável Central &amp; Tag Git</th>
+<th>Critério de Aceite Não Auto-Certificável (DoD)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fase 26</td>
+<td>AX-CONTEXT-JOURNAL</td>
+<td>ADR-002.3 (!AXIOM-CONTEXT), ADR-002.4 (.axjournal.json + Fim dos 9 perfis)</td>
+<td>Briefing determinístico axiom context / MCP axiom_context_pack com orçamento BPE e manifesto TRUNCATED:, diário assinado .axjournal.json fora do hash #h3_ e cabeçalho unificado !AXIOM v1.0 (tag: v0.10.0-alpha.phase26)</td>
+<td>0% de truncamento silencioso sob qualquer --budget-tokens; hash #h3_&lt;32hex&gt; invariante à adição de entradas no .axjournal.json; migração automática lossless v0.1 -&gt; v1.0 em 100% do corpus.</td>
+</tr>
+<tr>
+<td>Fase 27</td>
+<td>AX-EDIT-ALGEBRA</td>
+<td>ADR-002.5 (Álgebra de Edição + Diff Semântico), ADR-002.6 (Execução Sombra)</td>
+<td>Operadores cirúrgicos CLI/MCP (add_guard, replace_instr, replace_body, tighten_post, weaken_pre, swap_callee) com !AXIOM-SEMANTIC-DIFF no Z3 + dry-run axiom simulate emitindo !AXIOM-SHADOW-EFFECTS (tag: v0.10.0-alpha.phase27)</td>
+<td>Worker impedido por role_token Ed25519 de afrouxar SPEC: ou apagar TEST: via álgebra de edição; !AXIOM-SEMANTIC-DIFF provando domínio alterado no Z3; axiom simulate bloqueando violação de política com 0 chamadas ao handler @cap real.</td>
+</tr>
+<tr>
+<td>Fase 28</td>
+<td>AX-NEGOTIATE</td>
+<td>ADR-002.7 (Negociação Multi-Agente Assistida por Z3 + Escalação ?ask)</td>
+<td>Protocolo !AXIOM-MSG v0.3 sobre mTLS 1.3 + axucan2. com frames tipados PROPOSE_SPEC, CHALLENGE_SPEC (com witness/UNSAT Z3), COUNTER_BUDGET, ESCALATE_UNCERTAIN e ACCEPT_POLICY (tag: v0.10.0-alpha.phase28)</td>
+<td>Worker refutando especificação irrealizável do Arquiteto com witness Z3 validado automaticamente; rejeição 100% fail-closed de CHALLENGE_SPEC sem prova Z3 válida (anti-bluff); benchmark multi-agente demonstrando redução de retries cegos e tokens totais.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="12-especificacao-tecnica-passo-a-passo-das-novas-fases-26-a-28-v010">12. Especificação Técnica Passo a Passo das Novas Fases 26 a 28 (v0.10)<a class="headerlink" href="#12-especificacao-tecnica-passo-a-passo-das-novas-fases-26-a-28-v010" title="Permanent link">&para;</a></h1>
+<h2 id="fase-26-briefing-de-contexto-de-primeira-classe-diario-de-proveniencia-assinado-unificacao-de-perfis-ax-context-journal-v0100-alphaphase26">Fase 26: Briefing de Contexto de Primeira Classe, Diário de Proveniência Assinado &amp; Unificação de Perfis (AX-CONTEXT-JOURNAL — v0.10.0-alpha.phase26)<a class="headerlink" href="#fase-26-briefing-de-contexto-de-primeira-classe-diario-de-proveniencia-assinado-unificacao-de-perfis-ax-context-journal-v0100-alphaphase26" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Pré-Requisito Estrito: Fases 17 a 25 marcadas CLOSED_VERIFIED (formato AX0\x03, chaves Ed25519 trust_roots.json e Z3 QF_BV operacionais).</li>
+<li>
+<ol>
+<li>Compilador de Briefing Determinístico (axiomc/context_pack.py, CLI axiom context, MCP axiom_context_pack):</li>
+</ol>
+</li>
+<li>Gera um documento estruturado !AXIOM-CONTEXT v0.1 a partir do grafo AX0\x03 vivo para uma cápsula ou ?hole alvo, parametrizado por --budget-tokens <N> e --tokenizer <cl100k_base|o200k_base|hf_path>.</li>
+<li>Cabeçalho normativo: BUDGET_TOKENS: <used> / <max>, TARGET_HASH: #h3_&lt;32hex&gt;, POLICY_DIGEST: <sha256> e DECLARATION_CHECKSUMS: [...] (computados pelo compilador para detectar corrupção de janela/transporte).</li>
+<li>Empacotamento determinístico em 4 camadas de prioridade estrita: (P0 — Inegociável) assinatura da cápsula alvo, CAPS, BUDGET, THEORY, SPEC (PRE, POST, INV, DECREASES) e restrições policy.axpolicy.json aplicáveis (se P0 sozinho exceder <max>, falha fechado com ERR_CONTEXT_BUDGET_TOO_SMALL em vez de emitir contrato mutilado); (P1) assinaturas e contratos públicos (IN/OUT/PRE/POST) dos callees/tipos diretos sem os seus BODY:; (P2) vetores TEST: e PINNED_TEST: existentes; (P3) entradas recentes relevantes do .axjournal.json (alternativas já rejeitadas pelo Z3).</li>
+<li>Sempre que qualquer item de P1–P3 for podado para caber em <max>, o compilador emite obrigatoriamente a secção TRUNCATED: [P3:journal_entry_4 (118 tok), ...] listando exatamente o que ficou de fora.</li>
+<li>
+<ol>
+<li>Proveniência e Diário Estruturado Fora da Banda Semântica (.axjournal.json):</li>
+</ol>
+</li>
+<li>Envelope JSON canónico assinado em Ed25519 (cryptography==44.0.0, verificado contra trust_roots.json / revocations.json) armazenado lado a lado com o pacote AX0\x03 no Registry e no Workspace.</li>
+<li>Regista por revisão: capsule_merkle_id (#h3_&lt;32hex&gt;), metadados declarados do gerador (agent_did, model_id, temperature, seed), context_sha256 do !AXIOM-CONTEXT consumido, lista auditável de tentativas rejeitadas (rejected_attempt_sha256, delta_stage, z3_witness, fault_slice) e a linhagem causal pinned_tests_lineage ligando cada PINNED_TEST: à falha que o originou.</li>
+<li>Invariante de Ortogonalidade Merkle: O cálculo de #h3_&lt;32hex&gt; em AX0\x03 ignora completamente .axjournal.json, preservando 100% de deduplicação alfa entre sessões/modelos distintos.</li>
+<li>
+<ol>
+<li>Desfragmentação dos 9 Perfis em Cabeçalho Único (!AXIOM v1.0):</li>
+</ol>
+</li>
+<li>Substitui a matriz fragmentada de 9 cabeçalhos (@core, @verified, @systems, @tensor, @finance, @stochastic, @async, @edge, @multitheory) pelo cabeçalho universal !AXIOM v1.0.</li>
+<li>Cada @node / ?hole declara apenas as teorias e capacidades que efetivamente utiliza (THEORY: [BV64, Decimal&lt;2&gt;], CAPS: [#Vault], BUDGET: [...]), inferindo [Int64] como default puro quando THEORY: é omitido.</li>
+<li>Inclui conversor determinístico axiom migrate --to v1.0 provado por equivalência de hash AX0\x03 antes/depois da migração.</li>
+<li>Entregáveis da Fase 26: AX-PHASE26-001A_v0.10.0-alpha_AX-CONTEXT-JOURNAL.zip, AX-PHASE26-001B_v0.10.0-alpha_AX-CONTEXT-JOURNAL.patch e relatório AX-PHASE26-001 (READY_FOR_REAUDIT).</li>
+</ul>
+<h2 id="fase-27-algebra-de-edicao-cirurgica-com-diff-semantico-execucao-sombra-antes-de-efeito-ax-edit-algebra-v0100-alphaphase27">Fase 27: Álgebra de Edição Cirúrgica com Diff Semântico &amp; Execução Sombra Antes de Efeito (AX-EDIT-ALGEBRA — v0.10.0-alpha.phase27)<a class="headerlink" href="#fase-27-algebra-de-edicao-cirurgica-com-diff-semantico-execucao-sombra-antes-de-efeito-ax-edit-algebra-v0100-alphaphase27" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<ol>
+<li>Álgebra de Edição Verificada (axiomc/edit_algebra.py, CLI axiom edit, MCP axiom_edit_*):</li>
+</ol>
+</li>
+<li>Implementa 6 operadores algébricos tipados sobre o AST/grafo transacional em substituição à regeneração textual completa:</li>
+<li>replace_instr(target_node, reg_name, new_op, new_args): substitui uma única instrução SSA verificando preservação de tipo dos usos a jusante.</li>
+<li>add_guard(target_node, before_reg, cond_expr, else_ret): insere guarda total exatamente antes do registrador culpado apontado por FAULT_SLICE:.</li>
+<li>replace_body(target_node, body_lines, ret_expr): substitui apenas BODY: mantendo IN, OUT, CAPS, BUDGET, SPEC e TEST: congelados em leitura.</li>
+<li>swap_callee(target_node, call_reg, new_callee_ref): troca o alvo #node ou #h3_&lt;32hex&gt; validando compatibilidade Assume-Guarantee e CAPS/BUDGET.</li>
+<li>tighten_post(target_node, added_post_expr): conjuga nova garantia em POST: provando no Z3 que POST_new =&gt; POST_old (autorizado a architect; permitido a worker apenas se estritamente mais forte e sem tocar em TEST:).</li>
+<li>weaken_pre(target_node, new_pre_list): exige obrigatoriamente role_token Ed25519 com papel architect e re-verifica todo o cone reverso de chamadores.</li>
+<li>Motor de Diff Semântico (!AXIOM-SEMANTIC-DIFF v0.1): Para toda edição aceita, consulta o Z3 QF_BV comparando a versão anterior N_old e a nova N_new, emitindo um resumo formal: INPUT_DOMAIN_DELTA (caracterização simbólica ou witness de entradas antes aceitas e agora guardadas/rejeitadas), OUTPUT_EQUIVALENCE_ON_SHARED_OK (PROVED_IDENTICAL ou witness de divergência intencional), CONTRACT_STRENGTH_DELTA (IDENTICAL, STRONGER, WEAKER) e BUDGET_DELTA.</li>
+<li>!AXIOM-DELTA v0.3 passa a sugerir diretamente a chamada algébrica mínima de reparo (SUGGESTED_EDIT_OP: add_guard(#avg, before=%quot, cond="count &gt; 0", else_ret="Rejected(0)")).</li>
+<li>
+<ol>
+<li>Execução Sombra Verificável (axiomc/shadow_sim.py, CLI axiom simulate, MCP axiom_simulate):</li>
+</ol>
+</li>
+<li>Executa qualquer cápsula verificada contra um Host Simulado Determinístico sintetizado automaticamente a partir de policy.axpolicy.json e cenários de entrada/fixtures fornecidos, mantendo cap_handler e FFI reais 100% desconectados.</li>
+<li>Captura a trilha ordenada completa de intenções de efeito (@cap, @extern, PERSIST_STORE/DELTA, SPAWN/SEND) no recibo !AXIOM-SHADOW-EFFECTS v0.1, validando invariantes de política de sessão (tetos acumulados por operação, ordem obrigatória de chamadas, ausência de efeitos em caminhos Rejected/Escalated).</li>
+<li>Quando 100% dos invariantes sombra passam, emite um comprovativo assinado shadow_clearance (vinculado ao #h3_&lt;32hex&gt; + policy_sha256 + entradas/cenário) que o host C11/Wasm pode exigir antes de habilitar handlers @cap reais.</li>
+<li>Entregáveis da Fase 27: AX-PHASE27-001A_v0.10.0-alpha_AX-EDIT-ALGEBRA.zip, AX-PHASE27-001B_v0.10.0-alpha_AX-EDIT-ALGEBRA.patch e relatório AX-PHASE27-001 (READY_FOR_REAUDIT).</li>
+</ul>
+<h2 id="fase-28-protocolo-tipado-de-negociacao-inter-agentes-assistido-por-z3-ax-negotiate-v0100-alphaphase28">Fase 28: Protocolo Tipado de Negociação Inter-Agentes Assistido por Z3 (AX-NEGOTIATE — v0.10.0-alpha.phase28)<a class="headerlink" href="#fase-28-protocolo-tipado-de-negociacao-inter-agentes-assistido-por-z3-ax-negotiate-v0100-alphaphase28" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<ol>
+<li>Máquina de Estados de Negociação Formal em !AXIOM-MSG v0.3 (axiomc/negotiation.py):</li>
+</ol>
+</li>
+<li>Opera exclusivamente sobre o canal autenticado mTLS 1.3 + delegação axucan2. (Ed25519 com jti anti-replay) estabelecido na Fase 24.</li>
+<li>Estende o ciclo de vida de ?hole com 5 frames tipados e auditáveis:</li>
+<li>MSG_PROPOSE_SPEC: Arquiteto envia !AXIOM-CONTEXT v0.1 assinado para o ?hole alvo.</li>
+<li>MSG_CHALLENGE_SPEC: Em vez de falhar silenciosamente em retries quando o contrato do Arquiteto é defeituoso, o Worker submete uma refutação formal contendo challenge_kind ∈ {WITNESS_OVERFLOW_REQUIRED, PRE_POST_CONTRADICTION, BUDGET_LOWER_BOUND_UNSAT} + artefato .smt2 / witness concreto. Verificação Zero-Trust no Arquiteto: o nó do Arquiteto reexecuta independentemente a obrigação no seu próprio Z3 (timeout &lt;= 2s); se a refutação não se confirmar matematicamente, o CHALLENGE_SPEC é rejeitado como inválido (ERR_INVALID_CHALLENGE_PROOF) e contabilizado contra a quota do Worker.</li>
+<li>MSG_COUNTER_BUDGET: Worker entrega um @fill que passa 100% em PRE =&gt; POST, mas requer envelope de recursos maior (ex.: Steps&lt;=64 em vez de Steps&lt;=32), anexando a prova DECREASES: / telemetria de custo mínimo para decisão explícita do Arquiteto.</li>
+<li>MSG_ESCALATE_UNCERTAIN: Worker devolve um pedido estruturado ?ask (question_schema, finite_options, blocking_ambiguity) quando SPEC: admite múltiplas interpretações incompatíveis, suspendendo a síntese até desambiguação assinada do Arquiteto ou humano.</li>
+<li>MSG_ACCEPT_POLICY: Arquiteto emite revisão assinada em Ed25519 do contrato/orçamento (registada automaticamente no .axjournal.json com a prova CHALLENGE_SPEC que motivou a mudança) ou rejeita encerrando a delegação.</li>
+<li>
+<ol>
+<li>Validação Empírica de Enxame com Contratos Defeituosos e Ambíguos (evals/run_negotiation_evals.py):</li>
+</ol>
+</li>
+<li>Conjunto dedicado de tarefas multi-agente contendo contratos inicialmente impossíveis (overflow de borda esquecido pelo Arquiteto, orçamento Steps subdimensionado e requisito sub-especificado), medindo a taxa de deteção formal via CHALLENGE_SPEC / ESCALATE_UNCERTAIN e a economia real de tokens BPE frente ao baseline de retry cego.</li>
+<li>Entregáveis da Fase 28: AX-PHASE28-001A_v0.10.0-alpha_AX-NEGOTIATE.zip, AX-PHASE28-001B_v0.10.0-alpha_AX-NEGOTIATE.patch e relatório AX-PHASE28-001 (READY_FOR_REAUDIT).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: AX-DOC-004: AXIOM-0 Open-Source Release, Verification &amp; Operations Playbook (v2.0.0 GA)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/" class="md-footer__link md-footer__link--next" aria-label="Próximo: AX-PLAN-002: Plano Mestre Faseado da Documentação Oficial Completa — AXIOM-0 v2.0.0 GA">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                AX-PLAN-002: Plano Mestre Faseado da Documentação Oficial Completa — AXIOM-0 v2.0.0 GA
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

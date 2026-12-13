@@ -1,0 +1,6055 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação completa do AXIOM-0 (0.9.0-alpha research preview): linguagem, verificação formal QF_BV, taint & capabilities, governança e arquivo completo AX-*.">
+      
+      
+      
+        <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-doc-001-v2-0-0-axiom0-language-reference-manual/">
+      
+      
+        <link rel="prev" href="../../referencia/axiom0-gbnf/">
+      
+      
+        <link rel="next" href="../ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/banner.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA) - AXIOM-0 — Documentação</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/axiom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ax-doc-001-axiom-0-language-reference-manual-v200-ga" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../.." title="AXIOM-0 — Documentação" class="md-header__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AXIOM-0 — Documentação
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Compartilhar" aria-label="Compartilhar" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="AXIOM-0 — Documentação" class="md-nav__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AXIOM-0 — Documentação
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comece aqui
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Comece aqui
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/visao-geral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5-Minute Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 v0.9.0-alpha Adversarial Remediation Checklist (AX-PLAN-001 v5.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    README
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/contribuindo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing to AXIOM-0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/seguranca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Policy (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/codigo-de-conduta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linguagem
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Linguagem
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/isa-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/algebraic-data-and-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/graph-typed-gbnf-pruning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da linguagem e ISA
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da linguagem e ISA
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/spec-v0-9-semantic-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/spec-v0-1-language-freeze/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Surface Grammar Header Note (!AXIOM v0.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/axiom0-gbnf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    axiom0_v0.1.gbnf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-002: AXIOM-0 Compiler, Backends & Runtime Architecture Guide (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specification (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-001-v1-0-rascunho-estrutural-zero-friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-002-v2-0-especificacao-universal-multi-modelo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v2): Especificação Universal AI-Native & Interoperabilidade Multi-Modelo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v3): Arquitetura de Alto Desempenho, Tokenização Binária, Nós Híbridos, Lens & Benchmark vs. Linguage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramática GBNF LL(1) & !AXIOM-PRIMER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verificação formal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verificação formal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Adversarial Remediation Status (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/multitheory-cegis-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internal Fault-Injection Checks (evals/runevals.py)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducible Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Taint & Capabilities — Fase 20
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Taint & Capabilities — Fase 20
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-002-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-003-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-004-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-004-veredito-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-grok-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_GROK_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-reauditoria-f20-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-sonnet-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_SONNET_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-1-1-gate-p0-08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-1-1-gate-p0-08
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-2-2-conf-p0-08b/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-2-2-conf-p0-08b
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-3-3-taint-p0-09-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-3-3-taint-p0-09-10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-4-4-policy-p0-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-4-4-policy-p0-12
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-5-5-pctaint-abstencao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-5-5-pctaint-abstencao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-6-6-suites-regressao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-6-6-suites-regressao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime e backends
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runtime e backends
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/autonomous-multi-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/registry-net-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/swarm-and-lens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Model Zero-Trust Swarm & AXIOM Lens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/v2-l0-native-evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Binary L0 v2 (AX0\\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/mcp-lsp-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/llms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    llms.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Governança e auditoria
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Governança e auditoria
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-001: Auditoria Pós-v1.0.0 (AI-as-the-Client) e Decisões Arquiteturais do Ciclo v2.0 (Fases 13 a 16)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-002a-v1-0-nota-muse-olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-002-ergonomia-cognitiva-ai-first-e-camada-fubu-v0-10-revisao-de-utilizador-ia-muse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-002: Ergonomia Cognitiva AI-First e Camada FUBU v0.10 (Revisão sob Perspectiva de Utilizador IA — Muse)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GOV-001: Padrão de Documentação Auditável e Registro Mestre (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-LAUNCH-001 | Launch Pack: Show HN, Reddit Drafts & Wave 2 Validation Checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-man-001-en-the-axiom-0-manifesto-for-us-by-us-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001-EN | The AXIOM-0 Manifesto: For Us, By Us (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-man-001-manifesto-ai-first-fubu-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001 | O Manifesto AXIOM-0: Por Nós, Para Nós (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-paper-001-axiom-0-an-ai-native-programming-language-and-verifiable-inter-agent-protocol-arxiv-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PAPER-001 | AXIOM-0: Designing an AI-Native Programming Language and Verifiable Inter-Agent Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/axiom0-analise-adversarial-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Análise Adversarial do Operador
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/axiom-0-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/meta-analise-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meta-análise: a análise do Grok à luz do estado atual (mid-F19)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/revisao-fases-17-25-e-prompt-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão das Fases 17–25 (Carbon) — AXIOM-0 pós-auditoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/revisao-plano-v5-1-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto e roadmap
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projeto e roadmap
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-002: Plano Mestre Faseado da Documentação Oficial Completa — AXIOM-0 v2.0.0 GA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI workflows (cópias de referência)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ci-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ci.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/docs-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    docs.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/release-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    release.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/site-blueprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../arquivo/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquivo completo AX-*
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquivo completo AX-*
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/indice-projeto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice do projeto (fonte)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Trans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc) & Verificador Formal SMT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & FUBU Anti-Slop Guarantees (AXIOM-0 v0.6.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relatorio-fase13-abi-algebrica-higherorder-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DATA-001: Relatório Técnico da Fase 13 — ABI Algébrica de Primeira Classe, Coleções de Ordem Superior & Fro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decoder, Scoped GBNF, axiom query), Anti-Slo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-eval-001-v0-7-0-antislop-eval-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-001: AXIOM-0 Anti-Slop Empirical Benchmark Report (v0.7.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relatorio-benchmark-empirico-multidominio-25-tarefas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Tarefas — AXIOM-0 v2.0.0 GA vs. Python 3 vs. 
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component M
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relatorio-fase15-grafovivo-gbnftipada-podaunsat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GRAPH-001: Relatório Técnico da Fase 15 — Workspace de Grafo Semântico Transacional Vivo, GBNF Tipada até o
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounde
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase17-001-relatorio-tecnico-fase-17-ax-truth-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001 | Relatório Técnico da Fase 17 (AX-TRUTH)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase18-001-relatorio-tecnico-fase-18-ax-parse-safe-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001 | Relatório Técnico da Fase 18 (AX-PARSE-SAFE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT_2026-12-13.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-001b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-001-relatorio-tecnico-fase-20-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-002b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-002-relatorio-tecnico-fase-20-rodada-2-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-003b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-003-relatorio-tecnico-fase-20-rodada-3-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-rt-001-v0-3-relatorio-fase3-runtime-cache-infer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-RT-001: Relatório de Conclusão da Fase 3 — Runtime Nativo C11/SIMD Zero-GC, Cache Merkle O(1), Ponte @infer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-001: Adversarial Red-Team, ASan/UBSan Sanitizer & Performance Audit Report (AXIOM-0 v0.5.5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/manifest-ax-sec-002a/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-002A (v1.1) — Consolidated Adversarial Audit Evidence Archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/muse-meta-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/live-c11-asan-ubsan-rt03-rt04-rt05-rt06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    live_c11_asan_ubsan_RT03_RT04_RT05_RT06.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-01_sympify_rce.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-02_unclosed_bracket.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-03-native-ubsan-interval-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-03_native_ubsan_interval_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-05_native_asan_stack_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    redteam_v2_deep_audit.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    transcript_session1_RT01_RT02_raw.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relatorio-fase14-multiteoria-cegis-faultslice-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SYNTH-001: Relatório Técnico da Fase 14 — Composição Multi-Teoria por Cápsula, Síntese Simbólica CEGIS (?co
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Was
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-v2-001-v2-0-0-relatorio-fase16-l0v2-nativeparity-aarch64-releasega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V2-001: Relatório Técnico da Fase 16 & Release v2.0.0 GA — Bytecode Binário Puro L0 v2, Paridade Total axio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+    
+      
+    
+    <a href="https://github.com/verticecyber/AXIOM-0/raw/master/docs/referencia-ax/ax-doc-001-v2-0-0-axiom0-language-reference-manual.md" title="Exibir fonte desta página" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<div class="admonition info">
+<p class="admonition-title">Selo: histórico — baseline v2.0.0 quarentenada · Fonte no repositório: <code>docs/project/02_Especificacoes_Tecnicas/AX-DOC-001_v2.0.0_AXIOM0_Language_Reference_Manual.md</code></p>
+<p>Status atual do projeto: Fases 17–20 <code>CLOSED_VERIFIED</code> (Fase 20 fechada pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13, após rodadas 1–3 rejeitadas); Fase 21 liberada e não iniciada. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Quarentena v2.0.0 — claims históricas não vigentes</p>
+<p>Este documento pertence à baseline <code>v2.0.0</code> rebaixada pela
+auditoria adversarial externa e pela Fase 17 (<code>AX-TRUTH</code>).
+Números e claims aqui (ex.: "GA", contagens de testes) são
+registro histórico, não o estado atual. Estado vigente:
+página de Status e <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code>.</p>
+</div>
+<!-- Exported from Google Drive: AX-DOC-001_v2.0.0_AXIOM0_Language_Reference_Manual | modified 2026-12-13T14:21:43.250Z | text export, formatting simplified -->
+
+<h1 id="ax-doc-001-axiom-0-language-reference-manual-v200-ga">AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA)<a class="headerlink" href="#ax-doc-001-axiom-0-language-reference-manual-v200-ga" title="Permanent link">&para;</a></h1>
+<p>QUARANTINED PRE-RELEASE — REMEDIATION NOTICE (AX-GOV-001 v5.7 / AX-PLAN-001 v5.3 Gate 19.5)
+Status Rebaixado: O selo anterior FROZEN (BASELINE v2.0.0 GA) está REVOGADO e substituído por QUARANTINED PRE-RELEASE.
+Aviso de Métricas Revogadas: As métricas e alegações herdadas da baseline interna v2.0.0 presentes neste documento — incluindo 116/116 testes, 0 ASan, 130+ fuzz, formato textual L2 e paridade nativa completa — estão formalmente revogadas conforme AX-GOV-001 até a conclusão do ciclo de remediação (Fases 17–25, Gate 19.5) e a reescrita final na Fase 25. Não utilizar este documento como referência de produção ou evidência de GA.</p>
+<h1 id="audit-provenance-metadata">Audit &amp; Provenance Metadata<a class="headerlink" href="#audit-provenance-metadata" title="Permanent link">&para;</a></h1>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Specification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Artifact ID</td>
+<td>AX-DOC-001</td>
+</tr>
+<tr>
+<td>Version</td>
+<td>v2.0.0 (Official Language Reference Manual — Phase D1)</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>12/12/2026</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>QUARANTINED PRE-RELEASE (Revogado conforme AX-GOV-001 até reescrita final na Fase 25)</td>
+</tr>
+<tr>
+<td>Repository Target Path</td>
+<td>docs/reference/language-reference.md</td>
+</tr>
+<tr>
+<td>Predecessor Artifacts &amp; Source Baseline</td>
+<td>AX-GOV-001 (v4.6), AX-PLAN-002 (v1.0), AX-SPEC-004, AX-ADR-001, AX-V2-001A (v2.0.0 GA Monorepo), AX-V2-001B (120-File Plaintext Snapshot)</td>
+</tr>
+<tr>
+<td>Audited Compiler Source Modules</td>
+<td>spec/axiom0_v0.1.gbnf, axiomc/ast_nodes.py, axiomc/lexer_parser.py, axiomc/static_analyzer.py, axiomc/smt_verifier.py, axiomc/multi_theory.py, axiomc/synth.py, axiomc/ir.py, runtime/axiom_rt.h, native/axiom_native.c</td>
+</tr>
+<tr>
+<td>Validation Evidence</td>
+<td>116/116 automated test cases passing (0 compiler warnings under -Wall -Wextra -Werror, 0 AddressSanitizer / UndefinedBehaviorSanitizer / LeakSanitizer defects); 25/25 deterministic multi-domain harness tasks (evals/run_live_llm_evals.py --backend simulated)</td>
+</tr>
+<tr>
+<td>Changelog (v2.0.0)</td>
+<td>Initial publication of the complete normative language reference covering the LL(1) grammar, algebraic type system, @multitheory domain composition, full L1/L2 (0xE000..0xE063) instruction set, formal SPEC/BUDGET/ProofTier/CEGIS semantics, capability/taint isolation, and explicit decidability boundaries.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="chapter-1-scope-computational-model-epistemic-architecture">Chapter 1: Scope, Computational Model &amp; Epistemic Architecture<a class="headerlink" href="#chapter-1-scope-computational-model-epistemic-architecture" title="Permanent link">&para;</a></h1>
+<p>AXIOM-0 is a statically typed, content-addressed, capability-isolated Static Single Assignment (SSA) programming language and intermediate representation (IR) family designed for machine synthesis, formal verification, and deterministic execution across native silicon, WebAssembly, and data-parallel GPU targets.</p>
+<p>This manual is the normative reference for the AXIOM-0 language as implemented in the v2.0.0 GA reference toolchain (axiomc, Python 3.10+) and the standalone zero-dependency C11 compiler (axiom-native 2.0.0). Every production rule, type constraint, opcode encoding, static check, and runtime error code specified in this document corresponds directly to the frozen v2.0.0 GA source tree.</p>
+<h2 id="11-flat-linear-ssa-total-control-flow-value-semantics">1.1. Flat Linear SSA, Total Control Flow &amp; Value Semantics<a class="headerlink" href="#11-flat-linear-ssa-total-control-flow-value-semantics" title="Permanent link">&para;</a></h2>
+<p>AXIOM-0 eliminates syntactic and semantic constructs engineered for human text editing that introduce structural ambiguity or implicit state during autoregressive token generation:</p>
+<ul>
+<li>Flat Linear SSA Body: Every executable @node or @fill body consists of a flat sequence of single-assignment instructions (%k = <OPCODE> <operands>) terminated by a single RET <expr> statement. There are no nested lexical brace blocks, no mutable local variables, and no goto statements. Every %reg identifier may be defined at most once per body (SSA_WELLFORMED_CHECK) and must dominate all of its uses.</li>
+<li>Total Control Flow (Zero Exceptions, Zero Nulls): AXIOM-0 has no null / nil pointers and no stack-unwinding exception mechanism. Every partial operation is rendered total either by static proof obligations (e.g., proving divisor != 0 in SMT_TOTAL_DIV_CHECK), explicit early-exit precondition guards (GUARD (<cond>) ELSE RET <fallback>), total union return types (e.g., PARSE_INT returning an Ok / Err tagged union inspected by an exhaustive MATCH), or deterministic typed status tags (AX_TAG_OK, AX_TAG_ERR, AX_TAG_REJECTED, AX_TAG_ESCALATED).</li>
+<li>Functional-But-In-Place (FBIP) Arena Memory: Semantically, all composite values (Record, Union, Slice/List, Map, Str, Bytes) are immutable values. Physically, all dynamic allocations occur inside a capsule-scoped, 64-byte-aligned linear bump arena (ax_arena_t) bounded by BUDGET: [Mem&lt;=NKB] with zero garbage collection (Zero-GC). When static liveness analysis (compute_ssa_last_uses) proves that an owned Slice register is at its last use, linear updates (UPDATE_LINEAR, MAP, PAR_MAP) mutate the underlying buffer in place; otherwise, the runtime performs an arena-allocated Copy-on-Write (CoW) fallback.</li>
+<li>Canonical Content Addressing (#h_&lt;12hex&gt;): Capsule identity is determined by semantic behavior rather than file path or identifier spelling. The IR canonicalizer (axiomc/ir.py and ax_compute_node_hash in native/axiom_native.c) desugars arithmetic VAL expressions into canonical opcodes, sorts commutative operand pairs, alpha-normalizes input parameters to positional De Bruijn indices ($I0, $I1, ...) and SSA registers to ($R0, $R1, ...), sorts CAPS and BUDGET keys lexicographically, and hashes the canonical representation with FIPS 180-4 SHA-256 to derive a 48-bit semantic identifier (#h_&lt;12hex&gt;).</li>
+</ul>
+<h2 id="12-separation-of-contract-spec-budget-caps-from-mechanics-body">1.2. Separation of Contract (SPEC + BUDGET + CAPS) from Mechanics (BODY)<a class="headerlink" href="#12-separation-of-contract-spec-budget-caps-from-mechanics-body" title="Permanent link">&para;</a></h2>
+<p>Every computational unit (@node or ?hole) partitions externally visible guarantees from internal execution mechanics:</p>
+<ul>
+<li>Authority Envelope (CAPS:): Declares the exact set of @cap capability handles the capsule is permitted to exercise. A capsule with CAPS: [] is guaranteed to be pure (side-effect free) by static inspection (CAPABILITY_CHECK).</li>
+<li>Resource Envelope (BUDGET:): Declares static and runtime upper bounds on execution latency (Latency&lt;=Nms), linear arena memory (Mem&lt;=NKB), effectful calls (Calls&lt;=N), loop/recursion fuel (Steps&lt;=N), concurrent child tasks (Tasks&lt;=N), stream buffer capacity (Queue&lt;=K), persistent state capacity (Persist&lt;=NKB), and neural token generation (Tokens&lt;=N).</li>
+<li>Mathematical Specification (SPEC:): Declares preconditions (PRE:), postconditions (POST:), inductive loop or state invariants (INV:), and concrete input-output regression vectors (TEST: [in0, ...] =&gt; expected).</li>
+<li>Implementation Mechanics (BODY: + RET): Supplies the SSA instruction sequence whose behavior is checked against CAPS:, BUDGET:, and SPEC: prior to code generation. Because callers verify against a callee's contract rather than its body (Assume-Guarantee reasoning), modifying a capsule's BODY: without altering its contract fingerprint invalidates zero callers in the semantic dependency graph.</li>
+</ul>
+<h2 id="13-verification-assurance-boundary-wave-1-internal-baseline-vs-wave-2-external-validation">1.3. Verification Assurance Boundary: Wave 1 Internal Baseline vs. Wave 2 External Validation<a class="headerlink" href="#13-verification-assurance-boundary-wave-1-internal-baseline-vs-wave-2-external-validation" title="Permanent link">&para;</a></h2>
+<p>In accordance with strict scientific reporting standards, users and evaluators of AXIOM-0 v2.0.0 GA must distinguish between properties verified within the Wave 1 internal baseline and properties awaiting Wave 2 independent external validation:</p>
+<table>
+<thead>
+<tr>
+<th>Assurance Dimension</th>
+<th>Wave 1: Validated Internal Baseline (v2.0.0 GA)</th>
+<th>Wave 2: Pending Independent External Validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Toolchain &amp; Memory Safety</td>
+<td>116/116 automated tests passing across axiomc and axiom-native 2.0.0; 0 warnings under gcc -std=c11 -Wall -Wextra -Werror; 0 memory errors or leaks under ASan/UBSan/LSan (including 1,000-iteration @async load tests and 130+ fuzz/bit-flip Red-Team vectors).</td>
+<td>Independent third-party security audit and continuous Differential Fuzzing across non-x86 host compilers (MSVC, Apple Clang on physical Apple Silicon).</td>
+</tr>
+<tr>
+<td>Formal Proof Soundness</td>
+<td>Sound decision procedures within the supported decidable fragments: QF_LIA via z3.Solver() / SciPy HiGHS MILP (including exact linear Euclidean division axioms), bit-blasted QF_BV for @systems, directed-rounding IEEE-754 interval branch-and-bound (math.nextafter) for @tensor, and scaled __int128 fixed-point arithmetic for @finance.</td>
+<td>Mechanized meta-theory soundness proof (e.g., in Lean 4 or Coq) of the Python/C11 lowering passes from ProgramAST to target machine code.</td>
+</tr>
+<tr>
+<td>Backend Silicon Parity</td>
+<td>Bit-for-bit execution parity verified on Linux x86-64 hosts across C11 Native (axiom_rt.h), WebAssembly 1.0 (AxiomWasmVM), direct x86-64 ELF64 (0x400078), autonomous axiom-native, and CUDA host-compiled C++ harnesses; binary structural verification (readelf -h, EM_AARCH64 = 183) for aarch64 ELF64 and shader AST generation for wgsl.</td>
+<td>Native execution of generated aarch64 ELF64 binaries on physical ARM64 hardware (or qemu-aarch64), WebGPU driver execution (wgpu/Dawn) of .wgsl shaders, and nvcc PTX execution on physical NVIDIA GPUs.</td>
+</tr>
+<tr>
+<td>Empirical LLM Synthesis</td>
+<td>Deterministic reproduction of 25/25 multi-domain tasks (evals/run_live_llm_evals.py --backend simulated): 100.0% static/formal capture of injected faults, 100.0% repair pair convergence, and static L2 token count measurements (-70.1% vs. reference Python 3, -76.5% vs. reference Rust) and L0 v2 binary compression (-39.0% vs. L0 v1).</td>
+<td>Statistically significant live sampling (pass@1, pass@2, wall-clock constrained-decoding latency, and actual BPE input/output token billing) across external third-party LLMs and SLMs (llama.cpp, Ollama, OpenAI, Anthropic, Gemini, Qwen, DeepSeek) across multiple temperatures and random seeds.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="chapter-2-lexical-rules-complete-formal-ll1-grammar">Chapter 2: Lexical Rules &amp; Complete Formal LL(1) Grammar<a class="headerlink" href="#chapter-2-lexical-rules-complete-formal-ll1-grammar" title="Permanent link">&para;</a></h1>
+<p>AXIOM-0 L1 source files (.ax) are line-oriented UTF-8 streams engineered so that every construct is uniquely dispatched by its leading keyword token (LineToken.lead) with LL(1) lookahead (k = 1, zero backtracking).</p>
+<h2 id="21-character-encoding-whitespace-comments-metacharacter-hygiene">2.1. Character Encoding, Whitespace, Comments &amp; Metacharacter Hygiene<a class="headerlink" href="#21-character-encoding-whitespace-comments-metacharacter-hygiene" title="Permanent link">&para;</a></h2>
+<p>The lexer (AxiomLexer.tokenize in axiomc/lexer_parser.py) enforces four lexical invariants before parsing begins:</p>
+<ul>
+<li>Strict UTF-8 &amp; Control Character Rejection: Source text must be valid UTF-8. Every ASCII control byte &lt; 0x20 other than horizontal tab (\t, 0x09), line feed (\n, 0x0A), and carriage return (\r, 0x0D), as well as DEL (0x7F), is rejected immediately with SyntaxErrorAxiom (Forbidden ASCII control character). At runtime, incoming C strings passed to Str parameters are validated against RFC 3629 UTF-8 (ax_utf8_validate, rejecting overlong encodings, surrogates 0xD800..0xDFFF, and code points &gt; U+10FFFF) and trap with AX_ERR_INVALID_UTF8 (1011) on failure.</li>
+<li>Line Tokenization &amp; Comments: Leading and trailing spaces/tabs on each line are stripped (indentation carries zero semantic weight, though canonical emit_l1 uses 2-space clause indentation and 4-space instruction/spec indentation). Blank lines and lines whose stripped text begins with // or #  (hash followed by space, used in GBNF/header comments) are ignored. Every remaining line is split on its first whitespace run into (lead, rest).</li>
+<li>Identifier &amp; Register Lexical Classes:</li>
+<li>Hash Identifiers (hash-id): Match ^#[A-Za-z_][A-Za-z0-9_]{0,63}$ (e.g., #settle_tx, #Ledger, #Order).</li>
+<li>Merkle Content References (merkle-ref): Match ^#(h_[0-9a-f]{12}|pkg_[0-9a-f]{16})$ (used exclusively in @import).</li>
+<li>Standard Identifiers (ident): Match ^[A-Za-z_][A-Za-z0-9_]{0,63}$ (used for parameter names, record fields, union/enum variants, capability operations, and budget keys).</li>
+<li>SSA Registers (reg): Match ^%[A-Za-z0-9_]{1,16}$ in the general parser (%0, %1, %acc), and strictly sequential ^%[0-9]+$ (%0, %1, ...) under constrained GBNF decoding.</li>
+<li>C11 Injection &amp; Reserved-Keyword Blocking (_validate_expr_hygiene):</li>
+<li>Every expression, type annotation, budget item, and agent metadata string is scanned for C metacharacters. Semicolons (;), C comment delimiters (/*, */), backslashes (), and single quotes (') are unconditionally forbidden in all contexts. Double quotes (") are forbidden everywhere except inside @infer PROMPT:, @extern SYMBOL:, and string-accepting opcodes (CONST, VAL, CONSTRUCT, CONCAT, FIND, SLICE, PARSE_INT, BYTES_VIEW, CALL, RET).</li>
+<li>C preprocessor directives (#include, #define, #undef, #pragma, #ifdef, #ifndef, #endif, #line, #error) and native escape symbols (asm, __asm, <strong>asm</strong>, <strong>attribute</strong>, system, popen, exec, execve, malloc, free, exit, abort) are rejected at parse time.</li>
+<li>No ident or hash-id stem (after stripping #) may collide with any C11 reserved keyword (auto, break, case, char, const, continue, default, do, double, else, enum, extern, float, for, goto, if, inline, int, long, register, restrict, return, short, signed, sizeof, static, struct, switch, typedef, union, unsigned, void, volatile, while, _Alignas, _Alignof, _Atomic, _Bool, _Complex, _Generic, _Imaginary, _Noreturn, _Static_assert, _Thread_local, typeof, <strong>typeof</strong>).</li>
+</ul>
+<h2 id="22-module-header-top-level-declarations">2.2. Module Header &amp; Top-Level Declarations<a class="headerlink" href="#22-module-header-top-level-declarations" title="Permanent link">&para;</a></h2>
+<p>Every .ax module must open with a mandatory header line specifying the grammar version (v0.1, frozen across the v1.x and v2.0.0 GA ISA) and the active module profile:t!AXIOM v0.1 </p>
+<p>
+where <code>&lt;profile&gt;</code> is one of the nine valid profiles: <code>@core</code>, <code>@edge</code>, <code>@stochastic</code>, <code>@verified</code>, <code>@systems</code>, <code>@tensor</code>, <code>@finance</code>, <code>@async</code>, or <code>@multitheory</code>.</p>
+<p>Following the header, a module contains one or more top-level declarations, each dispatched unambiguously by its <code>LL(1)</code> leading token:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Leading Token</th>
+<th style="text-align: left;">AST Node</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>@import</code></td>
+<td style="text-align: left;"><code>ImportDecl</code></td>
+<td style="text-align: left;">Links a verified capsule (<code>#h_&lt;12hex&gt; [AS #alias]</code>) or package (<code>#pkg_&lt;16hex&gt;</code>) from an immutable Merkle Package Registry.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@type</code></td>
+<td style="text-align: left;"><code>TypeDecl</code></td>
+<td style="text-align: left;">Defines a refinement type (<code>BASE:</code> + <code>RULE:</code> predicates), algebraic <code>Record[...]</code>, tagged <code>Union[...]</code>, or <code>Enum[...]</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@cap</code></td>
+<td style="text-align: left;"><code>CapDecl</code></td>
+<td style="text-align: left;">Defines an authority capability token with explicit <code>ALLOW: [...]</code> and <code>DENY: [...]</code> operation lists.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@extern</code></td>
+<td style="text-align: left;"><code>ExternDecl</code></td>
+<td style="text-align: left;">Binds a capability-checked C or WASI foreign function (<code>CAP:</code>, <code>OP:</code>, <code>ABI:</code>, <code>SYMBOL:</code>) returning mandatory <code>&lt;Origin:External&gt;</code> tainted data.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@infer</code></td>
+<td style="text-align: left;"><code>InferDecl</code></td>
+<td style="text-align: left;">Binds a bounded neural inference step (<code>MODEL:</code>, <code>BUDGET:</code>, <code>PROMPT:</code>, <code>VERIFY:</code>, <code>FALLBACK:</code>) returning mandatory <code>&lt;Origin:Model, Conf&gt;=p&gt;</code> tainted data.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>?hole</code></td>
+<td style="text-align: left;"><code>HoleDecl</code></td>
+<td style="text-align: left;">Declares an unimplemented architectural contract (<code>IN:</code>, <code>OUT:</code>, <code>CAPS:</code>, <code>BUDGET:</code>, <code>SPEC:</code>) for Zero-Trust multi-agent delegation.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@node</code></td>
+<td style="text-align: left;"><code>NodeDecl</code></td>
+<td style="text-align: left;">Declares a complete verifiable capsule containing both contract (<code>IN:</code>, <code>OUT:</code>, <code>CAPS:</code>, <code>BUDGET:</code>, optional <code>DOMAIN:</code>/<code>TIER:</code>, <code>SPEC:</code>) and implementation (<code>BODY:</code> + <code>RET</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@fill</code></td>
+<td style="text-align: left;"><code>FillDecl</code></td>
+<td style="text-align: left;">Supplies an agent-attributed <code>BODY:</code> + <code>RET</code> implementation (<code>@fill #hole_id BY Agent[...]</code>) for a declared <code>?hole</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@equiv</code></td>
+<td style="text-align: left;"><code>EquivDecl</code></td>
+<td style="text-align: left;">Asserts mathematical input-output equivalence between two capsules (<code>@equiv #node_a #node_b</code>) checked via differential SMT or fuzzing.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="23-complete-normative-ebnf-gbnf-grammar-productions">2.3. Complete Normative EBNF / GBNF Grammar Productions<a class="headerlink" href="#23-complete-normative-ebnf-gbnf-grammar-productions" title="Permanent link">&para;</a></h3>
+<p>The grammar below is the complete normative <code>LL(1)</code> specification of AXIOM-0 <code>v2.0.0 GA</code>, uniting the constrained-decoding baseline (<code>spec/axiom0_v0.1.gbnf</code>) with all domain-profile declarations and opcodes accepted by <code>AxiomLL1Parser</code> (<code>axiomc/lexer_parser.py</code>):</p>
+<p>```ebnf
+root         ::= header nl decl+
+header       ::= "!AXIOM v0.1 " profile
+profile      ::= "@core" | "@edge" | "@stochastic" | "@verified"
+               | "@systems" | "@tensor" | "@finance" | "@async" | "@multitheory"
+capsule-dom  ::= "@core" | "@edge" | "@stochastic" | "@verified"
+               | "@systems" | "@tensor" | "@finance" | "@async"</p>
+<p>decl         ::= ( import-decl | type-decl | cap-decl | extern-decl
+                 | infer-decl  | hole-decl | node-decl | fill-decl | equiv-decl ) nl</p>
+<p>import-decl  ::= "@import " ( capsule-ref (" AS " hash-id)? | package-ref ) nl
+capsule-ref  ::= "#h_" hex12
+package-ref  ::= "#pkg_" hex16</p>
+<p>type-decl    ::= "@type " hash-id nl
+                 "  BASE: " base-type-expr nl
+                 ("  RULE: " bool-expr nl)*</p>
+<p>cap-decl     ::= "@cap " hash-id nl
+                 "  ALLOW: [" ident-list? "]" nl
+                 "  DENY: [" ident-list? "]" nl</p>
+<p>extern-decl  ::= "@extern " hash-id nl
+                 "  CAP: " hash-id nl
+                 "  OP: " ident nl
+                 "  ABI: " ("C" | "WASI") nl
+                 "  SYMBOL: \"" ident "\"" nl
+                 "  IN: [" param-list? "]" nl
+                 "  OUT: " type-expr "<Origin:External>" nl
+                 "  BUDGET: [" budget-list "]" nl</p>
+<p>infer-decl   ::= "@infer " hash-id nl
+                 "  IN: [" param-list? "]" nl
+                 "  OUT: " type-expr "<Origin:Model, Conf>=" conf-lit "&gt;" nl
+                 "  MODEL: " expr nl
+                 "  BUDGET: [" budget-list "]" nl
+                 "  PROMPT: " string-lit nl
+                 "  VERIFY: " bool-expr nl
+                 "  FALLBACK: " expr nl</p>
+<p>node-decl    ::= "@node " hash-id nl
+                 "  IN: [" param-list? "]" nl
+                 "  OUT: " type-expr nl
+                 "  CAPS: [" hash-id-list? "]" nl
+                 "  BUDGET: [" budget-list? "]" nl
+                 ("  DOMAIN: " capsule-dom nl)?
+                 ("  TIER: " tier nl)?
+                 spec-block
+                 body-block</p>
+<p>hole-decl    ::= "?hole " hash-id nl
+                 "  IN: [" param-list? "]" nl
+                 "  OUT: " type-expr nl
+                 "  CAPS: [" hash-id-list? "]" nl
+                 "  BUDGET: [" budget-list? "]" nl
+                 ("  DOMAIN: " capsule-dom nl)?
+                 ("  TIER: " tier nl)?
+                 spec-block</p>
+<p>fill-decl    ::= "@fill " hash-id " BY " agent-meta nl
+                 body-block</p>
+<p>equiv-decl   ::= "@equiv " hash-id " " hash-id nl</p>
+<p>tier         ::= "SMT_PROVED" | "FUZZ_100K" | "RUNTIME_CHECKED"</p>
+<p>spec-block   ::= "  SPEC:" nl
+                 ("    PRE: " bool-expr nl)*
+                 ("    POST: " bool-expr nl)*
+                 ("    INV: " bool-expr nl)*
+                 ("    TEST: [" literal-list? "] =&gt; " num-lit nl)*</p>
+<p>body-block   ::= "  BODY:" nl
+                 ("    " reg " = " opcode (" " instr-args)? nl)+
+                 "    RET " ret-expr nl</p>
+<p>opcode       ::= "CONST" | "VAL" | "CONSTRUCT" | "PROJECT" | "UPDATE_LINEAR"
+               | "GUARD" | "MATCH" | "RET"
+               | "MAP" | "FILTER" | "FOLD" | "PAR_MAP"
+               | "CALL" | "STATE_DELTA" | "INFER" | "GATE" | "HOLE"
+               | "ADD" | "SUB" | "MUL" | "DIV" | "EQ" | "LT" | "GT"
+               | "LOOP"
+               | "BAND" | "BOR" | "BXOR" | "BNOT" | "SHL" | "SHR"
+               | "FADD" | "FSUB" | "FMUL" | "FDIV" | "FCLAMP" | "FABS"
+               | "DADD" | "DSUB" | "DMUL" | "DDIV"
+               | "SPAWN" | "AWAIT" | "CHAN_NEW" | "SEND" | "RECV"
+               | "PERSIST_LOAD" | "PERSIST_STORE" | "PERSIST_DELTA"
+               | "LEN" | "SLICE" | "CONCAT" | "FIND" | "PARSE_INT" | "BYTES_VIEW"
+               | "BV_TO_INT" | "INT_TO_DEC" | "DEC_TO_FLOAT"</p>
+<p>param-list   ::= param (", " param)*
+param        ::= ident ": " param-type
+param-type   ::= "@cap" hash-id | type-expr ("&lt;Origin:" ("External" | "Model") "&gt;")?</p>
+<p>budget-list  ::= budget-item (", " budget-item)*
+budget-item  ::= ident ("&lt;=" | "&gt;=" | "==") [A-Za-z0-9_.$]+</p>
+<p>hash-id      ::= "#" [A-Za-z_][A-Za-z0-9_]*
+hash-id-list ::= hash-id (", " hash-id)*
+ident        ::= [A-Za-z_][A-Za-z0-9_]*
+ident-list   ::= ident (", " ident)*
+reg          ::= "%" [A-Za-z0-9_]+
+conf-lit     ::= "0." [0-9]+ | "1.0"
+num-lit      ::= "-"? ("0x" [0-9a-fA-F]+ | [0-9]+ ("." [0-9]+)?)
+string-lit   ::= "\"" [^"\\r\n]* "\""
+nl           ::= "\n"
+
+Note on optional clause ordering in @node and ?hole: AxiomLL1Parser._parse_node and _parse_hole accept DOMAIN: and TIER: in either relative order (DOMAIN: then TIER:, or TIER: then DOMAIN:), while emit_l1 always canonicalizes DOMAIN: before TIER:.</p>
+<h1 id="chapter-3-type-system-algebraic-data-model">Chapter 3: Type System &amp; Algebraic Data Model<a class="headerlink" href="#chapter-3-type-system-algebraic-data-model" title="Permanent link">&para;</a></h1>
+<p>AXIOM-0 features a value-oriented algebraic type system without implicit narrowing/widening coercions, subtyping, or nullability. Every type maps deterministically to a stack scalar or an Arena-managed descriptor in runtime/axiom_rt.h.</p>
+<h2 id="31-scalar-primitives-representation-widths">3.1. Scalar Primitives &amp; Representation Widths<a class="headerlink" href="#31-scalar-primitives-representation-widths" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>AXIOM-0 Type</th>
+<th>Domain Profile</th>
+<th>C11 Runtime Type</th>
+<th>Wasm 1.0 Type</th>
+<th>Bitwidth &amp; Arithmetic Semantics</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Int64</td>
+<td></td>
+<td>int64_t</td>
+<td>i64</td>
+<td>Signed two's-complement 64-bit integer ([-2^63, 2^63 - 1]). Overflow in C11 and direct x86-64/AArch64 traps with AX_ERR_ARITH_OVERFLOW (1005), including INT64_MIN / -1 and -INT64_MIN.</td>
+</tr>
+<tr>
+<td>Bool</td>
+<td></td>
+<td>int64_t (0LL / 1LL)</td>
+<td>i64 (0 / 1)</td>
+<td>Logical truth value represented canonically as 0 (false) or 1 (true).</td>
+</tr>
+<tr>
+<td>UInt8</td>
+<td></td>
+<td>int64_t (masked &amp; 0xFFULL)</td>
+<td>i64 (masked &amp; 0xFF)</td>
+<td>Unsigned 8-bit modular bit-vector ([0, 255]). Verified in QF_BV as (_ BitVec 8).</td>
+</tr>
+<tr>
+<td>UInt32</td>
+<td></td>
+<td>int64_t (masked &amp; 0xFFFFFFFFULL)</td>
+<td>i64 (masked &amp; 0xFFFFFFFF)</td>
+<td>Unsigned 32-bit modular bit-vector ([0, 2^32 - 1]). Verified in QF_BV as (_ BitVec 32).</td>
+</tr>
+<tr>
+<td>UInt64</td>
+<td></td>
+<td>int64_t (64-bit unsigned cast)</td>
+<td>i64</td>
+<td>Unsigned 64-bit modular bit-vector ([0, 2^64 - 1]). Verified in QF_BV as (_ BitVec 64).</td>
+</tr>
+<tr>
+<td>Float32</td>
+<td></td>
+<td>double (f32 in WGSL)</td>
+<td>f64 (bit-cast in i64 ABI)</td>
+<td>Finite floating-point scalar. Any NaN or +/-Inf result traps immediately with AX_ERR_FLOAT_NONFINITE (1014).</td>
+</tr>
+<tr>
+<td>Float64</td>
+<td></td>
+<td>double</td>
+<td>f64 (bit-cast in i64 ABI)</td>
+<td>Finite IEEE-754 binary64 floating-point scalar. Marshaled across ax_res_t via strict-aliasing-safe ax_f64_to_bits / ax_bits_to_f64.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="32-exact-fixed-point-types-decimal-and-decimal">3.2. Exact Fixed-Point Types (Decimal and Decimal<S>)<a class="headerlink" href="#32-exact-fixed-point-types-decimal-and-decimal" title="Permanent link">&para;</a></h2>
+<p>Under the @finance profile (or @multitheory capsules with DOMAIN: @finance), monetary and ledger quantities use exact base-10 fixed-point arithmetic (parse_decimal_scale in axiomc/ast_nodes.py):</p>
+<ul>
+<li>Decimal: Shorthand for Decimal&lt;4&gt; (4 fractional decimal digits; scaling factor $10^4 = 10,000$).</li>
+<li>Decimal<S>: Parameterized exact decimal where integer scale $S \in {0, 1, 2, 3, 4, 5, 6}$ (scaling factor $10^S$). Scales outside 0..6 are rejected at parse/type check.</li>
+<li>Representation &amp; Zero-Drift Lowering: Decimal literals such as 19.99 or 0.05 are parsed via decimal.Decimal (ROUND_DOWN, zero binary floating-point intermediate) into exact scaled int64_t integers (1999 and 5 under Decimal&lt;2&gt;).</li>
+<li>DADD and DSUB perform checked 64-bit signed addition and subtraction.</li>
+<li>DMUL computes the exact 128-bit intermediate product ((__int128)a * (__int128)b) / 10^S (ax_dec_mul_i64) and traps with AX_ERR_ARITH_OVERFLOW (1005) if the quotient exceeds Int64.</li>
+<li>DDIV checks b == 0 (AX_ERR_DIV_BY_ZERO, 1006), computes ((__int128)a * 10^S) / (__int128)b (ax_dec_div_i64), and checks Int64 quotient bounds.</li>
+</ul>
+<h2 id="33-refinement-types-type-with-rule">3.3. Refinement Types (@type with RULE:)<a class="headerlink" href="#33-refinement-types-type-with-rule" title="Permanent link">&para;</a></h2>
+<p>A @type declaration with a scalar BASE: and one or more RULE: predicates defines a refinement type whose predicates use the keyword self:</p>
+<p>@type #BasisPoints
+  BASE: Int64
+  RULE: self &gt;= 0 AND self &lt;= 10000
+
+During formal verification (axiomc/smt_verifier.py), refinement rules are injected automatically into the SMT proof obligation:</p>
+<ul>
+<li>For every input parameter rate: #BasisPoints, self is substituted with rate and conjoined to the capsule's PRE: assumptions (rate &gt;= 0 AND rate &lt;= 10000).</li>
+<li>When a capsule declares OUT: #BasisPoints, self is substituted with OUT and added as a mandatory POST: proof obligation (TYPE_RULE(#BasisPoints)), ensuring no capsule can return an unverified #BasisPoints value.</li>
+</ul>
+<h2 id="34-algebraic-data-types-record-union-enum-exhaustive-match">3.4. Algebraic Data Types: Record, Union, Enum &amp; Exhaustive MATCH<a class="headerlink" href="#34-algebraic-data-types-record-union-enum-exhaustive-match" title="Permanent link">&para;</a></h2>
+<p>AXIOM-0 supports three structural algebraic @type forms:</p>
+<ul>
+<li>Product Types (Record[field1: Type1, field2: Type2, ...]):</li>
+</ul>
+<p>@type #LineItem
+  BASE: Record[qty: Int64, unit_cents: Int64]</p>
+<p>@type #InvoiceSummary
+  BASE: Record[header: #LineItem, label: Str, total_cents: Int64]
+
+- Records may contain scalar fields, Str, Bytes, List/Slice, Map, Union/Enum, or nested #Record types (codegen_c.py emits strongly typed C11 typedef struct { ... } ax_rec_<Name>_t;).
+- CONSTRUCT #InvoiceSummary [header: %0, label: "INV-01", total_cents: %1] statically verifies (TYPE_CHECK) that the exact set of declared fields is supplied—neither missing nor extraneous fields are permitted.
+- PROJECT [%rec, total_cents] extracts a named field with static field-existence verification.
+- Tagged Sum Types (Union[VarA: TypeA, VarB: TypeB, UnitVar, ...]):</p>
+<p>@type #SettlementResult
+  BASE: Union[Approved: Int64, Rejected: Int64, ManualReview]
+
+- Lowered to ax_union_t ({ int32_t tag; int32_t _pad; int64_t payload; }) in C11 and a (tag_local, payload_local) i64 pair in WebAssembly 1.0.
+- Constructed via CONSTRUCT #SettlementResult.Approved(%net) or CONSTRUCT #SettlementResult.ManualReview.
+- Enumerations (Enum[TagA, TagB, TagC]):</p>
+<p>@type #RiskTier
+  BASE: Enum[Low, Medium, High]
+
+- A payload-free specialization of Union assigning deterministic sequential zero-based integer tags (0, 1, 2, ...).
+- Exhaustive Pattern Matching (MATCH):
+- MATCH %u [Approved(v) =&gt; v, Rejected(code) =&gt; 0, ManualReview =&gt; 0] inspects a Union, Enum, or PARSE_INT result (__ParseResult with variants Ok and Err).
+- Static pass MATCH_EXHAUSTIVENESS_CHECK verifies that either every declared variant of the target sum type is covered explicitly or a wildcard arm _ =&gt; <expr> is present, and rejects any unknown variant names. Non-exhaustive MATCH instructions fail compilation prior to codegen.</p>
+<h2 id="35-arena-scoped-composite-handle-types">3.5. Arena-Scoped Composite &amp; Handle Types<a class="headerlink" href="#35-arena-scoped-composite-handle-types" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>C11 Representation</th>
+<th>Wasm 1.0 Representation</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Str</td>
+<td const len_ ptr_ size_t uint8_t_>ax_str_t</td>
+<td>Byte length / literal evaluation</td>
+<td>Immutable, UTF-8 validated byte sequence managed inside the Linear Arena (NUL-terminated on arena concatenation/slicing for C FFI safety).</td>
+</tr>
+<tr>
+<td>Bytes</td>
+<td data_ len_ size_t uint8_t_>ax_bytes_t</td>
+<td>Arena slice (len &lt;&lt; 32) | ptr</td>
+<td>Raw unaligned byte buffer in the Linear Arena (0..255 per element, no UTF-8 constraint).</td>
+</tr>
+<tr>
+<td>List<T> / Slice</td>
+<td data_ int64_t_ len_ size_t>ax_i64_slice_t</td>
+<td>Packed i64 handle (len &lt;&lt; 32) | ptr</td>
+<td>Contiguous Arena-allocated 64-bit element array supporting FBIP in-place mutation (UPDATE_LINEAR, MAP, PAR_MAP) and FILTER/FOLD.</td>
+</tr>
+<tr>
+<td>Map<K,V> / Map</td>
+<td cap_ int64_t_ keys_ len_ size_t vals_>ax_map_t</td>
+<td>Arena table [len, cap, k0, v0, ...]</td>
+<td>Arena-allocated deterministic associative array mapping Int64 keys to Int64 values (CONSTRUCT Map[k: v], UPDATE_LINEAR, FIND, LEN).</td>
+</tr>
+<tr>
+<td>Stream</td>
+<td>ax_stream_t* (ring buffer in Arena)</td>
+<td>Arena ring buffer [cap, head, tail, count, data...]</td>
+<td>Bounded FIFO channel under @async (BUDGET: [Queue&lt;=K]) supporting CHAN_NEW, SEND, and RECV.</td>
+</tr>
+<tr>
+<td>Task</td>
+<td>ax_task_t (POSIX pthread_t + child arena)</td>
+<td>Synchronous child frame + (tag&lt;&lt;32)|err pair</td>
+<td>Linear structured-concurrency handle produced by SPAWN under @async (BUDGET: [Tasks&lt;=N]); must be consumed exactly once by AWAIT.</td>
+</tr>
+<tr>
+<td>Persist</td>
+<td>ax_persist_region_t + ax_tx_log_t</td>
+<td>Dedicated linear memory region + tx_log_base</td>
+<td>Transactional persistent Int64 slot array (BUDGET: [Persist&lt;=NKB]) surviving across invocations with atomic commit on OK and rollback on trap.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="chapter-4-domain-profiles-multitheory-composition">Chapter 4: Domain Profiles &amp; @multitheory Composition<a class="headerlink" href="#chapter-4-domain-profiles-multitheory-composition" title="Permanent link">&para;</a></h1>
+<p>To keep the core verification kernel minimal and decidable, specialized numeric theories, stochastic model calls, and concurrency primitives are partitioned into domain profiles enforced by PROFILE_ISOLATION_CHECK (axiomc/static_analyzer.py).</p>
+<h2 id="41-domain-profile-matrix">4.1. Domain Profile Matrix<a class="headerlink" href="#41-domain-profile-matrix" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Formal Verification Theory &amp; Engine</th>
+<th>Permitted Domain Types</th>
+<th>Permitted Domain-Specific Opcodes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>@core</td>
+<td>QF_LIA (z3.Solver() / SciPy HiGHS MILP)</td>
+<td></td>
+<td>Core 33 opcodes (CONST, VAL, ADD..GT, CONSTRUCT, PROJECT, UPDATE_LINEAR, GUARD, MATCH, MAP, PAR_MAP, FILTER, FOLD, LEN..BYTES_VIEW, CALL, STATE_DELTA, HOLE, LOOP, RET)</td>
+</tr>
+<tr>
+<td>@edge</td>
+<td>QF_LIA + tight static memory/latency budget</td>
+<td></td>
+<td>Same as @core (intended for freestanding / microcontroller / Wasm edge targets)</td>
+</tr>
+<tr>
+<td>@verified</td>
+<td>QF_LIA (strict formal contracts &amp; fuel proofs)</td>
+<td></td>
+<td>Same as @core</td>
+</tr>
+<tr>
+<td>@stochastic</td>
+<td>QF_LIA + Epistemic Taint &amp; GATE assumptions</td>
+<td></td>
+<td>Core opcodes + @infer declarations, INFER, and confidence-checked GATE</td>
+</tr>
+<tr>
+<td>@systems</td>
+<td>QF_BV (HiGHS-QF_BV-BitBlasted + (set-logic QF_BV))</td>
+<td></td>
+<td>Core opcodes + BAND, BOR, BXOR, BNOT, SHL, SHR (modular unsigned wrap on ADD/SUB/MUL)</td>
+</tr>
+<tr>
+<td>@tensor</td>
+<td>Directed-Rounding IEEE-754 Intervals (Interval-IEEE754, QF_NRA export)</td>
+<td></td>
+<td>Core control/guard/loop + FADD, FSUB, FMUL, FDIV, FCLAMP, FABS</td>
+</tr>
+<tr>
+<td>@finance</td>
+<td>Scaled Exact Fixed-Point QF_LIA (Z3-SMT-Decimal / HiGHS-QF_LIA-Decimal)</td>
+<td></td>
+<td>Core opcodes + DADD, DSUB, DMUL, DDIV</td>
+</tr>
+<tr>
+<td>@async</td>
+<td>Compositional Assume-Guarantee QF_LIA + Queue/Persist symbolic state</td>
+<td></td>
+<td>Core opcodes + SPAWN, AWAIT, CHAN_NEW, SEND, RECV, PERSIST_LOAD, PERSIST_STORE, PERSIST_DELTA</td>
+</tr>
+<tr>
+<td>@multitheory</td>
+<td>Per-capsule dispatch across all engines above</td>
+<td></td>
+<td>Union of all opcodes + cross-domain conversions BV_TO_INT, INT_TO_DEC, DEC_TO_FLOAT</td>
+</tr>
+</tbody>
+</table>
+<p>Under any single-domain module header (e.g., !AXIOM v0.1 @finance), using a type or opcode belonging to another specialized domain (such as BAND or UInt32 from @systems, FADD from @tensor, or SPAWN from @async) triggers an immediate static rejection at stage PROFILE_ISOLATION_CHECK. Note that Bytes is permitted in @core and all other profiles for zero-copy binary payload handling, whereas UInt8, UInt32, UInt64, and bitwise opcodes require @systems (or DOMAIN: @systems inside @multitheory).</p>
+<h2 id="42-multi-theory-modules-axiom-v01-multitheory-effective_domain-resolution">4.2. Multi-Theory Modules (!AXIOM v0.1 @multitheory) &amp; effective_domain Resolution<a class="headerlink" href="#42-multi-theory-modules-axiom-v01-multitheory-effective_domain-resolution" title="Permanent link">&para;</a></h2>
+<p>Declaring !AXIOM v0.1 @multitheory enables heterogeneous pipelines—for example, a @systems binary packet parser feeding a @stochastic neural classifier, a @finance decimal fee calculator, and an @async transactional ledger commit within a single DAG.</p>
+<p>Each @node (or ?hole) in a @multitheory module resolves its active domain via effective_domain(node, prog.profile) (axiomc/ast_nodes.py):</p>
+<ul>
+<li>Explicit DOMAIN: Clause (Recommended): If the capsule specifies DOMAIN: <profile> (any valid profile except @multitheory), that profile governs type isolation, arithmetic semantics, and SMT solver dispatch for that capsule.</li>
+<li>Deterministic Static Inference (When DOMAIN: is Omitted in @multitheory): The compiler inspects the capsule's opcodes and parameter/return types in strict priority order:</li>
+<li>@async if any @async opcode (SPAWN..PERSIST_DELTA) or Stream/Task/Persist type is present;</li>
+<li>@systems if any bitwise opcode (BAND..SHR) or UInt8/UInt32/UInt64 type is present;</li>
+<li>@tensor if any floating-point opcode (FADD..FABS) or Float32/Float64 type is present;</li>
+<li>@finance if any decimal opcode (DADD..DDIV) or Decimal/Decimal<S> type is present;</li>
+<li>@stochastic if INFER is present;</li>
+<li>@core otherwise.</li>
+</ul>
+<p>Across @node -&gt; @node calls (CALL #callee [...] or SPAWN #callee [...]), compositional verification proves the caller satisfies #callee's PRE: in the caller's theory (applying #callee's decimal scaling if #callee is @finance) and injects #callee's POST: into the caller's path assumptions.</p>
+<h2 id="43-total-cross-domain-conversion-opcodes">4.3. Total Cross-Domain Conversion Opcodes<a class="headerlink" href="#43-total-cross-domain-conversion-opcodes" title="Permanent link">&para;</a></h2>
+<p>To prevent silent representation corruption across theory boundaries inside @multitheory DAGs, AXIOM-0 provides three explicit total conversion opcodes (0xE061..0xE063):</p>
+<ul>
+<li>%r = BV_TO_INT [x] (0xE061, <AX_BV2INT>): Converts an unsigned masked @systems bit-vector value (UInt8, UInt32, or non-negative UInt64 within 0..INT64_MAX) into a signed @core Int64. Preserves exact integer identity in QF_LIA.</li>
+<li>%r = INT_TO_DEC [x, S] (0xE062, <AX_INT2DEC>): Converts an Int64 integer quantity x into a scaled Decimal<S> fixed-point representation ($x \times 10^S$, where $S \in 0..6$; defaults to the capsule's decimal scale or 2 if omitted). Performs checked multiplication (ax_smul_i64) and traps with AX_ERR_ARITH_OVERFLOW (1005) + !AXIOM-TRAP-TRACE on 64-bit overflow.</li>
+<li>%r = DEC_TO_FLOAT [d, S] (0xE063, <AX_DEC2F64>): Converts a scaled Decimal<S> integer d into an IEEE-754 Float64 (((double)d) / 10^S) for @tensor scoring or normalization pipelines.</li>
+</ul>
+<h1 id="chapter-5-complete-instruction-set-reference-l1-l2-0xe0000xe063">Chapter 5: Complete Instruction Set Reference (L1 &amp; L2 0xE000..0xE063)<a class="headerlink" href="#chapter-5-complete-instruction-set-reference-l1-l2-0xe0000xe063" title="Permanent link">&para;</a></h1>
+<p>Every AXIOM-0 structural directive, register index %0..%15, and executable opcode has a bijective 16-bit hexadecimal code in the Unicode Private Use Area (0xE000..0xE063) defined in L2_HEX (axiomc/ir.py). Both L2 single-token streams (encode_l2_stream / decode_l2_stream) and pure-binary L0 v2 (AX0\x02) graphs encode instructions directly using these 16-bit opcodes.</p>
+<h2 id="51-master-l2-structural-executable-opcode-table-0xe0000xe063">5.1. Master L2 Structural &amp; Executable Opcode Table (0xE000..0xE063)<a class="headerlink" href="#51-master-l2-structural-executable-opcode-table-0xe0000xe063" title="Permanent link">&para;</a></h2>
+<h3 id="511-structural-directives-positional-registers-0xe0000xe017-0xe0300xe03f-0xe059-0xe060">5.1.1. Structural Directives &amp; Positional Registers (0xE000..0xE017, 0xE030..0xE03F, 0xE059, 0xE060)<a class="headerlink" href="#511-structural-directives-positional-registers-0xe0000xe017-0xe0300xe03f-0xe059-0xe060" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Hex Code</th>
+<th>L2 Token</th>
+<th>L1 Keyword</th>
+<th>Role in L2 / L0 v2 Stream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0xE000</td>
+<td><AX_EXTERN></td>
+<td>@extern</td>
+<td>Capability-FFI foreign function declaration header</td>
+</tr>
+<tr>
+<td>0xE001</td>
+<td><AX_TYPE></td>
+<td>@type</td>
+<td>Algebraic or refinement type declaration header</td>
+</tr>
+<tr>
+<td>0xE002</td>
+<td><AX_CAP></td>
+<td>@cap</td>
+<td>Capability authority declaration header</td>
+</tr>
+<tr>
+<td>0xE003</td>
+<td><AX_NODE></td>
+<td>@node</td>
+<td>Verified capsule declaration header</td>
+</tr>
+<tr>
+<td>0xE004</td>
+<td><AX_INFER></td>
+<td>@infer</td>
+<td>Neural cognitive node declaration header</td>
+</tr>
+<tr>
+<td>0xE005</td>
+<td><AX_HOLE></td>
+<td>?hole</td>
+<td>Unimplemented Swarm contract declaration header</td>
+</tr>
+<tr>
+<td>0xE006</td>
+<td><AX_FILL></td>
+<td>@fill</td>
+<td>Worker implementation block header</td>
+</tr>
+<tr>
+<td>0xE007</td>
+<td><AX_IN></td>
+<td>IN:</td>
+<td>Positional input signature ($I0:Type0 $I1:Type1 ...)</td>
+</tr>
+<tr>
+<td>0xE008</td>
+<td><AX_OUT></td>
+<td>OUT:</td>
+<td>Return type signature</td>
+</tr>
+<tr>
+<td>0xE009</td>
+<td><AX_CAPS></td>
+<td>CAPS:</td>
+<td>Granted capability set</td>
+</tr>
+<tr>
+<td>0xE010</td>
+<td><AX_SPEC></td>
+<td>SPEC:</td>
+<td>Formal specification block opener</td>
+</tr>
+<tr>
+<td>0xE011</td>
+<td><AX_PRE></td>
+<td>PRE:</td>
+<td>Precondition predicate clause</td>
+</tr>
+<tr>
+<td>0xE012</td>
+<td><AX_POST></td>
+<td>POST:</td>
+<td>Postcondition predicate clause</td>
+</tr>
+<tr>
+<td>0xE013</td>
+<td><AX_INV></td>
+<td>INV:</td>
+<td>Inductive loop / state invariant clause</td>
+</tr>
+<tr>
+<td>0xE014</td>
+<td><AX_BUDGET></td>
+<td>BUDGET:</td>
+<td>Static/runtime resource budget envelope</td>
+</tr>
+<tr>
+<td>0xE015</td>
+<td><AX_BODY></td>
+<td>BODY:</td>
+<td>Flat SSA instruction sequence opener</td>
+</tr>
+<tr>
+<td>0xE016</td>
+<td><AX_TEST></td>
+<td>TEST:</td>
+<td>Concrete anti-reward-hacking vector ([in,...]=&gt;out)</td>
+</tr>
+<tr>
+<td>0xE017</td>
+<td><AX_TIER></td>
+<td>TIER:</td>
+<td>Verification tier (SMT_PROVED, FUZZ_100K, RUNTIME_CHECKED)</td>
+</tr>
+<tr>
+<td>0xE030..0xE03F</td>
+<td><R0>..<R15></td>
+<td>%0..%15</td>
+<td>De Bruijn positional SSA register tokens</td>
+</tr>
+<tr>
+<td>0xE059</td>
+<td><AX_IMPORT></td>
+<td>@import</td>
+<td>Content-addressed Merkle capsule/package import</td>
+</tr>
+<tr>
+<td>0xE060</td>
+<td><AX_DOMAIN></td>
+<td>DOMAIN:</td>
+<td>Per-capsule theory selector under @multitheory</td>
+</tr>
+</tbody>
+</table>
+<p>(Note: Hex range 0xE00A..0xE00F is intentionally reserved/unassigned in the v0.1..v2.0.0 ISA layout.)</p>
+<h3 id="512-complete-executable-instruction-table-53-opcodes">5.1.2. Complete Executable Instruction Table (53 Opcodes)<a class="headerlink" href="#512-complete-executable-instruction-table-53-opcodes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Hex</th>
+<th>L2 Token</th>
+<th>L1 Opcode</th>
+<th>L1 Operand Syntax</th>
+<th>Domain Scope</th>
+<th>Output Type</th>
+<th>Static / SMT Verification &amp; Runtime Trap Codes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0xE018</td>
+<td><AX_CONST></td>
+<td>CONST</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Literal range check; traps 1005 (ARITH_OVERFLOW) or 1014 (FLOAT_NONFINITE)</td>
+</tr>
+<tr>
+<td>0xE019</td>
+<td><AX_VAL></td>
+<td>VAL</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Desugared to canonical ADD/SUB/MUL in L0 hash; traps 1005 / 1014</td>
+</tr>
+<tr>
+<td>0xE01A</td>
+<td><AX_CONSTRUCT></td>
+<td>CONSTRUCT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>TYPE_CHECK (exact Record fields / valid Union variant); traps 1004 (MEM_BUDGET_EXCEEDED)</td>
+</tr>
+<tr>
+<td>0xE01B</td>
+<td><AX_PROJECT></td>
+<td>PROJECT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>TYPE_CHECK on Record field; out-of-bounds Slice/Bytes index returns 0 (total, no OOB read)</td>
+</tr>
+<tr>
+<td>0xE01C</td>
+<td><AX_UPD_LIN></td>
+<td>UPDATE_LINEAR</td>
+<td></td>
+<td></td>
+<td></td>
+<td>FBIP liveness check (0-copy in-place if last use, else Arena CoW); traps 1004 / 1005</td>
+</tr>
+<tr>
+<td>0xE01D</td>
+<td><AX_MAP></td>
+<td>MAP</td>
+<td></td>
+<td></td>
+<td></td>
+<td>HIGHER_ORDER_PURITY_CHECK &amp; ARITY_CHECK (1 param) + SMT Assume-Guarantee; traps 1004/1005</td>
+</tr>
+<tr>
+<td>0xE01E</td>
+<td><AX_FILTER></td>
+<td>FILTER</td>
+<td></td>
+<td></td>
+<td></td>
+<td>HIGHER_ORDER_PURITY_CHECK (1 param, keeps elements where #pred_fn != 0); traps 1004</td>
+</tr>
+<tr>
+<td>0xE01F</td>
+<td><AX_FOLD></td>
+<td>FOLD</td>
+<td></td>
+<td></td>
+<td></td>
+<td>HIGHER_ORDER_PURITY_CHECK &amp; ARITY_CHECK (2 params (acc, x)); traps 1005</td>
+</tr>
+<tr>
+<td>0xE020</td>
+<td><AX_GT></td>
+<td>GT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Relational a &gt; b; bounded [0, 1] in SMT</td>
+</tr>
+<tr>
+<td>0xE021</td>
+<td><AX_GUARD></td>
+<td>GUARD</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Adds <bool_expr> to subsequent SMT path assumptions; traps 1001 (GUARD_FAILED, tag REJECTED) or returns base case</td>
+</tr>
+<tr>
+<td>0xE022</td>
+<td><AX_GATE></td>
+<td>GATE</td>
+<td></td>
+<td></td>
+<td></td>
+<td>EPISTEMIC_GATE_CHECK (Conf&gt;=p mandatory for Model taint); clears taint; traps 1002 or 1003</td>
+</tr>
+<tr>
+<td>0xE023</td>
+<td><AX_MATCH></td>
+<td>MATCH</td>
+<td></td>
+<td></td>
+<td></td>
+<td>MATCH_EXHAUSTIVENESS_CHECK (all variants or _ required); symbolic path split per arm</td>
+</tr>
+<tr>
+<td>0xE024</td>
+<td><AX_CALL></td>
+<td>CALL</td>
+<td></td>
+<td></td>
+<td></td>
+<td>CAPABILITY_CHECK, EPISTEMIC_TAINT_CHECK, BUDGET_ENVELOPE_CHECK, SMT PRE/POST; traps 1007/1012/1013</td>
+</tr>
+<tr>
+<td>0xE025</td>
+<td><AX_PAR></td>
+<td>PAR_MAP</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Data-parallel deterministic MAP (requires CAPS: [] on #pure_fn); FBIP in-place capable</td>
+</tr>
+<tr>
+<td>0xE026</td>
+<td><AX_STATE></td>
+<td>STATE_DELTA</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Checked additive state transition state_val + delta_val; traps 1005</td>
+</tr>
+<tr>
+<td>0xE027</td>
+<td><AX_INFER_OP></td>
+<td>INFER</td>
+<td></td>
+<td></td>
+<td></td>
+<td>INFER_DECL_CHECK + latency budget accumulation; output tainted until GATE</td>
+</tr>
+<tr>
+<td>0xE028</td>
+<td><AX_HOLE_OP></td>
+<td>HOLE</td>
+<td></td>
+<td></td>
+<td></td>
+<td>SWARM_HOLE_CHECK + CAPABILITY_CHECK + compositional SMT PRE/POST against ?hole contract</td>
+</tr>
+<tr>
+<td>0xE029</td>
+<td><AX_ADD></td>
+<td>ADD</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative in L0 hash; checked overflow (1005) in @core, modular 2^W mask in @systems</td>
+</tr>
+<tr>
+<td>0xE02A</td>
+<td><AX_SUB></td>
+<td>SUB</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Checked overflow (1005) in @core, modular 2^W two's-complement in @systems</td>
+</tr>
+<tr>
+<td>0xE02B</td>
+<td><AX_MUL></td>
+<td>MUL</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative in L0 hash; linear in SMT_PROVED; checked overflow (1005) in @core</td>
+</tr>
+<tr>
+<td>0xE02C</td>
+<td><AX_DIV></td>
+<td>DIV</td>
+<td></td>
+<td></td>
+<td></td>
+<td>SMT_TOTAL_DIV_CHECK proves b != 0 statically; runtime traps 1006 (DIV_BY_ZERO) or 1005 (INT64_MIN/-1)</td>
+</tr>
+<tr>
+<td>0xE02D</td>
+<td><AX_EQ></td>
+<td>EQ</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Equality test a == b</td>
+</tr>
+<tr>
+<td>0xE02E</td>
+<td><AX_LT></td>
+<td>LT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Signed less-than test a &lt; b</td>
+</tr>
+<tr>
+<td>0xE02F</td>
+<td><AX_RET></td>
+<td>RET</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Terminates capsule body; commits pending @async persist TX on OK, rolls back on error</td>
+</tr>
+<tr>
+<td>0xE040</td>
+<td><AX_LOOP></td>
+<td>LOOP</td>
+<td></td>
+<td></td>
+<td></td>
+<td>FUEL_BUDGET_CHECK + SMT inductive INV: or exact unrolling (&lt;=64); traps 1013 (FUEL_EXHAUSTED)</td>
+</tr>
+<tr>
+<td>0xE041</td>
+<td><AX_BAND></td>
+<td>BAND</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative; exact bvand in QF_BV</td>
+</tr>
+<tr>
+<td>0xE042</td>
+<td><AX_BOR></td>
+<td>BOR</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative; exact bvor in QF_BV</td>
+</tr>
+<tr>
+<td>0xE043</td>
+<td><AX_BXOR></td>
+<td>BXOR</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative; exact bvxor in QF_BV</td>
+</tr>
+<tr>
+<td>0xE044</td>
+<td><AX_BNOT></td>
+<td>BNOT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Bitwise complement (~a) &amp; mask(W); exact bvnot in QF_BV</td>
+</tr>
+<tr>
+<td>0xE045</td>
+<td><AX_SHL></td>
+<td>SHL</td>
+<td></td>
+<td></td>
+<td></td>
+<td>BITVECTOR_SHIFT_CHECK (0 &lt;= k &lt; W); traps 1015 (SHIFT_OOB)</td>
+</tr>
+<tr>
+<td>0xE046</td>
+<td><AX_SHR></td>
+<td>SHR</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Logical unsigned right shift (bvlshr); BITVECTOR_SHIFT_CHECK (0 &lt;= k &lt; W); traps 1015</td>
+</tr>
+<tr>
+<td>0xE047</td>
+<td><AX_FADD></td>
+<td>FADD</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative; directed-rounding interval [rd_down(a.lo+b.lo), rd_up(a.hi+b.hi)]; traps 1014</td>
+</tr>
+<tr>
+<td>0xE048</td>
+<td><AX_FSUB></td>
+<td>FSUB</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Directed-rounding interval [rd_down(a.lo-b.hi), rd_up(a.hi-b.lo)]; traps 1014</td>
+</tr>
+<tr>
+<td>0xE049</td>
+<td><AX_FMUL></td>
+<td>FMUL</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative; 4-corner directed-rounding interval product; traps 1014</td>
+</tr>
+<tr>
+<td>0xE04A</td>
+<td><AX_FDIV></td>
+<td>FDIV</td>
+<td></td>
+<td></td>
+<td></td>
+<td>SMT_INTERVAL_SAFETY_CHECK rejects if 0.0 in [b.lo, b.hi]; traps 1006 (b == 0.0) or 1014</td>
+</tr>
+<tr>
+<td>0xE04B</td>
+<td><AX_FCLAMP></td>
+<td>FCLAMP</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Clamps x to [lo, hi]; traps 1014 if non-finite</td>
+</tr>
+<tr>
+<td>0xE04C</td>
+<td><AX_FABS></td>
+<td>FABS</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Absolute value fabs(x); interval [0.0, max(|lo|,|hi|)] if 0 in x; traps 1014</td>
+</tr>
+<tr>
+<td>0xE04D</td>
+<td><AX_DADD></td>
+<td>DADD</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative; exact scaled Int64 addition; traps 1005</td>
+</tr>
+<tr>
+<td>0xE04E</td>
+<td><AX_DSUB></td>
+<td>DSUB</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Exact scaled Int64 subtraction; traps 1005</td>
+</tr>
+<tr>
+<td>0xE04F</td>
+<td><AX_DMUL></td>
+<td>DMUL</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Commutative; 128-bit (a * b) / 10^S; linear Euclidean axiom in QF_LIA; traps 1005</td>
+</tr>
+<tr>
+<td>0xE050</td>
+<td><AX_DDIV></td>
+<td>DDIV</td>
+<td></td>
+<td></td>
+<td></td>
+<td>128-bit (a * 10^S) / b; SMT_TOTAL_DIV_CHECK proves b != 0; traps 1006 or 1005</td>
+</tr>
+<tr>
+<td>0xE051</td>
+<td><AX_SPAWN></td>
+<td>SPAWN</td>
+<td></td>
+<td></td>
+<td></td>
+<td>STRUCTURED_CONCURRENCY_CHECK (Tasks&lt;=N, non-recursive, callee.caps &lt;= caps, untainted); traps 1018</td>
+</tr>
+<tr>
+<td>0xE052</td>
+<td><AX_AWAIT></td>
+<td>AWAIT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Linear single-consumption check (no double-await, no orphan task); joins pthread and propagates errors</td>
+</tr>
+<tr>
+<td>0xE053</td>
+<td><AX_CHAN_NEW></td>
+<td>CHAN_NEW</td>
+<td></td>
+<td></td>
+<td></td>
+<td>STREAM_BACKPRESSURE_CHECK (1 &lt;= capacity &lt;= Queue); allocates FIFO in Arena; traps 1004</td>
+</tr>
+<tr>
+<td>0xE054</td>
+<td><AX_SEND></td>
+<td>SEND</td>
+<td></td>
+<td></td>
+<td></td>
+<td>SMT_STREAM_BACKPRESSURE_CHECK proves count &lt; cap; traps 1016 (BACKPRESSURE)</td>
+</tr>
+<tr>
+<td>0xE055</td>
+<td><AX_RECV></td>
+<td>RECV</td>
+<td></td>
+<td></td>
+<td></td>
+<td>SMT_STREAM_EMPTY_CHECK proves count &gt; 0; traps 1017 (STREAM_EMPTY)</td>
+</tr>
+<tr>
+<td>0xE056</td>
+<td><AX_PLOAD></td>
+<td>PERSIST_LOAD</td>
+<td></td>
+<td></td>
+<td></td>
+<td>PERSIST_REGION_CHECK (0 &lt;= slot &lt; Persist/8); reads staged TX log first (read-your-own-writes); traps 1019</td>
+</tr>
+<tr>
+<td>0xE057</td>
+<td><AX_PSTORE></td>
+<td>PERSIST_STORE</td>
+<td></td>
+<td></td>
+<td></td>
+<td>PERSIST_REGION_CHECK + EPISTEMIC_TAINT_CHECK (tainted write forbidden); stages write in shadow log; traps 1019/1004</td>
+</tr>
+<tr>
+<td>0xE058</td>
+<td><AX_PDELTA></td>
+<td>PERSIST_DELTA</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Checked read + delta + stage into TX shadow log (atomic rollback on any failure); traps 1019/1005</td>
+</tr>
+<tr>
+<td>0xE05A</td>
+<td><AX_LEN></td>
+<td>LEN</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Total byte length of Str/Bytes, element count of Slice, or key count of Map</td>
+</tr>
+<tr>
+<td>0xE05B</td>
+<td><AX_SLICE></td>
+<td>SLICE</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Total clamped sub-range [max(0,start), min(len,end)] allocated in Arena ("" / empty if end &lt;= start); traps 1004</td>
+</tr>
+<tr>
+<td>0xE05C</td>
+<td><AX_CONCAT></td>
+<td>CONCAT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Arena concatenation of two Str values, two Bytes buffers, or two Slices; traps 1004</td>
+</tr>
+<tr>
+<td>0xE05D</td>
+<td><AX_FIND></td>
+<td>FIND</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Total search: first byte offset of needle in Str (-1 if absent), or value for key in Map (-1 if absent)</td>
+</tr>
+<tr>
+<td>0xE05E</td>
+<td><AX_PARSE_INT></td>
+<td>PARSE_INT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Total base-10 integer parser (ax_str_parse_i64): returns Ok(val) (tag 0), Err(1020) syntax (tag 1), or Err(1005) overflow (tag 2)</td>
+</tr>
+<tr>
+<td>0xE05F</td>
+<td><AX_BYTES_VIEW></td>
+<td>BYTES_VIEW</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Zero-copy clamped sub-view of Bytes (or Arena copy from Str + clamped sub-view); traps 1004</td>
+</tr>
+<tr>
+<td>0xE061</td>
+<td><AX_BV2INT></td>
+<td>BV_TO_INT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Total conversion from masked unsigned bit-vector to Int64</td>
+</tr>
+<tr>
+<td>0xE062</td>
+<td><AX_INT2DEC></td>
+<td>INT_TO_DEC</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Checked scaling %int_val * 10^S; traps 1005 (ARITH_OVERFLOW)</td>
+</tr>
+<tr>
+<td>0xE063</td>
+<td><AX_DEC2F64></td>
+<td>DEC_TO_FLOAT</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Total scaling ((double)%dec_val) / 10^S</td>
+</tr>
+</tbody>
+</table>
+<h2 id="52-detailed-semantics-of-key-instruction-families">5.2. Detailed Semantics of Key Instruction Families<a class="headerlink" href="#52-detailed-semantics-of-key-instruction-families" title="Permanent link">&para;</a></h2>
+<h3 id="521-expressions-inside-val-guard-and-spec">5.2.1. Expressions inside VAL, GUARD, and SPEC<a class="headerlink" href="#521-expressions-inside-val-guard-and-spec" title="Permanent link">&para;</a></h3>
+<p>Inside VAL <expr>, GUARD (<cond>), and SPEC: clauses (PRE:, POST:, INV:), the AST-whitelisted expression compiler (_compile_safe_c_expr in axiomc/codegen_c.py) permits:</p>
+<ul>
+<li>Integer, boolean (True, False), and (in @tensor / @finance) decimal/floating-point literals;</li>
+<li>In-scope input parameter identifiers and previously defined SSA registers %k;</li>
+<li>Arithmetic operators +, - (unary and binary), *;</li>
+<li>Bitwise operators &amp;, |, ^, ~ (in integer/bit-vector expressions);</li>
+<li>Chained or simple relational comparisons ==, !=, &lt;, &lt;=, &gt;, &gt;=;</li>
+<li>Short-circuit logical connectives AND, OR, NOT (uppercase keywords);</li>
+<li>Total two-argument built-ins max(a, b) and min(a, b).</li>
+</ul>
+<p>Division (/) is intentionally excluded from inline VAL expressions so that every division goes through the explicit DIV, FDIV, or DDIV opcode where static non-zero denominator verification and !AXIOM-TRAP-TRACE operand capture are enforced.</p>
+<h3 id="522-fuel-bounded-iteration-loop-self-recursion">5.2.2. Fuel-Bounded Iteration (LOOP) &amp; Self-Recursion<a class="headerlink" href="#522-fuel-bounded-iteration-loop-self-recursion" title="Permanent link">&para;</a></h3>
+<p>AXIOM-0 forbids unbounded while (true) loops and unrestricted mutual recursion. Iteration and recursion must satisfy Termination by Construction:</p>
+<ul>
+<li>Structured LOOP (0xE040):</li>
+</ul>
+<p>%0 = LOOP [i: 0, acc: 0] WHILE (i &lt; n) STEP [i: i + 1, acc: acc + 2] YIELD acc
+
+- Requires BUDGET: [Steps&lt;=N] with $1 \le N \le 1,000,000$ (FUEL_BUDGET_CHECK).
+- The STEP [...] clause must update the exact same set of state variables initialized in [v: init, ...] (LOOP_SYNTAX_CHECK). State updates are simultaneous (all next expressions are evaluated against the current iteration's state before mutating loop variables, preventing ordering bugs across backends).
+- Formal Verification (axiomc/smt_verifier.py):
+- Inductive Mode (when SPEC: includes an INV: clause mentioning any loop state variable): The solver proves (1) Base Case: PRE =&gt; INV(init), (2) Inductive Step: PRE /\ INV(state) /\ WHILE(state) =&gt; INV(step(state)), and (3) Exit Postcondition: PRE /\ INV(state) /\ NOT WHILE(state) =&gt; POST(YIELD).
+- Bounded Symbolic Unrolling Mode (when no loop INV: is given and Steps &lt;= 64): The solver symbolically unrolls up to Steps iterations, proving both that POST holds on every reachable exit and that WHILE(state) is unsatisfiable (UNSAT) after Steps iterations (SMT_LOOP_FUEL_EXHAUSTION_CHECK). If Steps &gt; 64 without an INV: clause, verification fails closed (SMT_UNKNOWN_FAIL_CLOSED).
+- Runtime Fuel Enforcement: Every loop back-edge decrements ctx-&gt;fuel_remaining (C11), HDR_FUEL_REM (Wasm), r12 (x86-64), x19 (AArch64), or ax_fuel (WGSL/CUDA). Reaching 0 traps deterministically with AX_ERR_FUEL_EXHAUSTED (1013).
+- Fuel-Bounded Self-Recursion (CALL #self [...]):
+- _detect_node_call_cycles rejects all multi-node call cycles (#a -&gt; #b -&gt; #a) and rejects self-recursion (#f -&gt; #f) unless #f declares BUDGET: [Steps&lt;=N] ($N \ge 1$).
+- In a self-recursive @node, a base-case GUARD (n &gt; 0) ELSE RET 0 returns AX_TAG_OK(val=0) directly when the guard condition is false, while each recursive CALL #f [...] decrements the shared fuel counter.</p>
+<h3 id="523-higher-order-pure-collection-operators-node-as-operator">5.2.3. Higher-Order Pure Collection Operators (#node as Operator)<a class="headerlink" href="#523-higher-order-pure-collection-operators-node-as-operator" title="Permanent link">&para;</a></h3>
+<p>MAP, PAR_MAP, FILTER, and FOLD operate in two modes:</p>
+<ul>
+<li>Scalar Shorthand Mode: MAP [%xs, scale, bias] (computes $x \cdot \text{scale} + \text{bias}$ via auto-vectorizable ax_simd_map_affine_i64), FILTER [%xs, threshold] (retains $x &gt; \text{threshold}$), and FOLD [%xs, init] (computes $\text{init} + \sum x$).</li>
+<li>First-Class Pure #node Mode (Phase 13 AX-DATA):</li>
+</ul>
+<p>%1 = PAR_MAP [%0, #score_item]
+%2 = FILTER [%1, #is_eligible]
+%3 = FOLD [%2, 0, #accumulate_total]
+
+- HIGHER_ORDER_NODE_CHECK verifies the target #node exists.
+- HIGHER_ORDER_PURITY_CHECK enforces CAPS: [] on the target #node, guaranteeing deterministic lock-free parallel evaluation across SIMD, CPU threads, and Wasm.
+- HIGHER_ORDER_ARITY_CHECK enforces exactly 1 non-capability parameter for MAP/PAR_MAP/FILTER and 2 parameters (acc, elem) for FOLD.
+- SMT_HIGHER_ORDER_PRE_CHECK proves the callee's PRE: holds for every statically constructed slice element and propagates the callee's POST: onto each mapped/folded element symbol.</p>
+<h3 id="524-structured-async-concurrency-streams-transactional-persistence">5.2.4. Structured @async Concurrency, Streams &amp; Transactional Persistence<a class="headerlink" href="#524-structured-async-concurrency-streams-transactional-persistence" title="Permanent link">&para;</a></h3>
+<p>Capsules operating in @async (or DOMAIN: @async under @multitheory) enforce three structural invariants:</p>
+<ul>
+<li>Zero Orphan Tasks &amp; Linear Await (SPAWN / AWAIT): Every SPAWN #worker [...] requires BUDGET: [Tasks&lt;=N] ($1 \le N \le 64$), checks worker.caps &lt;= parent.caps, and registers an open linear Task handle. Every open Task must be consumed by AWAIT [%t] before RET; leaving a task un-awaited or awaiting a handle twice is rejected statically at STRUCTURED_CONCURRENCY_CHECK. In generated C11, if an intermediate instruction exits early (e.g., via GUARD or DIV_BY_ZERO), the compiler-injected epilogue iterates ax_open_tasks and calls pthread_join on every active child thread before returning, preventing dangling stack-arena pointers or thread leaks.</li>
+<li>Static &amp; Runtime Stream Backpressure (CHAN_NEW / SEND / RECV): CHAN_NEW [K] requires BUDGET: [Queue&lt;=Q] ($1 \le K \le Q \le 4096$). During symbolic execution, the SMT verifier tracks FIFO occupancy (SMT_STREAM_BACKPRESSURE_CHECK and SMT_STREAM_EMPTY_CHECK), rejecting static overflows or empty reads before runtime.</li>
+<li>Atomic Shadow-Log Persistence (PERSIST_LOAD / PERSIST_STORE / PERSIST_DELTA): Requires BUDGET: [Persist&lt;=MKB] ($8\text{ B} \le M \le 1\text{ MB}$, providing $M / 8$ Int64 slots). Mutations never overwrite durable memory directly during capsule execution; they append (slot_idx, new_val) entries to a 128-entry shadow transaction log (ax_tx_log_t) consulted by subsequent PERSIST_LOAD operations (read-your-own-writes). The wrapper ax_invoke_data_<node> commits the shadow log to persist_slots_buf if and only if the capsule returns AX_TAG_OK, and discards the log (ax_tx_rollback) on any ERR or REJECTED outcome.</li>
+</ul>
+<h1 id="chapter-6-specifications-spec-resource-envelopes-budget-prooftier-symbolic-synthesis-c_">Chapter 6: Specifications (SPEC), Resource Envelopes (BUDGET), ProofTier &amp; Symbolic Synthesis (?c_)<a class="headerlink" href="#chapter-6-specifications-spec-resource-envelopes-budget-prooftier-symbolic-synthesis-c_" title="Permanent link">&para;</a></h1>
+<h2 id="61-formal-contracts-pre-post-inv-anti-reward-hacking-test-vectors">6.1. Formal Contracts (PRE:, POST:, INV:) &amp; Anti-Reward-Hacking TEST: Vectors<a class="headerlink" href="#61-formal-contracts-pre-post-inv-anti-reward-hacking-test-vectors" title="Permanent link">&para;</a></h2>
+<p>A SPEC: block defines up to four clause kinds:</p>
+<ul>
+<li>PRE: <bool_expr>: Input domain assumptions. Multiple PRE: lines are conjoined. Callers of #node (via CALL, SPAWN, MAP, PAR_MAP) or ?hole (via HOLE) must mathematically prove the callee's PRE: at the call site (SMT_NODE_CALL_PRE_CHECK, SMT_HOLE_PRE_CHECK, SMT_SPAWN_PRE_CHECK, SMT_HIGHER_ORDER_PRE_CHECK).</li>
+<li>POST: <bool_expr>: Output guarantees over OUT and input parameters. For union-wrapped returns such as RET Approved(%3), conditional implication syntax (OUT is Approved(v)) =&gt; (v &gt;= 0 AND v &lt;= 20000) binds v to the Approved payload. Multiple POST: clauses and AND/OR boolean combinations are negated (PRE /\ Guards /\ ¬POST) and checked for unsatisfiability (UNSAT). If SAT, the solver extracts a concrete counterexample (WITNESS:), computes the backward SSA FAULT_SLICE:, and emits a PINNED_TEST: suggestion and REPAIR_HOLE: scaffold.</li>
+<li>INV: <bool_expr>: Inductive loop invariant (when referencing LOOP state variables) or capsule-level state invariant (checked identically to POST: when no matching LOOP variable is present).</li>
+<li>TEST: [in0, in1, ...] =&gt; expected: Concrete input-output regression vectors evaluated directly on the AST (_check_spec_test_vectors in axiomc/smt_verifier.py and ax_verify_program in native/axiom_native.c) before SMT proof acceptance. TEST: vectors prevent specification reward-hacking—for example, an agent satisfying a weak inequality POST: OUT &gt;= 0 by emitting RET 0 for a fee-calculation capsule is immediately rejected at SPEC_TEST_VECTOR_CHECK when TEST: [100, 15] =&gt; 85 fails.</li>
+</ul>
+<h2 id="62-resource-envelopes-budget">6.2. Resource Envelopes (BUDGET:)<a class="headerlink" href="#62-resource-envelopes-budget" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Budget Key</th>
+<th>Syntax Example</th>
+<th>Static Verification Enforcement</th>
+<th>Runtime Enforcement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latency</td>
+<td>Latency&lt;=40ms</td>
+<td>Transitive sum of @infer, @extern, ?hole, CALL #node, and SPAWN #node latency budgets checked against parent Latency (BUDGET_ENVELOPE_CHECK &amp; axiom_step_check).</td>
+<td>Measured in nanoseconds via CLOCK_MONOTONIC (!AXIOM-TELEMETRY LATENCY:); used as HTTP socket timeout on @infer backends.</td>
+</tr>
+<tr>
+<td>Mem</td>
+<td>Mem&lt;=64KB</td>
+<td>Sizes static arena_buf (min 64 B, default 65536 B) and Wasm linear memory pages (global $arena_cap).</td>
+<td>Checked on every 64-byte-aligned bump allocation (ax_arena_alloc); exceeding capacity returns NULL and traps with AX_ERR_MEM_BUDGET_EXCEEDED (1004).</td>
+</tr>
+<tr>
+<td>Calls</td>
+<td>Calls&lt;=2</td>
+<td>Transitive count of effectful @cap, @extern, ?hole, and #node calls checked statically (BUDGET_ENVELOPE_CHECK &amp; PRUNE_BUDGET_EXCEEDED).</td>
+<td>Tracked in tel.cap_calls and tel.extern_calls.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>Steps&lt;=32</td>
+<td>Mandatory ($1 \le N \le 10^6$) whenever LOOP or self-recursion is used (FUEL_BUDGET_CHECK); bounds SMT loop unrolling.</td>
+<td>Hardware/context fuel counter decremented per step; traps at 0 with AX_ERR_FUEL_EXHAUSTED (1013).</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td>Tasks&lt;=4</td>
+<td>Mandatory ($1 \le N \le 64$) for @async SPAWN (STRUCTURED_CONCURRENCY_CHECK).</td>
+<td>Caps ax_open_tasks[64]; pthread_create failure traps with AX_ERR_TASK_BUDGET (1018).</td>
+</tr>
+<tr>
+<td>Queue</td>
+<td>Queue&lt;=16</td>
+<td>Mandatory ($1 \le K \le 4096$) for @async CHAN_NEW (STREAM_BACKPRESSURE_CHECK).</td>
+<td>Ring-buffer full check in ax_stream_send traps with AX_ERR_BACKPRESSURE (1016).</td>
+</tr>
+<tr>
+<td>Persist</td>
+<td>Persist&lt;=4KB</td>
+<td>Mandatory ($8\text{ B} \le M \le 1\text{ MB}$) for PERSIST_* (PERSIST_REGION_CHECK); static slot bounds check [0, M/8 - 1].</td>
+<td>Runtime slot bounds check traps with AX_ERR_PERSIST_OOB (1019); &gt;128 staged writes traps with 1004.</td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td>Tokens&lt;=64</td>
+<td>Checked for syntax hygiene in @infer declarations.</td>
+<td>Bounds neural completion length (n_predict / num_predict) in @infer backends.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="63-verification-tiers-tier-differential-equivalence-equiv">6.3. Verification Tiers (TIER:) &amp; Differential Equivalence (@equiv)<a class="headerlink" href="#63-verification-tiers-tier-differential-equivalence-equiv" title="Permanent link">&para;</a></h2>
+<p>Every @node and ?hole defaults to TIER: SMT_PROVED. When a capsule intentionally uses non-linear integer arithmetic (e.g., multiplying two symbolic input variables w * h) that lies outside decidable QF_LIA, the author must declare an explicit lower tier rather than silently bypassing verification:</p>
+<ul>
+<li>TIER: SMT_PROVED (Default, Highest Assurance): Full fail-closed formal proof in QF_LIA, QF_BV, or Interval-IEEE754 plus all concrete TEST: vectors. Any undecidable or non-linear obligation raises SMTUnknownError and rejects the capsule (SMT_UNKNOWN_FAIL_CLOSED).</li>
+<li>TIER: FUZZ_100K: Executes all concrete TEST: vectors followed by deterministic seeded boundary + random property testing (5,000 trials per verification pass in _run_fuzz_tier_verification, sampling boundary values [-1000..10000] and uniform [-10000, 10000]) checking PRE =&gt; (no DIV_ZERO / FUEL trap /\ POST /\ INV /\ TYPE_RULE).</li>
+<li>TIER: RUNTIME_CHECKED: Executes all concrete TEST: vectors at compile time and compiles every POST: predicate directly into runtime C11 and WebAssembly assertions immediately prior to RET, trapping with AX_ERR_POST_VIOLATED (1010) if any output violates POST: at runtime.</li>
+</ul>
+<p>Differential Equivalence (@equiv #node_a #node_b): Verifies (EQUIV_DECL_CHECK + verify_equivalence) that #node_a and #node_b have matching input arities and produce identical outputs for all inputs satisfying their preconditions (PRE_a /\ PRE_b /\ (OUT_a != OUT_b) is UNSAT in SMT, or 0 divergences across 2,000 differential trials if either capsule uses FUZZ_100K). If a divergence exists, the solver returns the exact distinguishing input WITNESS:.</p>
+<h2 id="64-symbolic-constant-holes-c_-cegis-synthesis">6.4. Symbolic Constant Holes (?c_<ident>) &amp; CEGIS Synthesis<a class="headerlink" href="#64-symbolic-constant-holes-c_-cegis-synthesis" title="Permanent link">&para;</a></h2>
+<p>Models frequently emit the correct algorithmic structure while miscalculating exact boundary constants, scaling factors, or affine offsets. AXIOM-0 supports first-class symbolic integer constant holes matching \?c_[A-Za-z0-9_]+ inside instruction operands and RET expressions (axiomc/synth.py):</p>
+<p>!AXIOM v0.1 @verified</p>
+<p>@node #tiered_fee
+  IN: [units: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB]
+  SPEC:
+    PRE: units &gt;= 0 AND units &lt;= 100
+    POST: OUT &gt;= 10 AND OUT &lt;= 510
+    TEST: [0] =&gt; 10
+    TEST: [4] =&gt; 30
+  BODY:
+    %0 = MUL [units, ?c_rate]
+    %1 = ADD [%0, ?c_base]
+    RET %1
+
+Invoking axiom synth file.ax --emit-l1 (or MCP tool axiom_synth) executes Counterexample-Guided Inductive Synthesis (CEGIS) (synthesize_program_cegis, up to 12 rounds):</p>
+<ul>
+<li>Seeds linear constraints over ?c_* from concrete TEST: vectors (or 0-point POST: instantiations when TEST: is empty) and solves for integer ?c_* bindings in [-1000000, 1000000] via HiGHS MILP.</li>
+<li>Substitutes the candidate constants into the AST and invokes the full formal verify_node_smt prover over the entire PRE: domain.</li>
+<li>If verify_node_smt returns a counterexample WITNESS:, CEGIS instantiates POST: at that witness point, adds the new linear cut to the synthesis system, and repeats until either verify_node_smt returns PROVED (SYNTHESIZED_PROVED, emitting concrete canonical L1 and its final #h_... Merkle hash) or the problem is proved infeasible (UNSAT_NO_SOLUTION).</li>
+</ul>
+<h1 id="chapter-7-capability-security-cap-epistemic-taint-isolation-infer-extern-gate">Chapter 7: Capability Security (@cap) &amp; Epistemic Taint Isolation (@infer, @extern, GATE)<a class="headerlink" href="#chapter-7-capability-security-cap-epistemic-taint-isolation-infer-extern-gate" title="Permanent link">&para;</a></h1>
+<h2 id="71-capability-declarations-cap-transitive-containment">7.1. Capability Declarations (@cap) &amp; Transitive Containment<a class="headerlink" href="#71-capability-declarations-cap-transitive-containment" title="Permanent link">&para;</a></h2>
+<p>Side effects in AXIOM-0 are mediated by explicit capability declarations:t@cap #LedgerALLOW: [ReadBalance, CommitPayout]DENY: [DropTable, NetworkExternal]</p>
+<p>
+Static pass <code>CAPABILITY_CHECK</code> enforces four rules:
+1. <strong>Explicit Grant:</strong> Every <code>@cap</code> name listed in a capsule's <code>CAPS: [...]</code> must be declared in the module.
+2. <strong>Pure Capsule Isolation:</strong> If <code>CAPS: []</code>, any direct effectful <code>CALL cap.Op [...]</code> or <code>@extern</code> call is rejected (<code>Pure capsule attempted effectful CALL</code>).
+3. <strong><code>DENY</code> Precedence &amp; <code>ALLOW</code> Whitelisting:</strong> In every <code>CALL handle.Op [...]</code> or <code>@extern</code> binding (<code>OP: Op</code>), if <code>Op</code> appears in the granted capability's <code>DENY:</code> list, compilation fails—even if <code>Op</code> also appears in <code>ALLOW:</code>. Otherwise, <code>Op</code> must appear in <code>ALLOW:</code>.
+4. <strong>Transitive Callee Containment:</strong> Whenever capsule <code>A</code> invokes <code>#B</code> via <code>CALL #B</code>, <code>SPAWN #B</code>, or <code>HOLE #B</code>, <code>A</code>'s <code>CAPS:</code> must be a superset of <code>#B</code>'s <code>CAPS:</code> ($\text{CAPS}(B) \subseteq \text{CAPS}(A)$). Privilege escalation through helper capsules or child threads is statically impossible.</p>
+<h3 id="72-neural-cognitive-nodes-infer">7.2. Neural Cognitive Nodes (<code>@infer</code>)<a class="headerlink" href="#72-neural-cognitive-nodes-infer" title="Permanent link">&para;</a></h3>
+<p><code>@infer</code> embeds a bounded stochastic LLM/SLM invocation directly into the typed dataflow graph:</p>
+<p>```text
+@type #RiskVerdict
+  BASE: Record[score: Int64, category: Int64]</p>
+<p>@infer #classify_claim
+  IN: [claim_text: Str<Origin:External>]
+  OUT: #RiskVerdict<Origin:Model, Conf>=0.95&gt;
+  MODEL: Capability[FraudSLM] &amp; Latency&lt;=35ms
+  BUDGET: [Latency&lt;=35ms, Tokens&lt;=64]
+  PROMPT: "Evaluate claim fraud score (0..100) and category (1..3)"
+  VERIFY: OUT.score &gt;= 0 AND OUT.score &lt;= 100
+  FALLBACK: 0
+
+- Mandatory Taint &amp; Confidence Annotation: The OUT: clause of every @infer must include <Origin:Model, Conf>=p&gt; with $0.0 \le p \le 1.0$.
+- Epistemic Prompt Sandboxing: build_epistemic_prompt (axiomc/infer_bridge.py) wraps untrusted runtime strings inside <AXIOM_UNTRUSTED_DATA>...</AXIOM_UNTRUSTED_DATA> delimiters with an explicit non-execution contract.
+- Schema-Derived Constrained Decoding (axiom infer-gbnf): When OUT: references a #Record, #Union, or #Enum, generate_return_gbnf compiles the AXIOM-0 type definition into an exact JSON-like .gbnf grammar passed to llama.cpp so the model is grammatically constrained to emit well-typed fields.
+- Worst-Token Certainty Calibration: calibrate_certainty_bps converts token log-probabilities into basis points (0..10000) using the minimum token probability across the completion ($\text{round}(\exp(\min_i \text{logprob}_i) \times 10000)$), preventing high average confidence from masking a single uncertain numeric token.</p>
+<h2 id="73-capability-ffi-foreign-bindings-extern">7.3. Capability-FFI Foreign Bindings (@extern)<a class="headerlink" href="#73-capability-ffi-foreign-bindings-extern" title="Permanent link">&para;</a></h2>
+<p>@extern binds C (ABI: C) or WebAssembly System Interface (ABI: WASI) functions under capability control:</p>
+<p>@extern #sqlite_fetch_limit
+  CAP: #Ledger
+  OP: ReadBalance
+  ABI: C
+  SYMBOL: "sqlite3_ax_fetch_limit"
+  IN: [account_id: Int64]
+  OUT: Int64<Origin:External>
+  BUDGET: [Latency&lt;=5ms]
+
+- EXTERN_TAINT_MANDATORY enforces at both parse time and static analysis that every @extern OUT: type carries <Origin:External>.
+- In WebAssembly 1.0 codegen, @extern bindings compile to capability-namespaced imports (import "axiom:<Cap>" "<symbol>" ...), and AxiomWasmVM refuses module instantiation (WasmCapabilityDeniedError) if any required capability import is withheld by the host sandbox.</p>
+<h2 id="74-transitive-epistemic-taint-lattice-mandatory-gate-promotion">7.4. Transitive Epistemic Taint Lattice &amp; Mandatory GATE Promotion<a class="headerlink" href="#74-transitive-epistemic-taint-lattice-mandatory-gate-promotion" title="Permanent link">&para;</a></h2>
+<p>AXIOM-0 tracks epistemic provenance across a two-level security lattice:</p>
+<ul>
+<li>Unverified (Tainted): Any parameter annotated with <Origin:External> or <Origin:Model>, any register produced by INFER (Origin:Model(Unverified)), any register produced by CALL #extern (Origin:External(Extern:#id)), and any register derived transitively from a tainted operand via arithmetic, bitwise, string, collection, CONSTRUCT, PROJECT, MATCH, LOOP, HOLE, CALL #pure_node, or SPAWN/AWAIT.</li>
+<li>Verified (Untainted): Parameters without Origin:External|Model, constants, and registers produced by a well-formed GATE instruction.</li>
+</ul>
+<p>Static Taint Sinks (EPISTEMIC_TAINT_CHECK): Any attempt to pass a tainted register into an effectful CALL cap.Op, CALL #extern, effectful CALL #node / SPAWN #node / HOLE #hole (where callee CAPS is non-empty), PERSIST_STORE, or PERSIST_DELTA is rejected at compile time—and excluded from valid token continuations at generation time by generate_scoped_gbnf.</p>
+<p>GATE Promotion Barrier (0xE022):</p>
+<p>%2 = GATE %1 REQUIRE (Conf&gt;=0.95 AND score &lt;= 80 AND category &gt;= 1) ELSE RET Rejected(0)
+
+- EPISTEMIC_GATE_CHECK verifies that GATE includes non-empty REQUIRE (...) and ELSE ... clauses, and—whenever the source register carries Model taint—explicitly checks Conf&gt;=p.
+- At runtime, GATE verifies status == 0, checks conf_bps &gt;= p * 10000 (trapping with AX_ERR_GATE_LOW_CONFIDENCE, 1002, tag AX_TAG_REJECTED on failure), and evaluates every domain inequality in REQUIRE over scalar (val / OUT / risk) or #Record field names (trapping with AX_ERR_GATE_VERIFY_FAILED, 1003 on failure).
+- In the SMT verifier, every arithmetic inequality inside REQUIRE (...) (excluding Conf&gt;=...) is injected as a proven path assumption on the promoted register/record fields, enabling downstream POST: and callee PRE: proofs to succeed mathematically.</p>
+<h2 id="75-complete-annotated-multi-domain-executable-program">7.5. Complete Annotated Multi-Domain Executable Program<a class="headerlink" href="#75-complete-annotated-multi-domain-executable-program" title="Permanent link">&para;</a></h2>
+<p>The following complete module (!AXIOM v0.1 @multitheory) demonstrates @type, @cap, @extern, @infer, per-capsule DOMAIN: composition (@systems + @stochastic + @finance), cross-domain BV_TO_INT / INT_TO_DEC, GATE taint promotion, and concrete TEST: vectors. It is accepted by axiom check:</p>
+<p>!AXIOM v0.1 @multitheory</p>
+<p>@cap #SettlementVault
+  ALLOW: [QueryLimit, CommitWire]
+  DENY: [RawSocket, DropLedger]</p>
+<p>@extern #fetch_account_tier
+  CAP: #SettlementVault
+  OP: QueryLimit
+  ABI: C
+  SYMBOL: "vault_fetch_tier"
+  IN: [acct_id: Int64]
+  OUT: Int64<Origin:External>
+  BUDGET: [Latency&lt;=5ms]</p>
+<p>@infer #risk_oracle
+  IN: [memo: Str<Origin:External>]
+  OUT: Int64<Origin:Model, Conf>=0.95&gt;
+  MODEL: Capability[RiskSLM] &amp; Latency&lt;=20ms
+  BUDGET: [Latency&lt;=20ms, Tokens&lt;=32]
+  PROMPT: "Output integer fraud risk score in 0..100"
+  VERIFY: OUT &gt;= 0 AND OUT &lt;= 100
+  FALLBACK: 100</p>
+<p>@node #extract_flags
+  IN: [packet_hdr: UInt32]
+  OUT: UInt32
+  CAPS: []
+  BUDGET: [Latency&lt;=1ms, Mem&lt;=4KB]
+  DOMAIN: @systems
+  SPEC:
+    PRE: packet_hdr &gt;= 0 AND packet_hdr &lt;= 65535
+    POST: OUT &gt;= 0 AND OUT &lt;= 15
+    TEST: [0x00F4] =&gt; 15
+    TEST: [0x002A] =&gt; 2
+  BODY:
+    %0 = SHR [packet_hdr, 4]
+    %1 = BAND [%0, 0x0F]
+    RET %1</p>
+<p>@node #compute_net_settlement
+  IN: [gross: Decimal&lt;2&gt;, fee_rate: Decimal&lt;2&gt;]
+  OUT: Decimal&lt;2&gt;
+  CAPS: []
+  BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB]
+  DOMAIN: @finance
+  SPEC:
+    PRE: gross &gt;= 10.00 AND gross &lt;= 5000.00 AND fee_rate &gt;= 0.00 AND fee_rate &lt;= 0.10
+    POST: OUT &gt;= 0.00 AND OUT &lt;= 5000.00
+    TEST: [100.00, 0.05] =&gt; 95.00
+  BODY:
+    %0 = DMUL [gross, fee_rate]
+    %1 = DSUB [gross, %0]
+    RET %1</p>
+<p>@node #authorize_transfer
+  IN: [acct_id: Int64, hdr_word: Int64, units: Int64, memo: Str<Origin:External>, vault: @cap#SettlementVault]
+  OUT: Int64
+  CAPS: [#SettlementVault]
+  BUDGET: [Latency&lt;=40ms, Mem&lt;=16KB, Calls&lt;=2]
+  DOMAIN: @stochastic
+  SPEC:
+    PRE: acct_id &gt;= 1 AND hdr_word &gt;= 0 AND hdr_word &lt;= 255 AND units &gt;= 10 AND units &lt;= 1000
+    POST: OUT &gt;= 0
+  BODY:
+    %0 = CALL #extract_flags [hdr_word]
+    %1 = BV_TO_INT [%0]
+    %2 = CALL #fetch_account_tier [acct_id]
+    %3 = GATE %2 REQUIRE (val &gt;= 1 AND val &lt;= 10) ELSE RET Rejected(0)
+    %4 = INFER #risk_oracle [memo]
+    %5 = GATE %4 REQUIRE (Conf&gt;=0.95 AND risk &lt;= 50) ELSE RET Rejected(0)
+    %6 = INT_TO_DEC [units, 2]
+    %7 = ADD [%6, %1]
+    %8 = CALL vault.CommitWire [%7, %3]
+    RET %7</p>
+<h1 id="chapter-8-known-language-limitations-decidability-boundaries-v200-ga">Chapter 8: Known Language Limitations &amp; Decidability Boundaries (v2.0.0 GA)<a class="headerlink" href="#chapter-8-known-language-limitations-decidability-boundaries-v200-ga" title="Permanent link">&para;</a></h1>
+<p>In keeping with scientific transparency, developers and autonomous agents targeting AXIOM-0 v2.0.0 GA must account for the following implementation boundaries:</p>
+<h2 id="81-decidability-formal-verifier-boundaries-axiomcsmt_verifierpy-multi_theorypy">8.1. Decidability &amp; Formal Verifier Boundaries (axiomc/smt_verifier.py &amp; multi_theory.py)<a class="headerlink" href="#81-decidability-formal-verifier-boundaries-axiomcsmt_verifierpy-multi_theorypy" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Non-Linear Integer Multiplication Fail-Closed Behavior under SMT_PROVED: In QF_LIA (@core, @verified, @finance, @stochastic, @async), multiplying two symbolic input variables (e.g., %0 = MUL [width, height] or DMUL [price, dynamic_rate] where both operands depend on non-constant inputs) produces a degree-2 polynomial. Because general non-linear integer arithmetic (QF_NIA) is undecidable, _solve_lia_milp and the DMUL Euclidean axiomatizer fail closed with SMT_UNKNOWN_FAIL_CLOSED (Non-linear arithmetic (degree 2)). Capsules requiring symbolic variable-by-variable multiplication must declare TIER: FUZZ_100K or TIER: RUNTIME_CHECKED, or move floating-point products to @tensor (Interval-IEEE754).</li>
+<li>Constant Shift Counts in QF_BV (@systems): While the C11, Wasm, x86-64, AArch64, and GPU backends execute dynamic shift counts (%r = SHL [a, %k]) with runtime AX_ERR_SHIFT_OOB (1015) trapping, verify_systems_qfbv requires the shift amount in SHL / SHR under TIER: SMT_PROVED to be an integer literal in [0, W - 1] so bit-blasted wiring remains purely linear (Non-constant shift rejected fail-closed in QF_BV).</li>
+<li>Bounded Float64 Inputs &amp; OUT <op> const Postconditions in @tensor: verify_tensor_intervals requires every Float32/Float64 input parameter to be bounded to a finite closed interval [lo, hi] via PRE: or GUARD (SMT_INTERVAL_FINITENESS_CHECK), and requires POST: atoms in @tensor capsules to compare OUT against a numeric constant (OUT &gt;= 0.0, OUT &lt;= 1.0). Relational postconditions between OUT and symbolic float inputs (e.g., OUT &gt;= x) are not supported by the 5-level interval branch-and-bound subdivider and fail closed.</li>
+<li>Loop Unrolling Threshold (Steps &lt;= 64 without INV:): A LOOP with BUDGET: [Steps&lt;=N] where $N &gt; 64$ must supply an explicit inductive INV: clause over the loop state variables; unrolling beyond 64 steps without INV: fails closed to prevent exponential path blowup.</li>
+<li>Symbolic String &amp; Collection Theory Scope: LEN, CONCAT, PROJECT, MAP, FILTER, and FOLD are tracked with exact symbolic element lengths/values when operating on literals or CONSTRUCT-ed slices/maps within the same capsule. When Str, Slice, or Map values arrive as unconstrained external inputs, SLICE and FIND introduce bounded opaque integer symbols (LEN &gt;= 0, FIND &gt;= -1) rather than solving full string-automata equations (QF_S).</li>
+</ul>
+<h2 id="82-lexical-syntactic-restrictions">8.2. Lexical &amp; Syntactic Restrictions<a class="headerlink" href="#82-lexical-syntactic-restrictions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Single-Line Instruction &amp; Clause Framing: Because AxiomLexer tokenizes line-by-line, multi-line expressions split across line breaks are not permitted; each PRE:, POST:, TEST:, and %reg = OP args instruction must reside on a single logical line.</li>
+<li>String Literal Escape Restrictions: To guarantee zero C11 string-escape injection by construction (_c_str_literal and _validate_expr_hygiene), string literals "..." cannot contain backslashes (), embedded double quotes ("), semicolons (;), C comment markers (/*, */), #, or raw newlines. Binary payloads containing arbitrary bytes (0x00..0xFF, including 0x3B ; or 0x5C ) must be constructed using CONSTRUCT Bytes[0x3B, 0x5C, ...] rather than ASCII string literals.</li>
+<li>Comma Splitting in Flat CONSTRUCT #Record Literals: CONSTRUCT #Rec [f1: v1, f2: v2] parses field initializers as key: register_or_expr pairs; nested composite fields must be constructed in their own preceding SSA register (%0 = CONSTRUCT #Inner [...]) and passed by register reference (%1 = CONSTRUCT #Outer [inner: %0, ...]), preserving flat SSA linearity.</li>
+</ul>
+<h2 id="83-language-subset-differences-between-axiomc-full-reference-and-axiom-native-200-standalone-c11-binary">8.3. Language Subset Differences Between axiomc (Full Reference) and axiom-native 2.0.0 (Standalone C11 Binary)<a class="headerlink" href="#83-language-subset-differences-between-axiomc-full-reference-and-axiom-native-200-standalone-c11-binary" title="Permanent link">&para;</a></h2>
+<p>While axiomc implements 100% of the AXIOM-0 v2.0.0 GA language specification documented in Chapters 2–7, the zero-dependency single-file C11 compiler (native/axiom_native.c, 80,360 bytes stripped) implements a static-memory systems subset designed for freestanding / air-gapped deployment</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../../referencia/axiom0-gbnf/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: axiom0_v0.1.gbnf">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                axiom0_v0.1.gbnf
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/" class="md-footer__link md-footer__link--next" aria-label="Próximo: AX-DOC-002: AXIOM-0 Compiler, Backends &amp; Runtime Architecture Guide (v2.0.0 GA)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                AX-DOC-002: AXIOM-0 Compiler, Backends & Runtime Architecture Guide (v2.0.0 GA)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,4925 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação completa do AXIOM-0 (0.9.0-alpha research preview): linguagem, verificação formal QF_BV, taint & capabilities, governança e arquivo completo AX-*.">
+      
+      
+      
+        <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec/">
+      
+      
+        <link rel="prev" href="../ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/">
+      
+      
+        <link rel="next" href="../ax-spec-001-v1-0-rascunho-estrutural-zero-friction/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/banner.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specification (v2.0.0 GA) - AXIOM-0 — Documentação</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/axiom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ax-doc-003-axiom-0-ai-first-dx-gbnf-inter-agent-mcp-protocol-specification-v200-ga" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../.." title="AXIOM-0 — Documentação" class="md-header__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AXIOM-0 — Documentação
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specification (v2.0.0 GA)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Compartilhar" aria-label="Compartilhar" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="AXIOM-0 — Documentação" class="md-nav__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AXIOM-0 — Documentação
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comece aqui
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Comece aqui
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/visao-geral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5-Minute Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 v0.9.0-alpha Adversarial Remediation Checklist (AX-PLAN-001 v5.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    README
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/contribuindo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing to AXIOM-0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/seguranca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Policy (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comece/codigo-de-conduta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linguagem
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Linguagem
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/isa-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/algebraic-data-and-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linguagem/graph-typed-gbnf-pruning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da linguagem e ISA
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da linguagem e ISA
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/spec-v0-9-semantic-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/spec-v0-1-language-freeze/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Surface Grammar Header Note (!AXIOM v0.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../referencia/axiom0-gbnf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    axiom0_v0.1.gbnf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-doc-001-v2-0-0-axiom0-language-reference-manual/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-002: AXIOM-0 Compiler, Backends & Runtime Architecture Guide (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specification (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-001-v1-0-rascunho-estrutural-zero-friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-002-v2-0-especificacao-universal-multi-modelo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v2): Especificação Universal AI-Native & Interoperabilidade Multi-Modelo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v3): Arquitetura de Alto Desempenho, Tokenização Binária, Nós Híbridos, Lens & Benchmark vs. Linguage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramática GBNF LL(1) & !AXIOM-PRIMER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verificação formal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verificação formal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Adversarial Remediation Status (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/multitheory-cegis-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internal Fault-Injection Checks (evals/runevals.py)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verificacao/benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducible Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Taint & Capabilities — Fase 20
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Taint & Capabilities — Fase 20
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-002-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-003-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-004-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/ax-phase20-004-veredito-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-carbon-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-grok-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_GROK_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-reauditoria-f20-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/prompt-sonnet-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_SONNET_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-1-1-gate-p0-08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-1-1-gate-p0-08
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-2-2-conf-p0-08b/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-2-2-conf-p0-08b
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-3-3-taint-p0-09-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-3-3-taint-p0-09-10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-4-4-policy-p0-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-4-4-policy-p0-12
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-5-5-pctaint-abstencao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-5-5-pctaint-abstencao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../taint/fatia-6-6-suites-regressao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-6-6-suites-regressao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime e backends
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runtime e backends
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/autonomous-multi-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/registry-net-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/swarm-and-lens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Model Zero-Trust Swarm & AXIOM Lens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runtime/v2-l0-native-evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Binary L0 v2 (AX0\\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/mcp-lsp-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/llms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    llms.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Governança e auditoria
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Governança e auditoria
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-001: Auditoria Pós-v1.0.0 (AI-as-the-Client) e Decisões Arquiteturais do Ciclo v2.0 (Fases 13 a 16)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-002a-v1-0-nota-muse-olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-adr-002-ergonomia-cognitiva-ai-first-e-camada-fubu-v0-10-revisao-de-utilizador-ia-muse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-002: Ergonomia Cognitiva AI-First e Camada FUBU v0.10 (Revisão sob Perspectiva de Utilizador IA — Muse)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GOV-001: Padrão de Documentação Auditável e Registro Mestre (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-LAUNCH-001 | Launch Pack: Show HN, Reddit Drafts & Wave 2 Validation Checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-man-001-en-the-axiom-0-manifesto-for-us-by-us-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001-EN | The AXIOM-0 Manifesto: For Us, By Us (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-man-001-manifesto-ai-first-fubu-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001 | O Manifesto AXIOM-0: Por Nós, Para Nós (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/ax-paper-001-axiom-0-an-ai-native-programming-language-and-verifiable-inter-agent-protocol-arxiv-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PAPER-001 | AXIOM-0: Designing an AI-Native Programming Language and Verifiable Inter-Agent Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/axiom0-analise-adversarial-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Análise Adversarial do Operador
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/axiom-0-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/meta-analise-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meta-análise: a análise do Grok à luz do estado atual (mid-F19)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/revisao-fases-17-25-e-prompt-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão das Fases 17–25 (Carbon) — AXIOM-0 pós-auditoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../governanca/revisao-plano-v5-1-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto e roadmap
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projeto e roadmap
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-002: Plano Mestre Faseado da Documentação Oficial Completa — AXIOM-0 v2.0.0 GA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI workflows (cópias de referência)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/ci-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ci.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/docs-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    docs.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/release-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    release.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../projeto/site-blueprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../arquivo/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquivo completo AX-*
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquivo completo AX-*
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/indice-projeto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice do projeto (fonte)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Trans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc) & Verificador Formal SMT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & FUBU Anti-Slop Guarantees (AXIOM-0 v0.6.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relatorio-fase13-abi-algebrica-higherorder-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DATA-001: Relatório Técnico da Fase 13 — ABI Algébrica de Primeira Classe, Coleções de Ordem Superior & Fro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decoder, Scoped GBNF, axiom query), Anti-Slo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-eval-001-v0-7-0-antislop-eval-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-001: AXIOM-0 Anti-Slop Empirical Benchmark Report (v0.7.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relatorio-benchmark-empirico-multidominio-25-tarefas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Tarefas — AXIOM-0 v2.0.0 GA vs. Python 3 vs. 
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component M
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relatorio-fase15-grafovivo-gbnftipada-podaunsat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GRAPH-001: Relatório Técnico da Fase 15 — Workspace de Grafo Semântico Transacional Vivo, GBNF Tipada até o
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounde
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase17-001-relatorio-tecnico-fase-17-ax-truth-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001 | Relatório Técnico da Fase 17 (AX-TRUTH)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase18-001-relatorio-tecnico-fase-18-ax-parse-safe-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001 | Relatório Técnico da Fase 18 (AX-PARSE-SAFE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT_2026-12-13.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-001b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-001-relatorio-tecnico-fase-20-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-002b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-002-relatorio-tecnico-fase-20-rodada-2-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-003b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-phase20-003-relatorio-tecnico-fase-20-rodada-3-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-rt-001-v0-3-relatorio-fase3-runtime-cache-infer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-RT-001: Relatório de Conclusão da Fase 3 — Runtime Nativo C11/SIMD Zero-GC, Cache Merkle O(1), Ponte @infer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-001: Adversarial Red-Team, ASan/UBSan Sanitizer & Performance Audit Report (AXIOM-0 v0.5.5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/manifest-ax-sec-002a/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-002A (v1.1) — Consolidated Adversarial Audit Evidence Archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/muse-meta-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/live-c11-asan-ubsan-rt03-rt04-rt05-rt06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    live_c11_asan_ubsan_RT03_RT04_RT05_RT06.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-01_sympify_rce.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-02_unclosed_bracket.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-03-native-ubsan-interval-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-03_native_ubsan_interval_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-05_native_asan_stack_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    redteam_v2_deep_audit.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    transcript_session1_RT01_RT02_raw.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relatorio-fase14-multiteoria-cegis-faultslice-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SYNTH-001: Relatório Técnico da Fase 14 — Composição Multi-Teoria por Cápsula, Síntese Simbólica CEGIS (?co
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Was
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/03-prototipos-e-benchmarks/ax-v2-001-v2-0-0-relatorio-fase16-l0v2-nativeparity-aarch64-releasega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V2-001: Relatório Técnico da Fase 16 & Release v2.0.0 GA — Bytecode Binário Puro L0 v2, Paridade Total axio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+    
+      
+    
+    <a href="https://github.com/verticecyber/AXIOM-0/raw/master/docs/referencia-ax/ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec.md" title="Exibir fonte desta página" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<div class="admonition info">
+<p class="admonition-title">Selo: histórico — baseline v2.0.0 quarentenada · Fonte no repositório: <code>docs/project/02_Especificacoes_Tecnicas/AX-DOC-003_v2.0.0_AI_First_DX_GBNF_and_InterAgent_MCP_Protocol_Spec.md</code></p>
+<p>Status atual do projeto: Fases 17–20 <code>CLOSED_VERIFIED</code> (Fase 20 fechada pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13, após rodadas 1–3 rejeitadas); Fase 21 liberada e não iniciada. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Quarentena v2.0.0 — claims históricas não vigentes</p>
+<p>Este documento pertence à baseline <code>v2.0.0</code> rebaixada pela
+auditoria adversarial externa e pela Fase 17 (<code>AX-TRUTH</code>).
+Números e claims aqui (ex.: "GA", contagens de testes) são
+registro histórico, não o estado atual. Estado vigente:
+página de Status e <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code>.</p>
+</div>
+<!-- Exported from Google Drive: AX-DOC-003_v2.0.0_AI_First_DX_GBNF_and_InterAgent_MCP_Protocol_Spec | modified 2026-12-13T14:21:40.932Z | text export, formatting simplified -->
+
+<p>QUARANTINED PRE-RELEASE — REMEDIATION NOTICE (AX-GOV-001 v5.7 / AX-PLAN-001 v5.3 Gate 19.5)
+Status Rebaixado: O selo anterior FROZEN (BASELINE v2.0.0 GA) está REVOGADO e substituído por QUARANTINED PRE-RELEASE.
+Aviso de Métricas Revogadas: As métricas e alegações herdadas da baseline interna v2.0.0 presentes neste documento — incluindo 116/116 testes, 0 ASan, 130+ fuzz, formato textual L2 e paridade nativa completa — estão formalmente revogadas conforme AX-GOV-001 até a conclusão do ciclo de remediação (Fases 17–25, Gate 19.5) e a reescrita final na Fase 25. Não utilizar este documento como referência de produção ou evidência de GA.</p>
+<h1 id="ax-doc-003-axiom-0-ai-first-dx-gbnf-inter-agent-mcp-protocol-specification-v200-ga">AX-DOC-003: AXIOM-0 AI-First DX, GBNF &amp; Inter-Agent MCP Protocol Specification (v2.0.0 GA)<a class="headerlink" href="#ax-doc-003-axiom-0-ai-first-dx-gbnf-inter-agent-mcp-protocol-specification-v200-ga" title="Permanent link">&para;</a></h1>
+<h1 id="audit-provenance-metadata">Audit &amp; Provenance Metadata<a class="headerlink" href="#audit-provenance-metadata" title="Permanent link">&para;</a></h1>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Specification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Artifact ID</td>
+<td>AX-DOC-003</td>
+</tr>
+<tr>
+<td>Version</td>
+<td>v2.0.0 (Official AI-First DX, GBNF &amp; Inter-Agent Protocol Spec — Phase D3)</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>12/12/2026</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>QUARANTINED PRE-RELEASE (Revogado conforme AX-GOV-001 até reescrita final na Fase 25)</td>
+</tr>
+<tr>
+<td>Repository Target Path</td>
+<td>docs/protocols/ai-dx-gbnf-mcp-swarm.md</td>
+</tr>
+<tr>
+<td>Predecessor Artifacts &amp; Source Baseline</td>
+<td>AX-GOV-001 (v4.8), AX-PLAN-002 (v1.0), AX-DOC-001 (v2.0.0), AX-DOC-002 (v2.0.0), AX-V2-001A (v2.0.0 GA Monorepo), AX-V2-001B (120-File Plaintext Snapshot)</td>
+</tr>
+<tr>
+<td>Audited Compiler Source Modules</td>
+<td>axiomc/mcp_server.py, axiomc/graph_workspace.py, axiomc/gbnf_gen.py, axiomc/step_checker.py, axiomc/infer_bridge.py, axiomc/query_index.py, axiomc/swarm.py, axiomc/net_swarm.py, axiomc/ucan.py, axiomc/registry.py, axiomc/replay.py, axiomc/lsp_server.py, axiomc/lens.py, spec/AXIOM_PRIMER.txt, AGENTS.md, llms.txt</td>
+</tr>
+<tr>
+<td>Validation Evidence</td>
+<td>116/116 automated tests passing in 142.46s (0 warnings -Werror, 0 ASan/UBSan/LSan leaks); MCP warm check &lt; 0.1 ms in-RAM memoization and &lt; 5 ms incremental 55-node graph upsert; 25/25 deterministic multi-domain harness tasks (AX-EVAL-002)</td>
+</tr>
+<tr>
+<td>Changelog (v2.0.0)</td>
+<td>Initial publication of the complete AI-First DX, zero-wildcard operand-typed GBNF, incremental !AXIOM-STEP-PRUNE v0.1, 22-tool axiom mcp JSON-RPC 2.0 protocol, live transactional Merkle-DAG workspace, !AXIOM-MSG v0.1 (AXM1), axucan1. HMAC-SHA256 Macaroon delegation, Merkle Registry, .axtape.json replay, LSP, and AXIOM Lens specifications.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="chapter-1-ai-native-developer-experience-dx-architecture">Chapter 1: AI-Native Developer Experience (DX) Architecture<a class="headerlink" href="#chapter-1-ai-native-developer-experience-dx-architecture" title="Permanent link">&para;</a></h1>
+<p>Conventional developer tooling (IDEs, whole-file text diffs, unstructured compiler stderr logs, and mutable package managers) assumes a human typist reading and rewriting prose source files. When autonomous coding agents use these anthropocentric workflows, they incur quadratic context-window bloat from re-emitting unchanged functions, waste sampling compute on syntactically or type-invalid tokens, and suffer silent regressions across loosely coupled files.</p>
+<p>AXIOM-0 v2.0.0 GA replaces file-centric text loops with a stateful, cryptographically indexed AI-First Developer Experience (DX) built on four architectural pillars:</p>
+<ul>
+<li>Zero-Shot Cognitive Bootloading (!AXIOM-PRIMER v0.1): A self-contained 896-character (289 BPE sub-token) system prompt (axiom primer / axiom://primer) sufficient to teach an un-finetuned LLM/SLM the complete flat LL(1) core grammar, total control flow, epistemic GATE rule, and ?hole/@fill contract discipline.</li>
+<li>Low-Token Semantic Merkle Discovery (axiom query): Workspace indexing by alpha-equivalent De Bruijn Merkle hash (#h_&lt;12hex&gt;) emitting deduplicated ~20-token capsule cards instead of loading raw source files into context.</li>
+<li>Stateful Graph Interaction (axiom mcp + AxiomGraphWorkspace): Persistent in-memory Merkle-DAG workspaces accepting ~60-token surgical single-declaration patches (axiom_graph_upsert), re-verifying exclusively the affected reverse-dependency cone, and rolling back in O(1) on any contract violation.</li>
+<li>Generation-Time Verification (Scoped GBNF + !AXIOM-STEP-PRUNE): Shifting type checking, capability enforcement, epistemic taint isolation, budget accounting, and SMT dead-branch detection from post-generation batch errors into token-level logit masks and line-by-line solver pruning.</li>
+</ul>
+<h2 id="11-cognitive-bootloading-axiom-primer-agentsmd-llmstxt">1.1. Cognitive Bootloading (!AXIOM-PRIMER, AGENTS.md, llms.txt)<a class="headerlink" href="#11-cognitive-bootloading-axiom-primer-agentsmd-llmstxt" title="Permanent link">&para;</a></h2>
+<p>Agents entering an AXIOM-0 repository discover three standardized entrypoints:</p>
+<ul>
+<li>spec/AXIOM_PRIMER.txt (exposed via CLI axiom primer and MCP resource axiom://primer): Fits in &lt; 300 BPE tokens and defines the module header (!AXIOM v0.1 <profile>), top-level declarations (@type, @cap, @node, @infer, ?hole, @fill), flat SSA capsule layout, and the four non-negotiable invariants (total flow via GUARD/MATCH, mandatory GATE before CALL on <Origin:External|Model>, top-down ?hole decomposition, and zero hidden side effects outside CAPS).</li>
+<li>AGENTS.md: Directs autonomous coding agents (Claude Code, Gemini CLI, OpenAI Codex, Cursor, custom MCP clients) to connect to axiom mcp, mutate graphs via axiom_graph_upsert, constrain local decoders via axiom_scoped_gbnf + axiom_step_check, synthesize constants via axiom_synth, and deploy via axiom-native.</li>
+<li>llms.txt: Provides a machine-parsable sitemap of the specification, runtime header, grammar, and verification entrypoints.</li>
+</ul>
+<h2 id="12-low-token-semantic-capsule-discovery-axiomcquery_indexpy">1.2. Low-Token Semantic Capsule Discovery (axiomc/query_index.py)<a class="headerlink" href="#12-low-token-semantic-capsule-discovery-axiomcquery_indexpy" title="Permanent link">&para;</a></h2>
+<p>index_workspace(root_dir) recursively scans .ax files (excluding .git, <strong>pycache</strong>, build, dist, .axiom_cache), computes each @node and ?hole's canonical #h_&lt;12hex&gt; Merkle digest, and deduplicates alpha-equivalent implementations across the entire repository—recording alternate names in aliases and file locations in source_files.</p>
+<p>CapsuleIndexEntry.format_compact_card() renders each unique capsule in a single ~20-token line:</p>
+<p>#h_5d3c3d63d4cc | @node #settle_tx | IN:[Int64,Int64,Int64] -&gt; Union[...] | CAPS:[#Ledger] | TIER:SMT_PROVED | PRE:amount &gt; 0... POST:(OUT is Approved...
+
+query_capsules supports conjunctive filtering across six orthogonal axes:</p>
+<ul>
+<li>in_filter (--in "Int64,Int64"): Exact positional arity and case-insensitive substring match per non-capability input parameter type.</li>
+<li>out_filter (--out "Decimal"): Case-insensitive substring match on OUT: type.</li>
+<li>caps_filter (--caps "#Ledger" or --caps "none" / "pure" / "[]"): Filters strictly pure capsules (CAPS: []) or capsules holding all specified capabilities.</li>
+<li>tier_filter (--tier "SMT_PROVED"): Exact match on ProofTier.</li>
+<li>spec_filter (--spec "OUT&gt;=0"): Whitespace-insensitive algebraic substring match across PRE: and POST: clauses.</li>
+<li>hash_filter (--hash "#h_5d3c"): Prefix match on canonical Merkle ID.</li>
+</ul>
+<h2 id="13-wave-1-internal-validation-vs-wave-2-external-validation-boundary">1.3. Wave 1 Internal Validation vs. Wave 2 External Validation Boundary<a class="headerlink" href="#13-wave-1-internal-validation-vs-wave-2-external-validation-boundary" title="Permanent link">&para;</a></h2>
+<p>In strict adherence to scientific precision, all DX, constrained-decoding, and distributed protocol claims in this specification separate Wave 1 validated internal mechanisms from Wave 2 pending external benchmarks:</p>
+<table>
+<thead>
+<tr>
+<th>Protocol / Subsystem</th>
+<th>Wave 1: Validated Internal Baseline (v2.0.0 GA)</th>
+<th>Wave 2: Pending Independent External Validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Persistent axiom mcp (22 Tools)</td>
+<td>All 22 tools and 2 resources verified over both newline-delimited JSON-RPC and Content-Length: stdio framing; SHA-256 memoized warm axiom_check measured at &lt; 0.1 ms (0.057 ms) with zero cross-request state leakage.</td>
+<td>Long-running multi-hour soak testing under concurrent multi-IDE / multi-agent MCP client multiplexing (Claude Desktop, Cursor, Gemini CLI, Zed).</td>
+</tr>
+<tr>
+<td>Live Graph Workspace (axiom_graph_*)</td>
+<td>Verified on 55-capsule dependency graphs (E25 in AX-EVAL-002): BODY_ONLY_CHANGE re-verifies 1/55 capsules (54 skipped from proof cache); contract-breaking upserts roll back atomically in O(1).</td>
+<td>Empirical token-billing and latency measurements on 500+ capsule enterprise graphs driven by live frontier LLMs over multi-turn refactoring sessions.</td>
+</tr>
+<tr>
+<td>Zero-Wildcard Typed GBNF &amp; Step Pruning</td>
+<td>Grammatically eliminates [^\n;]+ wildcards; verified in E23 and E24 (AX-EVAL-002) to block type errors, un-gated taint leaks into CALL/SEND/PERSIST_*, mid-body budget breaches, and contradictory UNSAT GUARD branches.</td>
+<td>End-to-end tokens/second (tok/s) logit-masking overhead profiling inside live llama.cpp, vLLM, SGLang, and Outlines token samplers across 3B–70B open-weight models.</td>
+</tr>
+<tr>
+<td>Distributed !AXIOM-MSG &amp; axucan1. Macaroons</td>
+<td>Verified over real multi-threaded loopback TCP sockets (44-byte AXM1 SHA-256 framing), blocking tampered HMAC-SHA256 tokens, stripped attenuations, audience spoofing, expired TTLs, and capability escalations across 5 verification gates.</td>
+<td>Deployment over untrusted WAN networks requiring mTLS / QUIC transport encryption and asymmetric public-key (Ed25519 did:key) UCAN signatures when root keys cannot be shared between verifier and issuer.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="chapter-2-persistent-model-context-protocol-axiom-mcp-complete-22-tool-specification">Chapter 2: Persistent Model Context Protocol (axiom mcp) — Complete 22-Tool Specification<a class="headerlink" href="#chapter-2-persistent-model-context-protocol-axiom-mcp-complete-22-tool-specification" title="Permanent link">&para;</a></h1>
+<p>AxiomMCPServer (axiomc/mcp_server.py) implements a persistent, hot-cached Model Context Protocol (MCP) server conforming to JSON-RPC 2.0 and protocolVersion: "2024-11-05".</p>
+<h2 id="21-json-rpc-20-lifecycle-adaptive-dual-stdio-framing">2.1. JSON-RPC 2.0 Lifecycle &amp; Adaptive Dual Stdio Framing<a class="headerlink" href="#21-json-rpc-20-lifecycle-adaptive-dual-stdio-framing" title="Permanent link">&para;</a></h2>
+<p>Different MCP hosts use one of two framing conventions over stdin/stdout. AxiomMCPServer.serve_stdio() detects and mirrors the client's framing per message on the same binary stream:
+- Standard MCP Newline-Delimited JSON-RPC: A single UTF-8 JSON object terminated by \n ({...}\n). The server responds with {...}\n and flushes immediately.
+- LSP-Style Content-Length: Header Framing: Content-Length: <N>\r\n\r\n<N UTF-8 bytes>. The server consumes headers up to the blank line, reads <N> payload bytes, and frames its response with Content-Length: <M>\r\n\r\n<M UTF-8 bytes>.</p>
+<h3 id="handshake-error-envelope-rules">Handshake &amp; Error Envelope Rules<a class="headerlink" href="#handshake-error-envelope-rules" title="Permanent link">&para;</a></h3>
+<ul>
+<li>initialize -&gt; Returns {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "2.0.0"}}.</li>
+<li>notifications/initialized -&gt; Notification (no id); acknowledged silently (None response).</li>
+<li>tools/list -&gt; Returns {"tools": MCP_TOOLS_SPEC} (22 tool definitions with JSON Schema inputSchema).</li>
+<li>tools/call -&gt; Dispatches params.name with params.arguments. Every tool call returns both MCP text content (content: [{"type": "text", "text": "<pretty JSON>"}]) and structured payload (structuredContent: <dict>), setting isError: true whenever str(payload.get("status", "")).startswith(("REJECTED", "PRUNE_")) and false otherwise.</li>
+<li>Standard JSON-RPC error codes: -32700 (JSON parse error), -32601 (unknown method or unknown tool name), -32602 (unknown resource URI), -32000 (unhandled internal exception).</li>
+</ul>
+<h2 id="22-embedded-mcp-resources-resourceslist-resourcesread">2.2. Embedded MCP Resources (resources/list &amp; resources/read)<a class="headerlink" href="#22-embedded-mcp-resources-resourceslist-resourcesread" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Resource URI</th>
+<th>Name</th>
+<th>MIME Type</th>
+<th>Backing Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>axiom://primer</td>
+<td>AXIOM-0 Zero-Shot Cognitive Bootloader</td>
+<td>text/plain</td>
+<td>spec/AXIOM_PRIMER.txt (289 BPE tokens)</td>
+</tr>
+<tr>
+<td>axiom://grammar</td>
+<td>AXIOM-0 Strict LL(1) GBNF Grammar</td>
+<td>text/plain</td>
+<td>spec/axiom0_v0.1.gbnf (Full baseline .gbnf)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="23-normative-schemas-for-all-22-axiom-mcp-tools">2.3. Normative Schemas for All 22 axiom mcp Tools<a class="headerlink" href="#23-normative-schemas-for-all-22-axiom-mcp-tools" title="Permanent link">&para;</a></h2>
+<h3 id="group-a-core-verification-execution-equivalence-projection-discovery-7-tools">Group A: Core Verification, Execution, Equivalence, Projection &amp; Discovery (7 Tools)<a class="headerlink" href="#group-a-core-verification-execution-equivalence-projection-discovery-7-tools" title="Permanent link">&para;</a></h3>
+<ul>
+<li>axiom_check — Verify AXIOM-0 source (LL(1), CAPS/BUDGET/Taint, SMT &amp; TEST: vectors) with SHA-256 RAM memoization.</li>
+<li>Input Arguments: source: string (required).</li>
+<li>structuredContent (PROVED): {"status": "PROVED", "capsules": [{"target": "#id", "hash": "#h_...", "tier": "SMT_PROVED", "engine": "Z3-SMT", "obligations": int, "tests_passed": int}], "cache_hit": bool, "elapsed_ms": float}.</li>
+<li>structuredContent (REJECTED): {"status": "REJECTED", "stage": "LL1_SYNTAX" | "STATIC_BOUNDARY" | "SMT_SPEC_CHECK", "error" | "deltas" | "delta": ..., "cache_hit": false} (isError: true).</li>
+<li>axiom_run — Compile/fetch from hot O(1) AxiomMerkleCache, execute native Zero-GC C11 binary, and return !AXIOM-TELEMETRY.</li>
+<li>Input Arguments: source: string (required), node?: string (defaults to prog.nodes[0]), int_args?: integer[], str_arg?: string.</li>
+<li>structuredContent: {"tag": int, "err_code": int, "val": int, "cache_hit": bool, "elapsed_ms": float, "telemetry": string} (includes !AXIOM-TRAP-TRACE v0.1 [C11] inside telemetry whenever tag != 0 and a cold-path trap fired).</li>
+<li>axiom_equiv — Prove mathematical input-output equivalence between two @node capsules via differential SMT or FUZZ_100K.</li>
+<li>Input Arguments: source: string (required), node_a: string (required), node_b: string (required).</li>
+<li>structuredContent: {"status": "EQUIV_PROVED" | "NOT_EQUIVALENT" | "REJECTED", "engine": string, "witness": object | null, "delta": string | null}.</li>
+<li>axiom_smt2 — Export standalone executable SMT-LIB2 (.smt2) proof obligations per capsule.</li>
+<li>Input Arguments: source: string (required).</li>
+<li>structuredContent: {"smtlib2": {"&lt;#node_name&gt;": "<smt2 script string>", ...}}.</li>
+<li>axiom_lens — Render human-auditable AXIOM Lens projection (Contract-Only or Full De-SSA with epistemic/FBIP annotations).</li>
+<li>Input Arguments: source: string (required), contracts_only?: boolean (default false).</li>
+<li>structuredContent: {"lens": string}.</li>
+<li>axiom_query — Query workspace .ax files via Semantic Merkle Index for compact ~20-token capsule cards.</li>
+<li>Input Arguments: root_dir: string (required), in_types?: string, out_type?: string, caps?: string, tier?: string, spec?: string, hash_prefix?: string.</li>
+<li>structuredContent: {"count": int, "cards": string[], "entries": CapsuleIndexEntry[]}.</li>
+<li>axiom_transcode — Losslessly transcode AXIOM-0 between L0 v1, pure-binary L0 v2 (AX0\x02), canonical L1, and L2 token streams.</li>
+<li>Input Arguments: source: string (required), to: "l0" | "l0v2" | "l1" | "l2" (required).</li>
+<li>structuredContent:</li>
+<li>to="l1" -&gt; {"l1": string}</li>
+<li>to="l0" -&gt; {"l0_bytes": int, "sha256": string}</li>
+<li>to="l0v2" -&gt; {"l0v2_bytes": int, "magic": "AX0\x02", "sha256": string}</li>
+<li>to="l2" -&gt; {"l2": {"&lt;#node&gt;": {"tokens": string[], "opcode_bytes": int}}}</li>
+</ul>
+<h3 id="group-b-multi-backend-silicon-webassembly-gpu-compilation-5-tools">Group B: Multi-Backend Silicon, WebAssembly &amp; GPU Compilation (5 Tools)<a class="headerlink" href="#group-b-multi-backend-silicon-webassembly-gpu-compilation-5-tools" title="Permanent link">&para;</a></h3>
+<p>(Note: Every compilation tool runs self._tool_check first and returns the REJECTED delta payload with isError: true if formal verification fails.)
+- axiom_build_wasm — Verify and compile AXIOM-0 source to W3C WebAssembly 1.0 (.wasm), .wat, and WASI 0.2 .wit.
+- Input Arguments: source: string (required).
+- structuredContent: {"status": "BUILT", "wasm_bytes_len": int, "wasm_base64": string, "sha256": string, "exports": string[], "imports": [[mod, field, arity], ...], "wat": string, "wit": string}.
+- axiom_run_wasm — Verify, compile to WebAssembly 1.0, execute on sandboxed AxiomWasmVM, and return !AXIOM-TELEMETRY [WASM_VM].
+- Input Arguments: source: string (required), node?: string, int_args?: integer[].
+- structuredContent: {"status": "OK" | "REJECTED", "tag": int, "err_code": int, "val": int, "wasm_ops": int, "telemetry": string}.
+- axiom_build_x86_64 — Verify and directly emit a standalone static Linux x86-64 ELF64 binary with zero external GCC/AS/LD.
+- Input Arguments: source: string (required).
+- structuredContent: {"status": "BUILT", "arch": "x86_64-linux-elf64", "elf_bytes_len": int, "code_size_bytes": int, "entry_vaddr": "0x400078", "sha256": string, "elf_base64": string, "exports": string[]}.
+- axiom_build_aarch64 — Verify and directly emit a standalone static Linux AArch64 (ARM64 EM_AARCH64=183) ELF64 binary with zero external GCC/AS/LD.
+- Input Arguments: source: string (required).
+- structuredContent: {"status": "BUILT", "arch": "aarch64-linux-elf64", "elf_bytes_len": int, "code_size_bytes": int, "instruction_count": int, "entry_vaddr": "0x400078", "sha256": string, "elf_base64": string, "exports": string[]}.
+- axiom_emit_gpu — Verify and emit a bounds-checked, fuel-guarded WebGPU WGSL or NVIDIA CUDA data-parallel compute kernel.
+- Input Arguments: source: string (required), target: "wgsl" | "cuda" (required).
+- structuredContent: {"status": "EMITTED", "target": "wgsl" | "cuda", "kernel_name": string, "node_merkle_hash": string, "workgroup_size": 64, "sha256": string, "source_code": string}.</p>
+<h3 id="group-c-constrained-decoding-early-pruning-symbolic-cegis-synthesis-4-tools">Group C: Constrained Decoding, Early Pruning &amp; Symbolic CEGIS Synthesis (4 Tools)<a class="headerlink" href="#group-c-constrained-decoding-early-pruning-symbolic-cegis-synthesis-4-tools" title="Permanent link">&para;</a></h3>
+<ul>
+<li>axiom_scoped_gbnf — Generate zero-wildcard, operand-typed, epistemic-taint-aware Scoped GBNF grammar for the next SSA step.</li>
+<li>Input Arguments: source: string (required), target?: string (#node or ?hole name), defined_regs?: string[] (prefix of already-emitted registers, e.g. ["%0", "%1"]).</li>
+<li>structuredContent: {"gbnf": string}.</li>
+<li>axiom_infer_gbnf — Derive strict type-directed JSON/scalar .gbnf grammar for structured @infer Record/Union/Enum outputs.</li>
+<li>Input Arguments: source: string (required), infer_name?: string (defaults to first @infer).</li>
+<li>structuredContent: {"status": "OK", "infer_name": string, "out_type": string, "gbnf": string} (or {"status": "REJECTED", "error": ...}).</li>
+<li>axiom_synth — Synthesize exact integer constants for ?c_<name> holes via Counterexample-Guided Inductive Synthesis (CEGIS).</li>
+<li>Input Arguments: source: string (required), node?: string.</li>
+<li>structuredContent: {"status": "SYNTHESIZED_PROVED" | "UNSAT_NO_SOLUTION", "node_name": string, "bindings": {"?c_...": int}, "cegis_rounds": int, "elapsed_ms": float, "merkle_hash": string, "synthesized_l1": string, "receipt": string, "error": string | null}.</li>
+<li>axiom_step_check — Run incremental step-by-step verification and early UNSAT / budget / div0 / taint pruning on a partial capsule body.</li>
+<li>Input Arguments: source: string (required), candidate_line?: string, node?: string, include_next_gbnf?: boolean (default false).</li>
+<li>structuredContent: {"status": "STEP_OK" | "PRUNE_SYNTAX" | "PRUNE_TAINT_OR_CAP" | "PRUNE_BUDGET_EXCEEDED" | "PRUNE_DIV_BY_ZERO" | "PRUNE_UNSAT_DEAD_BRANCH", "node_name": string, "step_index": int, "path_feasible": bool, "elapsed_ms": float, "remaining_budget": object, "defined_regs": string[], "tainted_regs": string[], "witness": object | null, "prune_reason": string | null, "next_scoped_gbnf": string, "receipt": string} (isError: true on any PRUNE_* status).</li>
+</ul>
+<h3 id="group-d-live-transactional-semantic-graph-workspace-4-tools">Group D: Live Transactional Semantic Graph Workspace (4 Tools)<a class="headerlink" href="#group-d-live-transactional-semantic-graph-workspace-4-tools" title="Permanent link">&para;</a></h3>
+<ul>
+<li>axiom_graph_open — Open an in-memory transactional Merkle-DAG workspace for incremental ~60-token patching.</li>
+<li>Input Arguments: source?: string (initial .ax program; opens empty workspace if omitted), profile?: string (default "@core"), workspace_id?: string (auto-generates "ws_&lt;10hex&gt;" if omitted).</li>
+<li>structuredContent: {"status": "OPEN_PROVED" | "OPEN_WITH_ERRORS" | "OPEN_EMPTY", "workspace_id": string, "profile": string, "counts": {"types": int, "caps": int, "externs": int, "infers": int, "holes": int, "nodes": int}, "verified_nodes": int, "graph_merkle_root": "#g_&lt;16hex&gt;", "elapsed_ms": float, "error"?: string | null}.</li>
+<li>axiom_graph_upsert — Surgically insert or update a single declaration (@type, @cap, @extern, @infer, ?hole, @node, @fill, @equiv), re-verifying ONLY affected capsules with atomic O(1) rollback.</li>
+<li>Input Arguments: workspace_id: string (required), declaration_l1: string (required), transactional?: boolean (default true).</li>
+<li>structuredContent: {"status": "APPLIED_PROVED" | "REJECTED_ROLLED_BACK", "workspace_id": string, "target": string, "kind": string, "change_kind": "NEW" | "UNCHANGED" | "BODY_ONLY_CHANGE" | "CONTRACT_CHANGE" | "SYNTAX_ERROR", "merkle_hash": string, "reverified_nodes": string[], "skipped_cached_nodes": int, "total_nodes": int, "elapsed_ms": float, "delta": string | null}.</li>
+<li>axiom_graph_impact — Compute exact direct/transitive reverse dependency cone and BODY_ONLY_CHANGE vs. CONTRACT_CHANGE blast radius without mutating workspace state.</li>
+<li>Input Arguments: workspace_id: string (required), target: string (required), proposed_declaration_l1?: string.</li>
+<li>structuredContent: {"status": "OK", "target": string, "kind": string, "change_kind": string, "direct_dependents": string[], "transitive_dependents": string[], "nodes_to_reverify": string[], "nodes_unaffected": string[]}.</li>
+<li>axiom_graph_commit — Verify 100% proved workspace integrity and atomically persist canonical .ax (L1) and .l0 artifacts to disk.</li>
+<li>Input Arguments: workspace_id: string (required), out_ax_path?: string, out_l0_path?: string.</li>
+<li>structuredContent: {"status": "COMMITTED" | "REJECTED_UNPROVED", "workspace_id": string, "graph_merkle_root": "#g_&lt;16hex&gt;", "total_nodes": int, "l0_size_bytes": int, "out_ax_path": string | null, "out_l0_path": string | null, "error": string | null}.</li>
+</ul>
+<h3 id="group-e-merkle-package-registry-offline-deterministic-replay-2-tools">Group E: Merkle Package Registry &amp; Offline Deterministic Replay (2 Tools)<a class="headerlink" href="#group-e-merkle-package-registry-offline-deterministic-replay-2-tools" title="Permanent link">&para;</a></h3>
+<ul>
+<li>axiom_pkg_publish — Enforce Proof-Before-Publish and store an AXIOM-0 module in a content-addressed Merkle Package Registry.</li>
+<li>Input Arguments: source: string (required), registry_dir?: string.</li>
+<li>structuredContent: {"status": "PUBLISHED", "package_id": "#pkg_&lt;16hex&gt;", "l0_sha256": string, "capsules": ["#h_...", ...]} (or {"status": "REJECTED", "error": ...}).</li>
+<li>axiom_replay_verify — Cryptographically verify and deterministically replay an ExecutionTape JSON offline across C11 and WebAssembly 1.0.</li>
+<li>Input Arguments: tape_json: string (required), targets?: string[] (default ["c11", "wasm"]).</li>
+<li>structuredContent: {"status": "VERIFIED_DETERMINISTIC", "node_name": string, "node_merkle_hash": string, "tape_merkle_root": string, "events_replayed": int, "targets_verified": string[], "outcome": {"tag": int, "err_code": int, "val": int}, "receipt": string} (or {"status": "REJECTED", "error": ...}).
+(Note on MCP_TOOLS_SPEC audit parity: All 22 tool names and parameter schemas above match MCP_TOOLS_SPEC and AxiomMCPServer.handle_request in axiomc/mcp_server.py line-for-line; multi-agent Swarm orchestration is exposed as the Python API SwarmOrchestrator / AxiomDistributedSwarmClient documented in Chapter 6.)</li>
+</ul>
+<h1 id="chapter-3-live-transactional-semantic-graph-workspace-axiomcgraph_workspacepy">Chapter 3: Live Transactional Semantic Graph Workspace (axiomc/graph_workspace.py)<a class="headerlink" href="#chapter-3-live-transactional-semantic-graph-workspace-axiomcgraph_workspacepy" title="Permanent link">&para;</a></h1>
+<h2 id="31-in-memory-merkle-dag-state-proof-memoization">3.1. In-Memory Merkle-DAG State &amp; Proof Memoization<a class="headerlink" href="#31-in-memory-merkle-dag-state-proof-memoization" title="Permanent link">&para;</a></h2>
+<p>AxiomGraphWorkspace maintains eight live symbol dictionaries in memory (types, caps, externs, infers, holes, nodes, fills, equivs) alongside a fine-grained formal proof cache:
+<em>proof_cache[node_name] -&gt; (node_merkle_hash, deps_contract_signature, SMTProofResult)
+- compute_graph_merkle_root(): Sorts all @node entries by name, formats "#name:#h</em>&lt;12hex&gt;", joins with "|", and returns "#g_" + SHA256(... )[:16].
+- compute_contract_fingerprint(decl): Hashes exclusively a declaration's external contract—for @node, IN:, OUT:, CAPS:, BUDGET:, DOMAIN:, TIER:, PRE:, POST:, and INV:—deliberately excluding TEST:, BODY:, and RET.
+- _deps_contract_sig(node): Hashes the sorted (ref_name, compute_contract_fingerprint(ref_decl)) pairs of every #Id referenced by node.</p>
+<h2 id="32-surgical-single-declaration-patching-change-classification">3.2. Surgical Single-Declaration Patching &amp; Change Classification<a class="headerlink" href="#32-surgical-single-declaration-patching-change-classification" title="Permanent link">&para;</a></h2>
+<p>When an agent invokes axiom_graph_upsert(workspace_id, declaration_l1) with a ~60-token declaration snippet (omitting the !AXIOM module header is supported; <em>parse_single_declaration synthesizes !AXIOM v0.1 <workspace.profile> automatically and enforces len(found) == 1), compute_impact classifies the edit into one of four deterministic categories:
+| change_kind | Trigger Condition | nodes_to_reverify Blast Radius |
+| --- | --- | --- |
+| UNCHANGED | compute_node_merkle_hash(old) == compute_node_merkle_hash(new) (for @node) or identical contract fingerprint (for @type/@cap/@extern/@infer/?hole). | 0 capsules ([] — instant O(1) cache hit). |
+| BODY_ONLY_CHANGE | Updated @node has a new #h</em>... Merkle hash, but compute_contract_fingerprint(old) == compute_contract_fingerprint(new) (or @fill supplied for ?hole). | 1 capsule ([target_name] only — 0 callers invalidated, regardless of how many upstream capsules call target_name). |
+| NEW | Target identifier did not previously exist in the workspace. | [target_name] (for @node) or reverse-dependency cone [d for d in transitive_dependents if d in nodes]. |
+| CONTRACT_CHANGE | External signature, CAPS:, BUDGET:, DOMAIN:, TIER:, RULE:, or PRE:/POST:/INV: changed on @node, @type, @cap, @extern, @infer, or ?hole. | sorted({target_name} | transitive_reverse_dependents) — re-verifies target_name plus every direct and transitive dependent in the reverse call/type/cap cone, leaving all unrelated graph branches untouched (skipped_cached_nodes). |</p>
+<h2 id="33-reverse-cone-verification-cycle-detection-o1-atomic-rollback">3.3. Reverse-Cone Verification, Cycle Detection &amp; O(1) Atomic Rollback<a class="headerlink" href="#33-reverse-cone-verification-cycle-detection-o1-atomic-rollback" title="Permanent link">&para;</a></h2>
+<p>During upsert(..., transactional=True):
+- The previous object pointer in the target dictionary (prev_slot = self.nodes.get(name)) is saved in a local reference (O(1), zero deep-copy overhead).
+- The new declaration object is installed in the live dictionary.
+- _verify_node_set(impact.nodes_to_reverify) runs full static boundary analysis (analyze_node_static), formal SMT verification (verify_node_smt), and incremental call/spawn cycle detection (CALL_GRAPH_CYCLE_CHECK, permitting self-recursion while rejecting multi-node cycles) across the affected cone—skipping any node whose (merkle_hash, deps_contract_sig) already matches _proof_cache.
+- Atomic Rollback Guarantee: If syntax parsing, static analysis, SMT verification, @equiv, or cycle checking fails on any node in nodes_to_reverify, _rollback() immediately restores prev_slot (or pops the newly inserted key if prev_slot is None) and returns status = "REJECTED_ROLLED_BACK" with the exact !AXIOM-DELTA report, leaving compute_graph_merkle_root() bit-for-bit identical to its pre-upsert state.
+- Atomic File Commit (commit): Re-verifies any dirty nodes not yet in _proof_cache, serializes canonical L1 (.ax) and binary L0 (.l0) to PID-suffixed temporary files ({path}.tmp.{pid}), and atomically swaps them into place via POSIX os.replace.</p>
+<h1 id="chapter-4-zero-wildcard-operand-typed-taint-aware-scoped-gbnf-axiomcgbnf_genpy">Chapter 4: Zero-Wildcard Operand-Typed &amp; Taint-Aware Scoped GBNF (axiomc/gbnf_gen.py)<a class="headerlink" href="#chapter-4-zero-wildcard-operand-typed-taint-aware-scoped-gbnf-axiomcgbnf_genpy" title="Permanent link">&para;</a></h1>
+<h2 id="41-elimination-of-the-n-wildcard">4.1. Elimination of the [^\n;]+ Wildcard<a class="headerlink" href="#41-elimination-of-the-n-wildcard" title="Permanent link">&para;</a></h2>
+<p>Early grammar-constrained decoding templates constrain only top-level keywords while leaving instruction arguments as permissive wildcards (expr ::= [^\n;]+), allowing models to emit arity errors, type mismatches (ADD [amt, str_note]), out-of-scope registers (%99), unauthorized capabilities, or un-gated tainted variables inside CALL.
+generate_scoped_gbnf(prog, target_name, defined_regs) (axiomc/gbnf_gen.py) completely eliminates [^\n;]+. Every production down to individual operand slots is enumerated dynamically from the live symbol table inferred by infer_scope_types_and_taint:
+- Sequential SSA Register Locking: Given regs_in_scope (either the existing BODY prefix or defined_regs), the grammar hard-locks the next instruction's left-hand side to the exact next positional register next_reg = f"%{len(regs_in_scope)}":
+root       ::= instr-line | ret-line
+instr-line ::= "    " "%2" " = " instr-rhs nl
+ret-line   ::= "    RET " value-atom nl
+- Per-Type Operand Partitions: Every in-scope parameter and SSA register is classified into disjoint grammatical categories:
+- int-atom (Int64, Bool, Decimal<S>, UInt8/32/64, integer refinement @type, plus domain-appropriate num-lit)
+- float-atom (Float32, Float64, plus float-lit)
+- str-atom (Str parameters/registers, plus str-lit)
+- slice-atom, map-atom, len-atom (Str | Bytes | Slice | Map), stream-reg (Stream), and task-reg (currently open, un-awaited linear Task handles)
+- Exact Per-Opcode Arity &amp; Domain Gating:
+- Binary integer ops (ADD, SUB, MUL, DIV, EQ, LT, GT, STATE_DELTA) require " [" int-atom ", " int-atom "]".
+- @systems bitwise ops (BAND..SHR, BNOT) are emitted only when eff_prof == "@systems".
+- @tensor ops (FADD..FDIV, FABS, ternary FCLAMP "[" float-atom ", " float-atom ", " float-atom "]") are emitted only when eff_prof == "@tensor".
+- @finance ops (DADD..DDIV) are emitted only when eff_prof == "@finance".
+- LOOP is emitted only when BUDGET: [Steps&lt;=N] has N &gt; 0.
+- Collection/string rules (LEN, CONCAT, FIND, SLICE, PARSE_INT, BYTES_VIEW, FOLD, UPDATE_LINEAR) are emitted only when at least one compatible source register (str_all, map_all, slice_all) is currently in scope.
+- @async rules (SPAWN, AWAIT, CHAN_NEW, SEND, RECV, PERSIST_*) are gated individually by Tasks &gt; 0, live_tasks, Queue &gt; 0, stream_all, and Persist &gt;= 8B. Once %t is consumed by AWAIT [%t], infer_scope_types_and_taint removes %t from live_tasks, making double-await grammatically ungeneratable on subsequent lines.</p>
+<h2 id="42-logit-mask-epistemic-taint-capability-locking">4.2. Logit-Mask Epistemic Taint &amp; Capability Locking<a class="headerlink" href="#42-logit-mask-epistemic-taint-capability-locking" title="Permanent link">&para;</a></h2>
+<p>infer_scope_types_and_taint computes sym_tainted[sym] -&gt; bool across the prefix:
+- True for <Origin:External> / <Origin:Model> inputs, INFER outputs, CALL #extern outputs, and any instruction consuming at least one tainted symbol;
+- False for untainted inputs and any register produced by GATE.
+The generator partitions operand productions into any-atom (tainted or verified, permitted in pure computation and INFER) versus verified-atom / verified-int-atom (strictly untainted symbols + numeric literals):
+- Capability Whitelisting: allowed-call enumerates (ALLOW minus DENY) operations on CAPS: handles, authorized @extern bindings, sub-nodes #nd satisfying nd.caps &lt;= target_caps, and #self (iff has_fuel). If allowed_calls is empty, CALL is omitted from instr-rhs entirely (instr-rhs ::= pure-instr).
+- Taint Exclusion at Logit Time: CALL, SPAWN, HOLE, SEND (value slot), PERSIST_STORE (value slot), and PERSIST_DELTA (delta slot) accept exclusively verified-arg-list / verified-int-atom:
+call-instr ::= "CALL " allowed-call " [" verified-arg-list? "]"
+Consequently, if %0 = INFER #slm [note] is tainted, the token "%0" has zero probability mass inside CALL v.Pay [...] until %1 = GATE %0 REQUIRE (Conf&gt;=0.95 ...) ELSE RET ... produces untainted "%1".</p>
+<h2 id="43-schema-derived-structured-infer-gbnf-axiomcinfer_bridgepy">4.3. Schema-Derived Structured @infer GBNF (axiomc/infer_bridge.py)<a class="headerlink" href="#43-schema-derived-structured-infer-gbnf-axiomcinfer_bridgepy" title="Permanent link">&para;</a></h2>
+<p>For neuro-symbolic @infer calls running inside a capsule at runtime, generate_return_gbnf(decl, type_map) compiles the target AXIOM-0 @type into an exact JSON-subset grammar for LlamaCppBackend:
+- RECORD (Record[score: Int64, flag: Bool, reason: Str]):
+root    ::= "{" ws "\"score\":" ws field-0 "," ws "\"flag\":" ws field-1 "," ws "\"reason\":" ws field-2 ws "}"
+field-0 ::= "-"? [0-9]{1,12}
+field-1 ::= "0" | "1"
+field-2 ::= "\"" [^"\\n]{0,128} "\""
+ws      ::= [ \t]*
+- ENUM (Enum[Low, Medium, High]): root ::= "\"Low\"" | "\"Medium\"" | "\"High\""
+- UNION (Union[Ok: Int64, Reason: Str, Empty]): root ::= "{" "\"Ok\":" "-"? [0-9]{1,12} "}" | "{" "\"Reason\":" "\"" [^"\\n]{0,128} "\"" "}" | "\"Empty\""</p>
+<h1 id="chapter-5-incremental-step-verification-early-unsat-pruning-axiom-step-prune-v01">Chapter 5: Incremental Step Verification &amp; Early UNSAT Pruning (!AXIOM-STEP-PRUNE v0.1)<a class="headerlink" href="#chapter-5-incremental-step-verification-early-unsat-pruning-axiom-step-prune-v01" title="Permanent link">&para;</a></h1>
+<p>Grammar masking guarantees syntactic, type, capability, and taint validity per line, but cannot by itself detect semantic path contradictions (e.g., PRE: x &gt;= 100 followed by %0 = GUARD (x &gt;= 250) and %1 = GUARD (x &lt;= 120)), cumulative multi-line budget exhaustion, or unguarded division by zero.
+check_partial_step(source, candidate_line, node_name, include_next_gbnf) (axiomc/step_checker.py) closes this gap in &lt; 2–5 ms per generated line:</p>
+<h2 id="51-partial-ssa-prefix-evaluation-algorithm">5.1. Partial SSA Prefix Evaluation Algorithm<a class="headerlink" href="#51-partial-ssa-prefix-evaluation-algorithm" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Surgical Capsule Splicing: Locates the target @node block boundaries inside multi-node files, splices candidate_line before RET (or synthesizes a temporary RET <last_reg> if BODY: is still open), and parses via parse_l1 -&gt; rejects immediately with PRUNE_SYNTAX on SyntaxErrorAxiom.</li>
+<li>Scoped GBNF / Taint / Register-Order Validation: Validates candidate_line against validate_line_against_scoped_gbnf on the preceding SSA prefix -&gt; rejects with PRUNE_TAINT_OR_CAP on out-of-sequence %k, domain violation, arity/type mismatch, unauthorized CALL, or un-gated taint leak.</li>
+<li>Cumulative Mid-Body Budget Accounting: Sums Calls (across @cap and @extern), Tasks (SPAWN), Queue (CHAN_NEW), and transitive Latency (@infer + @extern) across the prefix, computing remaining_budget -&gt; rejects immediately with PRUNE_BUDGET_EXCEEDED the instant any budget counter drops below 0.</li>
+<li>Incremental Symbolic Feasibility &amp; Div0 Check: Conjoins PRE: + @type RULE: + prefix GUARD conditions + GATE REQUIRE inequalities into an incremental QF_LIA constraint set (_check_sat_with_disjunctions via Z3 or HiGHS):</li>
+<li>At any DIV [num, den], checks SAT(assumptions AND den == 0) -&gt; if SAT, prunes immediately with PRUNE_DIV_BY_ZERO and returns the exact witness.</li>
+<li>After extending assumptions with the new step, checks SAT(assumptions) -&gt; if UNSAT, the instruction created a contradictory dead branch; prunes immediately with PRUNE_UNSAT_DEAD_BRANCH.</li>
+<li>Next-Step Handoff (STEP_OK): Returns path_feasible = True, a concrete satisfying witness, remaining_budget, defined_regs, tainted_regs, and (when include_next_gbnf = True) the freshly generated next_scoped_gbnf locked to %(k+1).</li>
+</ul>
+<h2 id="52-reference-integration-loop-for-constrained-llm-samplers">5.2. Reference Integration Loop for Constrained LLM Samplers<a class="headerlink" href="#52-reference-integration-loop-for-constrained-llm-samplers" title="Permanent link">&para;</a></h2>
+<p>1. Call MCP <code>axiom_scoped_gbnf(source, target="#fn", defined_regs=[])</code> -&gt; gbnf_0 (locked to %0 or RET)
+2. Sample 1 line <code>L_k</code> from LLM (llama.cpp / vLLM / Outlines) using grammar <code>gbnf_k</code>
+3. If <code>L_k</code> starts with "RET ": append <code>L_k</code> and run final <code>axiom_check(source)</code> -&gt; DONE
+4. Call MCP <code>axiom_step_check(source, candidate_line=L_k, node="#fn", include_next_gbnf=True)</code>
+   - If status == "STEP_OK": commit <code>L_k</code> to prefix; set <code>gbnf_{k+1} = res.next_scoped_gbnf</code>; goto 2
+   - If status.startswith("PRUNE_"): backtrack line <code>L_k</code> (feed <code>res.prune_reason</code> or resample beam)</p>
+<h1 id="chapter-6-zero-trust-multi-agent-swarm-axiom-msg-ucan-delegation-replay">Chapter 6: Zero-Trust Multi-Agent Swarm, !AXIOM-MSG, UCAN Delegation &amp; Replay<a class="headerlink" href="#chapter-6-zero-trust-multi-agent-swarm-axiom-msg-ucan-delegation-replay" title="Permanent link">&para;</a></h1>
+<h2 id="61-compositional-assume-guarantee-hole-fill-orchestration-axiomcswarmpy">6.1. Compositional Assume-Guarantee ?hole / @fill Orchestration (axiomc/swarm.py)<a class="headerlink" href="#61-compositional-assume-guarantee-hole-fill-orchestration-axiomcswarmpy" title="Permanent link">&para;</a></h2>
+<p>SwarmOrchestrator separates high-level architectural specification from untrusted worker synthesis:
+- Architect Blueprint Proof: Before any worker is contacted, the orchestrator proves the Architect's @node capsules modularly using only ?hole contracts (PRE: proven at HOLE call sites; POST: assumed on HOLE outputs).
+- Least-Context Zero-Trust Slicing (extract_minimal_hole_slice_l1): Each worker receives only its target ?hole signature/contract and the @cap declarations explicitly listed in that ?hole's CAPS:. Workers never see sibling holes, proprietary @node bodies, or ungranted capabilities.
+- Parallel Multi-Attempt Verification &amp; !AXIOM-DELTA Self-Repair: ThreadPoolExecutor dispatches open holes concurrently (max_attempts = 3), passing each candidate @fill through LL1_SYNTAX_CHECK, analyze_node_static, and verify_node_smt. On rejection, the exact !AXIOM-DELTA report is fed back to the worker on attempt + 1; once all holes pass, AxiomMerkleCache.build_verified fuses the merged AST into a native Zero-GC C11 binary and emits !AXIOM-SWARM-RECEIPT v0.1.</p>
+<h2 id="62-binary-network-protocol-axiom-msg-v01-axiomcnet_swarmpy">6.2. Binary Network Protocol !AXIOM-MSG v0.1 (axiomc/net_swarm.py)<a class="headerlink" href="#62-binary-network-protocol-axiom-msg-v01-axiomcnet_swarmpy" title="Permanent link">&para;</a></h2>
+<p>For distributed multi-node agent swarms and P2P capsule replication over TCP sockets (AxiomWorkerNodeServer and AxiomDistributedSwarmClient), every message uses a deterministic 44-byte big-endian binary header (struct.Struct("&gt;4sBBHI32s"), max payload 16 MB):
+| Byte Offset | Width | Type | Field | Description |
+| --- | --- | --- | --- | --- |
+| 0..3 | 4 B | ASCII | magic | Exact magic bytes AXM1 (0x41 0x58 0x4D 0x31) |
+| 4 | 1 B | uint8 | msg_type | Frame type opcode (table below) |
+| 5 | 1 B | uint8 | flags | Reserved transport flags (0x00 in v0.1) |
+| 6..7 | 2 B | uint16 | stream_id | Multiplexed attempt / request correlation ID (&gt;H) |
+| 8..11 | 4 B | uint32 | payload_len | Canonical UTF-8 JSON payload byte length (&lt;= 16,777,216) |
+| 12..43 | 32 B | bytes32 | sha256 | SHA-256(payload_bytes) verified fail-closed before json.loads |</p>
+<h3 id="axiom-msg-v01-message-type-opcodes-five-gate-architect-enforcement">!AXIOM-MSG v0.1 Message Type Opcodes &amp; Five-Gate Architect Enforcement<a class="headerlink" href="#axiom-msg-v01-message-type-opcodes-five-gate-architect-enforcement" title="Permanent link">&para;</a></h3>
+<ul>
+<li>0x01 MSG_HELLO / 0x02 MSG_HELLO_ACK: DID &amp; capability handshake (architect_did, node_did, holes_supported).</li>
+<li>0x10 MSG_DISPATCH_HOLE: Architect dispatches {hole_name, hole_slice_l1, scoped_gbnf, ucan_token, attempt, delta_feedback}.</li>
+<li>0x11 MSG_SUBMIT_FILL: Remote worker returns {hole_name, worker_did, agent_id, attempt, fill_l1, ucan_token}.</li>
+<li>0x12 MSG_DELTA_REJECT / 0x13 MSG_FILL_ACCEPTED: Architect sends !AXIOM-DELTA rejection for next-turn repair or final acceptance (fill_merkle_hash, proved_node_hash).</li>
+<li>0x20 MSG_REGISTRY_PUSH / 0x21 MSG_REGISTRY_PULL / 0x22 MSG_REGISTRY_DATA: P2P base64-encoded L0 capsule/package replication (p2p_push_l0 / p2p_pull_l0), verified cryptographically via ingest_verified_l0_bytes before storage.</li>
+<li>0x7F MSG_ERROR: Protocol/routing error frame.
+Every incoming MSG_SUBMIT_FILL must pass 5 sequential Zero-Trust gates on the Architect node before fusion: Gate 0 (UCAN_MACAROON_CRYPTO_CHECK), Gate 1 (LL1_SYNTAX_CHECK), Gate 2 (UCAN_CAPABILITY_ATTENUATION_CHECK), Gate 3 (Static Boundary &amp; Epistemic Taint), and Gate 4 (Formal SMT Proof).</li>
+</ul>
+<h2 id="63-delegable-chained-hmac-sha256-macaroons-axucan1-axiomcucanpy">6.3. Delegable Chained HMAC-SHA256 Macaroons (axucan1. — axiomc/ucan.py)<a class="headerlink" href="#63-delegable-chained-hmac-sha256-macaroons-axucan1-axiomcucanpy" title="Permanent link">&para;</a></h2>
+<p>When an Architect delegates a ?hole across intermediate orchestrators to a sub-worker, authority is attenuated cryptographically without contacting a central auth server (alg: "AX-MACAROON-HMAC-SHA256", wire format "axucan1." + base64url_nopad(canonical_json)):
+- Chained Macaroon Signature Construction:
+- Root signature: sig_0 = HMAC-SHA256(root_key, canonical_root_bytes(version, alg, token_id, iss, root_aud, iat, root_caveat)).
+- Each delegation hop i (attenuate_ucan) consumes only sig_{i-1} (never needing root_key): sig_i = HMAC-SHA256(sig_{i-1}, canonical_step_bytes(aud_i, caveat_i)), discarding sig_{i-1} so intermediate holders cannot strip appended caveats.
+- Strict Monotonic Attenuation Invariants (verify_ucan_chain): Recomputes the HMAC chain in constant time (hmac.compare_digest), verifies token.aud == tail_aud == expected_aud, checks now_ts &lt;= eff_exp (TOKEN_EXPIRED), and enforces across every hop 0..k:
+- 1. step.caps is a subset of eff_caps (CAPABILITY_ESCALATION blocked);
+- 2. eff_deny is a subset of step.deny (DENY_REMOVAL_FORBIDDEN — denied operations can only grow, never shrink);
+- 3. step.allow is a subset of eff_allow (ALLOW_ESCALATION blocked);
+- 4. step.target_holes is a subset of eff_holes (HOLE_SCOPE_ESCALATION blocked);
+- 5. step.exp &lt;= eff_exp (TTL_EXTENSION_FORBIDDEN);
+- 6. For every resource key bk (Mem, Persist, Calls, Latency, Steps), step.budget[bk] &lt;= eff_budget[bk] (BUDGET_ESCALATION blocked).</p>
+<h2 id="64-content-addressed-merkle-registry-offline-axtapejson-replay-lsp-lens">6.4. Content-Addressed Merkle Registry, Offline .axtape.json Replay, LSP &amp; Lens<a class="headerlink" href="#64-content-addressed-merkle-registry-offline-axtapejson-replay-lsp-lens" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Immutable Merkle Registry (axiomc/registry.py): Forbids mutable package names or version ranges. @import #h_&lt;12hex&gt; [AS #alias] and @import #pkg_&lt;16hex&gt; pin exact cryptographic content. publish() enforces Proof-Before-Publish (analyze_program_static + verify_program_smt), while fetch_capsule / fetch_package and AxiomRemoteRegistryClient (GET /v1/index, GET /v1/capsule/<id>, GET /v1/package/<id>, POST /v1/publish) recompute both the 256-bit L0 SHA-256 and the De Bruijn #h_... capsule hash on every load, raising RegistryIntegrityError on any 1-bit tampering or hash spoofing.</li>
+<li>Deterministic Record &amp; Offline Replay (axiomc/replay.py): record_execution captures non-deterministic boundary crossings (INFER value + token_logprobs, EXTERN FFI returns, and CAP calls) into a genesis-anchored ("0"*64) SHA-256 hash chain sealed under tape_merkle_root alongside the full embedded program_l0_hex. replay_execution verifies every link in the event hash chain and replays the capsule 100% offline (0 LLM calls, 0 DB/FFI calls, 0 network sockets) across both C11 Native and WebAssembly 1.0, raising ReplayDivergenceError if any boundary call order, argument, return value, or telemetry counter diverges by 1 bit.</li>
+<li>Real-Time LSP (axiomc/lsp_server.py) &amp; Bidirectional AXIOM Lens (axiomc/lens.py): axiom lsp serves textDocument/publishDiagnostics (axiom-ll1, axiom-static, axiom-smt), Markdown Merkle hover cards (textDocument/hover), and 1-click REPAIR_HOLE code actions (textDocument/codeAction). axiom lens renders De-SSA human audit views (--contracts-only or full body with [FBIP 0-Copy In-Place] and [Promoted -&gt; Origin:Verified] annotations), while axiom lens --reanchor parses human edits to require/ensure/budget: clauses, re-runs Z3/HiGHS, marks unchanged or still-valid capsules REANCHORED_PROVED, and automatically emits ?hole #name_resynth contracts for capsules whose bodies no longer satisfy tightened human specifications.</li>
+</ul>
+<h1 id="chapter-7-known-dx-gbnf-distributed-protocol-limitations-v200-ga">Chapter 7: Known DX, GBNF &amp; Distributed Protocol Limitations (v2.0.0 GA)<a class="headerlink" href="#chapter-7-known-dx-gbnf-distributed-protocol-limitations-v200-ga" title="Permanent link">&para;</a></h1>
+<p>In accordance with strict scientific reporting, integrators building on AXIOM-0 v2.0.0 GA's AI-First DX and distributed protocols must account for the following boundaries:
+- Line-Level Scoped GBNF Horizon vs. Whole-Body Lookahead:
+- generate_scoped_gbnf constrains one SSA instruction line (instr-line | ret-line) at a time so type, register-index, Task liveness, and epistemic taint masks update dynamically after each instruction. It does not encode multi-line lookahead (e.g., guaranteeing at %0 that an open SPAWN task will eventually be awaited before RET); linear task completion and global POST: satisfaction are enforced by axiom_step_check and final axiom_check.
+- While generate_scoped_gbnf covers core arithmetic, domain arithmetic (@systems, @tensor, @finance), conversions, GUARD, LOOP, LEN/CONCAT/FIND/SLICE/PARSE_INT/BYTES_VIEW, FOLD, UPDATE_LINEAR, @async, INFER/GATE, HOLE, and CALL, complex multi-field CONSTRUCT #Record [...] and multi-arm MATCH lines are validated via axiom_step_check / full axiom0_v0.1.gbnf rather than enumerated in pure-instr of gbnf_gen.py.
+- Symmetric Keyed HMAC-SHA256 Macaroons (axucan1.) vs. Public-Key Ed25519 UCANs:
+- axiomc/ucan.py implements zero-dependency chained HMAC-SHA256 Macaroons (AX-MACAROON-HMAC-SHA256), where the Architect node mints the root token with its secret root_key, remote workers/orchestrators attenuate tokens without knowing root_key, and the same Architect verifies the returned token chain. In open multi-organization federations where a third-party node (distinct from the root issuer) must verify tokens without sharing a symmetric secret, asymmetric Ed25519 (did:key) signatures are required (planned for Wave 2).
+- Plain TCP Socket Framing in !AXIOM-MSG v0.1 &amp; HTTP Registry:
+- AxiomWorkerNodeServer (net_swarm.py) and AxiomRegistryHTTPServer (registry.py) use Python standard-library ThreadingTCPServer and ThreadingHTTPServer without built-in TLS termination. Although AXM1 SHA-256 framing, Merkle #h_... verification, and axucan1. HMAC chains provide integrity and capability authentication against payload tampering, production deployments across untrusted WAN links must tunnel !AXIOM-MSG and Registry HTTP traffic over mTLS, WireGuard, or SSH/QUIC to guarantee confidentiality and replay protection at the transport layer.
+- Offline .axtape.json Wasm Parity Scope on Low-Confidence @infer Rejections:
+- In replay_execution (axiomc/replay.py), C11 replays all boundary outcomes including low-confidence @infer rejections (err_code 1002, 1008, 1011). Because the Wasm 1.0 import ABI ((import "axiom:infer" ... (param i64) (result i64))) passes scalar i64 values rather than full ax_infer_res_t logprob structs, replay_execution automatically skips the secondary wasm target check solely when expected_outcome.err_code in (1002, 1008, 1011), verifying full bit-for-bit c11 === wasm parity on all other outcomes.
+- Graph Workspace Commit Format Default:
+- AxiomGraphWorkspace.commit(out_l0_path=...) currently writes encode_l0_binary (AX0\x01) for backward compatibility with AxiomMerkleRegistry; callers persisting pure-binary AX0\x02 artifacts invoke encode_l0_v2_binary(ws.to_program_ast()) or axiom transcode --to l0v2.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: AX-DOC-002: AXIOM-0 Compiler, Backends &amp; Runtime Architecture Guide (v2.0.0 GA)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                AX-DOC-002: AXIOM-0 Compiler, Backends & Runtime Architecture Guide (v2.0.0 GA)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ax-spec-001-v1-0-rascunho-estrutural-zero-friction/" class="md-footer__link md-footer__link--next" aria-label="Próximo: AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
