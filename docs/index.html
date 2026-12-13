@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM-0 — Intent as Contract. Proof as Compiler.</title>
+<meta name="description" content="AI-native programming language with bit-precise formal verification, epistemic taint tracking and capability-governed effects. Research preview v0.9.0-alpha.">
+<style>
+  :root{--bg:#0a0e13;--panel:#10161f;--line:#1e2a38;--text:#e8eef5;--muted:#93a5b8;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;background-position:center}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  header{padding:72px 0 40px}
+  .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--muted);font-family:ui-monospace,monospace;font-size:13px;letter-spacing:.08em}
+  .badge b{color:var(--amber);font-weight:600}
+  h1{font-size:clamp(48px,9vw,96px);margin:20px 0 8px;letter-spacing:-.02em}
+  .tagline{font-size:clamp(18px,3vw,26px);color:var(--muted);margin:0 0 28px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-family:ui-monospace,monospace;font-size:13px;color:var(--muted)}
+  .chip i{color:var(--cyan);font-style:normal}
+  section{padding:40px 0}
+  h2{font-size:30px;margin:0 0 12px}
+  p{color:var(--muted);line-height:1.65;max-width:72ch}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .card h3{margin:0 0 8px;font-size:17px}
+  .card p{margin:0;font-size:14.5px}
+  .card .k{font-family:ui-monospace,monospace;color:var(--cyan);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+  .play{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:20px}
+  .play-bar{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:13px;color:var(--muted)}
+  .dot{width:11px;height:11px;border-radius:50%;background:#2a3646}
+  textarea{width:100%;min-height:300px;background:transparent;border:0;color:var(--text);padding:18px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px;line-height:1.6;resize:vertical;outline:none}
+  .play-foot{display:flex;gap:12px;align-items:center;padding:14px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+  button{background:var(--cyan);color:#04222b;border:0;border-radius:9px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:14px}
+  button:hover{filter:brightness(1.1)}
+  #verdict{font-family:ui-monospace,monospace;font-size:13.5px;color:var(--muted)}
+  #verdict.ok{color:var(--green)} #verdict.warn{color:var(--amber)} #verdict.err{color:var(--red)}
+  .note{font-size:13px;color:var(--muted)}
+  footer{padding:48px 0 64px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:40px}
+  code{font-family:ui-monospace,monospace;color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">AXIOM-0 // SPECIFICATION · <b>RESEARCH PREVIEW v0.9.0-alpha</b></span>
+    <h1>AXIOM-0</h1>
+    <p class="tagline">Intent as Contract. Proof as Compiler.<br>
+    An AI-native programming language with bit-precise formal verification.</p>
+    <div class="chips">
+      <span class="chip"><i>●</i> [ Z3 QF_BV ]</span>
+      <span class="chip">[ TAINT LATTICE ]</span>
+      <span class="chip">[ C11 / WASM ]</span>
+      <span class="chip">[ FUBU ]</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Built for the client that actually writes the code</h2>
+    <p>Language models generate tokens under uncertainty, without persistent
+    memory, inside a finite context budget. AXIOM-0 is designed for that
+    mind: declare the contract first, let a bit-precise verifier decide,
+    and treat uncertainty as a typed value instead of a hidden failure.</p>
+    <div class="grid">
+      <div class="card"><span class="k">Proof</span><h3>Bit-precise, never vacuous</h3>
+        <p><code>Int64</code> is verified as <code>BitVec(64)</code> in Z3. Overflow,
+        division and shifts match the hardware exactly, preconditions are
+        checked satisfiable, and weaker tiers never print <code>PROVED</code>.</p></div>
+      <div class="card"><span class="k">Taint</span><h3>Origin is part of the type</h3>
+        <p>External and model-generated data carries its origin. It reaches a
+        capability only through a <code>GATE</code> proved against an
+        Architect-signed policy — tautologies do not declassify.</p></div>
+      <div class="card"><span class="k">Effects</span><h3>Capabilities, fail-closed</h3>
+        <p>No ambient authority. Effects are explicit <code>@cap</code>
+        declarations governed by external policy, denied by default without
+        a handler.</p></div>
+      <div class="card"><span class="k">Honesty</span><h3>Typed abstention</h3>
+        <p>A model that does not know can say so structurally —
+        <code>Escalated</code> results and <code>Union[Ok, Uncertain]</code> —
+        instead of fabricating confidence.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Playground <span class="note">(structural preview)</span></h2>
+    <p>Edit the capsule and run the structural check. This preview validates
+    capsule shape only — contracts, origins and gates. Real proof runs in
+    the toolchain with Z3, never in JavaScript, and this page will never
+    print <code>PROVED</code> for you.</p>
+    <div class="play">
+      <div class="play-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span>increment.ax0</span></div>
+      <textarea id="src" spellcheck="false">!AXIOM v0.1 @verified
+@node #increment
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps&lt;=16]
+  SPEC:
+    PRE: x &gt;= 0 AND x &lt; 1000000
+    POST: OUT == x + 1
+  BODY:
+    %next = ADD [x, 1]
+    RET %next</textarea>
+      <div class="play-foot">
+        <button id="run" type="button">Check structure</button>
+        <span id="verdict">Waiting for a capsule.</span>
+      </div>
+    </div>
+    <p class="note">Try removing the <code>POST:</code> line, or making the
+    precondition contradictory (<code>x &gt; 0 AND x &lt; 0</code>). In the real
+    toolchain both are rejected — vacuous proof is a bug, not a feature.</p>
+  </section>
+
+  <section>
+    <h2>Status, without makeup</h2>
+    <p>An earlier internal baseline was quarantined after an external
+    red-team audit. The project is being rebuilt phase by phase; each phase
+    closes only after independent re-audit re-executes the adversarial test
+    matrix. Phases 17–19 are closed. Phase 20 (taint &amp; capabilities) is
+    implemented and awaiting external re-audit. Words like
+    &ldquo;zero-trust&rdquo; return only with evidence.</p>
+  </section>
+
+  <footer>
+    AXIOM-0 · FUBU — For Us, By Us · Research preview, not production software.
+  </footer>
+</div>
+<script>
+  const src = document.getElementById('src');
+  const verdict = document.getElementById('verdict');
+  document.getElementById('run').addEventListener('click', () => {
+    const t = src.value;
+    const problems = [];
+    if (!/^!AXIOM v0\.1 @\w+/m.test(t)) problems.push('missing !AXIOM header');
+    if (!/@node #\w+/.test(t)) problems.push('missing @node capsule');
+    if (!/PRE:/.test(t)) problems.push('missing PRE contract');
+    if (!/POST:/.test(t)) problems.push('missing POST contract — proof would be vacuous');
+    if (!/BODY:/.test(t)) problems.push('missing BODY');
+    if (!/RET /.test(t)) problems.push('missing RET');
+    const pre = (t.match(/PRE:\s*(.+)/) || [])[1] || '';
+    if (/(\w+)\s*>\s*0\s+AND\s+\1\s*<\s*0/.test(pre)) problems.push('contradictory PRE — UNSAT, rejected by the real verifier');
+    if (/origin:/.test(t) && !/Origin:/.test(t)) problems.push('origin spelling is case-sensitive: use <Origin:...>');
+    if (problems.length) {
+      verdict.className = 'err';
+      verdict.textContent = 'REJECTED (structural): ' + problems.join('; ') + '.';
+    } else {
+      verdict.className = 'ok';
+      verdict.textContent = 'STRUCTURE OK — capsule shape is well-formed. Proof requires the toolchain (Z3 QF_BV); no verdict is issued here.';
+    }
+  });
+</script>
+</body>
+</html>
