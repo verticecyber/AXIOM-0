@@ -7,7 +7,7 @@
 - Data: 12/12/2026
 - Status: VALIDATED & APPROVED FOR ROADMAP (AX-PLAN-001 v5.2)
 - Artefatos Predecessores / Dependências: AX-GOV-001 (v5.3), AX-PLAN-001 (v5.1), AX-ADR-001 (v1.0), AX-PHASE17-001 e AX-ADR-002A (OLHAR_DE_USUARIO_IA_AXIOM0.md — Nota de Utilizador IA do modelo Muse)
-- Evidência de Validação: Alinhamento formal com as 14 travas metodológicas do Ciclo de Remediação (Fases 17–25) sem inflação de opcodes e estruturação da Trilha Cognitiva v0.10 (Fases 26–28).
+- Evidência de Validação: Alinhamento formal com as 14 travas metodológicas do Ciclo de Remediação (Fases 17–25) sem inflação de opcodes e estruturação da Trilha Cognitiva v0.10 (Fases 30–32, renumeradas em 2026-12-14 — ver nota de renumeração nas decisões ADR-002.3+).
 - Resumo de Alterações (Changelog v1.0): Formalização das 7 decisões arquiteturais (ADR-002.1 a ADR-002.7) derivadas da análise ergonómica de um modelo LLM externo (Muse) atuando como utilizador real da linguagem (sem memória persistente entre sessões, orçamento finito de contexto e amostragem autoregressiva sob incerteza), separando rigorosamente as absorções imediatas de desvio zero (Fases 18, 20, 23 e 25) das novas fases pós-remediação (Fases 26, 27 e 28), incluindo a ressalva técnica contra checksums aritméticos gerados por logits.
 # 1. Síntese Executiva e Matriz de Alocação no Roadmap
 A nota técnica OLHAR_DE_USUARIO_IA_AXIOM0.md avaliou a AXIOM-0 sob o ponto de vista fenomenológico de quem escreve e repara cápsulas: um modelo estocástico autoregressivo que acorda sem memória episódica entre sessões, opera sob janela de contexto finita e falha por regeneração destrutiva ou confiança mal calibrada.

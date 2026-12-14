@@ -100,6 +100,10 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ✅ Closed (peer re-audited 2026-12-14 on `3d03410`) |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ✅ Closed (peer re-audited 2026-12-14, round 2 on `794aeed`; round 1 rejected on the way) |
 | 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ✅ Closed (peer re-audited 2026-12-14, round 2 on `8103b9c`; round 1 rejected on the way) — live runs remain pending external execution, fail-closed unavailable until then |
+| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP/graph/registry/LSP/equivalence | ⏳ Planned (roadmap amendment awaiting owner approval) |
+| 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | ⏳ Planned (roadmap amendment awaiting owner approval) |
+| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | ⏳ Planned (roadmap amendment awaiting owner approval) |
+| 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | ⏳ Planned (roadmap amendment awaiting owner approval) |
 
 Words like "zero-trust" and "bit-for-bit parity" were revoked once.
 They return only with evidence, phase by phase.
