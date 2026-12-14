@@ -254,33 +254,28 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
     # =========================================================================
     # PHASE 22 (`AX-NATIVE-SAFE`) — FROZEN FAILING REGRESSIONS
     # =========================================================================
-    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
     def test_P0_01_native_verifier_rejects_unbounded_false_post_and_unchecked_inv(self):
         """P0-01: `axiom-native check` must REJECT `POST: OUT >= 100` when `PRE:` is omitted (`VAL x`)."""
         r = self._run_native("check", "!AXIOM v0.1 @verified\n@node #lie\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n")
         self.assertNotEqual(r.returncode, 0)
 
-    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
     def test_P0_02_native_parser_rejects_unknown_header_and_9th_post_truncation(self):
         """P0-02: `axiom-native check` must REJECT `!AXIOM v9.9 @bogus` and never drop the 9th POST clause."""
         posts = "\n".join(["    POST: OUT >= 0"] * 8 + ["    POST: OUT >= 999"])
         r = self._run_native("check", f"!AXIOM v9.9 @bogus\n@node #tr\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x == 0\n{posts}\n  BODY:\n    %0 = VAL x\n    RET %0\n")
         self.assertNotEqual(r.returncode, 0)
 
-    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
     def test_P0_07_RT_05_native_check_survives_deep_and_mutual_recursion_without_asan_crash(self):
         """P0-07 / RT-05: `axiom-native check` must reject or fuel-trap recursion cleanly (never ASan stack-overflow rc=-6)."""
         r = self._run_native("check", "!AXIOM v0.1 @core\n@node #inf\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=1000000]\n  SPEC:\n    TEST: [1] => 0\n  BODY:\n    %0 = CALL #inf [x]\n    RET %0\n")
         self.assertIn(r.returncode, (1, 2))
         self.assertNotIn("AddressSanitizer", r.stderr)
 
-    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
     def test_RT_03_native_interval_propagation_has_zero_ubsan_signed_overflow(self):
         """RT-03: `axiom-native check` must not trigger UBSan signed integer overflow on INT64_MAX intervals."""
         r = self._run_native("check", "!AXIOM v0.1 @core\n@node #ub\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 9223372036854775807 AND y <= 2\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [9223372036854775807, 2]\n    RET %0\n")
         self.assertNotIn("runtime error:", r.stderr)
 
-    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
     def test_RT_04_native_compiles_cleanly_at_O1_with_strict_Werror(self):
         """RT-04: `native/axiom_native.c` must compile with `-O1 -Wall -Wextra -Werror` (0 format-truncation errors)."""
         out_b = os.path.join(self.tmp, "nat_o1")

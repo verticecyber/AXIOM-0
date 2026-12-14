@@ -122,7 +122,9 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
         with open(ok_div, "w", encoding="utf-8") as f:
             f.write("!AXIOM v0.1 @verified\n@node #d_ok\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND a <= 100 AND b >= 0 AND b <= 10\n    POST: OUT >= 0 AND OUT <= 100\n  BODY:\n    %0 = GUARD (b > 0) ELSE RET Rejected(0)\n    %1 = DIV [a, b]\n    RET %1\n")
         r3 = subprocess.run([nat_asan, "check", ok_div], capture_output=True, text=True, check=True)
-        self.assertIn("PROVED", r3.stdout)
+        # Phase 22: the native interval verdict is INTERVAL_VERIFIED, never
+        # the unqualified PROVED reserved for bit-precise SMT parity.
+        self.assertIn("INTERVAL_VERIFIED", r3.stdout)
         print("  [P16 NATIVE FORMAL] Pure-C11 interval verifier blocked POST breach & DIV/0 with 0 TESTs (ASan clean) ✓")
 
     def test_04_autonomous_native_real_gpu_wgsl_and_executable_cuda_kernels(self):

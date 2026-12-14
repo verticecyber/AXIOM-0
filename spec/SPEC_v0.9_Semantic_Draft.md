@@ -152,3 +152,36 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 ### 6.4 Signed Registry Packages
 - A capsule is the full transitive closure of its root; a package is the complete program. `link_program` hash-scopes imported names (`#nome__h3_<12hex>`) so consumer declarations cannot hijack imported behavior, and rewrites consumer references to the scoped root.
 - Packages may be Ed25519-signed over SHA-256(blob) by a publisher/architect key. When an operator trust store (`trust_roots.json` + monotonic `revocations.json`, `axiomc/trust_store.py`) is configured for a registry, unsigned, unknown-signer, expired, wrong-role, revoked, or tampered packages are rejected fail-closed at publish and at fetch. Without a trust store, unsigned local-operator mode applies (the Phase 20 operator-channel semantics).
+
+## 7. Native Subset & Fail-Closed Verifier (Phase 22 `AX-NATIVE-SAFE`)
+
+Normative table: `docs/native-subset-matrix.md`. Summary:
+
+- `axiom-native check|build|run` apply a subset gate before any verdict
+  or emission: constructs outside the published subset (declarations
+  beyond `@node`, `@cap` authority and effectful calls, unsupported
+  opcodes/types/profiles, >6 integer parameters or call arguments,
+  cyclic call graphs) are rejected with exit code `2` and
+  `UNSUPPORTED_IN_NATIVE_SUBSET: <reason>`. Nothing outside the subset
+  is silently dropped, truncated, or approximated. `hash`/`transcode`
+  emit no verdict and are not gated, but parser hardening applies to
+  every command.
+- Parser hardening: header must be exactly `!AXIOM v0.1 @<known-profile>`;
+  identifiers, registers, and call targets are charset-validated;
+  every fixed-size field is length-checked (overflow is a syntax
+  error, never a silent truncation — the 9th POST clause included);
+  sources containing NUL bytes, invalid UTF-8, or exceeding 256 KiB are
+  rejected before parsing. Integer literals outside
+  `[−2^63, 2^63−1]` are rejected, never clamped (C11 side; the Python
+  parser already enforces the same range).
+- The `check` verdict is `INTERVAL_VERIFIED` (never unqualified
+  `PROVED`, which is reserved for bit-precise SMT parity): every
+  `POST`/`INV` atom must be decided true by `__int128` saturating
+  interval analysis. Undecided atoms fail closed. `build`/`run` do not
+  emit verdicts and execute LOOP programs under fuel.
+- Resource bounds are explicit and fail clean: call depth ≤ 64 in the
+  evaluator, fuel spent on every call hop, dynamic `ax_buf_t` in the
+  L0 encoder, bounded label/fixup tables in the x86 emitter, and a
+  hard word budget in the AArch64 emitter (overflow ⇒ build failure,
+  never a truncated binary). Single-node emitters (AArch64/Wasm/GPU)
+  reject multi-node programs with rc=2.
