@@ -46,6 +46,7 @@ from .registry import AxiomMerkleRegistry, RegistryError
 from .replay import ExecutionTape, ReplayError, replay_execution
 from .resources import get_gbnf_grammar_text, get_primer_text
 from .smt_verifier import is_accepted_verdict, verify_equivalence, verify_program_smt
+from .ucan import UCANReplayGuard, UCANSecurityError, UCANToken, verify_ucan_chain
 from .policy import PolicyError, load_policy_file, policy_hash
 from .static_analyzer import analyze_program_static
 from .graph_workspace import GraphWorkspaceManager
@@ -92,7 +93,10 @@ class AxiomMCPServer:
     def __init__(self, cache_dir: Optional[str] = None, policy=None,
                  policy_path: Optional[str] = None,
                  trusted_pubkeys=None, trusted_keys_path: Optional[str] = None,
-                 allow_unsigned_policy: bool = False):
+                 allow_unsigned_policy: bool = False,
+                 workspace_root: Optional[str] = None,
+                 role_pubkeys: Optional[Dict[str, object]] = None,
+                 server_did: str = "axiom-mcp-server"):
         """Authority is operator server config only (Phase 20 r3 / P0-12).
 
         Policy/trusted keys come from constructor arguments supplied by
@@ -114,9 +118,54 @@ class AxiomMCPServer:
         self.cache = AxiomMerkleCache(cache_dir=cache_dir, policy=policy)
         self._check_memo: Dict[str, Dict[str, Any]] = {}
         self.graphs = GraphWorkspaceManager(policy=policy)
+        # Phase 24 (P0-24/P0-25): sandbox root for graph_commit writes and
+        # Ed25519 role tokens. With no role pubkeys configured this is the
+        # legacy local-operator channel (trusted process owner); with
+        # pubkeys configured, requests without a valid architect token
+        # run as least-privilege worker.
+        self.workspace_root = os.path.abspath(
+            workspace_root or cache_dir or os.path.join(os.path.expanduser("~"), ".cache", "axiom0", "v3"))
+        self._role_pubkeys = role_pubkeys
+        self._server_did = server_did
+        self._role_replay_guard = UCANReplayGuard()
+        self._current_role = "architect" if role_pubkeys is None else "worker"
 
     _AUTHORITY_ARGS = ("policy", "trusted_pubkeys", "allow_unsigned_policy",
                        "require_policy", "policy_path", "trusted_keys_path")
+
+    def _resolve_role(self, params) -> str:
+        """Phase 24: derive caller role from an axucan2 role token.
+        Token lives at params['role_token'] (or arguments['role_token'])
+        and must verify for this server's audience with an
+        'architect' cap for the architect role. No pubkeys configured
+        means the legacy local-operator channel (architect); pubkeys
+        configured + missing/invalid token means worker."""
+        if not self._role_pubkeys:
+            return "architect"
+        tok_wire = None
+        if isinstance(params, dict):
+            tok_wire = params.get("role_token") or (params.get("arguments") or {}).get("role_token")
+        if not tok_wire:
+            return "worker"
+        try:
+            tok = UCANToken.decode_wire(tok_wire)
+            eff = verify_ucan_chain(tok, None, expected_aud=self._server_did,
+                                    trusted_pubkeys=self._role_pubkeys,
+                                    replay_guard=self._role_replay_guard)
+        except Exception:
+            return "worker"
+        return "architect" if "architect" in eff.caps else "worker"
+
+    def _confined_path(self, p) -> Optional[str]:
+        """Resolve a commit output path inside workspace_root (realpath
+        confinement: absolute escapes and symlink escapes rejected)."""
+        if p is None:
+            return None
+        root = os.path.realpath(self.workspace_root)
+        cand = os.path.realpath(p) if os.path.isabs(p) else os.path.realpath(os.path.join(root, p))
+        if cand != root and not cand.startswith(root + os.sep):
+            raise ValueError(f"path '{p}' escapes MCP workspace_root '{root}'")
+        return cand
 
     def _reject_authority_args(self, args):
         bad = [k for k in self._AUTHORITY_ARGS if k in (args or {})]
@@ -164,8 +213,18 @@ class AxiomMCPServer:
                 "engine": r.engine, "obligations": r.obligations_checked, "tests_passed": r.tests_passed,
             })
 
+        try:
+            from .smt_verifier import export_smtlib2 as _exp_smt2
+            _proofs = []
+            _type_map = {t.name: t for t in prog.types}
+            for _n in prog.nodes:
+                _smt2 = _exp_smt2(_n, _type_map)
+                _proofs.append({"target": _n.name, "smt2_sha256": hashlib.sha256(_smt2.encode("utf-8")).hexdigest(), "smt2": _smt2})
+        except Exception:
+            _proofs = []
         res = {
             "status": "PROVED", "capsules": records, "declassify_audit": audit_log, "cache_hit": False,
+            "proofs": _proofs,
             "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 4),
         }
         self._check_memo[digest] = dict(res)
@@ -274,6 +333,8 @@ class AxiomMCPServer:
         }
 
     def _tool_pkg_publish(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        if getattr(self, "_current_role", "architect") != "architect":
+            return {"status": "REJECTED", "stage": "ROLE_AUTHORIZATION", "error": "axiom_pkg_publish requires architect role"}
         reg = AxiomMerkleRegistry(args.get("registry_dir"), policy=self.policy)
         try:
             pmeta, cmetas = reg.publish(args["source"])
@@ -336,15 +397,29 @@ class AxiomMCPServer:
         }
 
     def _tool_graph_open(self, args: Dict[str, Any]) -> Dict[str, Any]:
-        return self.graphs.open_workspace(
-            source=args.get("source"),
-            profile=args.get("profile", "@core"),
-            workspace_id=args.get("workspace_id"),
-        )
+        try:
+            return self.graphs.open_workspace(
+                source=args.get("source"),
+                profile=args.get("profile", "@core"),
+                workspace_id=args.get("workspace_id"),
+            )
+        except ValueError as exc:
+            return {"status": "REJECTED", "stage": "WORKSPACE_EXISTS", "error": str(exc), "workspace_id": args.get("workspace_id")}
 
     def _tool_graph_upsert(self, args: Dict[str, Any]) -> Dict[str, Any]:
         ws = self.graphs.get(args["workspace_id"])
-        r = ws.upsert(args["declaration_l1"], transactional=bool(args.get("transactional", True)))
+        # Phase 24 (P0-24/P0-25): transactional is never caller-controlled,
+        # and a worker-role caller cannot apply CONTRACT_CHANGE upserts
+        # (weakening POST / deleting TESTs) — architect token required.
+        if getattr(self, "_current_role", "architect") != "architect":
+            try:
+                _kind, _nm, _obj = ws._parse_single_declaration(args["declaration_l1"])
+                _imp = ws.compute_impact(_nm, args["declaration_l1"])
+                if _imp.change_kind == "CONTRACT_CHANGE":
+                    return {"status": "REJECTED", "stage": "ROLE_AUTHORIZATION", "workspace_id": args["workspace_id"], "target": _nm, "kind": _kind, "change_kind": _imp.change_kind, "error": "CONTRACT_CHANGE upsert requires architect role"}
+            except Exception:
+                pass  # let upsert itself produce the authoritative rejection
+        r = ws.upsert(args["declaration_l1"], transactional=True)
         return {
             "status": r.status, "workspace_id": r.workspace_id, "target": r.target, "kind": r.kind,
             "change_kind": r.change_kind, "merkle_hash": r.merkle_hash,
@@ -363,7 +438,12 @@ class AxiomMCPServer:
 
     def _tool_graph_commit(self, args: Dict[str, Any]) -> Dict[str, Any]:
         ws = self.graphs.get(args["workspace_id"])
-        cr = ws.commit(out_ax_path=args.get("out_ax_path"), out_l0_path=args.get("out_l0_path"))
+        try:
+            _ax = self._confined_path(args.get("out_ax_path"))
+            _l0 = self._confined_path(args.get("out_l0_path"))
+        except ValueError as exc:
+            return {"status": "REJECTED", "stage": "SANDBOX_ESCAPE", "workspace_id": args["workspace_id"], "error": str(exc)}
+        cr = ws.commit(out_ax_path=_ax, out_l0_path=_l0)
         return {
             "status": cr.status, "workspace_id": cr.workspace_id,
             "graph_merkle_root": cr.graph_merkle_root, "total_nodes": cr.total_nodes,
@@ -425,6 +505,8 @@ class AxiomMCPServer:
         }
 
     def handle_request(self, req: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if not isinstance(req, dict):
+            return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request: expected JSON object"}}
         req_id = req.get("id")
         method = req.get("method", "")
         params = req.get("params") or {}
@@ -452,6 +534,7 @@ class AxiomMCPServer:
                 else:
                     return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Unknown resource URI '{uri}'"}}
             elif method == "tools/call":
+                self._current_role = self._resolve_role(params)
                 tname = params.get("name", "")
                 targs = params.get("arguments") or {}
                 _bad_auth = self._reject_authority_args(targs)
@@ -538,7 +621,13 @@ class AxiomMCPServer:
             except json.JSONDecodeError as exc:
                 resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc}"}}
             else:
-                resp = self.handle_request(req)
+                if not isinstance(req, dict):
+                    resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request: expected JSON object"}}
+                else:
+                    try:
+                        resp = self.handle_request(req)
+                    except Exception as exc:
+                        resp = {"jsonrpc": "2.0", "id": req.get("id"), "error": {"code": -32603, "message": f"Internal error: {exc}"}}
 
             if resp is not None:
                 encoded = json.dumps(resp).encode("utf-8")

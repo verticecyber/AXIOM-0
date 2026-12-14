@@ -40,6 +40,8 @@ def compute_contract_fingerprint(decl: Any) -> str:
             "PRE:" + ";".join(re.sub(r"\s+", "", x) for x in decl.spec.pre),
             "POST:" + ";".join(re.sub(r"\s+", "", x) for x in decl.spec.post),
             "INV:" + ";".join(re.sub(r"\s+", "", x) for x in decl.spec.inv),
+            "DECREASES:" + ";".join(re.sub(r"\s+", "", x) for x in decl.spec.decreases),
+            "TEST:" + ";".join(f"[{','.join(map(str, tv.inputs))}]=>{tv.expected}" for tv in decl.spec.tests),
         ])
     elif isinstance(decl, HoleDecl):
         bud = ",".join(f"{k}{v}" for k, v in sorted(decl.budget.items()) if k != "Latency")
@@ -50,6 +52,8 @@ def compute_contract_fingerprint(decl: Any) -> str:
             "CAPS:" + ",".join(sorted(decl.caps)),
             "BUDGET:" + bud,
             "PRE:" + ";".join(decl.spec.pre), "POST:" + ";".join(decl.spec.post),
+            "DECREASES:" + ";".join(decl.spec.decreases),
+            "TEST:" + ";".join(f"[{','.join(map(str, tv.inputs))}]=>{tv.expected}" for tv in decl.spec.tests),
         ])
     elif isinstance(decl, TypeDecl):
         payload = f"TYPE|{decl.name}|{decl.base}|{';'.join(decl.rules)}"
@@ -557,6 +561,8 @@ class GraphWorkspaceManager:
 
     def open_workspace(self, source: Optional[str] = None, profile: str = "@core", workspace_id: Optional[str] = None) -> Dict[str, Any]:
         wid = workspace_id or f"ws_{uuid.uuid4().hex[:10]}"
+        if wid in self.workspaces:
+            raise ValueError(f"workspace '{wid}' already exists (refusing to clobber)")
         ws = AxiomGraphWorkspace(wid, profile=profile, policy=self.policy)
         self.workspaces[wid] = ws
         if source and source.strip():

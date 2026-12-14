@@ -157,7 +157,7 @@ class TestAxiomPhase11RegistryNetReplay(unittest.TestCase):
             target_holes=["#calc_vip_rebate"],
             exp=now_i + 120,
         )
-        t1 = attenuate_ucan(t0, delegated_aud="did:worker-edge", restriction=att_cav)
+        t1 = attenuate_ucan(t0, delegated_aud="did:worker-edge", restriction=att_cav, signer_key=root_key)
         eff = verify_ucan_chain(UCANToken.decode_wire(t1.encode_wire()), root_key, expected_aud="did:worker-edge", now_ts=now_i)
         self.assertEqual(eff.caps, ["#AuditLog"])
         self.assertEqual(eff.allow, ["LogAudit"])
@@ -171,15 +171,15 @@ class TestAxiomPhase11RegistryNetReplay(unittest.TestCase):
         with self.assertRaises(UCANSecurityError):
             verify_ucan_chain(t_strip, root_key, now_ts=now_i)
         # 3) Capability escalation blocked
-        esc_cap = attenuate_ucan(t1, "did:evil", Caveat(caps=["#EscrowVault"], allow=["LogAudit"], deny=["DeleteVault", "ReleaseEscrow"], budget={"Latency": 5}, target_holes=["#calc_vip_rebate"], exp=now_i + 60))
+        esc_cap = attenuate_ucan(t1, "did:evil", Caveat(caps=["#EscrowVault"], allow=["LogAudit"], deny=["DeleteVault", "ReleaseEscrow"], budget={"Latency": 5}, target_holes=["#calc_vip_rebate"], exp=now_i + 60), signer_key=root_key)
         with self.assertRaises(UCANSecurityError):
             verify_ucan_chain(esc_cap, root_key, expected_aud="did:evil", now_ts=now_i)
         # 4) Budget escalation blocked
-        esc_bud = attenuate_ucan(t1, "did:evil", Caveat(caps=["#AuditLog"], allow=["LogAudit"], deny=["DeleteVault", "ReleaseEscrow"], budget={"Latency": 99}, target_holes=["#calc_vip_rebate"], exp=now_i + 60))
+        esc_bud = attenuate_ucan(t1, "did:evil", Caveat(caps=["#AuditLog"], allow=["LogAudit"], deny=["DeleteVault", "ReleaseEscrow"], budget={"Latency": 99}, target_holes=["#calc_vip_rebate"], exp=now_i + 60), signer_key=root_key)
         with self.assertRaises(UCANSecurityError):
             verify_ucan_chain(esc_bud, root_key, expected_aud="did:evil", now_ts=now_i)
         # 5) TTL extension blocked & expiration enforced
-        esc_ttl = attenuate_ucan(t1, "did:evil", Caveat(caps=["#AuditLog"], allow=["LogAudit"], deny=["DeleteVault", "ReleaseEscrow"], budget={"Latency": 5}, target_holes=["#calc_vip_rebate"], exp=now_i + 999))
+        esc_ttl = attenuate_ucan(t1, "did:evil", Caveat(caps=["#AuditLog"], allow=["LogAudit"], deny=["DeleteVault", "ReleaseEscrow"], budget={"Latency": 5}, target_holes=["#calc_vip_rebate"], exp=now_i + 999), signer_key=root_key)
         with self.assertRaises(UCANSecurityError):
             verify_ucan_chain(esc_ttl, root_key, expected_aud="did:evil", now_ts=now_i)
         with self.assertRaises(UCANSecurityError):
@@ -203,8 +203,8 @@ class TestAxiomPhase11RegistryNetReplay(unittest.TestCase):
             arch_src = f.read()
         from examples.zero_trust_swarm.run_showcase import build_showcase_workers
         ws = build_showcase_workers()
-        srv1 = AxiomWorkerNodeServer("did:node-1", {"#calc_platform_fee": ws["#calc_platform_fee"], "#calc_vip_rebate": ws["#calc_vip_rebate"]})
-        srv2 = AxiomWorkerNodeServer("did:node-2", {"#net_escrow_settlement": ws["#net_escrow_settlement"]})
+        srv1 = AxiomWorkerNodeServer("did:node-1", {"#calc_platform_fee": ws["#calc_platform_fee"], "#calc_vip_rebate": ws["#calc_vip_rebate"]}, root_key=b"tcp-swarm-secret")
+        srv2 = AxiomWorkerNodeServer("did:node-2", {"#net_escrow_settlement": ws["#net_escrow_settlement"]}, root_key=b"tcp-swarm-secret")
         h1, p1 = srv1.start(); h2, p2 = srv2.start()
         try:
             client = AxiomDistributedSwarmClient(
@@ -243,12 +243,15 @@ class TestAxiomPhase11RegistryNetReplay(unittest.TestCase):
         def w_honest(hole, sl, delta, attempt):
             return "@fill #calc_platform_fee BY Agent[TamperThenHonest]\n  BODY:\n    %0 = CONST 100\n    RET %0\n"
 
-        srv_a = AxiomWorkerNodeServer("did:p2p-a", {"#calc_platform_fee": CallableSwarmWorker("Agent[TamperThenHonest]", w_honest)}, registry=reg_a, token_tamper_hook=tamper_once)
-        srv_b = AxiomWorkerNodeServer("did:p2p-b", {}, registry=reg_b)
+        srv_a = AxiomWorkerNodeServer("did:p2p-a", {"#calc_platform_fee": CallableSwarmWorker("Agent[TamperThenHonest]", w_honest)}, registry=reg_a, token_tamper_hook=tamper_once, root_key=b"k-tamper")
+        srv_b = AxiomWorkerNodeServer("did:p2p-b", {}, registry=reg_b, root_key=b"k-tamper")
         ha, pa = srv_a.start(); hb, pb = srv_b.start()
         try:
-            blob = p2p_pull_l0(ha, pa, h_fee)
-            resp = p2p_push_l0(hb, pb, blob)
+            _reg_cav = Caveat(caps=[], allow=[], deny=[], budget={}, target_holes=[], exp=int(time.time()) + 300)
+            _pull_tok = mint_root_ucan(b"k-tamper", iss="did:arch", aud="did:p2p-a", caveat=_reg_cav).encode_wire()
+            _push_tok = mint_root_ucan(b"k-tamper", iss="did:arch", aud="did:p2p-b", caveat=_reg_cav).encode_wire()
+            blob = p2p_pull_l0(ha, pa, h_fee, ucan_token=_pull_tok)
+            resp = p2p_push_l0(hb, pb, blob, ucan_token=_push_tok)
             self.assertEqual(resp["status"], "STORED")
             self.assertEqual(reg_b.verify_all(), (1, 1))
 

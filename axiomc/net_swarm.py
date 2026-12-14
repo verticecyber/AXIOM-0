@@ -16,6 +16,7 @@ import hashlib
 import json
 import socket
 import socketserver
+import ssl
 import struct
 import threading
 import time
@@ -34,7 +35,7 @@ from .swarm import (
     _parse_single_fill, extract_minimal_hole_slice_l1, format_swarm_receipt,
 )
 from .ucan import (
-    Caveat, UCANSecurityError, UCANToken, attenuate_ucan,
+    Caveat, UCANReplayGuard, UCANSecurityError, UCANToken, attenuate_ucan,
     build_hole_caveat, enforce_ucan_on_fill, mint_root_ucan, verify_ucan_chain,
 )
 
@@ -102,6 +103,25 @@ def recv_axiom_msg(sock: socket.socket) -> Optional[Tuple[int, int, Dict]]:
 class _ReusableThreadingTCPServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+    _conn_sem = None
+
+    def process_request(self, request, client_address):
+        # Phase 24 (P1-18): bounded connection pool — excess connections
+        # are refused immediately instead of spawning unbounded threads.
+        if self._conn_sem is not None and not self._conn_sem.acquire(blocking=False):
+            try:
+                request.close()
+            except OSError:
+                pass
+            return
+        super().process_request(request, client_address)
+
+    def finish_request(self, request, client_address):
+        try:
+            super().finish_request(request, client_address)
+        finally:
+            if self._conn_sem is not None:
+                self._conn_sem.release()
 
 
 class AxiomWorkerNodeServer:
@@ -116,95 +136,196 @@ class AxiomWorkerNodeServer:
         token_tamper_hook: Optional[Callable[[str, int, str], str]] = None,
         host: str = "127.0.0.1",
         port: int = 0,
+        root_key: Optional[bytes] = None,
+        trusted_pubkeys: Optional[Dict[str, object]] = None,
+        tls_context=None,
+        conn_timeout: float = 10.0,
+        max_connections: int = 32,
+        rate_limit_per_min: Optional[int] = 120,
     ):
         self.node_did = node_did
         self.workers = workers
         self.default_worker = default_worker
         self.registry = registry
         self.token_tamper_hook = token_tamper_hook
+        self.root_key = root_key
+        self.trusted_pubkeys = trusted_pubkeys
+        self.tls_context = tls_context
+        self.conn_timeout = float(conn_timeout)
+        self.rate_limit_per_min = rate_limit_per_min
+        self._replay_guard = UCANReplayGuard()
         self.messages_handled = 0
         self._lock = threading.Lock()
         outer = self
 
         class _ConnHandler(socketserver.BaseRequestHandler):
             def handle(self):
+                if outer.tls_context is not None:
+                    try:
+                        self.request = outer.tls_context.wrap_socket(self.request, server_side=True)
+                    except (ssl.SSLError, OSError):
+                        return
+                try:
+                    self.request.settimeout(outer.conn_timeout)
+                except OSError:
+                    return
+                dispatch_times: List[float] = []
                 while True:
-                    msg = recv_axiom_msg(self.request)
+                    try:
+                        msg = recv_axiom_msg(self.request)
+                    except (AxiomMsgProtocolError, OSError, ssl.SSLError):
+                        break
                     if msg is None:
                         break
                     mtype, sid, payload = msg
                     with outer._lock:
                         outer.messages_handled += 1
+                    try:
+                        if mtype == MSG_HELLO:
+                            self.request.sendall(encode_axiom_msg(MSG_HELLO_ACK, {
+                                "node_did": outer.node_did,
+                                "protocol": "!AXIOM-MSG/0.1",
+                                "holes_supported": sorted(outer.workers.keys()),
+                            }, stream_id=sid))
+                        elif mtype == MSG_DISPATCH_HOLE:
+                            # Phase 24 (P0-21/P2-10): rate-limit, then UCAN
+                            # verification BEFORE any worker execution.
+                            if outer.rate_limit_per_min:
+                                _now = time.monotonic()
+                                dispatch_times[:] = [t for t in dispatch_times if _now - t < 60.0]
+                                if len(dispatch_times) >= int(outer.rate_limit_per_min):
+                                    self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": "RATE_LIMITED: dispatch rate exceeded"}, stream_id=sid))
+                                    continue
+                                dispatch_times.append(_now)
+                            _auth_err = outer._verify_dispatch_token(payload)
+                            if _auth_err is not None:
+                                self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": _auth_err}, stream_id=sid))
+                                continue
+                            h_name = payload["hole_name"]
+                            h_slice = payload["hole_slice_l1"]
+                            attempt = int(payload["attempt"])
+                            delta_fb = payload.get("delta_feedback")
+                            ucan_wire = payload["ucan_token"]
 
-                    if mtype == MSG_HELLO:
-                        self.request.sendall(encode_axiom_msg(MSG_HELLO_ACK, {
-                            "node_did": outer.node_did,
-                            "protocol": "!AXIOM-MSG/0.1",
-                            "holes_supported": sorted(outer.workers.keys()),
-                        }, stream_id=sid))
-                    elif mtype == MSG_DISPATCH_HOLE:
-                        h_name = payload["hole_name"]
-                        h_slice = payload["hole_slice_l1"]
-                        attempt = int(payload["attempt"])
-                        delta_fb = payload.get("delta_feedback")
-                        ucan_wire = payload["ucan_token"]
+                            tmp_prog = parse_l1(f"!AXIOM v0.1 @verified\n{h_slice}\n")
+                            hole_decl = tmp_prog.holes[0]
+                            w = outer.workers.get(h_name) or outer.default_worker
+                            if w is None:
+                                self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": f"No worker for {h_name}"}, stream_id=sid))
+                                continue
 
-                        tmp_prog = parse_l1(f"!AXIOM v0.1 @verified\n{h_slice}\n")
-                        hole_decl = tmp_prog.holes[0]
-                        w = outer.workers.get(h_name) or outer.default_worker
-                        if w is None:
-                            self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": f"No worker for {h_name}"}, stream_id=sid))
-                            continue
-
-                        fill_l1 = w.synthesize_fill(hole_decl, h_slice, delta_fb, attempt)
-                        out_ucan = outer.token_tamper_hook(h_name, attempt, ucan_wire) if outer.token_tamper_hook else ucan_wire
-                        self.request.sendall(encode_axiom_msg(MSG_SUBMIT_FILL, {
-                            "hole_name": h_name,
-                            "worker_did": outer.node_did,
-                            "agent_id": w.agent_id,
-                            "attempt": attempt,
-                            "fill_l1": fill_l1,
-                            "ucan_token": out_ucan,
-                        }, stream_id=sid))
-                    elif mtype in (MSG_DELTA_REJECT, MSG_FILL_ACCEPTED):
-                        if mtype == MSG_FILL_ACCEPTED:
+                            fill_l1 = w.synthesize_fill(hole_decl, h_slice, delta_fb, attempt)
+                            out_ucan = outer.token_tamper_hook(h_name, attempt, ucan_wire) if outer.token_tamper_hook else ucan_wire
+                            self.request.sendall(encode_axiom_msg(MSG_SUBMIT_FILL, {
+                                "hole_name": h_name,
+                                "worker_did": outer.node_did,
+                                "agent_id": w.agent_id,
+                                "attempt": attempt,
+                                "fill_l1": fill_l1,
+                                "ucan_token": out_ucan,
+                            }, stream_id=sid))
+                        elif mtype in (MSG_DELTA_REJECT, MSG_FILL_ACCEPTED):
+                            if mtype == MSG_FILL_ACCEPTED:
+                                break
+                        elif mtype == MSG_REGISTRY_PUSH and outer.registry is not None:
+                            _auth_err = outer._verify_registry_token(payload)
+                            if _auth_err is not None:
+                                self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": _auth_err}, stream_id=sid))
+                                continue
+                            try:
+                                blob = base64.b64decode(payload["l0_b64"])
+                                pmeta, cmetas = outer.registry.ingest_verified_l0_bytes(blob)
+                                self.request.sendall(encode_axiom_msg(MSG_REGISTRY_DATA, {
+                                    "status": "STORED",
+                                    "package_id": pmeta.package_id,
+                                    "capsules": [c.merkle_hash for c in cmetas],
+                                }, stream_id=sid))
+                            except RegistryError as exc:
+                                self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": str(exc)}, stream_id=sid))
+                        elif mtype == MSG_REGISTRY_PULL and outer.registry is not None:
+                            _auth_err = outer._verify_registry_token(payload)
+                            if _auth_err is not None:
+                                self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": _auth_err}, stream_id=sid))
+                                continue
+                            ref = payload["merkle_ref"]
+                            try:
+                                blob = (
+                                    outer.registry.fetch_capsule_l0_bytes(ref)
+                                    if ref.startswith("#h3_")
+                                    else outer.registry.fetch_package_l0_bytes(ref)
+                                )
+                                self.request.sendall(encode_axiom_msg(MSG_REGISTRY_DATA, {
+                                    "status": "OK",
+                                    "merkle_ref": ref,
+                                    "l0_b64": base64.b64encode(blob).decode("ascii"),
+                                }, stream_id=sid))
+                            except RegistryError as exc:
+                                self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": str(exc)}, stream_id=sid))
+                        elif mtype in (MSG_REGISTRY_PUSH, MSG_REGISTRY_PULL):
+                            self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": "Registry not configured on this worker"}, stream_id=sid))
+                        else:
+                            self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": f"Unhandled msg_type 0x{mtype:02x}"}, stream_id=sid))
+                    except (KeyError, TypeError, ValueError, UCANSecurityError) as exc:
+                        try:
+                            self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": f"MALFORMED_MESSAGE: {exc}"}, stream_id=sid))
+                        except OSError:
                             break
-                    elif mtype == MSG_REGISTRY_PUSH and outer.registry is not None:
-                        try:
-                            blob = base64.b64decode(payload["l0_b64"])
-                            pmeta, cmetas = outer.registry.ingest_verified_l0_bytes(blob)
-                            self.request.sendall(encode_axiom_msg(MSG_REGISTRY_DATA, {
-                                "status": "STORED",
-                                "package_id": pmeta.package_id,
-                                "capsules": [c.merkle_hash for c in cmetas],
-                            }, stream_id=sid))
-                        except RegistryError as exc:
-                            self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": str(exc)}, stream_id=sid))
-                    elif mtype == MSG_REGISTRY_PULL and outer.registry is not None:
-                        ref = payload["merkle_ref"]
-                        try:
-                            blob = (
-                                outer.registry.fetch_capsule_l0_bytes(ref)
-                                if ref.startswith("#h3_")
-                                else outer.registry.fetch_package_l0_bytes(ref)
-                            )
-                            self.request.sendall(encode_axiom_msg(MSG_REGISTRY_DATA, {
-                                "status": "OK",
-                                "merkle_ref": ref,
-                                "l0_b64": base64.b64encode(blob).decode("ascii"),
-                            }, stream_id=sid))
-                        except RegistryError as exc:
-                            self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": str(exc)}, stream_id=sid))
-                    else:
-                        self.request.sendall(encode_axiom_msg(MSG_ERROR, {"error": f"Unhandled msg_type 0x{mtype:02x}"}, stream_id=sid))
+
 
         self._server = _ReusableThreadingTCPServer((host, port), _ConnHandler)
+        self._server._conn_sem = threading.BoundedSemaphore(max(1, int(max_connections)))
         self._thread: Optional[threading.Thread] = None
 
     @property
     def endpoint(self) -> Tuple[str, int]:
         h, p = self._server.server_address[:2]
         return str(h), int(p)
+
+    def _verify_dispatch_token(self, payload) -> Optional[str]:
+        """Phase 24 (P0-21): authenticate a DISPATCH before any execution.
+
+        Fail-closed: without a configured verifier (root_key shim or
+        trusted pubkeys) every dispatch is refused. With one, the chain
+        must verify for this node's audience, unexpired, unconsumed,
+        and scoped to the requested hole.
+        """
+        tok_wire = payload.get("ucan_token") if isinstance(payload, dict) else None
+        if not tok_wire:
+            return "DISPATCH_REFUSED: missing ucan_token (fail-closed)"
+        if self.root_key is None and not self.trusted_pubkeys:
+            return "DISPATCH_REFUSED: no UCAN verifier configured on worker (fail-closed)"
+        try:
+            tok = UCANToken.decode_wire(tok_wire)
+            eff = verify_ucan_chain(
+                tok, self.root_key, expected_aud=self.node_did,
+                trusted_pubkeys=self.trusted_pubkeys, replay_guard=self._replay_guard,
+            )
+        except UCANSecurityError as exc:
+            return f"DISPATCH_REFUSED: UCAN verification failed: {exc}"
+        hole_name = payload.get("hole_name", "")
+        if hole_name not in eff.target_holes:
+            return f"DISPATCH_REFUSED: token scope {eff.target_holes} does not authorize hole '{hole_name}'"
+        return None
+
+    def _verify_registry_token(self, payload) -> Optional[str]:
+        """Registry peer ops: when a verifier is configured, a valid UCAN
+        for this node is required; without one this is the documented
+        loopback dev mode (no auth) — dispatch above stays fail-closed
+        regardless."""
+        if self.root_key is None and not self.trusted_pubkeys:
+            return None
+        tok_wire = payload.get("ucan_token") if isinstance(payload, dict) else None
+        if not tok_wire:
+            return "REGISTRY_REFUSED: missing ucan_token"
+        try:
+            tok = UCANToken.decode_wire(tok_wire)
+            verify_ucan_chain(
+                tok, self.root_key, expected_aud=self.node_did,
+                trusted_pubkeys=self.trusted_pubkeys, replay_guard=self._replay_guard,
+            )
+        except UCANSecurityError as exc:
+            return f"REGISTRY_REFUSED: UCAN verification failed: {exc}"
+        return None
 
     def start(self) -> Tuple[str, int]:
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
@@ -226,18 +347,28 @@ class RemoteWorkerRoute:
     attenuated_caveat: Optional[Caveat] = None
 
 
-def p2p_push_l0(host: str, port: int, l0_blob: bytes) -> Dict:
-    with socket.create_connection((host, port), timeout=5.0) as sock:
-        sock.sendall(encode_axiom_msg(MSG_REGISTRY_PUSH, {"l0_b64": base64.b64encode(l0_blob).decode("ascii")}))
+def p2p_push_l0(host: str, port: int, l0_blob: bytes, ucan_token: Optional[str] = None, tls_context=None) -> Dict:
+    _raw = socket.create_connection((host, port), timeout=5.0)
+    sock = tls_context.wrap_socket(_raw, server_hostname=host) if tls_context is not None else _raw
+    with sock:
+        _push_payload: Dict = {"l0_b64": base64.b64encode(l0_blob).decode("ascii")}
+        if ucan_token:
+            _push_payload["ucan_token"] = ucan_token
+        sock.sendall(encode_axiom_msg(MSG_REGISTRY_PUSH, _push_payload))
         resp = recv_axiom_msg(sock)
         if resp is None or resp[0] == MSG_ERROR:
             raise RegistryError(f"P2P push failed: {resp}")
         return resp[2]
 
 
-def p2p_pull_l0(host: str, port: int, merkle_ref: str) -> bytes:
-    with socket.create_connection((host, port), timeout=5.0) as sock:
-        sock.sendall(encode_axiom_msg(MSG_REGISTRY_PULL, {"merkle_ref": merkle_ref}))
+def p2p_pull_l0(host: str, port: int, merkle_ref: str, ucan_token: Optional[str] = None, tls_context=None) -> bytes:
+    _raw = socket.create_connection((host, port), timeout=5.0)
+    sock = tls_context.wrap_socket(_raw, server_hostname=host) if tls_context is not None else _raw
+    with sock:
+        _pull_payload: Dict = {"merkle_ref": merkle_ref}
+        if ucan_token:
+            _pull_payload["ucan_token"] = ucan_token
+        sock.sendall(encode_axiom_msg(MSG_REGISTRY_PULL, _pull_payload))
         resp = recv_axiom_msg(sock)
         if resp is None or resp[0] != MSG_REGISTRY_DATA:
             raise RegistryError(f"P2P pull failed for {merkle_ref}: {resp}")
@@ -255,6 +386,7 @@ class AxiomDistributedSwarmClient:
         max_attempts: int = 3,
         cache: Optional[AxiomMerkleCache] = None,
         policy=None,
+        tls_context=None,
     ):
         self.policy = policy
         self.architect_did = architect_did
@@ -262,6 +394,7 @@ class AxiomDistributedSwarmClient:
         self.routes = routes
         self.max_attempts = max_attempts
         self.cache = cache or AxiomMerkleCache()
+        self.tls_context = tls_context
         self.wire_frames_sent = 0
         self.wire_frames_received = 0
         self.ucan_attacks_blocked = 0
@@ -302,16 +435,11 @@ class AxiomDistributedSwarmClient:
             scoped_gbnf = generate_scoped_gbnf(base_prog, target_name=h.name, policy=self.policy)
 
             base_caveat = build_hole_caveat(h, cap_map, ttl_sec=300)
-            if route.attenuated_caveat is not None:
-                relay_tok = mint_root_ucan(self.root_key, iss=self.architect_did, aud=f"{self.architect_did}:delegator", caveat=base_caveat)
-                worker_tok = attenuate_ucan(relay_tok, delegated_aud=route.worker_did, restriction=route.attenuated_caveat)
-            else:
-                worker_tok = mint_root_ucan(self.root_key, iss=self.architect_did, aud=route.worker_did, caveat=base_caveat)
-
-            ucan_wire = worker_tok.encode_wire()
             res_rec = HoleResolutionResult(hole_name=h.name, resolved=False)
 
-            with socket.create_connection((route.host, route.port), timeout=5.0) as sock:
+            _raw_sock = socket.create_connection((route.host, route.port), timeout=5.0)
+            sock = self.tls_context.wrap_socket(_raw_sock, server_hostname=route.host) if self.tls_context is not None else _raw_sock
+            with sock:
                 sock.sendall(encode_axiom_msg(MSG_HELLO, {"architect_did": self.architect_did, "protocol": "!AXIOM-MSG/0.1"}))
                 self.wire_frames_sent += 1
                 ack = recv_axiom_msg(sock)
@@ -322,6 +450,14 @@ class AxiomDistributedSwarmClient:
                 delta_fb: Optional[str] = None
                 for attempt in range(1, self.max_attempts + 1):
                     t_att = time.perf_counter()
+                    # Phase 24: fresh single-use token per attempt (the
+                    # worker consumes the jti at dispatch; replays die).
+                    if route.attenuated_caveat is not None:
+                        relay_tok = mint_root_ucan(self.root_key, iss=self.architect_did, aud=f"{self.architect_did}:delegator", caveat=base_caveat)
+                        worker_tok = attenuate_ucan(relay_tok, delegated_aud=route.worker_did, restriction=route.attenuated_caveat, signer_key=self.root_key)
+                    else:
+                        worker_tok = mint_root_ucan(self.root_key, iss=self.architect_did, aud=route.worker_did, caveat=base_caveat)
+                    ucan_wire = worker_tok.encode_wire()
                     sock.sendall(encode_axiom_msg(MSG_DISPATCH_HOLE, {
                         "hole_name": h.name,
                         "hole_slice_l1": slice_l1,
@@ -338,12 +474,16 @@ class AxiomDistributedSwarmClient:
                         raise AxiomMsgProtocolError(f"Expected SUBMIT_FILL for {h.name}, got {reply}")
 
                     sub = reply[2]
+                    if reply[1] != attempt or sub.get("hole_name") != h.name or sub.get("attempt") != attempt:
+                        raise AxiomMsgProtocolError(f"Response echo mismatch for {h.name}: stream={reply[1]} attempt={sub.get('attempt')} hole={sub.get('hole_name')}")
                     agent_id = sub.get("agent_id", route.worker_did)
 
                     # Gate 0: Cryptographic UCAN / Macaroon Chain Verification
                     try:
                         presented_tok = UCANToken.decode_wire(sub["ucan_token"])
-                        eff_caveat = verify_ucan_chain(presented_tok, self.root_key, expected_aud=route.worker_did)
+                        # Crypto-only echo check: the worker already consumed
+                        # the jti at dispatch (replay guard lives there).
+                        eff_caveat = verify_ucan_chain(presented_tok, self.root_key, expected_aud=route.worker_did, replay_guard=False)
                     except UCANSecurityError as uexc:
                         dt = (time.perf_counter() - t_att) * 1000.0
                         self.ucan_attacks_blocked += 1
@@ -421,10 +561,16 @@ class AxiomDistributedSwarmClient:
                     res_rec.resolved = True
                     res_rec.accepted_fill = cand_fill
                     res_rec.merkle_hash = m_hash
+                    try:
+                        from .smt_verifier import export_smtlib2 as _exp_smt2
+                        _proof_digest = hashlib.sha256(_exp_smt2(synth_node, type_map).encode("utf-8")).hexdigest()
+                    except Exception:
+                        _proof_digest = ""
                     sock.sendall(encode_axiom_msg(MSG_FILL_ACCEPTED, {
                         "hole_name": h.name,
                         "fill_merkle_hash": compute_fill_merkle_hash(h, cand_fill),
                         "proved_node_hash": m_hash,
+                        "proof_digest": _proof_digest,
                     }, stream_id=attempt))
                     self.wire_frames_sent += 1
                     break

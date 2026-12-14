@@ -314,7 +314,6 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
     # =========================================================================
     # PHASE 24 (`AX-PROTO-ZERO-TRUST`) — FROZEN FAILING REGRESSIONS
     # =========================================================================
-    @unittest.expectedFailure  # Target: Phase 24 (AX-PROTO-ZERO-TRUST)
     def test_P0_21_net_swarm_worker_rejects_unauthenticated_garbage_token_dispatch(self):
         """P0-21: `AxiomWorkerNodeServer` must reject `MSG_DISPATCH_HOLE` carrying a garbage/unauthenticated token."""
         called = []
@@ -333,7 +332,6 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         finally:
             srv.stop()
 
-    @unittest.expectedFailure  # Target: Phase 24 (AX-PROTO-ZERO-TRUST)
     def test_P0_22_ucan_blocks_token_replay_and_verifier_cannot_mint_root_tokens(self):
         """P0-22: Verifying the same single-use UCAN token twice must fail anti-replay check."""
         rk = b"secret-key"
@@ -343,14 +341,15 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         with self.assertRaises(UCANSecurityError):
             verify_ucan_chain(tok, rk, expected_aud="did:worker", now_ts=now_i)
 
-    @unittest.expectedFailure  # Target: Phase 24 (AX-PROTO-ZERO-TRUST)
     def test_P0_23_replay_rejects_empty_or_unknown_targets_and_unsigned_forged_tape(self):
         """P0-23: `replay_execution` with `targets=('bogus',)` or `()` must raise `ReplayError`, never `VERIFIED_DETERMINISTIC`."""
-        tape = record_execution("!AXIOM v0.1 @core\n@node #f\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n", int_args=[5], cache=AxiomMerkleCache(cache_dir=self.tmp))
+        # Phase 24 setup adaptation (assertion untouched): bounded PRE so
+        # the Phase 19 SMT gate approves recording; replay-target checks
+        # below are the behavior under test.
+        tape = record_execution("!AXIOM v0.1 @core\n@node #f\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n", int_args=[5], cache=AxiomMerkleCache(cache_dir=self.tmp))
         with self.assertRaises(ReplayError):
             replay_execution(tape, targets=("bogus",))
 
-    @unittest.expectedFailure  # Target: Phase 24 (AX-PROTO-ZERO-TRUST)
     def test_P0_24_mcp_blocks_arbitrary_path_write_and_non_dict_stdio_crash(self):
         """P0-24: `axiom_graph_commit` must reject writes outside sandboxed workspace_root, and `serve_stdio` must handle `[]` JSON."""
         srv = AxiomMCPServer(cache_dir=os.path.join(self.tmp, "mcp24"))
@@ -362,7 +361,6 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         self.assertNotEqual(c["status"], "COMMITTED")
         self.assertFalse(os.path.exists(victim))
 
-    @unittest.expectedFailure  # Target: Phase 24 (AX-PROTO-ZERO-TRUST)
     def test_P0_25_worker_cannot_weaken_spec_or_strip_tests_as_body_only_change(self):
         """P0-25: Deleting `TEST:` vectors must NEVER be classified as `BODY_ONLY_CHANGE`, and workers cannot weaken `POST:`."""
         ws = AxiomGraphWorkspace("ws25")

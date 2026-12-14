@@ -222,3 +222,54 @@ Normative table: `docs/native-subset-matrix.md`. Summary:
   defects found by inspection are fixed (SP-relative AArch64 slots,
   WGSL 64-bit types, always-declared fuel), but no execution parity
   is asserted for them.
+
+## 9. Authenticated Protocol, Capabilities & Tapes (Phase 24 `AX-PROTO-ZERO-TRUST`)
+
+- **Capability tokens (axucan2)**: Ed25519-signed delegation chains
+  (`axucan2.<payload>.<signature>`), each attenuation step signed by
+  the current audience's key over the previous signature. Verifiers
+  hold only public keys (`trusted_pubkeys` by DID, or the documented
+  seed-derived shim) and can never mint. Every token carries a unique
+  `jti` (`token_id`); a successful verification consumes it in the
+  verifier's replay guard (single-use; entries expire with the
+  token). Payloads are schema-strict (exact field types, no
+  bool-as-int, no unknown keys). Attenuation may only narrrow:
+  caps/allow ⊆ parent, deny ⊇ parent, holes ⊆ parent, expiry ≤
+  parent, and budget keys must already exist in the parent with
+  values ≤ parent. Fill enforcement counts **all** `CALL`s (local
+  `#node` included) against `Calls`, and statically bounds total
+  steps (LOOPs charged their declared Steps budget) and memory
+  (register slots + literal text) against `Steps`/`Fuel`/`Mem` when
+  present. Legacy `axucan1.` macaroons still verify for compatibility
+  but minting always emits v2.
+- **Swarm transport (`!AXIOM-MSG`)**: worker dispatch is authenticated
+  **before** any worker execution — a server without a configured
+  verifier refuses every dispatch (fail-closed); registry push/pull
+  require a valid token whenever a verifier is configured. Optional
+  mutual TLS 1.3 (`ssl_context` on server and client) wraps the
+  socket before framing; plaintext remains the loopback dev mode.
+  Framing is bounded (16 MiB cap, per-connection timeouts, bounded
+  connection pool, per-connection dispatch rate limit) and malformed
+  messages receive `MSG_ERROR` instead of killing the handler. The
+  client mints a fresh token per attempt and validates that replies
+  echo the requested hole/attempt/stream; accepted fills carry a
+  `proof_digest` (SHA-256 of the exported SMT-LIB obligation).
+- **Execution tapes**: `record_execution` can Ed25519-sign the tape
+  Merkle root (`signing_key` + `signer_did`); `replay_execution`
+  rejects empty/unknown target sets, verifies signatures when
+  present or required (`require_signature`), and re-runs SMT
+  verification on the decoded program before any backend replay —
+  a tape can never be `VERIFIED_DETERMINISTIC` on zero backends or
+  over an unprovable program.
+- **MCP server**: graph commits are confined to `workspace_root`
+  (realpath confinement, symlink escapes rejected); `transactional`
+  is never caller-controlled; workspace ids cannot be clobbered.
+  With role pubkeys configured, per-request axucan2 `role_token`s
+  resolve to architect/worker — worker callers cannot apply
+  `CONTRACT_CHANGE` upserts (spec weakening, TEST deletion) nor
+  publish packages; without pubkeys the server runs in the legacy
+  local-operator channel. `axiom_check` responses carry a verifiable
+  proof artifact per capsule (`proofs[]`: exported SMT-LIB2 +
+  `smt2_sha256`) instead of a bare `PROVED` string. Graph contract
+  fingerprints include `TEST`/`DECREASES`, so deleting tests is a
+  contract change by construction.

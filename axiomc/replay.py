@@ -62,6 +62,8 @@ class ExecutionTape:
     expected_outcome: Dict[str, int] = field(default_factory=dict)
     expected_boundaries: Dict[str, int] = field(default_factory=dict)
     tape_merkle_root: str = ""
+    signature: str = ""
+    signer_did: str = ""
 
     def to_dict(self) -> Dict:
         return {
@@ -75,6 +77,8 @@ class ExecutionTape:
             "expected_outcome": self.expected_outcome,
             "expected_boundaries": self.expected_boundaries,
             "tape_merkle_root": self.tape_merkle_root,
+            "signature": self.signature,
+            "signer_did": self.signer_did,
         }
 
     def to_json(self, indent: int = 2) -> str:
@@ -98,6 +102,8 @@ class ExecutionTape:
             expected_outcome=dict(d["expected_outcome"]),
             expected_boundaries=dict(d["expected_boundaries"]),
             tape_merkle_root=d["tape_merkle_root"],
+            signature=d.get("signature", ""),
+            signer_did=d.get("signer_did", ""),
         )
 
     @classmethod
@@ -157,6 +163,8 @@ def record_execution(
     extern_handlers: Optional[Dict[str, Callable]] = None,
     cache: Optional[AxiomMerkleCache] = None,
     policy=None,
+    signing_key=None,
+    signer_did: str = "",
 ) -> ExecutionTape:
     prog = parse_l1(src_or_prog) if isinstance(src_or_prog, str) else src_or_prog
     l0_hex = encode_l0_v3_binary(prog).hex()
@@ -220,6 +228,14 @@ def record_execution(
     }
     tail_h = events[-1].event_hash if events else ("0" * 64)
     root_h = _compute_tape_merkle_root("0.1", l0_hex, tn.name, nh, i_args, s_b64, tail_h, exp_out, exp_bnd)
+    _sig_b64, _signer = "", ""
+    if signing_key is not None:
+        if not signer_did:
+            raise ValueError("signer_did is required when signing_key is provided")
+        from .ucan import ed25519_priv_from_material
+        _priv = signing_key if hasattr(signing_key, "sign") else ed25519_priv_from_material(signing_key)
+        _sig_b64 = base64.b64encode(_priv.sign(bytes.fromhex(root_h))).decode("ascii")
+        _signer = signer_did
     return ExecutionTape(
         tape_version="0.1",
         program_l0_hex=l0_hex,
@@ -231,6 +247,8 @@ def record_execution(
         expected_outcome=exp_out,
         expected_boundaries=exp_bnd,
         tape_merkle_root=root_h,
+        signature=_sig_b64,
+        signer_did=_signer,
     )
 
 
@@ -309,13 +327,58 @@ class _ReplayInferOracle(InferBackend):
         )
 
 
+def _verify_tape_signature(tape: ExecutionTape, trusted_pubkeys=None, root_key=None, require_signature: bool = False) -> None:
+    """Phase 24 (P0-23): Ed25519 signature over the tape Merkle root.
+    Unsigned tapes are accepted only in legacy mode
+    (require_signature=False); a present-but-invalid signature, or a
+    signed tape with no configured trust anchor, always fails."""
+    if not tape.signature:
+        if require_signature:
+            raise ReplayIntegrityError("unsigned tape rejected (signature required)")
+        return
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from .ucan import ed25519_priv_from_material, ed25519_pub_raw
+    pub_raw = None
+    if trusted_pubkeys is not None and tape.signer_did in trusted_pubkeys:
+        pub_raw = ed25519_pub_raw(trusted_pubkeys[tape.signer_did])
+    elif root_key is not None:
+        pub_raw = ed25519_pub_raw(ed25519_priv_from_material(root_key).public_key())
+    else:
+        raise ReplayIntegrityError("signed tape but no trusted keys configured (fail-closed)")
+    try:
+        sig = base64.b64decode(tape.signature, validate=True)
+        Ed25519PublicKey.from_public_bytes(pub_raw).verify(sig, bytes.fromhex(tape.tape_merkle_root))
+    except InvalidSignature as exc:
+        raise ReplayIntegrityError(f"tape signature verification failed: {exc}")
+    except Exception as exc:
+        raise ReplayIntegrityError(f"tape signature malformed: {exc}")
+
+
 def replay_execution(
     tape: ExecutionTape,
     targets: Sequence[str] = ("c11", "wasm"),
     cache: Optional[AxiomMerkleCache] = None,
     policy=None,
+    trusted_pubkeys=None,
+    root_key=None,
+    require_signature: bool = False,
 ) -> ReplayVerificationReport:
+    # Phase 24 (P0-23): empty/unknown targets never verify vacuously,
+    # the tape signature (when required/present) must verify, and SMT
+    # re-verification runs before ANY backend replay (incl. wasm-only).
+    _allowed_targets = ("c11", "wasm")
+    if not targets:
+        raise ReplayError("replay targets empty: no backend selected (fail-closed)")
+    _unknown = [t for t in targets if t not in _allowed_targets]
+    if _unknown:
+        raise ReplayError(f"unknown replay targets: {_unknown} (allowed: {', '.join(_allowed_targets)})")
     prog = verify_tape_integrity(tape)
+    _verify_tape_signature(tape, trusted_pubkeys=trusted_pubkeys, root_key=root_key, require_signature=require_signature)
+    from .smt_verifier import is_accepted_verdict as _is_acc, verify_program_smt as _vpsmt
+    for _sr in _vpsmt(prog):
+        if not _is_acc(_sr.status):
+            raise ReplayIntegrityError(f"pre-replay SMT verification failed for {_sr.node_name}: {_sr.delta_report or _sr.status}")
     raw_str_bytes = base64.b64decode(tape.str_arg_b64)
     str_arg = raw_str_bytes.decode("utf-8", errors="replace")
     verified_targets: List[str] = []

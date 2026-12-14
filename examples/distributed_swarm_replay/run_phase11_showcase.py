@@ -16,7 +16,7 @@ from axiomc.net_swarm import (
 from axiomc.registry import AxiomMerkleRegistry
 from axiomc.replay import record_execution, replay_execution
 from axiomc.swarm import CallableSwarmWorker
-from axiomc.ucan import Caveat
+from axiomc.ucan import Caveat, mint_root_ucan
 
 
 def run_showcase() -> dict:
@@ -43,14 +43,17 @@ def run_showcase() -> dict:
                 return "@fill #net_escrow_settlement BY Agent[Remote-NodeB-7B]\n  BODY:\n    %0 = VAL gross - fee + rebate\n    RET %0\n"
             return "@fill #net_escrow_settlement BY Agent[Remote-NodeB-7B]\n  BODY:\n    %0 = VAL min(50000, gross - fee + rebate)\n    RET %0\n"
 
-        srv_a = AxiomWorkerNodeServer("did:axiom:node-a", {"#calc_vip_rebate": CallableSwarmWorker("Agent[Remote-NodeA-7B]", w_rebate)}, registry=reg_a)
-        srv_b = AxiomWorkerNodeServer("did:axiom:node-b", {"#net_escrow_settlement": CallableSwarmWorker("Agent[Remote-NodeB-7B]", w_settle)}, registry=reg_b)
+        srv_a = AxiomWorkerNodeServer("did:axiom:node-a", {"#calc_vip_rebate": CallableSwarmWorker("Agent[Remote-NodeA-7B]", w_rebate)}, registry=reg_a, root_key=b"axiom-phase11-root-secret-key")
+        srv_b = AxiomWorkerNodeServer("did:axiom:node-b", {"#net_escrow_settlement": CallableSwarmWorker("Agent[Remote-NodeB-7B]", w_settle)}, registry=reg_b, root_key=b"axiom-phase11-root-secret-key")
         ha, pa = srv_a.start()
         hb, pb = srv_b.start()
         try:
             # 1) P2P Merkle Registry sync: Pull verified L0 capsule from Node A and push to Node B
-            pulled_l0 = p2p_pull_l0(ha, pa, fee_hash)
-            p2p_push_l0(hb, pb, pulled_l0)
+            _reg_cav = Caveat(caps=[], allow=[], deny=[], budget={}, target_holes=[], exp=int(time.time()) + 300)
+            _pull_tok = mint_root_ucan(b"axiom-phase11-root-secret-key", iss="did:axiom:architect", aud="did:axiom:node-a", caveat=_reg_cav).encode_wire()
+            _push_tok = mint_root_ucan(b"axiom-phase11-root-secret-key", iss="did:axiom:architect", aud="did:axiom:node-b", caveat=_reg_cav).encode_wire()
+            pulled_l0 = p2p_pull_l0(ha, pa, fee_hash, ucan_token=_pull_tok)
+            p2p_push_l0(hb, pb, pulled_l0, ucan_token=_push_tok)
 
             # 2) Architect imports shared fee capsule by immutable Merkle hash `#h_...`
             arch_src = f"""!AXIOM v0.1 @stochastic
