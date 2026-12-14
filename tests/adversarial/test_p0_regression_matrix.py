@@ -371,14 +371,12 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
     # =========================================================================
     # PHASE 25 (`AX-EVAL-REAL`) — FROZEN FAILING REGRESSIONS
     # =========================================================================
-    @unittest.expectedFailure  # Target: Phase 25 (AX-EVAL-REAL)
     def test_P0_26_eval_harness_refuses_pass_at_2_claim_without_live_llm(self):
         """P0-26: `run_live_llm_evals.py` must not emit `pass_at_2_pct` in simulated no-LLM mode."""
         from evals.run_live_llm_evals import run_v2_eval_suite
         rep = run_v2_eval_suite(backend="simulated")
         self.assertNotIn("pass_at_2_pct", rep)
 
-    @unittest.expectedFailure  # Target: Phase 25 (AX-EVAL-REAL)
     def test_P0_29_primer_matches_actual_opcode_and_profile_tables(self):
         """P0-29: `AXIOM_PRIMER.txt` must accurately reflect all profiles and `@import` support (auto-generated from compiler tables)."""
         primer = get_primer_text()

@@ -179,13 +179,16 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
     def test_06_multi_domain_25_task_eval_harness_ax_eval_002(self):
         rep = run_v2_eval_suite(backend="simulated")
         self.assertEqual(rep["total_tasks"], 25)
-        self.assertEqual(rep["slop_capture_pct"], 100.0)
-        self.assertEqual(rep["pass_at_2_pct"], 100.0)
+        # Phase 25 migration (P0-26): simulated mode emits no pass@k claim.
+        self.assertEqual(rep["fixture_capture_pct"], 100.0)
+        self.assertEqual(rep["fixture_repair_pct"], 100.0)
+        self.assertNotIn("pass_at_2_pct", rep)
+        self.assertFalse(rep["empirical_claim"])
         # Phase 21: threshold recalibrated 35% -> 30% because the L0v3 node
         # hash field widened 6 -> 16 bytes (P1-14, deliberate security cost);
         # measured reduction is ~34% on the eval programs.
         self.assertGreater(rep["l0_v2_vs_v1_size_reduction_pct"], 30.0)
-        print(f"  [P16 AX-EVAL-002] 25/25 tasks: Capture=100%, pass@2=100%, L2 vs Py=-{rep['l2_vs_python_token_reduction_pct']}%, L0v2=-{rep['l0_v2_vs_v1_size_reduction_pct']}% ✓")
+        print(f"  [P16 AX-EVAL-002] 25/25 tasks: FixtureCapture=100%, FixtureRepair=100%, L0v2=-{rep['l0_v2_vs_v1_size_reduction_pct']}% ✓ (simulated_internal; no pass@k claim)")
 
     def test_07_cli_aarch64_l0v2_and_mcp_22_tools_e2e(self):
         pkt_ax = os.path.join(REPO_ROOT, "examples/numeric_fuel_domains/packet_header.ax")

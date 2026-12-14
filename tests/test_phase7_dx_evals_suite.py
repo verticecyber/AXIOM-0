@@ -189,14 +189,16 @@ class TestAxiomPhase7DXEvals(unittest.TestCase):
     def test_07_anti_slop_empirical_evals_10_tasks(self):
         summary = run_eval_suite()
         self.assertEqual(summary["total_tasks"], 10)
-        self.assertEqual(summary["axiom_capture_pct"], 100.0)
-        self.assertEqual(summary["axiom_pass2_pct"], 100.0)
+        # Phase 25 migration (P0-26): internal fixture keys; values preserved.
+        self.assertEqual(summary["axiom_fixture_capture_pct"], 100.0)
+        self.assertEqual(summary["axiom_fixture_repair_pct"], 100.0)
         self.assertEqual(summary["axiom_c11_pct"], 100.0)
-        self.assertEqual(summary["rust_capture_pct"], 20.0)
-        self.assertEqual(summary["py_capture_pct"], 0.0)
+        self.assertEqual(summary["rust_fixture_annotation_pct"], 20.0)
+        self.assertEqual(summary["python_fixture_annotation_pct"], 0.0)
+        self.assertFalse(summary["empirical_claim"])
         print(
-            f"  [P7 EVALS] 10/10 Slop Capture: AXIOM-0={summary['axiom_capture_pct']}% vs "
-            f"Rust={summary['rust_capture_pct']}% vs Python={summary['py_capture_pct']}% | pass@2=100.0% | C11=100.0% ✓"
+            f"  [P7 EVALS] 10/10 Fixture Capture: AXIOM-0={summary['axiom_fixture_capture_pct']}% "
+            f"(annotations: Rust={summary['rust_fixture_annotation_pct']}% Python={summary['python_fixture_annotation_pct']}%) | fixture-repair=100.0% | C11=100.0% ✓"
         )
 
     def test_08_public_launch_v010_alpha_readiness(self):

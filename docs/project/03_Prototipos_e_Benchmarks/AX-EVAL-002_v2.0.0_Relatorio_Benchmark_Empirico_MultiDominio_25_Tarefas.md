@@ -1,6 +1,14 @@
 <!-- Exported from Google Drive: AX-EVAL-002_v2.0.0_Relatorio_Benchmark_Empirico_MultiDominio_25_Tarefas | modified 2026-12-12T22:02:56.308Z | text export, formatting simplified -->
 
 # AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Tarefas — AXIOM-0 v2.0.0 GA vs. Python 3 vs. Rust
+
+> **SUPERSEDED (Phase 25, 2026-12-14, P0-26):** `--backend simulated` is an internal
+> deterministic fixture check over hand-written pairs — no LLM is invoked and no
+> pass@k claim is valid. Python/Rust columns in the legacy harness are fixture
+> annotations, not executed baselines. Live evaluation is governed by the
+> pre-registered AX-EVAL-PROTO-001 (`evals/heldout_eval.py`) and has NOT been
+> executed in this revision. Read the tables below as historical internal-fixture
+> output only.
 # Metadados de Auditoria
 | Campo | Especificação |
 | --- | --- |

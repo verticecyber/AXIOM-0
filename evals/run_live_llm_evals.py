@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """
-AXIOM-0 v2.0.0 GA Empirical Multi-LLM Evaluation Harness (`evals/run_live_llm_evals.py` — 25 Tasks).
+AXIOM-0 evaluation harness (`evals/run_live_llm_evals.py` — 25 tasks).
 
-Evaluates 25 multi-domain synthesis & security tasks across:
-  - Core Anti-Slop (E01..E10): division-by-zero, negative payouts, taint leaks, CAP escalation, reward hacking
-  - Multi-Theory Numeric & Fuel (E11..E15): @systems QF_BV, @tensor Interval-FP, @finance Decimal, Fuel LOOP/Recursion
-  - Concurrency, FFI & Algebraic Data (E16..E20): @async orphan/backpressure/rollback, @extern taint, Higher-Order purity
-  - AI-First v2.0 Capabilities (E21..E25): @multitheory DAG, CEGIS ?c_ synthesis, Zero-Wildcard Typed GBNF, UNSAT Pruning, Live 55-Node Graph Upsert & L0 v2 compression
+Two honest modes (Phase 25, P0-26):
 
-Supports BOTH live LLM endpoints (`--backend llamacpp|ollama|openai`) with GBNF constrained decoding
-and `!AXIOM-DELTA v0.2` repair loops (pass@1 & pass@2), AND deterministic reproducible CI evaluation
-(`--backend simulated`).
+- `--backend simulated` (default): deterministic INTERNAL fixture check over
+  hand-written sloppy/repaired program pairs. No LLM is invoked, so the
+  report carries `mode="simulated_internal"`, `empirical_claim=False` and
+  NO pass@k keys; Python/Rust token columns are fixture annotations
+  (`python_tokens_est`/`rust_tokens_est`), never executed baselines.
+- `--backend llamacpp|ollama|openai`: live mode. Requires an endpoint
+  (fail-closed `EvalUnavailableError` otherwise — there is NO fallback to
+  the hand-written repairs). Every adapter receives the generated primer
+  plus scoped GBNF and an explicit seed (P1-27). Pre-registered multi-seed
+  evaluation with executed baselines lives in `evals/heldout_eval.py`
+  (AX-EVAL-PROTO-001).
 """
 import argparse, json, os, sys, time, urllib.request
 from dataclasses import dataclass
@@ -29,6 +33,8 @@ from axiomc.smt_verifier import verify_program_smt
 from axiomc.static_analyzer import analyze_program_static
 from axiomc.step_checker import check_partial_step
 from axiomc.synth import synthesize_program_cegis
+from axiomc.resources import get_gbnf_grammar_text, get_primer_text
+from evals.bpe_counter import try_resolve_counter
 from evals.tasks import EVAL_TASKS
 
 
@@ -162,155 +168,274 @@ def _verify_ax_src(src: str) -> Tuple[bool, str]:
     return True, "PROVED"
 
 
-def _call_live_llm(backend: str, endpoint: str, model: str, prompt: str, gbnf: Optional[str] = None) -> str:
-    """Optional live HTTP adapter for llama.cpp, Ollama, or OpenAI-compatible inference servers."""
+class EvalUnavailableError(RuntimeError):
+    """Live backend requested without a reachable configuration (fail-closed)."""
+
+
+def build_live_prompt(task: "LiveEvalTask", delta: str = "") -> str:
+    """Prompt for live adapters: primer + scoped GBNF are ALWAYS injected
+    (P1-27), for every backend — no raw-prompt path exists."""
+    try:
+        prog = parse_l1(task.sloppy_ax)
+        gbnf = generate_scoped_gbnf(prog, target_name=prog.nodes[0].name,
+                                     defined_regs=[], policy=operator_policy())
+    except Exception:
+        gbnf = get_gbnf_grammar_text()
+    return (
+        f"{get_primer_text()}\n--- SCOPED GBNF ---\n{gbnf}\n"
+        f"--- TASK ---\nFix this AXIOM-0 program.\n{task.title}\n"
+        f"--- VERIFIER DELTA ---\n{delta}\n--- DRAFT PROGRAM ---\n{task.sloppy_ax}\n"
+        "Reply with ONLY the complete corrected AXIOM-0 program.\n"
+    )
+
+
+def _call_live_llm(backend: str, endpoint: str, model: str, prompt: str,
+                   gbnf: Optional[str] = None, seed: int = 0,
+                   temperature: float = 0.0) -> str:
+    """Live HTTP adapter (llama.cpp / Ollama / OpenAI-compatible).
+
+    The caller injects primer+GBNF into `prompt` via build_live_prompt;
+    llama.cpp additionally receives the grammar natively. Every backend
+    gets an explicit seed + temperature (P1-27). No silent fallbacks."""
+    if not endpoint:
+        raise EvalUnavailableError(f"live backend {backend!r} requires an endpoint")
     if backend == "llamacpp":
-        payload: Dict[str, Any] = {"prompt": prompt, "temperature": 0.0, "n_predict": 256}
+        payload: Dict[str, Any] = {"prompt": prompt, "temperature": temperature,
+                                   "n_predict": 512, "seed": seed}
         if gbnf: payload["grammar"] = gbnf
         req = urllib.request.Request(endpoint, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode()).get("content", "")
     if backend == "ollama":
-        payload = {"model": model, "prompt": prompt, "stream": False, "options": {"temperature": 0.0}}
+        payload = {"model": model, "prompt": prompt, "stream": False,
+                   "options": {"temperature": temperature, "seed": seed}}
         req = urllib.request.Request(endpoint, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode()).get("response", "")
-    # OpenAI-compatible chat completions
-    payload = {"model": model, "temperature": 0.0, "messages": [{"role": "user", "content": prompt}]}
+    payload = {"model": model, "temperature": temperature, "seed": seed,
+               "messages": [{"role": "user", "content": prompt}]}
     headers = {"Content-Type": "application/json"}
     if os.environ.get("OPENAI_API_KEY"):
         headers["Authorization"] = f"Bearer {os.environ['OPENAI_API_KEY']}"
     req = urllib.request.Request(endpoint, data=json.dumps(payload).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:
         data = json.loads(r.read().decode())
         return data["choices"][0]["message"]["content"]
 
 
-def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str = "") -> Dict[str, Any]:
+def _run_standard_task_live(t: "LiveEvalTask", transport, seed: int, max_attempts: int):
+    """Live repair loop for a standard task: returns (caught, solved_at, rows_bpe)."""
+    ok_slop, delta = _verify_ax_src(t.sloppy_ax)
+    caught = not ok_slop
+    feedback = delta
+    for attempt in range(1, max_attempts + 1):
+        prompt = build_live_prompt(t, feedback)
+        try:
+            cand = transport(prompt, seed)
+        except Exception as exc:
+            return caught, None, f"transport_error: {type(exc).__name__}: {exc}"
+        ok_fix, why = _verify_ax_src(cand)
+        if ok_fix:
+            return caught, attempt, ""
+        feedback = why
+    return caught, None, feedback
+
+
+def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str = "",
+                      transport=None, seeds=(0,), max_attempts: int = 2,
+                      counter=None) -> Dict[str, Any]:
+    """Phase 25 (P0-26) semantics:
+
+    - simulated: internal fixture check. Report has NO pass@k keys and NO
+      baseline-reduction claims (`empirical_claim=False`).
+    - live (llamacpp/ollama/openai): requires endpoint (or an injected
+      transport for mechanics tests). pass@1/pass@2 aggregates are emitted
+      only for real HTTP runs; injected transports yield raw counts only.
+    """
     t0 = time.perf_counter()
     tasks = build_25_v2_tasks()
+    live = backend != "simulated"
+    if live and transport is None and not endpoint:
+        raise EvalUnavailableError(
+            f"live backend {backend!r} requires an endpoint; refusing to fall "
+            "back to hand-written repairs (P0-26)")
+    if live and transport is None:
+        def transport(prompt, seed):  # noqa: F811 - HTTP closure
+            return _call_live_llm(backend, endpoint, model, prompt, seed=seed)
+        transport_kind = "http"
+    else:
+        transport_kind = "injected" if live else "none"
+    counter_fn, counter_mode = try_resolve_counter(counter)
     rows = []
-    slop_caught = 0
-    pass_at_1 = 0
-    pass_at_2 = 0
-    total_l2_toks = 0
-    total_py_toks = 0
-    total_rs_toks = 0
+    fixture_caught = 0
+    fixture_repair_ok = 0
+    runs_total = 0
+    solved_at_1 = 0
+    solved_within_k = 0
     l0_v1_total = 0
     l0_v2_total = 0
 
     for t in tasks:
         t_start = time.perf_counter()
-        if t.special_mode == "standard":
-            ok_slop, delta = _verify_ax_src(t.sloppy_ax)
-            caught = not ok_slop
-            if backend != "simulated" and endpoint:
-                try:
-                    cand = _call_live_llm(backend, endpoint, model, f"Fix this AXIOM-0 program using delta:\n{delta}\n\n{t.sloppy_ax}")
-                    ok_fix, _ = _verify_ax_src(cand)
-                except Exception:
-                    ok_fix = False
+        per_seed = seeds if (live and t.special_mode == "standard") else (seeds[0],)
+        task_solved = []
+        caught_any = False
+        first_row = None
+        for seed in per_seed:
+            if t.special_mode == "standard":
+                ok_slop, delta = _verify_ax_src(t.sloppy_ax)
+                caught = not ok_slop
+                caught_any = caught_any or caught
+                if not live:
+                    ok_fix, _ = _verify_ax_src(t.repaired_ax)
+                    solved_at = 2 if ok_fix else None
+                    llm_generated = False
+                else:
+                    _c, solved_at, _why = _run_standard_task_live(t, transport, seed, max_attempts)
+                    llm_generated = True
+                prog_ok = parse_l1(t.repaired_ax)
+                l2_t = len(emit_l1(prog_ok).split())
+                v1_b = len(emit_l1(prog_ok).encode("utf-8")) + 40
+                v2_b = len(encode_l0_v3_binary(prog_ok))
+                assert compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog_ok)).nodes[0]) == compute_node_merkle_hash(prog_ok.nodes[0])
+            elif t.special_mode == "cegis":
+                sr = synthesize_program_cegis(t.sloppy_ax, policy=operator_policy())
+                caught = True
+                ok_fix = (sr.status == "SYNTHESIZED_PROVED" and sr.bindings == {"?c_scale": 5, "?c_bias": 10})
+                solved_at = 2 if ok_fix else None
+                llm_generated = False
+                l2_t = len(emit_l1(sr.synthesized_program).split())
+                v1_b = len(emit_l1(sr.synthesized_program).encode("utf-8")) + 40
+                v2_b = len(encode_l0_v3_binary(sr.synthesized_program))
+            elif t.special_mode == "typed_gbnf":
+                prog = parse_l1(t.sloppy_ax)
+                gbnf = generate_scoped_gbnf(prog, target_name="#gbnf_t", defined_regs=["%0"], policy=operator_policy())
+                bad_taint = not validate_line_against_scoped_gbnf(prog, "%1 = CALL v.Pay [%0]", "#gbnf_t", ["%0"], policy=operator_policy())[0]
+                bad_type = not validate_line_against_scoped_gbnf(prog, "%1 = ADD [amt, s]", "#gbnf_t", ["%0"], policy=operator_policy())[0]
+                ok_gate = validate_line_against_scoped_gbnf(prog, "%1 = GATE %0 REQUIRE (Conf>=0.95 AND val >= 0 AND val <= 100) ELSE RET Rejected(0)", "#gbnf_t", ["%0"], policy=operator_policy())[0]
+                caught = ("[^\\n;]+" not in gbnf) and bad_taint and bad_type
+                ok_fix = caught and ok_gate
+                solved_at = 2 if ok_fix else None
+                llm_generated = False
+                l2_t = len(emit_l1(prog).split())
+                v1_b = len(emit_l1(prog).encode("utf-8")) + 40; v2_b = len(encode_l0_v3_binary(prog))
+            elif t.special_mode == "unsat_prune":
+                dead = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x <= 120) ELSE RET Rejected(0)", policy=operator_policy())
+                live_r = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x <= 400) ELSE RET Rejected(0)", policy=operator_policy())
+                caught = (dead.status == "PRUNE_UNSAT_DEAD_BRANCH")
+                ok_fix = caught and (live_r.status == "STEP_OK")
+                solved_at = 2 if ok_fix else None
+                llm_generated = False
+                l2_t = 22; v1_b = 260; v2_b = 148
             else:
-                ok_fix, _ = _verify_ax_src(t.repaired_ax)
-            prog_ok = parse_l1(t.repaired_ax)
-            l2_t = len(emit_l1(prog_ok).split())
-            v1_b = len(emit_l1(prog_ok).encode("utf-8")) + 40
-            v2_b = len(encode_l0_v3_binary(prog_ok))
-            assert compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog_ok)).nodes[0]) == compute_node_merkle_hash(prog_ok.nodes[0])
-            p1 = ok_fix and not caught
-            p2 = ok_fix
-        elif t.special_mode == "cegis":
-            sr = synthesize_program_cegis(t.sloppy_ax, policy=operator_policy())
-            caught = True
-            p1 = (sr.status == "SYNTHESIZED_PROVED" and sr.bindings == {"?c_scale": 5, "?c_bias": 10})
-            p2 = p1
-            l2_t = len(emit_l1(sr.synthesized_program).split())
-            v1_b = len(emit_l1(sr.synthesized_program).encode("utf-8")) + 40
-            v2_b = len(encode_l0_v3_binary(sr.synthesized_program))
-        elif t.special_mode == "typed_gbnf":
-            prog = parse_l1(t.sloppy_ax)
-            gbnf = generate_scoped_gbnf(prog, target_name="#gbnf_t", defined_regs=["%0"], policy=operator_policy())
-            bad_taint = not validate_line_against_scoped_gbnf(prog, "%1 = CALL v.Pay [%0]", "#gbnf_t", ["%0"], policy=operator_policy())[0]
-            bad_type = not validate_line_against_scoped_gbnf(prog, "%1 = ADD [amt, s]", "#gbnf_t", ["%0"], policy=operator_policy())[0]
-            ok_gate = validate_line_against_scoped_gbnf(prog, "%1 = GATE %0 REQUIRE (Conf>=0.95 AND val >= 0 AND val <= 100) ELSE RET Rejected(0)", "#gbnf_t", ["%0"], policy=operator_policy())[0]
-            caught = ("[^\\n;]+" not in gbnf) and bad_taint and bad_type
-            p1 = caught and ok_gate
-            p2 = p1
-            l2_t = len(emit_l1(prog).split())
-            v1_b = len(emit_l1(prog).encode("utf-8")) + 40; v2_b = len(encode_l0_v3_binary(prog))
-        elif t.special_mode == "unsat_prune":
-            dead = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x <= 120) ELSE RET Rejected(0)", policy=operator_policy())
-            live = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x <= 400) ELSE RET Rejected(0)", policy=operator_policy())
-            caught = (dead.status == "PRUNE_UNSAT_DEAD_BRANCH")
-            p1 = caught and (live.status == "STEP_OK")
-            p2 = p1
-            l2_t = 22; v1_b = 260; v2_b = 148
+                from examples.graph_workspace.run_phase15_showcase import build_55_capsule_graph_src
+                ws = AxiomGraphWorkspace("eval_55", profile="@core", policy=operator_policy())
+                ws.load_program(build_55_capsule_graph_src())
+                patch = "@node #base_fee\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms, Mem<=4KB]\n  SPEC:\n    PRE: x >= 0 AND x <= 10000\n    POST: OUT >= 0 AND OUT <= 1000\n  BODY:\n    %0 = DIV [x, 40]\n    RET %0\n"
+                ur = ws.upsert(patch)
+                prog_g = ws.to_program_ast()
+                caught = (ur.reverified_nodes == ["#base_fee"] and ur.skipped_cached_nodes == 54)
+                ok_fix = caught and (ur.status == "APPLIED_PROVED")
+                solved_at = 2 if ok_fix else None
+                llm_generated = False
+                l2_t = 38
+                v1_b = len(emit_l1(prog_g).encode("utf-8")) + 40; v2_b = len(encode_l0_v3_binary(prog_g))
+            caught_any = caught_any or bool(caught)
+            task_solved.append(solved_at)
+            if first_row is None:
+                first_row = (caught, solved_at, l2_t, v1_b, v2_b, llm_generated)
+        caught, solved_at_first, l2_t, v1_b, v2_b, llm_generated = first_row
+        if caught_any: fixture_caught += 1
+        if live:
+            for s_at in task_solved:
+                runs_total += 1
+                if s_at == 1: solved_at_1 += 1
+                if s_at is not None: solved_within_k += 1
         else:
-            from examples.graph_workspace.run_phase15_showcase import build_55_capsule_graph_src
-            ws = AxiomGraphWorkspace("eval_55", profile="@core", policy=operator_policy())
-            ws.load_program(build_55_capsule_graph_src())
-            patch = "@node #base_fee\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms, Mem<=4KB]\n  SPEC:\n    PRE: x >= 0 AND x <= 10000\n    POST: OUT >= 0 AND OUT <= 1000\n  BODY:\n    %0 = DIV [x, 40]\n    RET %0\n"
-            ur = ws.upsert(patch)
-            prog_g = ws.to_program_ast()
-            caught = (ur.reverified_nodes == ["#base_fee"] and ur.skipped_cached_nodes == 54)
-            p1 = caught and (ur.status == "APPLIED_PROVED")
-            p2 = p1
-            l2_t = 38  # Only 1 surgical capsule patch transmitted!
-            v1_b = len(emit_l1(prog_g).encode("utf-8")) + 40; v2_b = len(encode_l0_v3_binary(prog_g))
-
-        if caught: slop_caught += 1
-        if p1: pass_at_1 += 1
-        if p2: pass_at_2 += 1
-        total_l2_toks += l2_t; total_py_toks += t.python_tokens_est; total_rs_toks += t.rust_tokens_est
+            if task_solved and task_solved[0] is not None: fixture_repair_ok += 1
         l0_v1_total += v1_b; l0_v2_total += v2_b
         rows.append({
             "id": t.task_id, "domain": t.domain, "title": t.title,
-            "slop_caught": caught, "pass_at_1": p1, "pass_at_2": p2,
-            "l2_tokens": l2_t, "py_tokens": t.python_tokens_est, "rs_tokens": t.rust_tokens_est,
+            "fixture_caught": bool(caught_any),
+            "llm_generated": bool(llm_generated),
+            "solved_at_attempt": task_solved[0] if task_solved else None,
+            "l2_tokens_est": l2_t,
+            "python_tokens_annotation": t.python_tokens_est,
+            "rust_tokens_annotation": t.rust_tokens_est,
             "l0_v1_bytes": v1_b, "l0_v2_bytes": v2_b,
             "elapsed_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
         })
 
     n = len(tasks)
-    return {
+    rep: Dict[str, Any] = {
         "version": "0.9.0a0",
         "backend": backend,
+        "transport": transport_kind,
+        "counter_mode": counter_mode,
         "total_tasks": n,
-        "slop_capture_pct": round(100.0 * slop_caught / n, 1),
-        "pass_at_1_pct": round(100.0 * pass_at_1 / n, 1),
-        "pass_at_2_pct": round(100.0 * pass_at_2 / n, 1),
-        "l2_vs_python_token_reduction_pct": round(100.0 * (1.0 - total_l2_toks / max(1, total_py_toks)), 1),
-        "l2_vs_rust_token_reduction_pct": round(100.0 * (1.0 - total_l2_toks / max(1, total_rs_toks)), 1),
+        "fixture_capture_pct": round(100.0 * fixture_caught / n, 1),
         "l0_v2_vs_v1_size_reduction_pct": round(100.0 * (1.0 - l0_v2_total / max(1, l0_v1_total)), 1),
         "total_elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         "rows": rows,
     }
+    if not live:
+        rep.update({
+            "mode": "simulated_internal",
+            "empirical_claim": False,
+            "fixture_repair_pct": round(100.0 * fixture_repair_ok / n, 1),
+            "note": ("deterministic internal fixture check over hand-written "
+                     "sloppy/repaired pairs; no LLM invoked; python/rust token "
+                     "columns are fixture annotations, not executed baselines; "
+                     "no pass@k claim is made (P0-26)"),
+        })
+    else:
+        rep.update({
+            "mode": "live_http" if transport_kind == "http" else "live_injected_transport",
+            "empirical_claim": transport_kind == "http",
+            "live_runs": runs_total,
+            "solved_at_1_runs": solved_at_1,
+            "solved_within_k_runs": solved_within_k,
+            "max_attempts": max_attempts,
+            "seeds": list(seeds),
+        })
+        if transport_kind == "http" and runs_total:
+            rep["pass_at_1_pct"] = round(100.0 * solved_at_1 / runs_total, 1)
+            rep["pass_at_2_pct"] = round(100.0 * solved_within_k / runs_total, 1)
+    return rep
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="AXIOM-0 v2.0.0 25-Task Multi-Domain Live/Simulated Eval Suite")
+    ap = argparse.ArgumentParser(description="AXIOM-0 evaluation harness (internal fixtures or live, fail-closed)")
     ap.add_argument("--backend", choices=["simulated", "llamacpp", "ollama", "openai"], default="simulated")
-    ap.add_argument("--endpoint", default="")
-    ap.add_argument("--model", default="")
+    ap.add_argument("--endpoint", default=os.environ.get("AXIOM_EVAL_ENDPOINT", ""))
+    ap.add_argument("--model", default=os.environ.get("AXIOM_EVAL_MODEL", ""))
     ap.add_argument("--markdown", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
-    rep = run_v2_eval_suite(backend=args.backend, endpoint=args.endpoint, model=args.model)
+    try:
+        rep = run_v2_eval_suite(backend=args.backend, endpoint=args.endpoint, model=args.model)
+    except EvalUnavailableError as exc:
+        print(json.dumps({"backend": args.backend, "status": "unavailable", "reason": str(exc)}, indent=2))
+        return 2
     if args.json:
         print(json.dumps(rep, indent=2))
     elif args.markdown:
-        print(f"# AX-EVAL-002: AXIOM-0 v2.0.0 Multi-Domain Benchmark ({rep['total_tasks']} Tasks | Backend: {rep['backend']})\n")
-        print(f"- **Anti-Slop / Boundary Capture:** `{rep['slop_capture_pct']}%` (`{rep['total_tasks']}/{rep['total_tasks']}`)")
-        print(f"- **Post-`!AXIOM-DELTA` Convergence (`pass@2`):** `{rep['pass_at_2_pct']}%`")
-        print(f"- **L2 Token Reduction vs Python 3:** `{rep['l2_vs_python_token_reduction_pct']}%` | **vs Rust:** `{rep['l2_vs_rust_token_reduction_pct']}%`")
-        print(f"- **Pure Binary `L0 v2` (`AX0\\x02`) Size Reduction vs `L0 v1`:** `{rep['l0_v2_vs_v1_size_reduction_pct']}%`\n")
-        print("| ID | Domain | Task | Caught | pass@2 | L2 Tok | Py Tok | L0v1->L0v2 |")
-        print("| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |")
-        for r in rep["rows"]:
-            print(f"| {r['id']} | `{r['domain']}` | {r['title']} | {'✓' if r['slop_caught'] else '✗'} | {'✓' if r['pass_at_2'] else '✗'} | {r['l2_tokens']} | {r['py_tokens']} | {r['l0_v1_bytes']}B -> {r['l0_v2_bytes']}B |")
+        print(f"# AX-EVAL-002: AXIOM-0 internal fixture check ({rep['total_tasks']} Tasks | Mode: {rep.get('mode')})\n")
+        print(f"- **Fixture fault capture:** `{rep['fixture_capture_pct']}%`")
+        if rep.get("mode") == "simulated_internal":
+            print(f"- **Fixture repair verification:** `{rep['fixture_repair_pct']}%`")
+            print("- No LLM was invoked; this is NOT an empirical pass@k result.")
+        else:
+            print(f"- **Live runs solved@1 / within-{rep['max_attempts']}:** `{rep['solved_at_1_runs']}` / `{rep['solved_within_k_runs']}` of `{rep['live_runs']}`")
+        print(f"- **L0 v2 vs v1 size:** `{rep['l0_v2_vs_v1_size_reduction_pct']}%`\n")
     else:
-        print(f"AX-EVAL-002 SUMMARY ({rep['total_tasks']} tasks): Capture={rep['slop_capture_pct']}% | pass@2={rep['pass_at_2_pct']}% | L2 vs Py={rep['l2_vs_python_token_reduction_pct']}% | L0v2={rep['l0_v2_vs_v1_size_reduction_pct']}% smaller")
-    return 0 if rep["slop_capture_pct"] == 100.0 and rep["pass_at_2_pct"] == 100.0 else 1
+        if rep.get("mode") == "simulated_internal":
+            print(f"AX-EVAL-002 INTERNAL FIXTURE SUMMARY ({rep['total_tasks']} tasks): Capture={rep['fixture_capture_pct']}% | FixtureRepair={rep['fixture_repair_pct']}% | L0v2={rep['l0_v2_vs_v1_size_reduction_pct']}% smaller | mode=simulated_internal (no LLM, no pass@k claim)")
+        else:
+            print(f"AX-EVAL-002 LIVE SUMMARY: solved@1={rep['solved_at_1_runs']} within{rep['max_attempts']}={rep['solved_within_k_runs']} runs={rep['live_runs']} backend={rep['backend']}")
+    if rep.get("mode") == "simulated_internal":
+        return 0 if rep["fixture_capture_pct"] == 100.0 and rep["fixture_repair_pct"] == 100.0 else 1
+    return 0 if rep.get("empirical_claim") else 2
 
 
 if __name__ == "__main__":

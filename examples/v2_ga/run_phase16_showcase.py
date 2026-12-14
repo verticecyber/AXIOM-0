@@ -55,13 +55,14 @@ def run_showcase() -> dict:
 
         # 4. 25-Task Multi-Domain Empirical Benchmark (AX-EVAL-002)
         ev = run_v2_eval_suite(backend="simulated")
-        assert ev["slop_capture_pct"] == 100.0 and ev["pass_at_2_pct"] == 100.0
+        # Phase 25: simulated mode is an internal fixture check (no pass@k).
+        assert ev["fixture_capture_pct"] == 100.0 and ev["fixture_repair_pct"] == 100.0
 
         print(f"=== AXIOM-0 v{__version__} GA (PHASE 16 — AX-V2) GRAND FINALE SHOWCASE ===\n")
         print(f"1. Pure Binary L0 v2 (AX0\\x02)    : 55-node graph {len(l0_v1)} B -> {len(l0_v2)} B (-{l0_reduction}%, zero L1 text, Merkle ✓)")
         print(f"2. Autonomous Compiler v2.0.0     : {nat_kb} KB stripped (<150 KB ✓) | startup={startup_ms} ms | Merkle C11===Py ({c_h})")
         print(f"3. Direct AArch64 (ARM64) ELF64   : {len(aart.elf_bytes)} B ({aart.instruction_count} ARM64 insns, EM_AARCH64=183, zero-gcc)")
-        print(f"4. Multi-Domain Evals (25 Tasks)  : Capture={ev['slop_capture_pct']}% | pass@2={ev['pass_at_2_pct']}% | L2 vs Py=-{ev['l2_vs_python_token_reduction_pct']}% | L2 vs Rust=-{ev['l2_vs_rust_token_reduction_pct']}%")
+        print(f"4. Multi-Domain Evals (25 Tasks)  : FixtureCapture={ev['fixture_capture_pct']}% | FixtureRepair={ev['fixture_repair_pct']}% | L0v2=-{ev['l0_v2_vs_v1_size_reduction_pct']}% (internal fixture check; no pass@k claim)")
         return {
             "version": __version__,
             "l0_v1_bytes": len(l0_v1),
@@ -70,8 +71,8 @@ def run_showcase() -> dict:
             "native_kb": nat_kb,
             "merkle_hash": c_h,
             "aarch64_bytes": len(aart.elf_bytes),
-            "eval_capture_pct": ev["slop_capture_pct"],
-            "eval_pass2_pct": ev["pass_at_2_pct"],
+            "eval_capture_pct": ev["fixture_capture_pct"],
+            "eval_fixture_repair_pct": ev["fixture_repair_pct"],
         }
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

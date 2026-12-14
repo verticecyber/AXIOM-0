@@ -99,7 +99,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ✅ Closed (peer re-audited 2026-12-14, round 2 on `71eab72`; round 1 rejected on the way) |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ✅ Closed (peer re-audited 2026-12-14 on `3d03410`) |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ✅ Closed (peer re-audited 2026-12-14, round 2 on `794aeed`; round 1 rejected on the way) |
-| 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ⏳ Planned |
+| 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | 🔎 `READY_FOR_REAUDIT` — delivered (honest simulated mode, generated primer, frozen SPEC v0.9, pre-registered held-out protocol), awaiting external validation; no live-LLM results claimed |
 
 Words like "zero-trust" and "bit-for-bit parity" were revoked once.
 They return only with evidence, phase by phase.
