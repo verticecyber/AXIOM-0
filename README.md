@@ -99,7 +99,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ✅ Closed (peer re-audited 2026-12-14, round 2 on `71eab72`; round 1 rejected on the way) |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ✅ Closed (peer re-audited 2026-12-14 on `3d03410`) |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ✅ Closed (peer re-audited 2026-12-14, round 2 on `794aeed`; round 1 rejected on the way) |
-| 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | 🔎 `READY_FOR_REAUDIT` — delivered (honest simulated mode, generated primer, frozen SPEC v0.9, pre-registered held-out protocol), awaiting external validation; no live-LLM results claimed |
+| 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ✅ Closed (peer re-audited 2026-12-14, round 2 on `8103b9c`; round 1 rejected on the way) — live runs remain pending external execution, fail-closed unavailable until then |
 
 Words like "zero-trust" and "bit-for-bit parity" were revoked once.
 They return only with evidence, phase by phase.
@@ -171,12 +171,14 @@ hardened decoder, private v3 cache, signed transitive registry) was
 delivered as `READY_FOR_REAUDIT` and closed by peer re-audit approval
 on 2026-12-14 over commit `65d479f` (242 tests OK; verdict archived in
 `docs/project/auditoria-fase21/AX-PHASE21-001_VEREDITO_PEER.md`, with
-the auditor's declared caveats). Phase 22 (AX-NATIVE-SAFE) has since
-been delivered as `READY_FOR_REAUDIT` (native subset gate with explicit
+the auditor's declared caveats). Phase 22 (AX-NATIVE-SAFE) was
+delivered as `READY_FOR_REAUDIT` (native subset gate with explicit
 `rc=2` rejection, hardened parser, fail-closed `INTERVAL_VERIFIED`
 verifier, dynamic emitter buffers, 5,000-vector ASan/UBSan fuzz) and
-stays unpromoted until external validation
-(`docs/project/auditoria-fase22/`). Phase 23 (AX-BACKEND-PARITY) has since
+closed by peer re-audit approval, round 2, on 2026-12-14 over commit
+`71eab72` (round 1 rejected on the way; verdicts in
+`docs/project/auditoria-fase22/AX-PHASE22-001_VEREDITO_PEER_R1.md` and
+`_R2.md`). Phase 23 (AX-BACKEND-PARITY) has since
 was delivered as `READY_FOR_REAUDIT` (semantic oracle, Wasm/x86_64
 overflow guards, strict arity, 4-way differential fuzzing) and closed
 by peer re-audit approval on 2026-12-14 over commit `3d03410`
@@ -187,6 +189,17 @@ anti-replay, signed tapes with SMT pre-replay, MCP sandbox/roles/proof
 artifacts) and closed by peer re-audit approval, round 2, on
 2026-12-14 over commit `794aeed` (round 1 rejected on the way;
 verdict in `docs/project/auditoria-fase24/AX-PHASE24-001_VEREDITO_PEER_R2.md`).
+Phase 25 (AX-EVAL-REAL) was delivered as `READY_FOR_REAUDIT` (honest
+simulated mode with no pass@k claim, primer auto-generated from compiler
+tables, frozen SPEC v0.9, pre-registered AX-EVAL-PROTO-001 held-out
+protocol with executed baselines and total-loop BPE accounting, paper
+rewritten) and closed by peer re-audit approval, round 2, on 2026-12-14
+over commit `8103b9c` (round 1 rejected on the way; verdicts in
+`docs/project/auditoria-fase25/AX-PHASE25-001_VEREDITO_PEER_R1.md` and
+`_R2.md`). No live-LLM results are claimed: real-endpoint runs, the
+rustc Rust arm and tiktoken counting remain pending external execution,
+fail-closed unavailable until then. The remediation cycle Phases 17–25
+is complete.
 Declared caveats from the verdict: one operational latency
 failure in `test_phase3_suite.test_03` on WSL `/mnt/c` (5.78ms against
 a 5.0ms ceiling, declared as-is), Drive zip/patch
