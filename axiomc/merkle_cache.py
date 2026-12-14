@@ -170,6 +170,10 @@ class AxiomMerkleCache:
         allow_mock_infer = allow_mock_infer or self.allow_mock_infer
         art = self.build_verified(prog, policy=policy, audit_log=audit_log)
         tn = prog.nodes[0] if node_name is None else next(n for n in prog.nodes if n.name == node_name)
+        _tk = {t.name: t.kind for t in prog.types}
+        _scalar_expected = sum((2 if _tk.get(_pt.split("<Origin:", 1)[0].split("<", 1)[0].strip()) in ("UNION", "ENUM") else 1) for _pn, _pt in tn.inputs if "@cap" not in _pt and "Str" not in _pt and "List" not in _pt and "Array" not in _pt and _pt.split("<", 1)[0].strip() != "Bytes")
+        if len(int_args or []) != _scalar_expected:
+            raise ValueError(f"arity mismatch for @node {tn.name}: expected {_scalar_expected} scalar args, got {len(int_args or [])}")
         fn = getattr(art.lib, f"ax_invoke_ext_{_c_ident(tn.name)}", None) or getattr(art.lib, f"ax_invoke_ext_h_{art.node_hashes[tn.name][4:]}")
         fn.argtypes = [ctypes.POINTER(ctypes.c_int64), ctypes.c_char_p, C_INFER_FN, C_CAP_FN, C_EXTERN_FN, ctypes.POINTER(CAxTelemetry)]
         fn.restype = CAxRes
@@ -177,6 +181,15 @@ class AxiomMerkleCache:
         raw_vals = list(int_args or [])
         packed_vals: List[int] = []
         scalar_types = [pt for _, pt in tn.inputs if "@cap" not in pt and "Str" not in pt and "List" not in pt and "Array" not in pt and pt.split("<", 1)[0].strip() != "Bytes"]
+        _type_kinds = {t.name: t.kind for t in prog.types}
+        _expected_scalars = 0
+        for _pn, _pt in tn.inputs:
+            if "@cap" in _pt: continue
+            _bt = _pt.split("<Origin:", 1)[0].split("<", 1)[0].strip()
+            if _bt in ("Str", "List", "Array", "Bytes"): continue
+            _expected_scalars += 2 if _type_kinds.get(_bt) in ("UNION", "ENUM") else 1
+        if len(int_args or []) != _expected_scalars:
+            raise ValueError(f"arity mismatch for @node {tn.name}: expected {_expected_scalars} scalar args, got {len(int_args or [])}")
         for i, v in enumerate(raw_vals):
             pt = scalar_types[i] if i < len(scalar_types) else ""
             if is_tensor_type(pt) and isinstance(v, float):
@@ -226,6 +239,10 @@ class AxiomMerkleCache:
         allow_mock_infer = allow_mock_infer or self.allow_mock_infer
         art = self.build_verified(prog, policy=policy, audit_log=audit_log)
         tn = prog.nodes[0] if node_name is None else next(n for n in prog.nodes if n.name == node_name)
+        _tk = {t.name: t.kind for t in prog.types}
+        _scalar_expected = sum((2 if _tk.get(_pt.split("<Origin:", 1)[0].split("<", 1)[0].strip()) in ("UNION", "ENUM") else 1) for _pn, _pt in tn.inputs if "@cap" not in _pt and "Str" not in _pt and "List" not in _pt and "Array" not in _pt and _pt.split("<", 1)[0].strip() != "Bytes")
+        if len(int_args or []) != _scalar_expected:
+            raise ValueError(f"arity mismatch for @node {tn.name}: expected {_scalar_expected} scalar args, got {len(int_args or [])}")
         fn = getattr(art.lib, f"ax_invoke_data_{_c_ident(tn.name)}")
         fn.argtypes = [ctypes.POINTER(ctypes.c_int64), ctypes.c_char_p, C_INFER_FN, C_CAP_FN, C_EXTERN_FN, C_EXTERN_STRUCT_FN, ctypes.POINTER(CAxStructOut), ctypes.POINTER(CAxTelemetry)]
         fn.restype = CAxRes

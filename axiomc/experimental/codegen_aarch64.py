@@ -111,12 +111,17 @@ class AArch64Assembler:
         self.emit32(0xF84107E0 | (rt & 31), f"ldr x{rt}, [sp], #16")
 
     def stur_x29(self, rt: int, simm9: int) -> None:
-        # STUR Xt, [x29, #simm9]  (0xF80003A0 | ((simm9&0x1FF)<<12) | rt)
-        self.emit32(0xF80003A0 | ((simm9 & 0x1FF) << 12) | (rt & 31), f"stur x{rt}, [x29, #{simm9}]")
+        # Phase 23 (P0-19): slots are SP-relative unsigned scaled offsets
+        # (STR Xt, [sp, #imm12] with imm12 = off/8). The old x29-relative
+        # simm9 encoding wrapped offsets below -256 onto [x29, #+248].
+        if simm9 < 0 or simm9 % 8 or simm9 > 32760:
+            raise CodegenSecurityError(f"AArch64 slot offset out of encodable range: {simm9}")
+        self.emit32(0xF9000000 | (((simm9 >> 3) & 0xFFF) << 10) | (31 << 5) | (rt & 31), f"str x{rt}, [sp, #{simm9}]")
 
     def ldur_x29(self, rt: int, simm9: int) -> None:
-        # LDUR Xt, [x29, #simm9]  (0xF84003A0 | ((simm9&0x1FF)<<12) | rt)
-        self.emit32(0xF84003A0 | ((simm9 & 0x1FF) << 12) | (rt & 31), f"ldur x{rt}, [x29, #{simm9}]")
+        if simm9 < 0 or simm9 % 8 or simm9 > 32760:
+            raise CodegenSecurityError(f"AArch64 slot offset out of encodable range: {simm9}")
+        self.emit32(0xF9400000 | (((simm9 >> 3) & 0xFFF) << 10) | (31 << 5) | (rt & 31), f"ldr x{rt}, [sp, #{simm9}]")
 
     def add_r(self, rd: int, rn: int, rm: int) -> None:
         self.emit32(0x8B000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"add x{rd}, x{rn}, x{rm}")
@@ -299,11 +304,13 @@ def _compile_node_aarch64(a: AArch64Assembler, node: NodeDecl, profile: str, nod
     out_mask = ((1 << out_bw) - 1) if out_bw < 64 else None
 
     params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
+    if len(params) > 8:
+        raise CodegenSecurityError(f"AArch64 backend supports up to 8 scalar parameters, got {len(params)} on {node.name}")
     slots: Dict[str, int] = {}
     nxt = [1]
     def slot_of(name: str) -> int:
         if name not in slots:
-            slots[name] = -8 * nxt[0]; nxt[0] += 1
+            slots[name] = 8 * (nxt[0] - 1); nxt[0] += 1
         return slots[name]
 
     for pn, _ in params: slot_of(pn)
@@ -315,7 +322,9 @@ def _compile_node_aarch64(a: AArch64Assembler, node: NodeDecl, profile: str, nod
                 for vn, _ in lp.inits:
                     slot_of(f"__lp_{ins.reg}_{vn}"); slot_of(f"__lpn_{ins.reg}_{vn}")
 
-    frame = min(240, ((nxt[0] + 4) * 8 + 15) & ~15)
+    frame = ((nxt[0] + 4) * 8 + 15) & ~15
+    if frame > 4095:
+        raise CodegenSecurityError(f"AArch64 frame {frame} bytes exceeds sub-sp imm12 range")
     a.label(fn)
     a.stp_pre_x29_x30()
     a.mov_sp_to_x29()
@@ -452,6 +461,8 @@ def _compile_node_aarch64(a: AArch64Assembler, node: NodeDecl, profile: str, nod
             tgt = args.split()[0]
             inner = args[args.find("[") + 1 : args.rfind("]")] if "[" in args else ""
             ral = [x.strip() for x in inner.split(",") if x.strip()]
+            if len(ral) > 8:
+                raise CodegenSecurityError(f"AArch64 backend supports up to 8 CALL args, got {len(ral)} on '{tgt}'")
             for x in ral: emit_expr(x, slots); a.push_x(0)
             for i in range(len(ral) - 1, -1, -1): a.pop_x(i)
             a.bl(f"fn_{_c_ident(tgt)}")

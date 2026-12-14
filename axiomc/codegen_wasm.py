@@ -80,6 +80,9 @@ OP_I64_GT_S = 0x55
 OP_I64_LE_S = 0x57
 OP_I64_GE_S = 0x59
 OP_I64_GE_U = 0x5A
+OP_I64_LT_U = 0x54
+OP_I64_GT_U = 0x56
+OP_I64_LE_U = 0x58
 OP_F64_EQ = 0x61
 OP_F64_NE = 0x62
 OP_F64_LT = 0x63
@@ -97,10 +100,14 @@ OP_I64_ADD = 0x7C
 OP_I64_SUB = 0x7D
 OP_I64_MUL = 0x7E
 OP_I64_DIV_S = 0x7F
+OP_I64_DIV_U = 0x80
+OP_I64_REM_S = 0x81
+OP_I64_REM_U = 0x82
 OP_I64_AND = 0x83
 OP_I64_OR = 0x84
 OP_I64_XOR = 0x85
 OP_I64_SHL = 0x86
+OP_I64_SHR_S = 0x87
 OP_I64_SHR_U = 0x88
 
 OP_I32_WRAP_I64 = 0xA7
@@ -215,6 +222,170 @@ class WasmBuildArtifact:
     exports: List[str]
     imports: List[Tuple[str, str, int]]  # (module, name, arity)
     arena_budget_bytes: int
+
+
+def _wasm_cmp_const(b, local, cmp_op, const, wat):
+    b.local_get(local)
+    b.i64_const(const)
+    b.op(cmp_op, wat)
+
+
+def _wasm_trap_if(b):
+    b.if_void()
+    b.emit_return_err(AX_TAG_ERR, AX_ERR_ARITH_OVERFLOW)
+    b.end()
+
+
+def _wasm_guard_add(b, ta, tb, tr):
+    """Phase 23 (P0-18): signed ADD overflow traps (1, 1005), C11 parity."""
+    _wasm_cmp_const(b, ta, OP_I64_GE_S, 0, "i64.ge_s")
+    _wasm_cmp_const(b, tb, OP_I64_GE_S, 0, "i64.ge_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_cmp_const(b, tr, OP_I64_LT_S, 0, "i64.lt_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_trap_if(b)
+    _wasm_cmp_const(b, ta, OP_I64_LT_S, 0, "i64.lt_s")
+    _wasm_cmp_const(b, tb, OP_I64_LT_S, 0, "i64.lt_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_cmp_const(b, tr, OP_I64_GE_S, 0, "i64.ge_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_trap_if(b)
+
+
+def _wasm_guard_sub(b, ta, tb, tr):
+    """Phase 23 (P0-18): signed SUB overflow traps (1, 1005), C11 parity."""
+    _wasm_cmp_const(b, ta, OP_I64_GE_S, 0, "i64.ge_s")
+    _wasm_cmp_const(b, tb, OP_I64_LT_S, 0, "i64.lt_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_cmp_const(b, tr, OP_I64_LT_S, 0, "i64.lt_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_trap_if(b)
+    _wasm_cmp_const(b, ta, OP_I64_LT_S, 0, "i64.lt_s")
+    _wasm_cmp_const(b, tb, OP_I64_GE_S, 0, "i64.ge_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_cmp_const(b, tr, OP_I64_GE_S, 0, "i64.ge_s")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_trap_if(b)
+
+
+def _wasm_guard_mul(b, ta, tb, tr):
+    """Phase 23 (P0-18): signed MUL overflow traps (1, 1005), C11 parity."""
+    int64_min = -(1 << 63)
+    _wasm_cmp_const(b, ta, OP_I64_EQ, -1, "i64.eq")
+    _wasm_cmp_const(b, tb, OP_I64_EQ, int64_min, "i64.eq")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_trap_if(b)
+    _wasm_cmp_const(b, tb, OP_I64_EQ, -1, "i64.eq")
+    _wasm_cmp_const(b, ta, OP_I64_EQ, int64_min, "i64.eq")
+    b.op(OP_I32_AND, "i32.and")
+    _wasm_trap_if(b)
+    # div check only when a != 0 (a == 0 can never overflow); the div_s
+    # must be skipped or it host-traps on the zero divisor itself.
+    b.block()
+    b.local_get(ta)
+    b.i64_const(0)
+    b.op(OP_I64_EQ, "i64.eq")
+    b.br_if(0)
+    b.local_get(tr)
+    b.local_get(ta)
+    b.op(OP_I64_DIV_S, "i64.div_s")
+    b.local_get(tb)
+    b.op(OP_I64_NE, "i64.ne")
+    _wasm_trap_if(b)
+    b.end()
+
+
+
+def _wasm_abs_bits(b, src_local, dst_local):
+    """dst = unsigned magnitude bit pattern of src (INT64_MIN -> 2^63)."""
+    m = b.new_i64()
+    b.local_get(src_local)
+    b.i64_const(63)
+    b.op(OP_I64_SHR_S, "i64.shr_s")
+    b.local_set(m)
+    b.local_get(src_local)
+    b.local_get(m)
+    b.op(OP_I64_XOR, "i64.xor")
+    b.local_get(m)
+    b.op(OP_I64_SUB, "i64.sub")
+    b.local_set(dst_local)
+
+
+def _wasm_mul128_u(b, ta, tb, hi_out, lo_out):
+    """Unsigned 128-bit product of two u64 locals into (hi, lo) locals.
+
+    Phase 23: exact DMUL needs the full 128-bit product (Spec 2.3);
+    Wasm MVP has no i128, so this is a 32-bit limb schoolbook product.
+    All intermediate values fit u64 exactly; carries are detected with
+    unsigned compares.
+    """
+    a0, a1, b0, b1 = b.new_i64(), b.new_i64(), b.new_i64(), b.new_i64()
+    p00, p01, p10, p11 = b.new_i64(), b.new_i64(), b.new_i64(), b.new_i64()
+    mid, mid2, c1, c2, p00hi = b.new_i64(), b.new_i64(), b.new_i64(), b.new_i64(), b.new_i64()
+
+    def _lo(src, dst):
+        b.local_get(src); b.i64_const(4294967295); b.op(OP_I64_AND, "i64.and"); b.local_set(dst)
+
+    def _hi(src, dst):
+        b.local_get(src); b.i64_const(32); b.op(OP_I64_SHR_U, "i64.shr_u"); b.local_set(dst)
+
+    _lo(ta, a0); _hi(ta, a1); _lo(tb, b0); _hi(tb, b1)
+    for dst, x, y in ((p00, a0, b0), (p01, a0, b1), (p10, a1, b0), (p11, a1, b1)):
+        b.local_get(x); b.local_get(y); b.op(OP_I64_MUL, "i64.mul"); b.local_set(dst)
+    b.local_get(p01); b.local_get(p10); b.op(OP_I64_ADD, "i64.add"); b.local_set(mid)
+    b.local_get(mid); b.local_get(p01); b.op(OP_I64_LT_U, "i64.lt_u")
+    b.op(OP_I64_EXTEND_I32_U, "i64.extend_i32_u"); b.local_set(c1)
+    _hi(p00, p00hi)
+    b.local_get(mid); b.local_get(p00hi); b.op(OP_I64_ADD, "i64.add"); b.local_set(mid2)
+    b.local_get(mid2); b.local_get(mid); b.op(OP_I64_LT_U, "i64.lt_u")
+    b.op(OP_I64_EXTEND_I32_U, "i64.extend_i32_u"); b.local_set(c2)
+    _hi(mid2, hi_out)
+    b.local_get(hi_out); b.local_get(p11); b.op(OP_I64_ADD, "i64.add"); b.local_set(hi_out)
+    b.local_get(c1); b.i64_const(32); b.op(OP_I64_SHL, "i64.shl")
+    b.local_get(hi_out); b.op(OP_I64_ADD, "i64.add"); b.local_set(hi_out)
+    b.local_get(c2); b.i64_const(32); b.op(OP_I64_SHL, "i64.shl")
+    b.local_get(hi_out); b.op(OP_I64_ADD, "i64.add"); b.local_set(hi_out)
+    b.local_get(mid2); b.i64_const(32); b.op(OP_I64_SHL, "i64.shl"); b.local_set(lo_out)
+    _lo(p00, mid)
+    b.local_get(lo_out); b.local_get(mid); b.op(OP_I64_OR, "i64.or"); b.local_set(lo_out)
+
+
+def _wasm_emit_dmul(b, ta, tb, dec_factor):
+    """Exact scaled multiply (Spec 2.3): Q = trunc(a*b / 10^S) in 128-bit,
+    trap (1, 1005) iff Q is outside Int64. Leaves the result on the stack."""
+    tua, tub, tsign = b.new_i64(), b.new_i64(), b.new_i64()
+    hi, lo = b.new_i64(), b.new_i64()
+    q0, q1, q2, q3 = b.new_i64(), b.new_i64(), b.new_i64(), b.new_i64()
+    rem, cur, limb, tq = b.new_i64(), b.new_i64(), b.new_i64(), b.new_i64()
+    _wasm_abs_bits(b, ta, tua)
+    _wasm_abs_bits(b, tb, tub)
+    b.local_get(ta); b.i64_const(63); b.op(OP_I64_SHR_S, "i64.shr_s"); b.local_set(tsign)
+    b.local_get(tb); b.i64_const(63); b.op(OP_I64_SHR_S, "i64.shr_s")
+    b.local_get(tsign); b.op(OP_I64_XOR, "i64.xor"); b.local_set(tsign)
+    _wasm_mul128_u(b, tua, tub, hi, lo)
+    b.i64_const(0); b.local_set(rem)
+    for qi, (src, shift) in zip((q0, q1, q2, q3), ((hi, 32), (hi, 0), (lo, 32), (lo, 0))):
+        if shift:
+            b.local_get(src); b.i64_const(32); b.op(OP_I64_SHR_U, "i64.shr_u")
+        else:
+            b.local_get(src); b.i64_const(4294967295); b.op(OP_I64_AND, "i64.and")
+        b.local_set(limb)
+        b.local_get(rem); b.i64_const(32); b.op(OP_I64_SHL, "i64.shl")
+        b.local_get(limb); b.op(OP_I64_OR, "i64.or"); b.local_set(cur)
+        b.local_get(cur); b.i64_const(dec_factor); b.op(OP_I64_DIV_U, "i64.div_u"); b.local_set(qi)
+        b.local_get(cur); b.i64_const(dec_factor); b.op(OP_I64_REM_U, "i64.rem_u"); b.local_set(rem)
+    for qq in (q0, q1):
+        b.local_get(qq); b.i64_const(0); b.op(OP_I64_NE, "i64.ne"); _wasm_trap_if(b)
+    b.local_get(q2); b.i64_const(32); b.op(OP_I64_SHL, "i64.shl")
+    b.local_get(q3); b.op(OP_I64_OR, "i64.or"); b.local_set(tq)
+    b.local_get(tsign); b.i64_const(0); b.op(OP_I64_EQ, "i64.eq")
+    b.local_get(tq); b.i64_const((1 << 63) - 1); b.op(OP_I64_GT_U, "i64.gt_u")
+    b.op(OP_I32_AND, "i32.and"); _wasm_trap_if(b)
+    b.local_get(tsign); b.i64_const(0); b.op(OP_I64_NE, "i64.ne")
+    b.local_get(tq); b.i64_const(-(1 << 63)); b.op(OP_I64_GT_U, "i64.gt_u")
+    b.op(OP_I32_AND, "i32.and"); _wasm_trap_if(b)
+    b.local_get(tq); b.local_get(tsign); b.op(OP_I64_XOR, "i64.xor")
+    b.local_get(tsign); b.op(OP_I64_SUB, "i64.sub")
 
 
 class _FuncEmitter:
@@ -530,7 +701,7 @@ class _WasmBodyBuilder:
 
         emit_c(tree)
 
-    def emit_expr_i64(self, expr: str, reg_locals: Dict[str, int], dec_scale: int = 0) -> None:
+    def emit_expr_i64(self, expr: str, reg_locals: Dict[str, int], dec_scale: int = 0, overflow_guard: bool = True) -> None:
         """AST-whitelisted expression compiler emitting Wasm i64 value on stack."""
         s = rewrite_decimal_literals_to_scaled_ints(expr.strip(), dec_scale) if dec_scale > 0 else expr.strip()
         if not s or any(ch in s for ch in (";", "/*", "*/", "#", "\\", '"', "'")):
@@ -565,9 +736,16 @@ class _WasmBodyBuilder:
                 if isinstance(nd.op, ast.Invert):
                     emit_ast(nd.operand); self.i64_const(-1); self.op(OP_I64_XOR, "i64.xor"); return
                 if isinstance(nd.op, ast.USub):
-                    self.i64_const(0)
-                    emit_ast(nd.operand)
-                    self.op(OP_I64_SUB, "i64.sub")
+                    if overflow_guard:
+                        _t = self.new_i64()
+                        emit_ast(nd.operand); self.local_set(_t)
+                        _wasm_cmp_const(self, _t, OP_I64_EQ, -(1 << 63), "i64.eq")
+                        _wasm_trap_if(self)
+                        self.i64_const(0); self.local_get(_t); self.op(OP_I64_SUB, "i64.sub")
+                    else:
+                        self.i64_const(0)
+                        emit_ast(nd.operand)
+                        self.op(OP_I64_SUB, "i64.sub")
                     return
                 if isinstance(nd.op, ast.UAdd):
                     emit_ast(nd.operand)
@@ -578,12 +756,19 @@ class _WasmBodyBuilder:
                     self.op(OP_I64_EXTEND_I32_U, "i64.extend_i32_u")
                     return
                 raise CodegenSecurityError(f"Unsupported unary op: {type(nd.op)}")
+            if isinstance(nd, ast.BinOp) and isinstance(nd.op, (ast.Add, ast.Sub, ast.Mult)):
+                _binop_map = {ast.Add: (OP_I64_ADD, _wasm_guard_add), ast.Sub: (OP_I64_SUB, _wasm_guard_sub), ast.Mult: (OP_I64_MUL, _wasm_guard_mul)}
+                _opc, _guard = _binop_map[type(nd.op)]
+                if not overflow_guard:
+                    emit_ast(nd.left); emit_ast(nd.right); self.op(_opc, "i64.binop"); return
+                _ta, _tb, _tr = self.new_i64(), self.new_i64(), self.new_i64()
+                emit_ast(nd.left); self.local_set(_ta)
+                emit_ast(nd.right); self.local_set(_tb)
+                self.local_get(_ta); self.local_get(_tb); self.op(_opc, "i64.binop"); self.local_set(_tr)
+                _guard(self, _ta, _tb, _tr)
+                self.local_get(_tr)
+                return
             if isinstance(nd, ast.BinOp):
-                emit_ast(nd.left)
-                emit_ast(nd.right)
-                if isinstance(nd.op, ast.Add): self.op(OP_I64_ADD, "i64.add"); return
-                if isinstance(nd.op, ast.Sub): self.op(OP_I64_SUB, "i64.sub"); return
-                if isinstance(nd.op, ast.Mult): self.op(OP_I64_MUL, "i64.mul"); return
                 raise CodegenSecurityError(f"Unsupported binop in Wasm: {type(nd.op)}")
             if isinstance(nd, ast.BoolOp):
                 emit_ast(nd.values[0])
@@ -898,7 +1083,7 @@ def generate_wasm_module(prog: ProgramAST) -> WasmBuildArtifact:
                     b.emit_check_f64_finite_in_local(dst)
                     reg_locals[ins.reg] = dst; reg_types[ins.reg] = "Float64"
                 else:
-                    b.emit_expr_i64(args, reg_locals, dec_scale=dec_scale)
+                    b.emit_expr_i64(args, reg_locals, dec_scale=dec_scale, overflow_guard=(eff_prof != "@systems"))
                     if eff_prof == "@systems" and out_bw < 64:
                         b.i64_const(out_mask); b.op(OP_I64_AND, "i64.and")
                     b.local_set(dst)
@@ -966,17 +1151,38 @@ def generate_wasm_module(prog: ProgramAST) -> WasmBuildArtifact:
                 b.emit_expr_i64(parts[0], reg_locals, dec_scale=dec_scale); b.local_set(ta)
                 b.emit_expr_i64(parts[1], reg_locals, dec_scale=dec_scale); b.local_set(tb)
                 if op == "DADD":
-                    b.local_get(ta); b.local_get(tb); b.op(OP_I64_ADD, "i64.add")
+                    tr = b.new_i64()
+                    b.local_get(ta); b.local_get(tb); b.op(OP_I64_ADD, "i64.add"); b.local_set(tr)
+                    _wasm_guard_add(b, ta, tb, tr)
+                    b.local_get(tr)
                 elif op == "DSUB":
-                    b.local_get(ta); b.local_get(tb); b.op(OP_I64_SUB, "i64.sub")
+                    tr = b.new_i64()
+                    b.local_get(ta); b.local_get(tb); b.op(OP_I64_SUB, "i64.sub"); b.local_set(tr)
+                    _wasm_guard_sub(b, ta, tb, tr)
+                    b.local_get(tr)
                 elif op == "DMUL":
-                    b.local_get(ta); b.local_get(tb); b.op(OP_I64_MUL, "i64.mul")
-                    b.i64_const(dec_factor); b.op(OP_I64_DIV_S, "i64.div_s")
+                    _wasm_emit_dmul(b, ta, tb, dec_factor)
                 else:
                     b.local_get(tb); b.op(OP_I64_EQZ, "i64.eqz")
                     b.if_void(); b.emit_return_err(AX_TAG_ERR, AX_ERR_DIV_BY_ZERO); b.end()
-                    b.local_get(ta); b.i64_const(dec_factor); b.op(OP_I64_MUL, "i64.mul")
-                    b.local_get(tb); b.op(OP_I64_DIV_S, "i64.div_s")
+                    # Phase 23 (P1-19/P2-08): scaling-overflow guard. The
+                    # intermediate a*10^S must fit Int64 (Wasm MVP has no
+                    # i128 div); conservatively traps (1, 1005) when it
+                    # would overflow even if the final quotient fits.
+                    tua = b.new_i64()
+                    _wasm_abs_bits(b, ta, tua)
+                    b.local_get(ta); b.i64_const(0); b.op(OP_I64_GE_S, "i64.ge_s")
+                    b.local_get(tua); b.i64_const(((1 << 63) - 1) // dec_factor); b.op(OP_I64_GT_U, "i64.gt_u")
+                    b.op(OP_I32_AND, "i32.and"); _wasm_trap_if(b)
+                    b.local_get(ta); b.i64_const(0); b.op(OP_I64_LT_S, "i64.lt_s")
+                    b.local_get(tua); b.i64_const((1 << 63) // dec_factor); b.op(OP_I64_GT_U, "i64.gt_u")
+                    b.op(OP_I32_AND, "i32.and"); _wasm_trap_if(b)
+                    tnum = b.new_i64()
+                    b.local_get(ta); b.i64_const(dec_factor); b.op(OP_I64_MUL, "i64.mul"); b.local_set(tnum)
+                    b.local_get(tnum); b.i64_const(-(1 << 63)); b.op(OP_I64_EQ, "i64.eq")
+                    b.local_get(tb); b.i64_const(-1); b.op(OP_I64_EQ, "i64.eq")
+                    b.op(OP_I32_AND, "i32.and"); _wasm_trap_if(b)
+                    b.local_get(tnum); b.local_get(tb); b.op(OP_I64_DIV_S, "i64.div_s")
                 b.local_set(dst)
                 reg_locals[ins.reg] = dst; reg_types[ins.reg] = out_type
             elif op == "LOOP":
@@ -1021,11 +1227,20 @@ def generate_wasm_module(prog: ProgramAST) -> WasmBuildArtifact:
                 reg_locals[ins.reg] = dst; reg_types[ins.reg] = out_type if eff_prof in ("@systems", "@tensor", "@finance") else "Int64"
             elif op in ("ADD", "SUB", "MUL"):
                 parts = [p.strip() for p in args.strip("[]").split(",")]
-                b.emit_expr_i64(parts[0], reg_locals, dec_scale=dec_scale)
-                b.emit_expr_i64(parts[1], reg_locals, dec_scale=dec_scale)
+                _sgn_guard = eff_prof != "@systems"
+                ta, tb, tr = b.new_i64(), b.new_i64(), b.new_i64()
+                b.emit_expr_i64(parts[0], reg_locals, dec_scale=dec_scale, overflow_guard=_sgn_guard); b.local_set(ta)
+                b.emit_expr_i64(parts[1], reg_locals, dec_scale=dec_scale, overflow_guard=_sgn_guard); b.local_set(tb)
+                b.local_get(ta); b.local_get(tb)
                 b.op({"ADD": OP_I64_ADD, "SUB": OP_I64_SUB, "MUL": OP_I64_MUL}[op], f"i64.{op.lower()}")
+                b.local_set(tr)
+                if _sgn_guard:
+                    if op == "ADD": _wasm_guard_add(b, ta, tb, tr)
+                    elif op == "SUB": _wasm_guard_sub(b, ta, tb, tr)
+                    else: _wasm_guard_mul(b, ta, tb, tr)
                 if eff_prof == "@systems" and out_bw < 64:
-                    b.i64_const(out_mask); b.op(OP_I64_AND, "i64.and")
+                    b.local_get(tr); b.i64_const(out_mask); b.op(OP_I64_AND, "i64.and"); b.local_set(tr)
+                b.local_get(tr)
                 b.local_set(dst)
                 reg_locals[ins.reg] = dst; reg_types[ins.reg] = out_type if eff_prof == "@systems" else "Int64"
             elif op == "DIV":

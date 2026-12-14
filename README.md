@@ -97,7 +97,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | ✅ Closed (externally re-audited, Round 4 on `c89b6b7`; Rounds 1–3 rejected on the way) |
 | 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ✅ Closed (peer re-audited 2026-12-14 on `65d479f`) |
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ✅ Closed (peer re-audited 2026-12-14, round 2 on `71eab72`; round 1 rejected on the way) |
-| 23 · AX-BACKEND-PARITY | Differential backend parity | ⏳ Planned |
+| 23 · AX-BACKEND-PARITY | Differential backend parity | 🔎 `READY_FOR_REAUDIT` — delivered, awaiting external validation (not yet promoted) |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ⏳ Planned |
 | 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ⏳ Planned |
 
@@ -176,7 +176,11 @@ been delivered as `READY_FOR_REAUDIT` (native subset gate with explicit
 `rc=2` rejection, hardened parser, fail-closed `INTERVAL_VERIFIED`
 verifier, dynamic emitter buffers, 5,000-vector ASan/UBSan fuzz) and
 stays unpromoted until external validation
-(`docs/project/auditoria-fase22/`). Declared caveats from the verdict: one operational latency
+(`docs/project/auditoria-fase22/`). Phase 23 (AX-BACKEND-PARITY) has since
+been delivered as `READY_FOR_REAUDIT` (semantic oracle, Wasm/x86_64
+overflow guards, strict arity, 4-way differential fuzzing) and stays
+unpromoted until external validation (`docs/project/auditoria-fase23/`).
+Declared caveats from the verdict: one operational latency
 failure in `test_phase3_suite.test_03` on WSL `/mnt/c` (5.78ms against
 a 5.0ms ceiling, declared as-is), Drive zip/patch
 lineage not verifiable from the public clone, CI workflows not yet

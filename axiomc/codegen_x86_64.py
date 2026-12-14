@@ -163,6 +163,18 @@ class X86_64Assembler:
         rex = self._rex(1, 0, 0, src >> 3)
         self.emit(bytes([rex, 0xF7, self._modrm(3, 7, src)]), f"idiv r{src}")
 
+    def mul_r64(self, src: int) -> None:
+        rex = self._rex(1, 0, 0, src >> 3)
+        self.emit(bytes([rex, 0xF7, self._modrm(3, 4, src)]), f"mul r{src}")
+
+    def div_r64(self, src: int) -> None:
+        rex = self._rex(1, 0, 0, src >> 3)
+        self.emit(bytes([rex, 0xF7, self._modrm(3, 6, src)]), f"div r{src}")
+
+    def sar_r64_imm8(self, dst: int, imm: int) -> None:
+        rex = self._rex(1, 0, 0, dst >> 3)
+        self.emit(bytes([rex, 0xC1, self._modrm(3, 7, dst), imm & 0xFF]), f"sar r{dst}, {imm}")
+
     def cmp_r64_r64(self, a: int, b: int) -> None:
         rex = self._rex(1, b >> 3, 0, a >> 3)
         self.emit(bytes([rex, 0x39, self._modrm(3, b, a)]), f"cmp r{a}, r{b}")
@@ -274,6 +286,8 @@ def _emit_parse_i64_helper(a: X86_64Assembler) -> None:
     a.emit(b"\x80\xF9\x66"); a.jcc("a", "_ax_parse_apply_sign")
     a.emit(b"\x48\x83\xE9\x57")  # rcx -= 'a' - 10
     a.label("_ax_parse_hex_acc")
+    a.mov_r64_imm64(8, 0x0FFFFFFFFFFFFFFF)
+    a.cmp_r64_r64(0, 8); a.jcc("a", "_ax_parse_overflow")
     a.emit(b"\x48\xC1\xE0\x04\x48\x01\xC8\x48\xFF\xC7", "rax=(rax<<4)+rcx; rdi++")
     a.jmp("_ax_parse_hex_loop")
 
@@ -282,15 +296,28 @@ def _emit_parse_i64_helper(a: X86_64Assembler) -> None:
     a.emit(b"\x80\xF9\x30"); a.jcc("b", "_ax_parse_apply_sign")
     a.emit(b"\x80\xF9\x39"); a.jcc("a", "_ax_parse_apply_sign")
     a.emit(b"\x48\x83\xE9\x30", "rcx -= '0'")
+    a.mov_r64_imm64(8, 922337203685477580)
+    a.cmp_r64_r64(0, 8); a.jcc("a", "_ax_parse_overflow")
     a.emit(b"\x48\x6B\xC0\x0A\x48\x01\xC8\x48\xFF\xC7", "rax = rax*10 + rcx; rdi++")
     a.jmp("_ax_parse_dec_loop")
 
     a.label("_ax_parse_apply_sign")
     a.test_r64_r64(6, 6)
-    a.jcc("z", "_ax_parse_done")
+    a.jcc("nz", "_ax_parse_neg")
+    a.cmp_r64_imm8(0, 0)
+    a.jcc("ge", "_ax_parse_done")
+    a.jmp("_ax_parse_overflow")
+    a.label("_ax_parse_neg")
     a.neg_r64(0)
     a.label("_ax_parse_done")
     a.ret()
+    a.label("_ax_parse_overflow")
+    a.mov_r64_imm64(7, 0)
+    a.mov_r64_imm64(6, AX_ERR_ARITH_OVERFLOW)
+    a.call("_ax_print_outcome")
+    a.mov_r64_r64(7, 0)
+    a.mov_r64_imm64(0, 60)
+    a.syscall()
 
 
 def _emit_print_outcome_helper(a: X86_64Assembler) -> None:
@@ -535,6 +562,8 @@ def _compile_node_x86_64(
     out_mask = ((1 << out_bw) - 1) if out_bw < 64 else None
 
     params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
+    if len(params) > 6:
+        raise CodegenSecurityError(f"x86-64 direct backend supports up to 6 scalar parameters per @node, got {len(params)} on {node.name}")
     slot_map: Dict[str, int] = {}  # var/reg name -> negative rbp displacement
     next_slot = [1]
 
@@ -717,18 +746,59 @@ def _compile_node_x86_64(
                 a.mov_r64_imm64(1, out_mask); a.and_r64_r64(0, 1)
             a.mov_rbp_disp_r64(dst_disp, 0)
         elif op == "DMUL":
+            # Phase 23 (P1-19): exact 128-bit scaled multiply (Spec 2.3),
+            # matching C11 __int128: |a*b| in rdx:rax, divide by 10^S,
+            # trap (1, 1005) iff the quotient leaves Int64.
             ps = [p.strip() for p in args.strip("[]").split(",")]
             emit_expr(ps[0], slot_map); a.push_r64(0)
-            emit_expr(ps[1], slot_map); a.mov_r64_r64(1, 0); a.pop_r64(0)
-            a.imul_r64_r64(0, 1)
-            l_ok = fresh_lbl("dmulok"); a.jcc("no", l_ok); emit_trap(AX_ERR_ARITH_OVERFLOW); a.label(l_ok)
-            a.mov_r64_imm64(1, dec_factor); a.cqo(); a.idiv_r64(1)
+            emit_expr(ps[1], slot_map); a.mov_r64_r64(1, 0); a.pop_r64(0)  # rax=a rcx=b
+            a.mov_r64_r64(8, 0); a.sar_r64_imm8(8, 63)
+            a.mov_r64_r64(9, 1); a.sar_r64_imm8(9, 63); a.xor_r64_r64(8, 9)  # r8 = sign mask
+            a.mov_r64_r64(10, 0); a.sar_r64_imm8(10, 63); a.xor_r64_r64(0, 10); a.sub_r64_r64(0, 10)  # rax=|a|
+            a.mov_r64_r64(11, 1); a.sar_r64_imm8(11, 63); a.xor_r64_r64(1, 11); a.sub_r64_r64(1, 11)  # rcx=|b|
+            a.mul_r64(1)  # rdx:rax = |a|*|b|
+            a.mov_r64_imm64(1, dec_factor)
+            a.push_r64(0)  # save lo
+            a.mov_r64_r64(0, 2); a.mov_r64_imm64(2, 0); a.div_r64(1)  # rax=q_hi rdx=rem
+            l_qok = fresh_lbl("dmqok"); a.test_r64_r64(0, 0); a.jcc("z", l_qok); emit_trap(AX_ERR_ARITH_OVERFLOW); a.label(l_qok)
+            a.pop_r64(0); a.div_r64(1)  # rax=q_lo
+            l_done = fresh_lbl("dmdone"); l_pos = fresh_lbl("dmpos")
+            a.mov_r64_imm64(10, (1 << 63) - 1)
+            a.cmp_r64_imm8(8, 0); a.jcc("ge", l_pos)
+            a.mov_r64_imm64(10, 1 << 63); a.cmp_r64_r64(0, 10); a.jcc("be", l_done); emit_trap(AX_ERR_ARITH_OVERFLOW)
+            a.label(l_pos)
+            a.cmp_r64_r64(0, 10); a.jcc("be", l_done); emit_trap(AX_ERR_ARITH_OVERFLOW)
+            a.label(l_done)
+            a.cmp_r64_imm8(8, 0); l_nz = fresh_lbl("dmnz"); a.jcc("ge", l_nz); a.neg_r64(0); a.label(l_nz)
             a.mov_rbp_disp_r64(dst_disp, 0)
-        elif op in ("DIV", "DDIV"):
+        elif op == "DDIV":
+            # Phase 23 (P1-19): exact 128-bit numerator (Spec 2.3):
+            # |a|*10^S in rdx:rax, unsigned div by |b| with the
+            # hi>=|b| pre-check (quotient would exceed u64), then
+            # the signed Int64 range check. Mirrors C11 __int128.
+            ps = [p.strip() for p in args.strip("[]").split(",")]
+            emit_expr(ps[0], slot_map); a.push_r64(0)
+            emit_expr(ps[1], slot_map); a.mov_r64_r64(1, 0); a.pop_r64(0)  # rax=a rcx=b
+            l_dnz = fresh_lbl("ddnz"); a.test_r64_r64(1, 1); a.jcc("nz", l_dnz); emit_trap(AX_ERR_DIV_BY_ZERO); a.label(l_dnz)
+            a.mov_r64_r64(8, 0); a.sar_r64_imm8(8, 63)
+            a.mov_r64_r64(9, 1); a.sar_r64_imm8(9, 63); a.xor_r64_r64(8, 9)
+            a.mov_r64_r64(10, 0); a.sar_r64_imm8(10, 63); a.xor_r64_r64(0, 10); a.sub_r64_r64(0, 10)
+            a.mov_r64_r64(11, 1); a.sar_r64_imm8(11, 63); a.xor_r64_r64(1, 11); a.sub_r64_r64(1, 11)
+            a.mov_r64_imm64(10, dec_factor); a.mul_r64(10)  # rdx:rax = |a|*10^S
+            l_dok = fresh_lbl("ddok"); a.cmp_r64_r64(2, 1); a.jcc("b", l_dok); emit_trap(AX_ERR_ARITH_OVERFLOW); a.label(l_dok)
+            a.div_r64(1)  # rax=quotient magnitude (fits u64 by pre-check)
+            l_ddone = fresh_lbl("dddone"); l_dpos = fresh_lbl("ddpos")
+            a.mov_r64_imm64(10, (1 << 63) - 1)
+            a.cmp_r64_imm8(8, 0); a.jcc("ge", l_dpos)
+            a.mov_r64_imm64(10, 1 << 63); a.cmp_r64_r64(0, 10); a.jcc("be", l_ddone); emit_trap(AX_ERR_ARITH_OVERFLOW)
+            a.label(l_dpos)
+            a.cmp_r64_r64(0, 10); a.jcc("be", l_ddone); emit_trap(AX_ERR_ARITH_OVERFLOW)
+            a.label(l_ddone)
+            a.cmp_r64_imm8(8, 0); l_dnz2 = fresh_lbl("ddnz2"); a.jcc("ge", l_dnz2); a.neg_r64(0); a.label(l_dnz2)
+            a.mov_rbp_disp_r64(dst_disp, 0)
+        elif op == "DIV":
             ps = [p.strip() for p in args.strip("[]").split(",")]
             emit_expr(ps[0], slot_map)
-            if op == "DDIV":
-                a.mov_r64_imm64(1, dec_factor); a.imul_r64_r64(0, 1)
             a.push_r64(0)
             emit_expr(ps[1], slot_map); a.mov_r64_r64(1, 0); a.pop_r64(0)  # rax=num, rcx=den
             l_nz = fresh_lbl("divnz"); a.test_r64_r64(1, 1); a.jcc("nz", l_nz); emit_trap(AX_ERR_DIV_BY_ZERO); a.label(l_nz)
@@ -822,12 +892,15 @@ def _compile_node_x86_64(
             ral = [x.strip() for x in inner.split(",") if x.strip()]
             if tgt not in node_map:
                 raise CodegenSecurityError(f"Direct x86-64 backend only supports local @node CALLs, got '{tgt}'")
-            if tgt == node.name:
-                l_rf = fresh_lbl("rfok")
-                a.test_r64_r64(12, 12); a.jcc("nz", l_rf)
-                emit_trap(AX_ERR_FUEL_EXHAUSTED)
-                a.label(l_rf)
-                a.dec_r64(12)
+            if len(ral) > 6:
+                raise CodegenSecurityError(f"x86-64 direct backend supports up to 6 CALL args, got {len(ral)} on '{tgt}'")
+            # Phase 23: fuel is spent on every CALL hop (mutual recursion
+            # also terminates), mirroring the native evaluator.
+            l_rf = fresh_lbl("rfok")
+            a.test_r64_r64(12, 12); a.jcc("nz", l_rf)
+            emit_trap(AX_ERR_FUEL_EXHAUSTED)
+            a.label(l_rf)
+            a.dec_r64(12)
             # Evaluate args onto stack first, then pop into SysV regs
             for x in ral:
                 emit_expr(x, slot_map); a.push_r64(0)

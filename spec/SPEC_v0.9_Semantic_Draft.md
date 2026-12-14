@@ -185,3 +185,40 @@ Normative table: `docs/native-subset-matrix.md`. Summary:
   hard word budget in the AArch64 emitter (overflow ⇒ build failure,
   never a truncated binary). Single-node emitters (AArch64/Wasm/GPU)
   reject multi-node programs with rc=2.
+
+## 8. Backend Parity & Arity Contract (Phase 23 `AX-BACKEND-PARITY`)
+
+- **Overflow parity**: `ADD`/`SUB`/`MUL`/`DADD`/`DSUB` trap `(1, 1005)`
+  on Int64 overflow on every backend (C11, Wasm, x86_64) — never wrap.
+  `DMUL` is exact in 128 bits everywhere (Wasm via limb `mul128`,
+  x86_64/C11 via hardware/`__int128`): the quotient traps `(1, 1005)`
+  iff it leaves Int64. `DDIV` is likewise exact on C11/x86_64/oracle;
+  on Wasm (no i128 division in MVP) a scaling-overflow pre-check traps
+  `(1, 1005)` when the intermediate `a*10^S` leaves Int64 even if the
+  final quotient would fit — a documented fail-closed restriction of
+  the Wasm leg (see `docs/project/auditoria-fase23/AX-PHASE23-001_RELATORIO.md`).
+  `@systems` unsigned arithmetic wraps modulo 2^W by definition and
+  never traps on overflow. `SHR` is the logical shift of §2.2 on every
+  backend; shift counts outside `[0, W)` trap `(1, 1015)`.
+- **Arity contract**: invoking a node requires exactly its scalar
+  argument count (Union/Enum parameters consume two slots: tag +
+  payload; `@cap`/`Str` parameters are not scalar). Python entry
+  points (`AxiomMerkleCache.invoke_node`, structured invoke,
+  `AxiomWasmVM.invoke`) raise `ValueError` on mismatch before
+  executing — never out-of-bounds reads or silent zero-fill. Codegen
+  backends reject over-wide signatures at emit time (x86_64: >6
+  scalar params or CALL args; AArch64: >8).
+- **Differential oracle**: `axiomc/semantic_oracle.py` evaluates nodes
+  directly from the AST with exact integer semantics and the trap
+  table above. The 4-way differential suite
+  (`tests/adversarial/test_phase23_backend_parity_suite.py`) compares
+  Oracle === C11 === Wasm === x86_64 ELF over >1,000 extreme cases
+  and ≥2,000 generated programs; on traps it compares `(tag, err)`
+  exactly and `val` only on success (trap-detail `val` conventions
+  differ legitimately: x86_64 ELF traps carry `val=0`, C11/Wasm carry
+  the guard instruction index).
+- **Experimental backends** (AArch64/WGSL/CUDA) remain blocked from
+  parity claims without real execution (qemu/naga/nvcc): codegen
+  defects found by inspection are fixed (SP-relative AArch64 slots,
+  WGSL 64-bit types, always-declared fuel), but no execution parity
+  is asserted for them.

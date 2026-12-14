@@ -95,8 +95,17 @@ def emit_wgsl_kernel(prog: ProgramAST, workgroup_size: int = 64) -> GPUKernelArt
     is_sys = (prog.profile == "@systems") or is_systems_type(node.out_type)
     dec_scale = get_node_decimal_scale(node) if prog.profile == "@finance" else 0
     dec_factor = (10 ** dec_scale) if dec_scale > 0 else 1
-    wt = "f32" if is_fp else ("u32" if is_sys else "i32")
-    zero_lit = "0.0" if is_fp else ("0u" if is_sys else "0i")
+    # Phase 23 (P0-20): never silently truncate 64-bit types to 32-bit.
+    _out_base = node.out_type.split("<", 1)[0].strip()
+    if is_fp:
+        wt = "f64" if _out_base == "Float64" else "f32"
+    elif is_sys:
+        wt = "u64" if systems_bitwidth(node.out_type) >= 64 else "u32"
+    elif _out_base in ("Int64", "Decimal") or _out_base.startswith("Decimal<"):
+        wt = "i64"
+    else:
+        wt = "i32"
+    zero_lit = "0.0" if wt in ("f32", "f64") else ("0u" if wt.startswith("u") else ("0i64" if wt == "i64" else "0i"))
     fuel_budget = parse_steps_budget(node.budget) or 0
 
     params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
@@ -120,8 +129,7 @@ def emit_wgsl_kernel(prog: ProgramAST, workgroup_size: int = 64) -> GPUKernelArt
         "    if (idx >= ax_meta.count) { return; }",
         "    out_err[idx] = 0u;",
     ])
-    if fuel_budget > 0:
-        lines.append(f"    var ax_fuel: u32 = {fuel_budget}u;")
+    lines.append(f"    var ax_fuel: u32 = {fuel_budget}u;")
 
     vmap: Dict[str, str] = {}
     for pn, _ in params:
@@ -230,8 +238,7 @@ def emit_cuda_kernel(prog: ProgramAST, workgroup_size: int = 64) -> GPUKernelArt
         "    if (idx >= count) return;",
         "    out_err[idx] = 0;",
     ]
-    if fuel_budget > 0:
-        lines.append(f"    unsigned int ax_fuel = {fuel_budget}U;")
+    lines.append(f"    unsigned int ax_fuel = {fuel_budget}U;")
 
     vmap: Dict[str, str] = {}
     for pn, _ in params:

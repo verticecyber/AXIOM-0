@@ -29,7 +29,8 @@ from .codegen_wasm import (
     OP_I64_EQZ, OP_I64_EXTEND_I32_S, OP_I64_EXTEND_I32_U, OP_I64_GE_S,
     OP_I64_GT_S, OP_I64_LE_S, OP_I64_LOAD, OP_I64_LT_S, OP_I64_MUL,
     OP_I64_NE, OP_I64_OR, OP_I64_SHL, OP_I64_SHR_U, OP_I64_STORE,
-    OP_I64_SUB, OP_I64_XOR, OP_I64_GE_U,
+    OP_I64_SUB, OP_I64_XOR, OP_I64_GE_U, OP_I64_DIV_U, OP_I64_REM_S, OP_I64_REM_U, OP_I64_SHR_S,
+    OP_I64_LT_U, OP_I64_GT_U, OP_I64_LE_U,
     OP_F64_ABS, OP_F64_ADD, OP_F64_CONST, OP_F64_DIV, OP_F64_EQ, OP_F64_GE, OP_F64_GT,
     OP_F64_LE, OP_F64_LT, OP_F64_MAX, OP_F64_MIN, OP_F64_MUL, OP_F64_NE, OP_F64_NEG,
     OP_F64_REINTERPRET_I64, OP_F64_SUB, OP_I64_REINTERPRET_F64,
@@ -49,7 +50,10 @@ class WasmCapabilityDeniedError(PermissionError):
 
 
 class WasmTrapError(RuntimeError):
-    pass
+    """Host trap with an optional AXIOM err_code for typed conversion in invoke()."""
+    def __init__(self, message, err_code=None):
+        super().__init__(message)
+        self.err_code = err_code
 
 
 def _u32(x: int) -> int:
@@ -73,9 +77,9 @@ def _s64(x: int) -> int:
 def _c_div_s64(a: int, b: int) -> int:
     a, b = _s64(a), _s64(b)
     if b == 0:
-        raise WasmTrapError("integer divide by zero")
+        raise WasmTrapError("integer divide by zero", 1006)
     if a == -(1 << 63) and b == -1:
-        raise WasmTrapError("integer overflow")
+        raise WasmTrapError("integer overflow", 1005)
     q = abs(a) // abs(b)
     return _s64(-q if (a < 0) ^ (b < 0) else q)
 
@@ -365,7 +369,7 @@ class AxiomWasmVM:
         while pc < n_ops:
             self.steps += 1
             if self.steps > self.max_steps:
-                raise WasmTrapError("Wasm execution step budget exceeded")
+                raise WasmTrapError("Wasm execution step budget exceeded", 1013)
             ins = ops[pc]
             op = ins[0]
 
@@ -503,6 +507,26 @@ class AxiomWasmVM:
                 b, a = val_stack.pop(), val_stack.pop(); val_stack.append(_s64(a * b)); pc += 1
             elif op == OP_I64_DIV_S:
                 b, a = val_stack.pop(), val_stack.pop(); val_stack.append(_c_div_s64(a, b)); pc += 1
+            elif op == OP_I64_DIV_U:
+                b, a = _u64(val_stack.pop()), _u64(val_stack.pop())
+                if b == 0: raise WasmTrapError("integer divide by zero", 1006)
+                val_stack.append(_s64(a // b)); pc += 1
+            elif op == OP_I64_REM_S:
+                b, a = val_stack.pop(), val_stack.pop()
+                if b == 0: raise WasmTrapError("integer divide by zero", 1006)
+                val_stack.append(_s64(0 if (a == -(1 << 63) and b == -1) else a - _c_div_s64(a, b) * b)); pc += 1
+            elif op == OP_I64_REM_U:
+                b, a = _u64(val_stack.pop()), _u64(val_stack.pop())
+                if b == 0: raise WasmTrapError("integer divide by zero", 1006)
+                val_stack.append(_s64(a % b)); pc += 1
+            elif op == OP_I64_SHR_S:
+                b, a = val_stack.pop() & 63, _s64(val_stack.pop()); val_stack.append(_s64(a >> b)); pc += 1
+            elif op == OP_I64_LT_U:
+                b, a = _u64(val_stack.pop()), _u64(val_stack.pop()); val_stack.append(1 if a < b else 0); pc += 1
+            elif op == OP_I64_GT_U:
+                b, a = _u64(val_stack.pop()), _u64(val_stack.pop()); val_stack.append(1 if a > b else 0); pc += 1
+            elif op == OP_I64_LE_U:
+                b, a = _u64(val_stack.pop()), _u64(val_stack.pop()); val_stack.append(1 if a <= b else 0); pc += 1
             elif op == OP_I64_AND:
                 b, a = val_stack.pop(), val_stack.pop(); val_stack.append(_s64(a & b)); pc += 1
             elif op == OP_I64_OR:
@@ -570,13 +594,26 @@ class AxiomWasmVM:
         kind, fidx = self.mod.exports[clean]
         if kind != 0x00:
             raise ValueError(f"Export '{clean}' is not a function")
+        _n_imp = len(self.mod.imports)
+        _tidx = self.mod.imports[fidx][2] if fidx < _n_imp else self.mod.func_types[fidx - _n_imp]
+        _expected = len(self.mod.types[_tidx][0])
+        if len(args or []) != _expected:
+            raise ValueError(f"Wasm arity mismatch for '{clean}': expected {_expected} args, got {len(args or [])}")
 
         # Reset header counters & step count before invocation
         self.memory[0:ARENA_BASE] = b"\x00" * ARENA_BASE
         self.steps = 0
         t0 = time.perf_counter_ns()
         packed_args = [struct.unpack('<q', struct.pack('<d', a))[0] if isinstance(a, float) else int(a) for a in (args or [])]
-        ret_v = self._exec_func(fidx, packed_args)
+        try:
+            ret_v = self._exec_func(fidx, packed_args)
+        except WasmTrapError as _trap:
+            if _trap.err_code is None:
+                raise
+            self._mem_write_i32(HDR_TAG, 1)
+            self._mem_write_i32(HDR_ERR, _trap.err_code)
+            self._mem_write_i64(HDR_VAL, 0)
+            ret_v = 0
         elapsed_ns = time.perf_counter_ns() - t0
 
         tag = self._mem_read_i32(HDR_TAG)

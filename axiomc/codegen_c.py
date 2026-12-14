@@ -237,6 +237,7 @@ def generate_c11_module(prog: ProgramAST, runtime_header: str = "runtime/axiom_r
                 profile=prog.profile, self_name=h_name, out_type=h_decl.out_type, dec_scale=0,
             ))
             lines.extend(["}", ""])
+    _seen_h_wrappers = set()
     for node in prog.nodes:
         node_c, node_hash = _c_ident(node.name), compute_node_merkle_hash(node)
         arena_bytes = parse_mem_budget_bytes(node.budget, default_bytes=65536)
@@ -310,6 +311,12 @@ def generate_c11_module(prog: ProgramAST, runtime_header: str = "runtime/axiom_r
             if persist_slots > 0
             else []
         )
+        _h_lines = [] if node_hash in _seen_h_wrappers else [
+            f"ax_res_t ax_invoke_ext_h_{node_hash[4:]}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_extern_fn_t extern_cb, ax_telemetry_t* out_tel) {{",
+            f"    return ax_invoke_data_{node_c}(int_args, str_arg, infer_cb, cap_cb, extern_cb, NULL, NULL, out_tel);",
+            "}",
+        ]
+        _seen_h_wrappers.add(node_hash)
         lines.extend([
             f"ax_res_t ax_invoke_data_{node_c}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_extern_fn_t extern_cb, ax_extern_struct_fn_t ext_struct_cb, ax_struct_out_t* out_struct, ax_telemetry_t* out_tel) {{",
             f"    static AX_ALIGN64 uint8_t arena_buf[{arena_bytes}];",
@@ -330,9 +337,7 @@ def generate_c11_module(prog: ProgramAST, runtime_header: str = "runtime/axiom_r
             f"ax_res_t ax_invoke_ext_{node_c}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_extern_fn_t extern_cb, ax_telemetry_t* out_tel) {{",
             f"    return ax_invoke_data_{node_c}(int_args, str_arg, infer_cb, cap_cb, extern_cb, NULL, NULL, out_tel);",
             "}",
-            f"ax_res_t ax_invoke_ext_h_{node_hash[4:]}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_extern_fn_t extern_cb, ax_telemetry_t* out_tel) {{",
-            f"    return ax_invoke_data_{node_c}(int_args, str_arg, infer_cb, cap_cb, extern_cb, NULL, NULL, out_tel);",
-            "}",
+            *_h_lines,
             f"ax_res_t ax_invoke_{node_c}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_telemetry_t* out_tel) {{",
             f"    return ax_invoke_ext_{node_c}(int_args, str_arg, infer_cb, cap_cb, NULL, out_tel);",
             "}", "",
