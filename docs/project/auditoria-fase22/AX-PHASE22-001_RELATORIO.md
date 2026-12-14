@@ -83,3 +83,32 @@ Fase 16 + sintético com string; `fuel_accumulator` build+run = 55.
 - Artefatos de CI (workflow) seguem não ativados no clone público
   (conteúdo em `docs/project/ci-workflows/`), mesma ressalva da F20;
   o fuzz roda como parte da suíte local.
+
+## 6. Rodada 2 — resposta ao veredito peer R1 (`REJECTED_WITH_BLOCKERS`)
+
+Veredito completo arquivado em `AX-PHASE22-001_VEREDITO_PEER_R1.md`
+(11 IDs aprovados; bloqueio em P0-01 e P2-07):
+
+1. **Vácuo sem obrigações**: `check` rejeita nó com zero cláusulas
+   POST (`no POST obligation … fail-closed, never vacuous`) antes do
+   passe POST/INV. Cobre sem-SPEC, SPEC vazio, só-PRE, só-INV e
+   só-TEST. Novo teste `test_check_rejects_vacuous_no_post_obligation`.
+2. **Profiles furando o gate**: `ax_subset_gate` agora rejeita rc=2
+   qualquer profile fora de `{@core,@verified,@systems,@finance}` em
+   check/build/run (`hash` segue sem gate). Novo teste
+   `test_gate_rejects_prohibited_profiles_on_verdict_commands`
+   (5 profiles × 3 comandos rc=2 + hash rc=0).
+
+Adaptação colateral declarada: o `bad.ax` do `test_phase12.test_03`
+ganhou `POST: OUT == 0` decidido para preservar a intenção do teste
+(rejeição por TEST vector, `SPEC_TEST_VECTOR_CHECK`); sem isso o
+veredito vácuo o rejeitaria antes, corretamente mas mudando o estágio
+exercitado. O programa do teste de literal `INT64_MIN` da suíte F22
+também ganhou POST decidido pelo mesmo motivo.
+
+Evidência da rodada 2 (nesta sessão): suíte F22 17/17 OK; suíte
+completa **257 testes OK (10 expected failures)**; fuzz próprio do
+auditor (5.000 vetores, check+build) sem falhas — não reexecutado aqui
+por equivalência de método, rerodado na re-auditoria. Status segue
+`READY_FOR_REAUDIT`; promoção somente com a re-auditoria aprovar os
+dois PoCs e a regressão (adendo em `PROMPT_VALIDACAO_F22.md`).

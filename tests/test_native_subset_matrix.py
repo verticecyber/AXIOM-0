@@ -209,6 +209,53 @@ class TestNativeSubsetMatrix(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stderr[:200])
         self.assertIn("empty interval", r.stderr)
 
+    def test_check_rejects_vacuous_no_post_obligation(self):
+        # Peer re-audit blocker 1 (Round 2): a verdict with zero POST/INV
+        # obligations is vacuous and must never be INTERVAL_VERIFIED.
+        variants = {
+            "no SPEC": (
+                "!AXIOM v0.1 @core\n@node #n\n  IN: [x: Int64]\n  OUT: Int64\n"
+                "  CAPS: []\n  BUDGET: []\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
+            ),
+            "empty SPEC": _prog("    %0 = ADD [x, 1]\n    RET %0\n", pre=None, post=None),
+            "PRE only": _prog(
+                "    %0 = ADD [x, 1]\n    RET %0\n", pre="x >= 0 AND x <= 10", post=None),
+            "TEST only": _prog(
+                "    %0 = ADD [x, 1]\n    RET %0\n  SPEC:\n    TEST: [1] => 2\n",
+                pre=None, post=None),
+        }
+        for name, src in variants.items():
+            with self.subTest(case=name):
+                r = self.run_native(src)
+                self.assertClean(r)
+                self.assertEqual(r.returncode, 1, r.stderr[:200])
+                self.assertIn("no POST obligation", r.stderr)
+        # INV-only is likewise vacuous for the native verdict.
+        inv_only = _prog(
+            "    %0 = ADD [x, 1]\n    RET %0\n", pre="x >= 0 AND x <= 10", post=None)
+        inv_only = inv_only.replace(
+            "    PRE: x >= 0 AND x <= 10\n", "    PRE: x >= 0 AND x <= 10\n    INV: OUT >= 0\n")
+        r = self.run_native(inv_only)
+        self.assertClean(r)
+        self.assertEqual(r.returncode, 1, r.stderr[:200])
+        # Identity stays ungated: hash of a no-SPEC program still works.
+        r_hash = self.run_native(variants["no SPEC"], cmd="hash")
+        self.assertClean(r_hash, allowed=(0,))
+
+    def test_gate_rejects_prohibited_profiles_on_verdict_commands(self):
+        # Peer re-audit blocker 2 (Round 2): profiles outside the subset
+        # must be rc=2 on check/build/run and ungated on hash.
+        for prof in ("@edge", "@stochastic", "@tensor", "@async", "@multitheory"):
+            src = SIMPLE.replace("@core", prof)
+            with self.subTest(profile=prof):
+                for cmd, extra in (("check", []), ("build", ["--target", "x86_64", "-o", os.path.join(self.tmp, "pbin")]), ("run", [])):
+                    r = self.run_native(src, cmd=cmd, extra=extra)
+                    self.assertClean(r)
+                    self.assertEqual(r.returncode, 2, f"{prof}/{cmd}: {r.stderr[:200]}")
+                    self.assertIn("UNSUPPORTED_IN_NATIVE_SUBSET", r.stderr)
+                r_hash = self.run_native(src, cmd="hash")
+                self.assertClean(r_hash, allowed=(0,))
+
     # ---- parser hardening (P0-02/P1-07/P1-08) -------------------------------
     def test_parser_rejects_nul_invalid_utf8_and_oversize(self):
         good = SIMPLE.encode("utf-8")
@@ -281,7 +328,7 @@ class TestNativeSubsetMatrix(unittest.TestCase):
         # INT64_MIN itself is representable and must survive intact.
         min_src = (
             "!AXIOM v0.1 @core\n@node #n\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n"
-            "  SPEC:\n    PRE: x >= 0 AND x <= 10\n    TEST: [0] => -9223372036854775808\n"
+            "  SPEC:\n    PRE: x >= 0 AND x <= 10\n    POST: OUT <= 0\n    TEST: [0] => -9223372036854775808\n"
             "  BODY:\n    %0 = CONST -9223372036854775808\n    RET %0\n"
         )
         r3 = self.run_native(min_src)

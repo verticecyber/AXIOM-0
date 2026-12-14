@@ -76,6 +76,9 @@ never clamped; `−9223372036854775808` is representable exactly.
   parameter/OUT intervals. Undecided atoms (top interval, unsupported
   atom form, unknown variable, loop variables) reject fail-closed —
   the historical “skip when unbounded” behavior is gone.
+- At least one `POST` clause per node is required: zero-obligation
+  verdicts (no `SPEC:`, empty `SPEC:`, PRE-only, INV-only, TEST-only)
+  are rejected as vacuous (peer re-audit blocker 1, round 2).
 - Division by a possibly-zero interval and out-of-range shifts reject.
   Arithmetic domains are `__int128` saturating (no signed-overflow UB).
 - `TEST` vectors are evaluated with fuel; every `CALL` hop spends fuel

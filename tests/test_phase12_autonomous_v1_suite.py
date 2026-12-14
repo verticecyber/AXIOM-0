@@ -119,7 +119,10 @@ class TestAxiomPhase12AutonomousV1(unittest.TestCase):
         # Verify fail-closed rejection on bad TEST vector, forbidden bitwise in @core, and unbounded LOOP!
         bad_ax = os.path.join(self.tmp_dir, "bad.ax")
         with open(bad_ax, "w", encoding="utf-8") as f:
-            f.write("!AXIOM v0.1 @core\n@node #lazy\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n    TEST: [10] => 20\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
+            # Phase 22 round 2: decided POST added so the rejection under
+            # test remains the TEST-vector mismatch (a POST-less program is
+            # now rejected earlier as vacuous, by design).
+            f.write("!AXIOM v0.1 @core\n@node #lazy\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT == 0\n    TEST: [10] => 20\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
         r_bad = subprocess.run([nat_bin, "check", bad_ax], capture_output=True, text=True)
         self.assertEqual(r_bad.returncode, 1)
         self.assertIn("SPEC_TEST_VECTOR_CHECK", r_bad.stderr)

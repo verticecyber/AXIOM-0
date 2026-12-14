@@ -1371,6 +1371,10 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
                variable) reject fail-closed — never skipped. */
             int64_t out_lo = IV_MIN, out_hi = IV_MAX;
             for (int k = 0; k < niv; ++k) if (strcmp(ivs[k].k, n->ret_expr) == 0) { out_lo = ivs[k].lo; out_hi = ivs[k].hi; break; }
+            if (n->n_post == 0) {
+                snprintf(err_buf, err_sz, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\nSTAGE:    NATIVE_FORMAL_INTERVAL_CHECK\nVIOLATED: no POST obligation on @node %s - INTERVAL_VERIFIED requires at least one decided POST (fail-closed, never vacuous)", n->name, n->merkle_hash, n->name);
+                return false;
+            }
             for (int k = 0; k < niv; ++k) {
                 if (ivs[k].lo > ivs[k].hi) {
                     snprintf(err_buf, err_sz, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\nSTAGE:    NATIVE_FORMAL_INTERVAL_CHECK\nVIOLATED: empty interval for '%s' ([%" PRId64 ", %" PRId64 "]) - PRE/GUARD unsatisfiable, fail-closed", n->name, n->merkle_hash, ivs[k].k, ivs[k].lo, ivs[k].hi);
@@ -2419,6 +2423,15 @@ static bool ax_subset_gate(const ax_prog_t* prog, bool for_check, char* err_buf,
     if (prog->has_unsupported_decl) {
         snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: %s", prog->unsupported[0] ? prog->unsupported : "unsupported declaration");
         return false;
+    }
+    {
+        static const char* const allowed_profiles[] = {"@core", "@verified", "@systems", "@finance", NULL};
+        bool prof_ok = false;
+        for (int pi = 0; allowed_profiles[pi]; ++pi) if (strcmp(prog->profile, allowed_profiles[pi]) == 0) prof_ok = true;
+        if (!prof_ok) {
+            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: profile '%s' outside native subset", prog->profile);
+            return false;
+        }
     }
     static const char* const allowed_bases[] = {"Int64", "UInt8", "UInt32", "UInt64", "Decimal", NULL};
     for (int ni = 0; ni < prog->n_nodes; ++ni) {

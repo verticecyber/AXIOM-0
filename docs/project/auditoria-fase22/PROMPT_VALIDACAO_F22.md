@@ -109,3 +109,58 @@ gcc -std=c11 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -o /tmp/a
   `REMEDIATION_STATUS`/`AX-GOV-001`/`AX-PLAN-001` liberando a Fase 23.
   Qualquer bypass executável (veredito falso, truncagem silenciosa,
   crash de sanitizer, gate furado) ⇒ `REJECTED_WITH_BLOCKERS`.
+
+---
+
+## Adendo — Rodada 2 (correção dos bloqueios R1)
+
+A rodada 1 foi `REJECTED_WITH_BLOCKERS` com dois bypasses executáveis
+(veredito completo em `AX-PHASE22-001_VEREDITO_PEER_R1.md`). O executor
+declara ter corrigido exatamente esses dois pontos:
+
+1. **Vácuo**: `check` rejeita nó sem nenhuma cláusula POST
+   (`no POST obligation … fail-closed, never vacuous`).
+2. **Profiles**: `ax_subset_gate` rejeita rc=2 profiles fora de
+   `{@core,@verified,@systems,@finance}` em check/build/run.
+
+Re-audite **somente** estes dois PoCs mais a regressão completa —
+mas tente furar as correções com variantes suas:
+
+```bash
+# PoC 1 (R1): veredito vácuo
+cat > /tmp/nospec.ax <<'EOF'
+!AXIOM v0.1 @core
+@node #n
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: []
+  BODY:
+    %0 = ADD [x, 1]
+    RET %0
+EOF
+axiom-native check /tmp/nospec.ax; echo rc=$?   # esperado: 1 (rejeita, sem INTERVAL_VERIFIED)
+# Variantes obrigatórias: SPEC vazio; só PRE; só INV; só TEST;
+# POST presente mas em outro nó (nó A com POST, nó B sem — B deve rejeitar);
+# POST só em comentário/forma inválida; INV-only com TEST correto.
+
+# PoC 2 (R1): profile proibido
+sed 's/@core/@edge/' programa_valido.ax > /tmp/edge.ax
+axiom-native check /tmp/edge.ax; echo rc=$?    # esperado: 2
+axiom-native build /tmp/edge.ax --target x86_64 -o /tmp/edge_bin; echo rc=$?  # esperado: 2
+axiom-native run /tmp/edge.ax --ints=5; echo rc=$?  # esperado: 2
+axiom-native hash /tmp/edge.ax; echo rc=$?    # esperado: 0 (sem gate)
+# Variantes: @stochastic @tensor @async @multitheory nos 4 comandos;
+# profile válido com DOMAIN: proibido por nó (deve continuar aceito se a
+# matriz só restringe o profile do programa — confira doc×comportamento);
+# case/espaços extras no header.
+```
+
+Evidência mínima da rodada 2: os dois PoCs acima (rc e stderr),
+`.venv/bin/python3 -m unittest tests.test_native_subset_matrix`
+(esperado: verde, incluindo os dois testes novos da rodada) e a suíte
+completa (`discover -s tests`), com números brutos. Veredito no mesmo
+formato, restrito aos IDs P0-01 e P2-07 mais qualquer regressão que
+você encontrar: se os dois bloqueios estiverem fechados sem bypass
+novo e a suíte estiver verde, recomende `CLOSED_VERIFIED` com os
+textos de promoção; senão, `REJECTED_WITH_BLOCKERS` com PoC.
