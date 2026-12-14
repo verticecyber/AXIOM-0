@@ -10,7 +10,7 @@ from .codegen_x86_64 import generate_x86_64_elf
 from .wasm_vm import AxiomWasmVM
 from .gbnf_gen import generate_scoped_gbnf
 from .infer_bridge import generate_return_gbnf
-from .ir import compute_node_merkle_hash, emit_l1, encode_l0_binary, encode_l0_v2_binary
+from .ir import compute_node_merkle_hash, emit_l1, encode_l0_v3_binary
 from .lens import reanchor_lens_edits, render_lens
 from .lexer_parser import SyntaxErrorAxiom, parse_l1
 from .lsp_server import AxiomLSPServer
@@ -178,7 +178,7 @@ def main(argv=None) -> int:
     p_run = sub.add_parser("run"); p_run.add_argument("file"); p_run.add_argument("--node", default=None); p_run.add_argument("--ints", default=""); p_run.add_argument("--str", default=""); p_run.add_argument("--target", choices=["c11", "wasm"], default="c11"); p_run.add_argument("--registry", default=None); p_run.add_argument("--policy", default=None); p_run.add_argument("--allow-unsigned-policy", action="store_true"); p_run.add_argument("--trusted-keys", default=None); p_run.add_argument("--cap-handler", choices=["identity"], default=None); p_run.add_argument("--allow-mock-infer", action="store_true")
     p_lens = sub.add_parser("lens"); p_lens.add_argument("file"); p_lens.add_argument("--contracts-only", action="store_true"); p_lens.add_argument("--reanchor", default=None)
     _add_policy_args(p_lens)
-    p_tr = sub.add_parser("transcode"); p_tr.add_argument("file"); p_tr.add_argument("--to", choices=["l0", "l0v2", "l1"], required=True)
+    p_tr = sub.add_parser("transcode"); p_tr.add_argument("file"); p_tr.add_argument("--to", choices=["l0", "l0v3", "l1"], required=True)
     p_q = sub.add_parser("query"); p_q.add_argument("root", nargs="?", default="."); p_q.add_argument("--in", dest="in_types", default=None); p_q.add_argument("--out", dest="out_type", default=None); p_q.add_argument("--caps", default=None); p_q.add_argument("--tier", default=None); p_q.add_argument("--spec", default=None); p_q.add_argument("--hash", dest="hash_prefix", default=None); p_q.add_argument("--json", action="store_true")
     p_pkg = sub.add_parser("pkg")
     _add_policy_args(p_pkg)
@@ -244,9 +244,9 @@ def main(argv=None) -> int:
                 print(json.dumps(out_d, indent=2) if args.json else f"PUBLISHED ✓  {pmeta.package_id} | capsules={out_d['capsules']}")
                 return 0
             elif args.action == "resolve":
-                if args.target.startswith("#h_"):
+                if args.target.startswith("#h3_"):
                     print(emit_l1(reg.fetch_capsule(args.target)))
-                elif args.target.startswith("#pkg_"):
+                elif args.target.startswith("#pkg3_"):
                     print(emit_l1(reg.fetch_package(args.target)))
                 else:
                     with open(args.target, "r", encoding="utf-8") as _pf: src_p = _pf.read()
@@ -418,8 +418,7 @@ def main(argv=None) -> int:
     elif args.cmd == "transcode":
         prog = parse_l1(src)
         if args.to == "l1": print(emit_l1(prog))
-        elif args.to == "l0": blob = encode_l0_binary(prog); print(f"L0 Binary Graph: {len(blob)} bytes | SHA-256: {blob[8:40].hex()[:16]}...")
-        elif args.to == "l0v2": blob = encode_l0_v2_binary(prog); print(f"L0v2 Pure Binary Graph (AX0\\x02): {len(blob)} bytes | SHA-256: {blob[8:40].hex()[:16]}...")
+        elif args.to in ("l0", "l0v3"): blob = encode_l0_v3_binary(prog); print(f"L0v3 Pure Binary Graph (AX0\\x03): {len(blob)} bytes | SHA-256: {blob[8:40].hex()[:16]}...")
     return 0
 
 if __name__ == "__main__":

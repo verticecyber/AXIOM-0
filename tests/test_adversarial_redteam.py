@@ -4,7 +4,7 @@ from axiomc.ast_nodes import Instruction, NodeDecl, ProgramAST, SpecBlock
 from tests.operator_fixture import operator_policy
 from axiomc.cli import build_standalone_elf
 from axiomc.codegen_c import CodegenSecurityError, generate_c11_module
-from axiomc.ir import decode_l0_binary, encode_l0_binary
+from axiomc.ir import decode_l0_binary, encode_l0_v3_binary
 from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
 from axiomc.smt_verifier import verify_node_smt
 
@@ -40,6 +40,6 @@ class TestAxiomAdversarialRedTeam(unittest.TestCase):
         self.assertEqual(verify_node_smt(parse_l1(nonlin).nodes[0]).status, "REJECTED")
         huge = "!AXIOM v0.1 @verified\n@node #h\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT <= 2000000000\n  BODY:\n    %0 = VAL x\n    RET %0\n"
         self.assertEqual(verify_node_smt(parse_l1(huge).nodes[0]).status, "REJECTED")
-        blob = encode_l0_binary(parse_l1(huge))
+        blob = encode_l0_v3_binary(parse_l1(huge))
         tampered = bytearray(blob); tampered[-1] ^= 1
         with self.assertRaises(ValueError): decode_l0_binary(bytes(tampered))

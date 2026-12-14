@@ -14,7 +14,7 @@ from .ast_nodes import (
     CapDecl, EquivDecl, ExternDecl, FillDecl, HoleDecl, InferDecl,
     NodeDecl, ProgramAST, TypeDecl,
 )
-from .ir import compute_node_merkle_hash, emit_l1, encode_l0_binary
+from .ir import compute_fill_merkle_hash, compute_node_merkle_hash, compute_program_hashes_v3, emit_l1, encode_l0_v3_binary
 from .lexer_parser import SyntaxErrorAxiom, parse_l1, validate_wellformed_ast
 from .smt_verifier import SMTProofResult, _topological_node_order, is_accepted_verdict, verify_equivalence, verify_node_smt
 from .policy import policy_hash
@@ -27,7 +27,7 @@ RE_HASH_REF = re.compile(r"#[A-Za-z_][A-Za-z0-9_]*")
 def compute_contract_fingerprint(decl: Any) -> str:
     """Computes a canonical hash of a declaration's external contract (excluding BODY/RET for @node)."""
     if isinstance(decl, NodeDecl):
-        bud = ",".join(f"{k}{v}" for k, v in sorted(decl.budget.items()))
+        bud = ",".join(f"{k}{v}" for k, v in sorted(decl.budget.items()) if k != "Latency")
         payload = "|".join([
             "NODE_CONTRACT",
             decl.name,
@@ -42,7 +42,7 @@ def compute_contract_fingerprint(decl: Any) -> str:
             "INV:" + ";".join(re.sub(r"\s+", "", x) for x in decl.spec.inv),
         ])
     elif isinstance(decl, HoleDecl):
-        bud = ",".join(f"{k}{v}" for k, v in sorted(decl.budget.items()))
+        bud = ",".join(f"{k}{v}" for k, v in sorted(decl.budget.items()) if k != "Latency")
         payload = "|".join([
             "HOLE_CONTRACT", decl.name,
             "IN:" + ",".join(k + ":" + re.sub(r'\s+', '', t) for k, t in decl.inputs),
@@ -56,9 +56,11 @@ def compute_contract_fingerprint(decl: Any) -> str:
     elif isinstance(decl, CapDecl):
         payload = f"CAP|{decl.name}|{','.join(sorted(decl.allow))}|{','.join(sorted(decl.deny))}"
     elif isinstance(decl, ExternDecl):
-        payload = f"EXT|{decl.name}|{decl.cap}|{decl.op}|{decl.abi}|{decl.symbol}|{decl.inputs}|{decl.out_type}|{sorted(decl.budget.items())}"
+        payload = f"EXT|{decl.name}|{decl.cap}|{decl.op}|{decl.abi}|{decl.symbol}|{decl.inputs}|{decl.out_type}|{sorted((k, v) for k, v in decl.budget.items() if k != 'Latency')}"
     elif isinstance(decl, InferDecl):
-        payload = f"INF|{decl.name}|{decl.inputs}|{decl.out_type}|{decl.min_conf}|{decl.verify}|{sorted(decl.budget.items())}"
+        # Phase 21 (P1-10): model/prompt/fallback are part of the contract;
+        # changing them must change the fingerprint (and graph root).
+        payload = f"INF|{decl.name}|{decl.inputs}|{decl.out_type}|{decl.min_conf}|{decl.model_selector}|{decl.prompt!r}|{decl.verify}|{decl.fallback}|{sorted((k, v) for k, v in decl.budget.items() if k != 'Latency')}"
     else:
         payload = repr(decl)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
@@ -302,12 +304,15 @@ class AxiomGraphWorkspace:
         if _st:
             return False, "\n".join(_st), []
         _rt, _ht, _rm, _hm = compute_taint_summaries(_prog, policy=self.policy)
+        # Phase 21 (P1-10): proof-cache identity is the transitive program
+        # hash, so a callee body/cap/infer change invalidates the caller.
+        _prog_hashes = compute_program_hashes_v3(_prog)
         reverified: List[str] = []
         for nm in node_names:
             if nm not in self.nodes:
                 continue
             nd = self.nodes[nm]
-            nh = compute_node_merkle_hash(nd)
+            nh = _prog_hashes[nm]
             dsig = self._deps_contract_sig(nd)
             cached = self._proof_cache.get(nm)
             if cached is not None and cached[0] == nh and cached[1] == dsig + policy_hash(self.policy) and is_accepted_verdict(cached[2].status):
@@ -489,14 +494,26 @@ class AxiomGraphWorkspace:
         )
 
     def compute_graph_merkle_root(self) -> str:
-        items = [f"{nm}:{compute_node_merkle_hash(nd)}" for nm, nd in sorted(self.nodes.items())]
+        # Phase 21 (P1-10): root binds transitive node identities AND every
+        # non-node declaration (caps, types, externs incl. symbol, infers
+        # incl. prompt/model/fallback, holes and fills).
+        prog_hashes = compute_program_hashes_v3(self.to_program_ast())
+        items = [f"NODE:{nm}:{h}" for nm, h in sorted(prog_hashes.items())]
+        for kind_map in (self.types, self.caps, self.externs, self.infers, self.holes):
+            for nm in sorted(kind_map):
+                items.append(f"DECL:{nm}:{compute_contract_fingerprint(kind_map[nm])}")
+        for hole_name in sorted(self.fills):
+            fl = self.fills[hole_name]
+            fill_h = compute_fill_merkle_hash(self.holes[hole_name], fl) if hole_name in self.holes else "ORPHAN"
+            items.append(f"FILL:{hole_name}:{fill_h}")
         return "#g_" + hashlib.sha256("|".join(items).encode("utf-8")).hexdigest()[:16]
 
     def commit(self, out_ax_path: Optional[str] = None, out_l0_path: Optional[str] = None) -> GraphCommitResult:
+        _prog_hashes = compute_program_hashes_v3(self.to_program_ast())
         dirty = []
         for nm, nd in self.nodes.items():
             c = self._proof_cache.get(nm)
-            if c is None or c[0] != compute_node_merkle_hash(nd) or c[1] != self._deps_contract_sig(nd) + policy_hash(self.policy) or not is_accepted_verdict(c[2].status):
+            if c is None or c[0] != _prog_hashes[nm] or c[1] != self._deps_contract_sig(nd) + policy_hash(self.policy) or not is_accepted_verdict(c[2].status):
                 dirty.append(nm)
         if dirty:
             ok, err, _ = self._verify_node_set(dirty)
@@ -505,7 +522,7 @@ class AxiomGraphWorkspace:
 
         prog = self.to_program_ast()
         l1_txt = emit_l1(prog)
-        l0_bytes = encode_l0_binary(prog)
+        l0_bytes = encode_l0_v3_binary(prog)
 
         if out_ax_path:
             tmp_ax = f"{out_ax_path}.tmp.{os.getpid()}"

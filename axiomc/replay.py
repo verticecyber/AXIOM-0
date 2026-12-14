@@ -11,7 +11,7 @@ from .ast_nodes import ProgramAST
 from .codegen_c import _c_ident
 from .codegen_wasm import generate_wasm_module
 from .infer_bridge import DeterministicMockBackend, InferBackend, InferOutput
-from .ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_binary
+from .ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_v3_binary
 from .lexer_parser import parse_l1
 from .merkle_cache import AxiomMerkleCache
 from .telemetry import ERR_NAMES, TAG_NAMES
@@ -159,7 +159,7 @@ def record_execution(
     policy=None,
 ) -> ExecutionTape:
     prog = parse_l1(src_or_prog) if isinstance(src_or_prog, str) else src_or_prog
-    l0_hex = encode_l0_binary(prog).hex()
+    l0_hex = encode_l0_v3_binary(prog).hex()
     tn = prog.nodes[0] if node_name is None else next(n for n in prog.nodes if n.name == node_name)
     nh = compute_node_merkle_hash(tn)
     i_args = list(int_args or [])

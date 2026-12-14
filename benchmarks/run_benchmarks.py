@@ -2,7 +2,7 @@
 """AXIOM-0 Reproducible Benchmark Suite."""
 import argparse, os, re, shutil, sys, tempfile
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from axiomc.ir import emit_l1, encode_l0_v2_binary
+from axiomc.ir import emit_l1, encode_l0_v3_binary
 from axiomc.lexer_parser import parse_l1
 from axiomc.merkle_cache import AxiomMerkleCache
 
@@ -51,9 +51,9 @@ AXIOM_REF = """!AXIOM v0.1 @stochastic
 
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--quick", action="store_true"); ap.parse_args()
-    prog = parse_l1(AXIOM_REF); l1_canon = emit_l1(prog); l0v2_raw = encode_l0_v2_binary(prog)
+    prog = parse_l1(AXIOM_REF); l1_canon = emit_l1(prog); l0v3_raw = encode_l0_v3_binary(prog)
     rs_t, ax_l1_t = estimate_bpe_tokens(RUST_REF), estimate_bpe_tokens(l1_canon)
-    print(f"=== 1. L1 TOKEN & L0v2 BINARY DENSITY ===\n  Rust: {rs_t} est. tokens | AXIOM-0 L1 (with contracts): {ax_l1_t} est. tokens | L0v2 binary: {len(l0v2_raw)} bytes")
+    print(f"=== 1. L1 TOKEN & L0v3 BINARY DENSITY ===\n  Rust: {rs_t} est. tokens | AXIOM-0 L1 (with contracts): {ax_l1_t} est. tokens | L0v3 binary: {len(l0v3_raw)} bytes")
     tmp_c = tempfile.mkdtemp(prefix="axiom_bench_")
     try:
         cold = AxiomMerkleCache(cache_dir=tmp_c).build_verified(AXIOM_REF)

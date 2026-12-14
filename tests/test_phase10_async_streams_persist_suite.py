@@ -9,7 +9,7 @@ from axiomc.cli import build_standalone_elf
 from tests.operator_fixture import operator_cache_kwargs, operator_policy
 from axiomc.codegen_wasm import generate_wasm_module
 from axiomc.gbnf_gen import generate_scoped_gbnf
-from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_v3_binary, encode_l0_v3_binary
 from axiomc.lexer_parser import parse_l1
 from axiomc.merkle_cache import AxiomMerkleCache
 from axiomc.smt_verifier import verify_program_smt
@@ -42,8 +42,8 @@ class TestAxiomPhase10AsyncStreamsPersist(unittest.TestCase):
         self.assertNotIn('"PERSIST_DELTA"', g_worker)
 
         h_orig = compute_node_merkle_hash(prog.nodes[1])
-        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_binary(prog)).nodes[1]), h_orig)
-        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v2_binary(prog)).nodes[1]), h_orig)
+        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog)).nodes[1]), h_orig)
+        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog)).nodes[1]), h_orig)
 
     def test_02_structured_concurrency_blocks_orphans_double_await_task_budget_and_cap_escalation(self):
         orphan = self.pipe_src.replace("    %3 = AWAIT [%1]\n", "").replace("    %6 = SEND [%4, %3]", "    %6 = SEND [%4, %2]")

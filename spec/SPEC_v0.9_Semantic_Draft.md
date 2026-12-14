@@ -132,3 +132,23 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 ### 5.3 Static Verifier & Parser Resource Ceilings (Enforced Phase 18+)
 - `MAX_SOURCE_BYTES = 262,144` (256 KB), `MAX_LINE_BYTES = 4,096`, `MAX_AST_DEPTH = 32`, `MAX_AST_NODES = 256`, `MAX_CONJUNCTS = 128`, `Z3_OBLIGATION_TIMEOUT_MS = 2,000`, `Z3_CAPSULE_TIMEOUT_MS = 5,000`.
+
+## 6. L0v3 Binary Identity, Cache & Signed Registry (Phase 21 `AX-MERKLE-SEC`)
+
+### 6.1 Hash Layers
+- **Intrinsic node identity**: `compute_node_merkle_hash` — alpha-normalized node payload (IN/OUT/CAPS/BUDGET/DOMAIN/TIER/PRE/POST/INV/DECREASES/TEST/BODY/RET), published as `#h3_<32hex>` (first 128 bits of SHA-256). `Latency` budget entries are informative metadata and never enter any hash. String literals canonicalize as `Q<len>:<content>` (byte length, content verbatim); register substitution and whitespace removal apply only outside literals, so `"a b"` and `"ab"` never collide.
+- **Program identity**: `compute_program_hashes_v3` additionally binds the referenced `@cap` definitions, the transitive identities of callees (`CALL`/`SPAWN`/`MAP`/`FILTER`/`FOLD`/`PAR_MAP`), fill identities of used holes, and referenced `@extern`/`@infer`/`@type` definitions. Cyclic graphs use a deterministic `CYCLE:<name>` back-edge marker. Fill identity (`#f3_<32hex>`) binds the full hole contract, not only target/body/return.
+- **Packages**: `#pkg3_<32hex>` = first 128 bits of SHA-256 over the L0v3 blob.
+
+### 6.2 L0v3 Wire Format & Legacy Rejection
+- Magic `AX0\x03`, `>I` payload length, SHA-256 of payload, then the pure-binary section layout (ULEB128 counts/strings, u16 opcodes, 16-byte intrinsic hash per node). Golden vectors live in `tests/golden/l0v3/`.
+- Decoders are fail-closed: profile/tier/domain/ABI ids are strict (no laundering to defaults), every read is bounds-checked, ULEB128 is capped at 10 bytes/64 bits, trailing bytes are rejected, and the decoded AST must pass well-formedness validation. All decode failures raise `LegacyFormatUnsupportedError` (a `ValueError`).
+- Legacy artifacts (`AX0\x01`, `AX0\x02`, `#h_<12hex>`, `#pkg_<16hex>`) are rejected at every public boundary (decoder dispatch, parser `@import`, registry fetch/ingest/link, cache manifests). There is no silent fallback or reinterpretation.
+
+### 6.3 Compilation Cache (v3)
+- Default directory `~/.cache/axiom0/v3` with mode `0700` (explicit dirs are tightened). Cache keys (`ax3_<32hex>`) are computed over transitive program hashes plus the operator policy hash.
+- The per-directory HMAC secret (0600) and manifests are read with `O_NOFOLLOW`. On a hit, the `.so` bytes are read once, the HMAC is verified over exactly those bytes, and only a fresh private copy (0600, unlinked after load) is passed to `dlopen` — a pre-planted object is never executed.
+
+### 6.4 Signed Registry Packages
+- A capsule is the full transitive closure of its root; a package is the complete program. `link_program` hash-scopes imported names (`#nome__h3_<12hex>`) so consumer declarations cannot hijack imported behavior, and rewrites consumer references to the scoped root.
+- Packages may be Ed25519-signed over SHA-256(blob) by a publisher/architect key. When an operator trust store (`trust_roots.json` + monotonic `revocations.json`, `axiomc/trust_store.py`) is configured for a registry, unsigned, unknown-signer, expired, wrong-role, revoked, or tampered packages are rejected fail-closed at publish and at fetch. Without a trust store, unsigned local-operator mode applies (the Phase 20 operator-channel semantics).

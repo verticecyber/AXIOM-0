@@ -23,7 +23,7 @@ if REPO_ROOT not in sys.path:
 from examples.operator_policy import operator_policy
 from axiomc.gbnf_gen import generate_scoped_gbnf, validate_line_against_scoped_gbnf
 from axiomc.graph_workspace import AxiomGraphWorkspace
-from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, emit_l1, encode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, emit_l1, encode_l0_v3_binary
 from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
 from axiomc.smt_verifier import verify_program_smt
 from axiomc.static_analyzer import analyze_program_static
@@ -214,9 +214,9 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
                 ok_fix, _ = _verify_ax_src(t.repaired_ax)
             prog_ok = parse_l1(t.repaired_ax)
             l2_t = len(emit_l1(prog_ok).split())
-            v1_b = len(encode_l0_binary(prog_ok))
-            v2_b = len(encode_l0_v2_binary(prog_ok))
-            assert compute_node_merkle_hash(decode_l0_binary(encode_l0_v2_binary(prog_ok)).nodes[0]) == compute_node_merkle_hash(prog_ok.nodes[0])
+            v1_b = len(emit_l1(prog_ok).encode("utf-8")) + 40
+            v2_b = len(encode_l0_v3_binary(prog_ok))
+            assert compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog_ok)).nodes[0]) == compute_node_merkle_hash(prog_ok.nodes[0])
             p1 = ok_fix and not caught
             p2 = ok_fix
         elif t.special_mode == "cegis":
@@ -225,8 +225,8 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
             p1 = (sr.status == "SYNTHESIZED_PROVED" and sr.bindings == {"?c_scale": 5, "?c_bias": 10})
             p2 = p1
             l2_t = len(emit_l1(sr.synthesized_program).split())
-            v1_b = len(encode_l0_binary(sr.synthesized_program))
-            v2_b = len(encode_l0_v2_binary(sr.synthesized_program))
+            v1_b = len(emit_l1(sr.synthesized_program).encode("utf-8")) + 40
+            v2_b = len(encode_l0_v3_binary(sr.synthesized_program))
         elif t.special_mode == "typed_gbnf":
             prog = parse_l1(t.sloppy_ax)
             gbnf = generate_scoped_gbnf(prog, target_name="#gbnf_t", defined_regs=["%0"], policy=operator_policy())
@@ -237,7 +237,7 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
             p1 = caught and ok_gate
             p2 = p1
             l2_t = len(emit_l1(prog).split())
-            v1_b = len(encode_l0_binary(prog)); v2_b = len(encode_l0_v2_binary(prog))
+            v1_b = len(emit_l1(prog).encode("utf-8")) + 40; v2_b = len(encode_l0_v3_binary(prog))
         elif t.special_mode == "unsat_prune":
             dead = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x <= 120) ELSE RET Rejected(0)", policy=operator_policy())
             live = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x <= 400) ELSE RET Rejected(0)", policy=operator_policy())
@@ -256,7 +256,7 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
             p1 = caught and (ur.status == "APPLIED_PROVED")
             p2 = p1
             l2_t = 38  # Only 1 surgical capsule patch transmitted!
-            v1_b = len(encode_l0_binary(prog_g)); v2_b = len(encode_l0_v2_binary(prog_g))
+            v1_b = len(emit_l1(prog_g).encode("utf-8")) + 40; v2_b = len(encode_l0_v3_binary(prog_g))
 
         if caught: slop_caught += 1
         if p1: pass_at_1 += 1

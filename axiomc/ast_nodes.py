@@ -229,7 +229,7 @@ class FillDecl:
 
 @dataclass
 class ImportDecl:
-    """Content-addressed Merkle L0 import (`@import #h_<12hex> [AS #alias]`, Phase 11)."""
+    """Content-addressed Merkle L0 import (`@import #h3_<32hex> [AS #alias]`, Phase 11; v3 format since Phase 21)."""
     merkle_ref: str
     alias: Optional[str] = None
     span: SourceSpan = field(default_factory=lambda: SourceSpan(1, 1))

@@ -10,7 +10,7 @@ Covers 100% of Phase 18 IDs (`AX-PLAN-001 v5.2` + `AX-ADR-002` ADR-002.1):
   - `P1-04`: Undeclared identifiers (`ADD [y, 1]`), unknown types (`IN: [x: #Ghost]`), garbage in `OUT:`, and duplicate `@node`/`@type`/`@infer`/`@extern`/`?hole` rejected fail-closed.
   - `P1-06`: Anti-DoS verifier resource ceilings (`MAX_SOURCE_BYTES=256KB`, `MAX_LINE_BYTES=4096`, `MAX_AST_DEPTH=32`, `MAX_CONJUNCTS=128`, `10**10**7`, 3000 nested parens blocked in < 250 ms).
   - `P2-05`: `step_checker.py` blocks `\n`/`\r`/`\x00` multi-line injection and fails closed (`STEP_UNKNOWN_FAIL_CLOSED`, `path_feasible=False`) on undecidable nonlinear `GUARD`.
-  - `P2-06`: Hand-crafted malicious `AX0\x02` (`L0v2`) binary bypassing L1 text lexer is caught and rejected by `validate_wellformed_ast` inside `decode_l0_v2_binary`.
+  - `P2-06`: Hand-crafted malicious `AX0\x02` (`L0v2`) binary bypassing L1 text lexer is caught and rejected by `validate_wellformed_ast` inside `decode_l0_v3_binary`.
 """
 import ast as _py_ast
 import hashlib, os, shutil, struct, subprocess, sys, tempfile, time, unittest
@@ -24,8 +24,8 @@ from axiomc.codegen_wasm import generate_wasm_module
 from axiomc.codegen_x86_64 import generate_x86_64_elf
 from axiomc.gbnf_gen import validate_line_against_scoped_gbnf
 from axiomc.ir import (
-    L0_V2_MAGIC, _body_enc, _budget_enc, _params_enc, _spec_enc, _str_enc, _str_list_enc, _uvar_enc,
-    compute_node_merkle_hash, decode_l0_binary, decode_l0_v2_binary, encode_l0_v2_binary,
+    L0_V3_MAGIC, _body_enc, _budget_enc, _params_enc, _spec_enc, _str_enc, _str_list_enc, _uvar_enc,
+    compute_node_merkle_hash, decode_l0_binary, decode_l0_v3_binary, encode_l0_v3_binary,
 )
 from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
 from axiomc.mcp_server import AxiomMCPServer
@@ -110,7 +110,7 @@ class TestPhase18ParseSafeSuite(unittest.TestCase):
         h_pos = compute_node_merkle_hash(p_pos.nodes[0])
         self.assertEqual(h_named, h_pos)
 
-        dec_v2 = decode_l0_binary(encode_l0_v2_binary(p_named))
+        dec_v2 = decode_l0_binary(encode_l0_v3_binary(p_named))
         self.assertEqual(compute_node_merkle_hash(dec_v2.nodes[0]), h_named)
 
         rc, _, _, _ = AxiomMerkleCache(cache_dir=self.tmp).invoke_node(p_named, int_args=[1000, 35])
@@ -190,8 +190,8 @@ class TestPhase18ParseSafeSuite(unittest.TestCase):
         unk = check_partial_step(base, candidate_line="%1 = GUARD (a * b >= 10) ELSE RET Rejected(0)")
         self.assertEqual((unk.status, unk.path_feasible), ("STEP_UNKNOWN_FAIL_CLOSED", False))
 
-    def test_08_l0v2_binary_decoder_enforces_lexer_hygiene_and_symbol_table(self):
-        """P2-06: Crafted `AX0\\x02` binary containing C injection or undeclared variable is rejected by `decode_l0_v2_binary`."""
+    def test_08_l0v3_binary_decoder_enforces_lexer_hygiene_and_symbol_table(self):
+        """P2-06: Crafted `AX0\\x02` binary containing C injection or undeclared variable is rejected by `decode_l0_v3_binary`."""
         p = bytearray([1, 0])
         for _ in range(6):
             p.extend(_uvar_enc(0))
@@ -207,7 +207,7 @@ class TestPhase18ParseSafeSuite(unittest.TestCase):
             ret_expr="%0",
         )
         nh = compute_node_merkle_hash(hostile_nd)
-        p.extend(bytes.fromhex(nh[3:]))
+        p.extend(bytes.fromhex(nh[4:]))
         p.extend(_str_enc("#pwn"))
         p.extend(_params_enc([("x", "Int64")]))
         p.extend(_str_enc("Int64"))
@@ -219,10 +219,10 @@ class TestPhase18ParseSafeSuite(unittest.TestCase):
         p.extend(_uvar_enc(0))
         p.extend(_uvar_enc(0))
         payload = bytes(p)
-        crafted_blob = L0_V2_MAGIC + struct.pack(">I", len(payload)) + hashlib.sha256(payload).digest() + payload
+        crafted_blob = L0_V3_MAGIC + struct.pack(">I", len(payload)) + hashlib.sha256(payload).digest() + payload
 
         with self.assertRaises(ValueError) as ctx:
-            decode_l0_v2_binary(crafted_blob)
+            decode_l0_v3_binary(crafted_blob)
         self.assertIn("well-formedness", str(ctx.exception))
 
     def test_09_cli_and_mcp_reject_retired_l2_format(self):

@@ -1,0 +1,36 @@
+!AXIOM v0.1 @core
+@cap #Ledger
+  ALLOW: [CommitPayout]
+  DENY: [ExportRawKeys]
+@node #fee_bps
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Calls<=1]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000000
+    POST: OUT >= 0
+  BODY:
+    %0 = MUL [x, 2]
+    RET %0
+@node #label
+  IN: [x: Int64]
+  OUT: Str
+  CAPS: []
+  BUDGET: []
+  SPEC:
+  BODY:
+    %0 = CONST "fee: a b"
+    RET %0
+@node #main
+  IN: [x: Int64, v: @cap#Ledger]
+  OUT: Int64
+  CAPS: [#Ledger]
+  BUDGET: [Latency<=5ms, Calls<=2]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000000
+    POST: OUT >= 0
+  BODY:
+    %0 = CALL #fee_bps [x]
+    %1 = CALL v.CommitPayout [%0]
+    RET %1

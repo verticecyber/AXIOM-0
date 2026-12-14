@@ -169,6 +169,8 @@ typedef struct {
     char post[8][MAX_EXPR];
     int  n_inv;
     char inv[8][MAX_EXPR];
+    int  n_decreases;
+    char decreases[8][MAX_EXPR];
     int  steps_budget;
     int  mem_budget;
     int  n_tests;
@@ -176,7 +178,7 @@ typedef struct {
     int  n_instrs;
     ax_instr_t instrs[MAX_INSTRS];
     char ret_expr[MAX_EXPR];
-    char merkle_hash[24];
+    char merkle_hash[40];
     int  dec_scale;
     int  bitwidth;
 } ax_node_t;
@@ -351,6 +353,15 @@ static void ax_canon_str(const ax_node_t* n, const char* src, char* out, size_t 
     const char* p = src;
     while (*p && oi + 8 < out_sz) {
         if (isspace((unsigned char)*p)) { p++; continue; }
+        if (*p == '"') {
+            const char* q = p + 1;
+            while (*q && *q != '"') q++;
+            size_t clen = (size_t)(q - (p + 1));
+            char qhdr[24]; int hl = snprintf(qhdr, sizeof(qhdr), "Q%zu:", clen);
+            if (oi + (size_t)hl + clen < out_sz) { memcpy(out + oi, qhdr, (size_t)hl); oi += (size_t)hl; memcpy(out + oi, p + 1, clen); oi += clen; }
+            p = (*q == '"') ? q + 1 : q;
+            continue;
+        }
         /* Match longest token from pnames or instr regs on identifier boundary */
         bool prev_ok = (p == src) || !ax_is_id_char(*(p - 1));
         if (prev_ok) {
@@ -418,8 +429,12 @@ static void ax_compute_node_hash(ax_node_t* n) {
         for (int j = i + 1; j < n->n_budgets; ++j)
             if (strcmp(n->bud_k[bidx[i]], n->bud_k[bidx[j]]) > 0) { int t = bidx[i]; bidx[i] = bidx[j]; bidx[j] = t; }
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|BUDGET:");
-    for (int i = 0; i < n->n_budgets; ++i)
-        off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s%s", i ? "," : "", n->bud_k[bidx[i]], n->bud_v[bidx[i]]);
+    bool bfirst = true;
+    for (int i = 0; i < n->n_budgets; ++i) {
+        if (strcmp(n->bud_k[bidx[i]], "Latency") == 0) continue;
+        off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s%s", bfirst ? "" : ",", n->bud_k[bidx[i]], n->bud_v[bidx[i]]);
+        bfirst = false;
+    }
 
     const char* tier_s = n->tier[0] ? n->tier : "SMT_PROVED";
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|DOMAIN:%s|TIER:%s|PRE:", n->domain, tier_s);
@@ -435,6 +450,11 @@ static void ax_compute_node_hash(ax_node_t* n) {
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|INV:");
     for (int i = 0; i < n->n_inv; ++i) {
         char cb[MAX_EXPR]; ax_canon_str(n, n->inv[i], cb, sizeof(cb));
+        off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s", i ? ";" : "", cb);
+    }
+    off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|DECREASES:");
+    for (int i = 0; i < n->n_decreases; ++i) {
+        char cb[MAX_EXPR]; ax_canon_str(n, n->decreases[i], cb, sizeof(cb));
         off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s", i ? ";" : "", cb);
     }
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|TEST:");
@@ -534,8 +554,9 @@ static void ax_compute_node_hash(ax_node_t* n) {
 
     uint8_t digest[32];
     ax_sha256_bytes((const uint8_t*)payload, strlen(payload), digest);
-    snprintf(n->merkle_hash, sizeof(n->merkle_hash), "#h_%02x%02x%02x%02x%02x%02x",
-             digest[0], digest[1], digest[2], digest[3], digest[4], digest[5]);
+    snprintf(n->merkle_hash, sizeof(n->merkle_hash), "#h3_%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
+             digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
+             digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]);
 }
 
 static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, size_t err_sz) {
@@ -657,6 +678,8 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
             if (cur->n_post < 8) strncpy(cur->post[cur->n_post++], ax_trim(line + 5), MAX_EXPR - 1);
         } else if (in_spec && strncmp(line, "INV:", 4) == 0) {
             if (cur->n_inv < 8) strncpy(cur->inv[cur->n_inv++], ax_trim(line + 4), MAX_EXPR - 1);
+        } else if (in_spec && strncmp(line, "DECREASES:", 10) == 0) {
+            if (cur->n_decreases < 8) strncpy(cur->decreases[cur->n_decreases++], ax_trim(line + 10), MAX_EXPR - 1);
         } else if (in_spec && strncmp(line, "TEST:", 5) == 0) {
             if (cur->n_tests < MAX_TESTS) {
                 ax_test_t* tv = &cur->tests[cur->n_tests];
@@ -1981,7 +2004,7 @@ static uint8_t l0v2_tier_id(const char* t) {
     if (strcmp(t, "RUNTIME_CHECKED") == 0) return 2;
     return 0;
 }
-static bool ax_emit_l0_v2(const ax_prog_t* prog, const char* out_path, size_t* out_bytes) {
+static bool ax_emit_l0_v3(const ax_prog_t* prog, const char* out_path, size_t* out_bytes) {
     uint8_t* p = (uint8_t*)malloc(65536);
     if (!p) return false;
     size_t pl = 0;
@@ -1991,9 +2014,9 @@ static bool ax_emit_l0_v2(const ax_prog_t* prog, const char* out_path, size_t* o
     l0v2_uvar(p, &pl, (uint64_t)prog->n_nodes);
     for (int ni = 0; ni < prog->n_nodes; ++ni) {
         const ax_node_t* n = &prog->nodes[ni];
-        /* 6-byte binary Merkle hash from n->merkle_hash ("#h_xxxxxxxxxxxx") */
-        for (int b = 0; b < 6; ++b) {
-            unsigned int hv = 0; sscanf(n->merkle_hash + 3 + b * 2, "%2x", &hv);
+        /* 16-byte binary Merkle hash from n->merkle_hash ("#h3_<32hex>") */
+        for (int b = 0; b < 16; ++b) {
+            unsigned int hv = 0; sscanf(n->merkle_hash + 4 + b * 2, "%2x", &hv);
             p[pl++] = (uint8_t)hv;
         }
         l0v2_str(p, &pl, n->name);
@@ -2008,7 +2031,9 @@ static bool ax_emit_l0_v2(const ax_prog_t* prog, const char* out_path, size_t* o
         p[pl++] = l0v2_tier_id(n->tier);
         l0v2_uvar(p, &pl, (uint64_t)n->n_pre);  for (int i = 0; i < n->n_pre; ++i) l0v2_str(p, &pl, n->pre[i]);
         l0v2_uvar(p, &pl, (uint64_t)n->n_post); for (int i = 0; i < n->n_post; ++i) l0v2_str(p, &pl, n->post[i]);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_inv);  for (int i = 0; i < n->n_inv; ++i) l0v2_str(p, &pl, n->inv[i]);
+        l0v2_uvar(p, &pl, (uint64_t)(n->n_inv + n->n_decreases));
+        for (int i = 0; i < n->n_inv; ++i) l0v2_str(p, &pl, n->inv[i]);
+        for (int i = 0; i < n->n_decreases; ++i) { char db[MAX_EXPR + 16]; snprintf(db, sizeof(db), "__DECREASES__:%s", n->decreases[i]); l0v2_str(p, &pl, db); }
         l0v2_uvar(p, &pl, (uint64_t)n->n_tests);
         double dec_div = 1.0;
         for (int s = 0; s < n->dec_scale; ++s) dec_div *= 10.0;
@@ -2047,7 +2072,7 @@ static bool ax_emit_l0_v2(const ax_prog_t* prog, const char* out_path, size_t* o
     l0v2_uvar(p, &pl, 0); /* equivs */
 
     uint8_t digest[32]; ax_sha256_bytes(p, pl, digest);
-    uint8_t hdr[8] = {'A','X','0',0x02, (uint8_t)(pl>>24),(uint8_t)(pl>>16),(uint8_t)(pl>>8),(uint8_t)pl};
+    uint8_t hdr[8] = {'A','X','0',0x03, (uint8_t)(pl>>24),(uint8_t)(pl>>16),(uint8_t)(pl>>8),(uint8_t)pl};
     FILE* f = fopen(out_path, "wb");
     if (!f) { free(p); return false; }
     fwrite(hdr, 1, 8, f); fwrite(digest, 1, 32, f); fwrite(p, 1, pl, f);
@@ -2075,7 +2100,7 @@ static uint64_t ax_now_ns(void) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "version") == 0) {
-        printf("axiom-native %s (zero-toolchain autonomous compiler: x86_64 + aarch64 + wasm + wgsl + cuda + l0v2)\n", AX_VERSION);
+        printf("axiom-native %s (zero-toolchain autonomous compiler: x86_64 + aarch64 + wasm + wgsl + cuda + l0v3)\n", AX_VERSION);
         return 0;
     }
     if (strcmp(argv[1], "primer") == 0) {
@@ -2164,28 +2189,16 @@ int main(int argc, char** argv) {
     }
     if (strcmp(cmd, "transcode") == 0) {
         const char* out_p = "out.l0";
-        bool use_v2 = false;
         for (int i = 3; i < argc; ++i) {
             if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) out_p = argv[++i];
-            else if (strcmp(argv[i], "--v2") == 0) use_v2 = true;
+            else if (strcmp(argv[i], "--v2") == 0 || strcmp(argv[i], "--v3") == 0) { /* Phase 21: both spellings emit AX0x03 */ }
         }
-        if (use_v2) {
-            size_t ob = 0;
-            bool ok = ax_emit_l0_v2(prog, out_p, &ob);
-            free(prog); free(src);
-            if (!ok) return 1;
-            printf("L0v2 BINARY EMITTED ✓  out=%s (%zu bytes, AX0\\x02 pure binary)\n", out_p, ob);
-            return 0;
-        }
-        uint32_t slen = (uint32_t)strlen(src);
-        uint8_t digest[32]; ax_sha256_bytes((const uint8_t*)src, slen, digest);
-        FILE* f = fopen(out_p, "wb");
-        if (!f) { free(prog); free(src); return 1; }
-        uint8_t l0_hdr[8] = {'A','X','0',0x01, (uint8_t)(slen>>24),(uint8_t)(slen>>16),(uint8_t)(slen>>8),(uint8_t)slen};
-        fwrite(l0_hdr, 1, 8, f); fwrite(digest, 1, 32, f); fwrite(src, 1, slen, f);
-        fclose(f);
-        printf("L0 BINARY EMITTED ✓  out=%s (%u bytes)\n", out_p, 40U + slen);
-        free(prog); free(src); return 0;
+        size_t ob = 0;
+        bool ok = ax_emit_l0_v3(prog, out_p, &ob);
+        free(prog); free(src);
+        if (!ok) return 1;
+        printf("L0v3 BINARY EMITTED (AX0x03 pure binary) out=%s (%zu bytes)\n", out_p, ob);
+        return 0;
     }
     free(prog); free(src);
     return 1;

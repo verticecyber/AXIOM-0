@@ -37,7 +37,7 @@ from .codegen_x86_64 import generate_x86_64_elf
 from .gbnf_gen import generate_scoped_gbnf
 from .infer_bridge import generate_return_gbnf
 from .wasm_vm import AxiomWasmVM
-from .ir import compute_node_merkle_hash, emit_l1, encode_l0_binary, encode_l0_v2_binary
+from .ir import compute_node_merkle_hash, emit_l1, encode_l0_v3_binary
 from .lens import render_lens
 from .lexer_parser import SyntaxErrorAxiom, parse_l1
 from .merkle_cache import AxiomMerkleCache
@@ -62,7 +62,7 @@ MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
     {"name": "axiom_equiv", "description": "Prove semantic equivalence between two @nodes via SMT.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node_a": {"type": "string"}, "node_b": {"type": "string"}}, "required": ["source", "node_a", "node_b"]}},
     {"name": "axiom_smt2", "description": "Export executable SMT-LIB2 proof obligations.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}}, "required": ["source"]}},
     {"name": "axiom_query", "description": "Query workspace .ax files via Semantic Merkle Index for compact ~20-token capsule cards.", "inputSchema": {"type": "object", "properties": {"root_dir": {"type": "string"}, "in_types": {"type": "string"}, "out_type": {"type": "string"}, "caps": {"type": "string"}, "tier": {"type": "string"}, "spec": {"type": "string"}, "hash_prefix": {"type": "string"}}, "required": ["root_dir"]}},
-    {"name": "axiom_transcode", "description": "Transcode AXIOM-0 between L0/L0v2 (binary) and L1 (canonical ASCII).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "to": {"type": "string", "enum": ["l0", "l0v2", "l1"]}}, "required": ["source", "to"]}},
+    {"name": "axiom_transcode", "description": "Transcode AXIOM-0 between L0v3 (binary, AX0x03) and L1 (canonical ASCII). Legacy l0v2 is rejected.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "to": {"type": "string", "enum": ["l0", "l0v3", "l1"]}}, "required": ["source", "to"]}},
     {"name": "axiom_scoped_gbnf", "description": "Generate Type-Directed Scoped GBNF grammar restricted to in-scope regs and granted CAPS.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "defined_regs": {"type": "array", "items": {"type": "string"}}}, "required": ["source"]}},
     {"name": "axiom_build_wasm", "description": "Verify and compile AXIOM-0 source to W3C WebAssembly 1.0 binary (.wasm), WAT, and WASI Component Model (.wit).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}}, "required": ["source"]}},
     {"name": "axiom_run_wasm", "description": "Verify, compile to WebAssembly 1.0, execute on sandboxed AxiomWasmVM, and return !AXIOM-TELEMETRY [WASM_VM].", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "int_args": {"type": "array", "items": {"type": "integer"}}}, "required": ["source"]}},
@@ -220,12 +220,12 @@ class AxiomMCPServer:
         if to_layer == "l1":
             return {"l1": emit_l1(prog)}
         if to_layer == "l0":
-            blob = encode_l0_binary(prog)
-            return {"l0_bytes": len(blob), "sha256": blob[8:40].hex()}
-        if to_layer == "l0v2":
-            blob = encode_l0_v2_binary(prog)
-            return {"l0v2_bytes": len(blob), "magic": "AX0\x02", "sha256": blob[8:40].hex()}
-        return {"status": "REJECTED", "error": f"Unsupported transcode target '{to_layer}' (L2 format retired in Phase 18)"}
+            blob = encode_l0_v3_binary(prog)
+            return {"l0_bytes": len(blob), "magic": "AX0\x03", "sha256": blob[8:40].hex()}
+        if to_layer == "l0v3":
+            blob = encode_l0_v3_binary(prog)
+            return {"l0v3_bytes": len(blob), "magic": "AX0\x03", "sha256": blob[8:40].hex()}
+        return {"status": "REJECTED", "error": f"Unsupported transcode target '{to_layer}' (L2 retired in Phase 18; legacy l0v2 rejected in Phase 21, use l0v3)"}
 
     def _tool_scoped_gbnf(self, args: Dict[str, Any]) -> Dict[str, Any]:
         # Phase 20 r4: operator policy is forwarded (r3 ressalva: it was

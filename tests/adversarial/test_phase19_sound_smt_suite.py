@@ -9,7 +9,7 @@ if REPO_ROOT not in sys.path:
 
 import z3
 from axiomc.codegen_x86_64 import generate_x86_64_elf
-from axiomc.ir import decode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import decode_l0_binary, encode_l0_v3_binary
 from axiomc.lexer_parser import parse_l1
 from axiomc.smt_verifier import is_accepted_verdict, verify_program_smt
 import axiomc.smt_verifier as smt_mod
@@ -98,7 +98,7 @@ class TestPhase19SoundSMTSuite(unittest.TestCase):
         self.assertEqual(verify_program_smt(parse_l1(lp_no_dec))[0].status, "REJECTED")
         prog_dec = parse_l1(lp_no_dec.replace("POST: OUT >= 0", "POST: OUT >= 0\n    DECREASES: n - i"))
         self.assertEqual(verify_program_smt(prog_dec)[0].status, "PROVED")
-        self.assertEqual(decode_l0_binary(encode_l0_v2_binary(prog_dec)).nodes[0].spec.decreases, ["n - i"])
+        self.assertEqual(decode_l0_binary(encode_l0_v3_binary(prog_dec)).nodes[0].spec.decreases, ["n - i"])
         rec_exact = "!AXIOM v0.1 @verified\n@node #tri\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=15, Latency<=5ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 15\n    POST: OUT >= 0 AND OUT <= n * 15\n    DECREASES: n\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #tri [%1]\n    %3 = ADD [n, %2]\n    RET %3\n"
         self.assertEqual(verify_program_smt(parse_l1(rec_exact))[0].status, "PROVED")
         self.assertEqual(verify_program_smt(parse_l1(rec_exact.replace("DECREASES: n", "DECREASES: n + 100")))[0].status, "REJECTED")

@@ -1,7 +1,7 @@
 """Phase 2 Core Compiler & SMT Verifier Suite (7 tests)."""
 import unittest
 from tests.operator_fixture import operator_policy
-from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, emit_l1, encode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, emit_l1, encode_l0_v3_binary, encode_l0_v3_binary
 from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
 from axiomc.smt_verifier import verify_node_smt
 from axiomc.static_analyzer import analyze_program_static
@@ -57,8 +57,8 @@ class TestAxiomPhase2(unittest.TestCase):
         with self.assertRaises(SyntaxErrorAxiom): parse_l1(VALID_PROGRAM.replace("CONST 1", "GOTO 99"))
     def test_02_trilayer_isomorphic_roundtrip_and_l2(self):
         prog = parse_l1(VALID_PROGRAM)
-        self.assertEqual(emit_l1(prog), emit_l1(decode_l0_binary(encode_l0_binary(prog))))
-        b_v2 = encode_l0_v2_binary(prog)
+        self.assertEqual(emit_l1(prog), emit_l1(decode_l0_binary(encode_l0_v3_binary(prog))))
+        b_v2 = encode_l0_v3_binary(prog)
         self.assertEqual(compute_node_merkle_hash(prog.nodes[0]), compute_node_merkle_hash(decode_l0_binary(b_v2).nodes[0]))
     def test_03_alpha_equivalence_merkle_hash(self):
         pa = parse_l1(VALID_PROGRAM)

@@ -9,7 +9,7 @@ from axiomc.cli import build_standalone_elf
 from tests.operator_fixture import operator_policy
 from axiomc.codegen_wasm import generate_wasm_module
 from axiomc.gbnf_gen import generate_scoped_gbnf
-from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_v3_binary, encode_l0_v3_binary
 from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
 from axiomc.merkle_cache import AxiomMerkleCache
 from axiomc.smt_verifier import verify_program_smt
@@ -72,11 +72,11 @@ class TestAxiomPhase9NumericFuel(unittest.TestCase):
         self.assertNotIn('"DMUL"', g_sys)
         self.assertNotIn('"LOOP', g_sys)
 
-        blob = encode_l0_binary(sys_prog)
+        blob = encode_l0_v3_binary(sys_prog)
         dec_l0 = decode_l0_binary(blob)
         h_orig = compute_node_merkle_hash(sys_prog.nodes[0])
         self.assertEqual(h_orig, compute_node_merkle_hash(dec_l0.nodes[0]))
-        dec_v2 = decode_l0_binary(encode_l0_v2_binary(sys_prog)).nodes[0]
+        dec_v2 = decode_l0_binary(encode_l0_v3_binary(sys_prog)).nodes[0]
         self.assertEqual(compute_node_merkle_hash(dec_v2), h_orig)
         print(f"\n  [P9 ISOLATION] Profile isolation, scoped GBNF & L0/L2 round-trip ({h_orig}) ✓")
 

@@ -15,7 +15,7 @@ from axiomc.cli import build_standalone_elf
 from tests.operator_fixture import operator_cache_kwargs, operator_policy
 from axiomc.codegen_wasm import emit_wit, generate_wasm_module
 from axiomc.gbnf_gen import generate_scoped_gbnf
-from axiomc.ir import decode_l0_binary, emit_l1, encode_l0_binary
+from axiomc.ir import decode_l0_binary, emit_l1, encode_l0_v3_binary
 from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
 from axiomc.mcp_server import AxiomMCPServer
 from axiomc.merkle_cache import AxiomMerkleCache
@@ -45,7 +45,7 @@ class TestAxiomPhase8FFIWasm(unittest.TestCase):
 
         # Lossless L1 -> L0 binary -> L1 round-trip preserving @extern declarations
         l1_a = emit_l1(prog)
-        prog_dec = decode_l0_binary(encode_l0_binary(prog))
+        prog_dec = decode_l0_binary(encode_l0_v3_binary(prog))
         self.assertEqual(l1_a, emit_l1(prog_dec))
 
         # Omitting <Origin:External> MUST be rejected by LL(1) parser!

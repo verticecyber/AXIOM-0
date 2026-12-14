@@ -1,13 +1,20 @@
 """
 Dual-Layer Isomorphic IR Codec (L1 Canonical ASCII <-> L0 Binary Merkle-DAG, Phase 18 `AX-PARSE-SAFE`).
 - L1: Universal ASCII LL(1) Stream with Semantic Named SSA Registers (`%net_payout`, `ADR-002.1`)
-- L0: Binary Merkle-DAG (`AX0\x01` / `AX0\x02`, scheduled for 256-bit `AX0\x03` upgrade in Phase 21)
+- L0: Binary Merkle-DAG (`AX0\x03` since Phase 21 `AX-MERKLE-SEC`; legacy `AX0\x01`/`AX0\x02` artifacts are rejected with `LegacyFormatUnsupportedError`)
 Note: The legacy ASCII `<AX_NODE>` L2 surface format was permanently retired in Phase 18 (`P0-27`).
 """
 import ast, hashlib, re, struct
 from typing import Any, Dict, List, Optional, Tuple
 from .ast_nodes import FillDecl, HoleDecl, Instruction, NodeDecl, ProgramAST, SpecBlock, TestVector
 from .lexer_parser import SyntaxErrorAxiom, parse_l1, validate_wellformed_ast
+
+
+class LegacyFormatUnsupportedError(ValueError):
+    """Raised when a legacy L0 artifact (`AX0x01`/`AX0x02`, `#h_<12hex>`) is
+    presented where the Phase 21 `AX0x03`/`#h3_` format is required.
+    Subclasses `ValueError` so pre-existing `except ValueError` callers keep
+    failing closed."""
 
 _BIN_OP_TO_U16: Dict[str, int] = {
     "CONST": 0xE018, "VAL": 0xE019, "CONSTRUCT": 0xE01A, "PROJECT": 0xE01B, "UPDATE_LINEAR": 0xE01C,
@@ -74,59 +81,238 @@ def _desugar_val_to_canonical_ops(body: List[Instruction]) -> List[Instruction]:
     return out
 
 
-def compute_node_merkle_hash(node: NodeDecl) -> str:
+_STR_LIT_RE = re.compile(r'"[^"]*"')
+_REF_TOKEN_RE = re.compile(r"#[A-Za-z_][A-Za-z0-9_]*")
+_CALLEE_OPS = ("CALL", "SPAWN", "MAP", "FILTER", "FOLD", "PAR_MAP")
+
+
+def _budget_canon(budget: Dict[str, str]) -> str:
+    """Canonical budget encoding. `Latency` is informative metadata outside
+    SPEC (AX-PLAN-001 v5.3) and never enters any Merkle hash (Phase 21)."""
+    return ",".join(f"{k}{v}" for k, v in sorted(budget.items()) if k != "Latency")
+
+
+def _canon_expr(expr: str, norm: Dict[str, str]) -> str:
+    """Alpha-normalizing canonical form (Phase 21, P0-14).
+
+    String literals become `Q<len>:<content>` (byte length, content
+    verbatim), so `"a b"` and `"ab"` can never collide. Register
+    substitution and whitespace removal apply only outside literals.
+    """
+    def _canon_code(seg: str) -> str:
+        out = seg
+        for k in sorted(norm.keys(), key=len, reverse=True):
+            out = re.sub(rf"(?<![A-Za-z0-9_%]){re.escape(k)}(?![A-Za-z0-9_])", norm[k], out)
+        return re.sub(r"\s+", "", out)
+
+    pieces: List[str] = []
+    pos = 0
+    for m in _STR_LIT_RE.finditer(expr):
+        if m.start() > pos:
+            pieces.append(_canon_code(expr[pos:m.start()]))
+        content = m.group(0)[1:-1]
+        pieces.append(f"Q{len(content.encode('utf-8'))}:{content}")
+        pos = m.end()
+    if pos < len(expr) or not pieces:
+        pieces.append(_canon_code(expr[pos:]))
+    return "".join(pieces)
+
+
+def _split_top_level_commas(s: str) -> List[str]:
+    """Split on commas outside brackets/parens and outside string literals."""
+    parts: List[str] = []
+    buf: List[str] = []
+    depth = 0
+    in_str = False
+    for ch in s:
+        if in_str:
+            buf.append(ch)
+            if ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+            buf.append(ch)
+            continue
+        if ch in "[(":
+            depth += 1
+        elif ch in "])":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+
+def _canon_ops(canon_body: List[Instruction], norm: Dict[str, str]) -> List[str]:
+    canon_ops: List[str] = []
+    for ins in canon_body:
+        c_args = _canon_expr(ins.args, norm)
+        if ins.op in COMMUTATIVE_OPS:
+            stripped = ins.args.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                raw_parts = _split_top_level_commas(stripped[1:-1])
+                if len(raw_parts) == 2:
+                    c_parts = sorted(_canon_expr(part, norm) for part in raw_parts)
+                    c_args = "[" + ",".join(c_parts) + "]"
+        canon_ops.append(f"{ins.op}({c_args})")
+    return canon_ops
+
+
+def _node_ref_names(node: NodeDecl) -> set:
+    """All `#name` tokens a node depends on (types, caps, body, RET)."""
+    refs = set()
+    for _, pt in node.inputs:
+        refs.update(_REF_TOKEN_RE.findall(pt))
+    refs.update(_REF_TOKEN_RE.findall(node.out_type))
+    refs.update(node.caps)
+    for ins in node.body:
+        refs.update(_REF_TOKEN_RE.findall(ins.args))
+    refs.update(_REF_TOKEN_RE.findall(node.ret_expr))
+    refs.discard(node.name)
+    return refs
+
+
+def _node_payload_parts(node: NodeDecl) -> List[str]:
     canon_body = _desugar_val_to_canonical_ops(node.body)
     norm = {pname: f"$I{idx}" for idx, (pname, _) in enumerate(node.inputs)}
     for idx, instr in enumerate(canon_body): norm[instr.reg] = f"$R{idx}"
 
-    def canon(expr: str) -> str:
-        out = expr
-        for k in sorted(norm.keys(), key=len, reverse=True):
-            out = re.sub(rf"(?<![A-Za-z0-9_%]){re.escape(k)}(?![A-Za-z0-9_])", norm[k], out)
-        return re.sub(r"\s+", "", out)
-
-    canon_ops = []
-    for ins in canon_body:
-        c_args = canon(ins.args)
-        if ins.op in COMMUTATIVE_OPS and c_args.startswith("[") and c_args.endswith("]"):
-            parts = c_args[1:-1].split(",")
-            if len(parts) == 2: parts.sort(); c_args = f"[{parts[0]},{parts[1]}]"
-        canon_ops.append(f"{ins.op}({c_args})")
-
-    bud_canon = ",".join(f"{k}{v}" for k, v in sorted(node.budget.items()))
     tests_canon = ";".join(f"[{','.join(map(str, tv.inputs))}]=>{tv.expected}" for tv in node.spec.tests)
-    payload = "|".join([
+    return [
         "NODE", "IN:" + ",".join(re.sub(r"\s+", "", t) for _, t in node.inputs),
         "OUT:" + re.sub(r"\s+", "", node.out_type), "CAPS:" + ",".join(sorted(node.caps)),
-        "BUDGET:" + bud_canon, "DOMAIN:" + (node.domain or ""), "TIER:" + node.proof_tier,
-        "PRE:" + ";".join(canon(x) for x in node.spec.pre),
-        "POST:" + ";".join(canon(x) for x in node.spec.post),
-        "INV:" + ";".join(canon(x) for x in node.spec.inv),
-        "TEST:" + tests_canon, "BODY:" + ";".join(canon_ops), "RET:" + canon(node.ret_expr),
-    ])
-    return "#h_" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
+        "BUDGET:" + _budget_canon(node.budget), "DOMAIN:" + (node.domain or ""), "TIER:" + node.proof_tier,
+        "PRE:" + ";".join(_canon_expr(x, norm) for x in node.spec.pre),
+        "POST:" + ";".join(_canon_expr(x, norm) for x in node.spec.post),
+        "INV:" + ";".join(_canon_expr(x, norm) for x in node.spec.inv),
+        "DECREASES:" + ";".join(_canon_expr(x, norm) for x in node.spec.decreases),
+        "TEST:" + tests_canon, "BODY:" + ";".join(_canon_ops(canon_body, norm)),
+        "RET:" + _canon_expr(node.ret_expr, norm),
+    ]
+
+
+def compute_node_merkle_hash(node: NodeDecl) -> str:
+    """Intrinsic (node-local) Merkle identity, `#h3_<32hex>` (128-bit
+    published digest, Phase 21 P1-14). Reproduced bit-for-bit by the
+    native C11 compiler (`axiom-native hash` parity, Phase 16)."""
+    payload = "|".join(_node_payload_parts(node))
+    return "#h3_" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
+
+
+def compute_program_hashes_v3(prog: ProgramAST) -> Dict[str, str]:
+    """Transitive program-level Merkle identities (`#h3_`) per node name.
+
+    Binds, beyond the intrinsic node payload: the `@cap` definitions the
+    node references (P0-17), the transitive `#h3_` of every callee
+    (CALL/SPAWN/MAP/FILTER/FOLD/PAR_MAP, P0-13), fill hashes of HOLEs it
+    uses, and the definitions of referenced `@extern`/`@infer`/`@type`
+    decls. Cyclic call graphs use a deterministic `CYCLE:<name>`
+    placeholder on the back-edge instead of recursing forever.
+    """
+    nodes_by_name = {n.name: n for n in prog.nodes}
+    caps_by_name = {c.name: c for c in prog.caps}
+    externs_by_name = {e.name: e for e in prog.externs}
+    infers_by_name = {i.name: i for i in prog.infers}
+    types_by_name = {t.name: t for t in prog.types}
+    holes_by_name = {h.name: h for h in prog.holes}
+    fills_by_hole = {f.hole_name: f for f in prog.fills}
+    memo: Dict[str, str] = {}
+
+    def _callees(node: NodeDecl) -> List[str]:
+        found = set()
+        for ins in node.body:
+            if ins.op in _CALLEE_OPS:
+                for tok in _REF_TOKEN_RE.findall(ins.args):
+                    if tok in nodes_by_name:
+                        found.add(tok)
+        return sorted(found)
+
+    def _hash_node(name: str, stack: Tuple[str, ...]) -> str:
+        if name in memo:
+            return memo[name]
+        if name in stack:
+            return f"CYCLE:{name}"
+        node = nodes_by_name[name]
+        parts = _node_payload_parts(node)
+
+        cap_parts = []
+        for cap_name in sorted(node.caps):
+            c = caps_by_name.get(cap_name)
+            cap_parts.append(
+                f"{cap_name}={','.join(sorted(c.allow))}/{','.join(sorted(c.deny))}" if c else f"{cap_name}=UNDEFINED"
+            )
+        parts.append("CAPDEFS:" + ";".join(cap_parts))
+
+        callee_parts = [f"{callee}={_hash_node(callee, stack + (name,))}" for callee in _callees(node)]
+        parts.append("CALLEES:" + ";".join(callee_parts))
+
+        refs = _node_ref_names(node)
+        hole_parts = []
+        for hole_name in sorted(refs & set(holes_by_name)):
+            fl = fills_by_hole.get(hole_name)
+            hole_parts.append(
+                f"{hole_name}={compute_fill_merkle_hash(holes_by_name[hole_name], fl) if fl else 'UNFILLED'}"
+            )
+        parts.append("HOLES:" + ";".join(hole_parts))
+
+        ext_parts = []
+        for ext_name in sorted(refs & set(externs_by_name)):
+            e = externs_by_name[ext_name]
+            ext_parts.append("|".join([
+                e.name, e.cap, e.op, e.abi, e.symbol,
+                ",".join(f"{k}:{t}" for k, t in e.inputs), e.out_type, _budget_canon(e.budget),
+            ]))
+        parts.append("EXTDEFS:" + ";".join(ext_parts))
+
+        inf_parts = []
+        for inf_name in sorted(refs & set(infers_by_name)):
+            inf = infers_by_name[inf_name]
+            inf_parts.append("|".join([
+                inf.name, ",".join(f"{k}:{t}" for k, t in inf.inputs), inf.out_type,
+                repr(inf.min_conf), inf.model_selector, inf.prompt, inf.verify, inf.fallback,
+                _budget_canon(inf.budget),
+            ]))
+        parts.append("INFDEFS:" + ";".join(inf_parts))
+
+        type_parts = []
+        for type_name in sorted(refs & set(types_by_name)):
+            t = types_by_name[type_name]
+            type_parts.append(f"{t.name}={t.base}/{';'.join(t.rules)}")
+        parts.append("TYPEDEFS:" + ";".join(type_parts))
+
+        result = "#h3_" + hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:32]
+        memo[name] = result
+        return result
+
+    return {name: _hash_node(name, ()) for name in nodes_by_name}
 
 
 def compute_fill_merkle_hash(hole: HoleDecl, fl: FillDecl) -> str:
+    """Fill identity bound to the full hole contract (IN/OUT/CAPS/BUDGET,
+    PRE/POST/INV/DECREASES/TEST), not only TARGET+BODY+RET (Phase 21
+    v5.3). Agent identity stays out of the hash (ADR-002.4 journal)."""
     canon_body = _desugar_val_to_canonical_ops(fl.body)
     norm = {pname: f"$I{idx}" for idx, (pname, _) in enumerate(hole.inputs)}
     for idx, instr in enumerate(canon_body): norm[instr.reg] = f"$R{idx}"
 
-    def canon(expr: str) -> str:
-        out = expr
-        for k in sorted(norm.keys(), key=len, reverse=True):
-            out = re.sub(rf"(?<![A-Za-z0-9_%]){re.escape(k)}(?![A-Za-z0-9_])", norm[k], out)
-        return re.sub(r"\s+", "", out)
-
-    canon_ops = []
-    for ins in canon_body:
-        c_args = canon(ins.args)
-        if ins.op in COMMUTATIVE_OPS and c_args.startswith("[") and c_args.endswith("]"):
-            parts = c_args[1:-1].split(",")
-            if len(parts) == 2: parts.sort(); c_args = f"[{parts[0]},{parts[1]}]"
-        canon_ops.append(f"{ins.op}({c_args})")
-    payload = "|".join(["FILL", f"TARGET:{fl.hole_name}", "BODY:" + ";".join(canon_ops), "RET:" + canon(fl.ret_expr)])
-    return "#f_" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
+    tests_canon = ";".join(f"[{','.join(map(str, tv.inputs))}]=>{tv.expected}" for tv in hole.spec.tests)
+    payload = "|".join([
+        "FILL", f"TARGET:{fl.hole_name}",
+        "IN:" + ",".join(re.sub(r"\s+", "", t) for _, t in hole.inputs),
+        "OUT:" + re.sub(r"\s+", "", hole.out_type), "CAPS:" + ",".join(sorted(hole.caps)),
+        "BUDGET:" + _budget_canon(hole.budget), "DOMAIN:" + (hole.domain or ""), "TIER:" + hole.proof_tier,
+        "PRE:" + ";".join(_canon_expr(x, norm) for x in hole.spec.pre),
+        "POST:" + ";".join(_canon_expr(x, norm) for x in hole.spec.post),
+        "INV:" + ";".join(_canon_expr(x, norm) for x in hole.spec.inv),
+        "DECREASES:" + ";".join(_canon_expr(x, norm) for x in hole.spec.decreases),
+        "TEST:" + tests_canon, "BODY:" + ";".join(_canon_ops(canon_body, norm)),
+        "RET:" + _canon_expr(fl.ret_expr, norm),
+    ])
+    return "#f3_" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
 
 
 def emit_l1(prog: ProgramAST) -> str:
@@ -141,7 +327,7 @@ def emit_l1(prog: ProgramAST) -> str:
         lines.extend([f"@cap {c.name}", f"  ALLOW: [{', '.join(c.allow)}]", f"  DENY: [{', '.join(c.deny)}]", ""])
     for ext in prog.externs:
         params = ", ".join(f"{k}: {v}" for k, v in ext.inputs)
-        bud = ", ".join(f"{k}{v}" for k, v in ext.budget.items())
+        bud = ", ".join(f"{k}{v}" for k, v in sorted(ext.budget.items()))
         lines.extend([
             f"@extern {ext.name}", f"  CAP: {ext.cap}", f"  OP: {ext.op}",
             f"  ABI: {ext.abi}", f'  SYMBOL: "{ext.symbol}"',
@@ -149,17 +335,17 @@ def emit_l1(prog: ProgramAST) -> str:
         ])
     for inf in prog.infers:
         params = ", ".join(f"{k}: {v}" for k, v in inf.inputs)
-        bud = ", ".join(f"{k}{v}" for k, v in inf.budget.items())
+        bud = ", ".join(f"{k}{v}" for k, v in sorted(inf.budget.items()))
         lines.extend([f"@infer {inf.name}", f"  IN: [{params}]", f"  OUT: {inf.out_type}", f"  MODEL: {inf.model_selector}", f"  BUDGET: [{bud}]", f"  PROMPT: {inf.prompt}", f"  VERIFY: {inf.verify}", f"  FALLBACK: {inf.fallback}", ""])
     for h in prog.holes:
         params = ", ".join(f"{k}: {v}" for k, v in h.inputs)
-        bud = ", ".join(f"{k}{v}" for k, v in h.budget.items())
+        bud = ", ".join(f"{k}{v}" for k, v in sorted(h.budget.items()))
         lines.extend([f"?hole {h.name}", f"  IN: [{params}]", f"  OUT: {h.out_type}", f"  CAPS: [{', '.join(h.caps)}]", f"  BUDGET: [{bud}]"])
         if h.proof_tier != "SMT_PROVED": lines.append(f"  TIER: {h.proof_tier}")
         lines.extend(["  SPEC:"] + [f"    PRE: {p}" for p in h.spec.pre] + [f"    POST: {p}" for p in h.spec.post] + [f"    INV: {p}" for p in h.spec.inv] + [f"    DECREASES: {d}" for d in h.spec.decreases] + [f"    TEST: [{', '.join(map(str, tv.inputs))}] => {tv.expected}" for tv in h.spec.tests] + [""])
     for n in prog.nodes:
         params = ", ".join(f"{k}: {v}" for k, v in n.inputs)
-        bud = ", ".join(f"{k}{v}" for k, v in n.budget.items())
+        bud = ", ".join(f"{k}{v}" for k, v in sorted(n.budget.items()))
         lines.extend([f"@node {n.name}", f"  IN: [{params}]", f"  OUT: {n.out_type}", f"  CAPS: [{', '.join(n.caps)}]", f"  BUDGET: [{bud}]"])
         if n.domain: lines.append(f"  DOMAIN: {n.domain}")
         if n.proof_tier != "SMT_PROVED": lines.append(f"  TIER: {n.proof_tier}")
@@ -172,30 +358,35 @@ def emit_l1(prog: ProgramAST) -> str:
 
 
 def encode_l0_binary(prog: ProgramAST) -> bytes:
-    l1_canonical = emit_l1(prog).encode("utf-8")
-    return L0_MAGIC + struct.pack(">I", len(l1_canonical)) + hashlib.sha256(l1_canonical).digest() + l1_canonical
+    raise LegacyFormatUnsupportedError(
+        "legacy AX0x01 encoding retired in Phase 21 (AX-MERKLE-SEC); use encode_l0_v3_binary"
+    )
 
 
 def decode_l0_binary(blob: bytes) -> ProgramAST:
-    if not isinstance(blob, (bytes, bytearray)) or len(blob) < 40: raise ValueError("Invalid L0 binary: truncated header")
-    if blob.startswith(L0_V2_MAGIC): return decode_l0_v2_binary(blob)
-    if not blob.startswith(L0_MAGIC): raise ValueError("Invalid L0 binary magic header")
-    length = struct.unpack(">I", blob[4:8])[0]
-    if 40 + length != len(blob): raise ValueError("Invalid L0 binary framing")
-    payload = blob[40 : 40 + length]
-    if hashlib.sha256(payload).digest() != blob[8:40]: raise ValueError("L0 Merkle SHA-256 mismatch")
-    try: text = payload.decode("utf-8")
-    except UnicodeDecodeError as exc: raise ValueError(f"L0 UTF-8 error: {exc}")
-    try: return parse_l1(text)
-    except SyntaxErrorAxiom as exc: raise ValueError(f"L0 LL(1) error: {exc}")
+    """Public L0 entry point. Phase 21: only `AX0x03` (v3) is accepted;
+    `AX0x01`/`AX0x02` artifacts raise `LegacyFormatUnsupportedError`."""
+    if not isinstance(blob, (bytes, bytearray)) or len(blob) < 8:
+        raise ValueError("Invalid L0 binary: truncated header")
+    if blob.startswith(L0_V3_MAGIC):
+        return decode_l0_v3_binary(blob)
+    if blob.startswith(L0_MAGIC) or blob.startswith(L0_V2_MAGIC):
+        raise LegacyFormatUnsupportedError(
+            "legacy L0 artifact (AX0x01/AX0x02) rejected in Phase 21 (AX-MERKLE-SEC); "
+            "re-encode as AX0x03 with encode_l0_v3_binary"
+        )
+    raise ValueError("Invalid L0 binary magic header")
 
 
 
 # =============================================================================
-# Phase 16 (v2.0.0 GA — AX-V2): Pure Binary De Bruijn L0 v2 Format (`AX0\x02`)
-# Zero embedded L1 ASCII text — compact ULEB128 sections + u16 L2 opcodes!
+# Phase 21 (AX-MERKLE-SEC): Pure Binary De Bruijn L0 v3 Format (`AX0\x03`)
+# Zero embedded L1 ASCII text — compact ULEB128 sections + u16 opcodes.
+# Layout inherited from Phase 16 v2; changes: 16-byte intrinsic node hash
+# (`#h3_<32hex>`), strict hardened decoder (P1-09), legacy rejection above.
 # =============================================================================
 L0_V2_MAGIC = b"AX0\x02"
+L0_V3_MAGIC = b"AX0\x03"
 _L0V2_PROFILES = ["@core", "@edge", "@stochastic", "@verified", "@systems", "@tensor", "@finance", "@async", "@multitheory"]
 _L0V2_TIERS = ["SMT_PROVED", "FUZZ_100K", "RUNTIME_CHECKED", "FUZZ_BOUNDED"]
 
@@ -213,16 +404,27 @@ def _uvar_enc(v: int) -> bytes:
     return bytes(out)
 
 
+def _need(buf: bytes, pos: int, n: int) -> None:
+    if pos < 0 or pos + n > len(buf):
+        raise LegacyFormatUnsupportedError("Truncated L0v3 payload")
+
+
 def _uvar_dec(buf: bytes, pos: int) -> Tuple[int, int]:
+    """Bounded ULEB128 (Phase 21, P1-09): at most 10 bytes / 64 bits, so a
+    hostile continuation stream fails fast instead of growing a
+    quadratic-size integer."""
     val, shift = 0, 0
-    while True:
+    for _ in range(10):
         if pos >= len(buf):
-            raise ValueError("Truncated L0v2 varint")
+            raise LegacyFormatUnsupportedError("Truncated L0v3 varint")
         b = buf[pos]; pos += 1
+        if shift == 63 and (b & 0x7E):
+            raise LegacyFormatUnsupportedError("L0v3 varint overflow beyond 64 bits")
         val |= (b & 0x7F) << shift
         if not (b & 0x80):
             return val, pos
         shift += 7
+    raise LegacyFormatUnsupportedError("L0v3 varint exceeds 10 bytes")
 
 
 def _str_enc(s: str) -> bytes:
@@ -318,17 +520,27 @@ def _spec_dec(buf: bytes, pos: int) -> Tuple[SpecBlock, int]:
         ni, pos = _uvar_dec(buf, pos)
         in_vs: List[Any] = []
         for _ in range(ni):
+            _need(buf, pos, 1)
             kind = buf[pos]; pos += 1
             if kind == 1:
+                _need(buf, pos, 8)
                 v = struct.unpack_from("<d", buf, pos)[0]; pos += 8
-            else:
+            elif kind == 0:
+                _need(buf, pos, 8)
                 v = struct.unpack_from("<q", buf, pos)[0]; pos += 8
+            else:
+                raise LegacyFormatUnsupportedError(f"Invalid L0v3 TEST input kind {kind}")
             in_vs.append(v)
+        _need(buf, pos, 1)
         ek = buf[pos]; pos += 1
         if ek == 1:
+            _need(buf, pos, 8)
             ev = struct.unpack_from("<d", buf, pos)[0]; pos += 8
-        else:
+        elif ek == 0:
+            _need(buf, pos, 8)
             ev = struct.unpack_from("<q", buf, pos)[0]; pos += 8
+        else:
+            raise LegacyFormatUnsupportedError(f"Invalid L0v3 TEST expected kind {ek}")
         tests.append(TestVector(inputs=in_vs, expected=ev, raw=f"[{', '.join(map(str, in_vs))}] => {ev}"))
     return SpecBlock(pre=pre, post=post, inv=inv, decreases=decreases, tests=tests), pos
 
@@ -353,15 +565,19 @@ def _body_dec(buf: bytes, pos: int) -> Tuple[List[Instruction], str, int]:
     cnt, pos = _uvar_dec(buf, pos)
     body: List[Instruction] = []
     for _ in range(cnt):
+        _need(buf, pos, 1)
         rk = buf[pos]; pos += 1
         if rk == 0:
             ri, pos = _uvar_dec(buf, pos); reg = f"%{ri}"
-        else:
+        elif rk == 1:
             reg, pos = _str_dec(buf, pos)
+        else:
+            raise LegacyFormatUnsupportedError(f"Invalid L0v3 register kind {rk}")
+        _need(buf, pos, 2)
         op_hex = struct.unpack_from(">H", buf, pos)[0]; pos += 2
         op = _U16_TO_BIN_OP.get(op_hex)
         if not op:
-            raise ValueError(f"Unknown L0v2 binary opcode 0x{op_hex:04x}")
+            raise LegacyFormatUnsupportedError(f"Unknown L0v3 binary opcode 0x{op_hex:04x}")
         args, pos = _str_dec(buf, pos)
         body.append(Instruction(reg=reg, op=op, args=args))
     ret_expr, pos = _str_dec(buf, pos)
@@ -369,9 +585,16 @@ def _body_dec(buf: bytes, pos: int) -> Tuple[List[Instruction], str, int]:
 
 
 def encode_l0_v2_binary(prog: ProgramAST) -> bytes:
+    raise LegacyFormatUnsupportedError(
+        "legacy AX0x02 encoding retired in Phase 21 (AX-MERKLE-SEC); use encode_l0_v3_binary"
+    )
+
+
+def encode_l0_v3_binary(prog: ProgramAST) -> bytes:
     """
-    Phase 16 (`AX0\x02`): Pure Binary Canonical Merkle-DAG Graph Encoding (Zero L1 ASCII text!).
-    Uses u8 profile/tier/domain tags, ULEB128 framing, binary TEST vectors, and u16 L2 opcodes.
+    Phase 21 (`AX0x03`): Pure Binary Canonical Merkle-DAG Graph Encoding (Zero L1 ASCII text!).
+    Uses u8 profile/tier/domain tags, ULEB128 framing, binary TEST vectors, u16 opcodes,
+    and a 16-byte intrinsic `#h3_` Merkle ID per node.
     """
     p = bytearray()
     p.append(1)  # version v0.1
@@ -409,11 +632,11 @@ def encode_l0_v2_binary(prog: ProgramAST) -> bytes:
         p.append(_L0V2_PROFILES.index(h.domain) + 1 if h.domain in _L0V2_PROFILES else 0)
         p.append(_L0V2_TIERS.index(h.proof_tier) if h.proof_tier in _L0V2_TIERS else 0)
         p.extend(_spec_enc(h.spec))
-    # Nodes (with embedded 12-hex Merkle hash digest for fast O(1) verification!)
+    # Nodes (with embedded 16-byte Merkle hash digest for fast O(1) verification!)
     p.extend(_uvar_enc(len(prog.nodes)))
     for n in prog.nodes:
         nh = compute_node_merkle_hash(n)
-        p.extend(bytes.fromhex(nh[3:]))  # 6-byte binary Merkle ID
+        p.extend(bytes.fromhex(nh[4:]))  # 16-byte binary Merkle ID (#h3_<32hex>)
         p.extend(_str_enc(n.name)); p.extend(_params_enc(n.inputs)); p.extend(_str_enc(n.out_type))
         p.extend(_str_list_enc(n.caps)); p.extend(_budget_enc(n.budget))
         p.append(_L0V2_PROFILES.index(n.domain) + 1 if n.domain in _L0V2_PROFILES else 0)
@@ -431,29 +654,56 @@ def encode_l0_v2_binary(prog: ProgramAST) -> bytes:
         p.extend(_str_enc(eq.node_a)); p.extend(_str_enc(eq.node_b))
 
     payload = bytes(p)
-    return L0_V2_MAGIC + struct.pack(">I", len(payload)) + hashlib.sha256(payload).digest() + payload
+    return L0_V3_MAGIC + struct.pack(">I", len(payload)) + hashlib.sha256(payload).digest() + payload
 
 
 def decode_l0_v2_binary(blob: bytes) -> ProgramAST:
-    """Decodes and cryptographically verifies a pure binary `AX0\x02` L0 v2 Merkle-DAG graph."""
+    raise LegacyFormatUnsupportedError(
+        "AX0x02 decoding retired in Phase 21 (AX-MERKLE-SEC); use decode_l0_v3_binary on AX0x03 artifacts"
+    )
+
+
+def decode_l0_v3_binary(blob: bytes) -> ProgramAST:
+    """Decodes and cryptographically verifies a pure binary `AX0x03` L0 v3
+    Merkle-DAG graph. Phase 21 hardened decoder (P1-09): strict
+    profile/tier/domain/ABI ids, bounds-checked reads, no trailing bytes,
+    and every failure surfaces as `LegacyFormatUnsupportedError`."""
     from .ast_nodes import CapDecl, EquivDecl, ExternDecl, ImportDecl, InferDecl, TypeDecl
-    if not isinstance(blob, (bytes, bytearray)) or len(blob) < 42:
-        raise ValueError("Invalid L0v2 binary: truncated header")
-    if not blob.startswith(L0_V2_MAGIC):
-        raise ValueError("Invalid L0v2 magic header")
+    if not isinstance(blob, (bytes, bytearray)) or len(blob) < 40:
+        raise LegacyFormatUnsupportedError("Invalid L0v3 binary: truncated header")
+    if not blob.startswith(L0_V3_MAGIC):
+        if blob.startswith(L0_MAGIC) or blob.startswith(L0_V2_MAGIC):
+            raise LegacyFormatUnsupportedError(
+                "legacy L0 artifact (AX0x01/AX0x02) rejected in Phase 21 (AX-MERKLE-SEC)"
+            )
+        raise LegacyFormatUnsupportedError("Invalid L0v3 magic header")
     length = struct.unpack(">I", blob[4:8])[0]
     if 40 + length != len(blob):
-        raise ValueError("Invalid L0v2 binary framing")
+        raise LegacyFormatUnsupportedError("Invalid L0v3 binary framing")
     payload = blob[40 : 40 + length]
     if hashlib.sha256(payload).digest() != blob[8:40]:
-        raise ValueError("L0v2 Merkle SHA-256 integrity mismatch")
+        raise LegacyFormatUnsupportedError("L0v3 Merkle SHA-256 integrity mismatch")
 
     pos = 0
+    _need(payload, pos, 2)
     ver_id = payload[pos]; pos += 1
     if ver_id != 1:
-        raise ValueError(f"Unsupported L0v2 version id {ver_id}")
+        raise LegacyFormatUnsupportedError(f"Unsupported L0v3 version id {ver_id}")
     prof_id = payload[pos]; pos += 1
-    profile = _L0V2_PROFILES[prof_id] if prof_id < len(_L0V2_PROFILES) else "@core"
+    if prof_id >= len(_L0V2_PROFILES):
+        raise LegacyFormatUnsupportedError(f"Unknown L0v3 profile id {prof_id}")
+    profile = _L0V2_PROFILES[prof_id]
+
+    def _domain_tier(did: int, tid: int) -> Tuple[Optional[str], str]:
+        if did == 0:
+            domain: Optional[str] = None
+        elif 1 <= did <= len(_L0V2_PROFILES):
+            domain = _L0V2_PROFILES[did - 1]
+        else:
+            raise LegacyFormatUnsupportedError(f"Unknown L0v3 domain id {did}")
+        if tid >= len(_L0V2_TIERS):
+            raise LegacyFormatUnsupportedError(f"Unknown L0v3 tier id {tid}")
+        return domain, _L0V2_TIERS[tid]
     prog = ProgramAST(version="v0.1", profile=profile)
 
     # Imports
@@ -469,7 +719,7 @@ def decode_l0_v2_binary(blob: bytes) -> ProgramAST:
         try:
             t_tmp = parse_l1(f"!AXIOM v0.1 @core\n@type {nm}\n  BASE: {base}\n" + "".join(f"  RULE: {r}\n" for r in rules), validate_symbols=False).types[0]
         except SyntaxErrorAxiom as exc:
-            raise ValueError(f"L0v2 @type hygiene error: {exc}")
+            raise LegacyFormatUnsupportedError(f"L0v3 @type hygiene error: {exc}")
         prog.types.append(t_tmp)
     # Caps
     cnt, pos = _uvar_dec(payload, pos)
@@ -480,7 +730,14 @@ def decode_l0_v2_binary(blob: bytes) -> ProgramAST:
     cnt, pos = _uvar_dec(payload, pos)
     for _ in range(cnt):
         nm, pos = _str_dec(payload, pos); cp, pos = _str_dec(payload, pos); opn, pos = _str_dec(payload, pos)
-        abi = "C" if payload[pos] == 0 else "WASI"; pos += 1
+        _need(payload, pos, 1)
+        abi_b = payload[pos]; pos += 1
+        if abi_b == 0:
+            abi = "C"
+        elif abi_b == 1:
+            abi = "WASI"
+        else:
+            raise LegacyFormatUnsupportedError(f"Unknown L0v3 ABI id {abi_b}")
         sym, pos = _str_dec(payload, pos); ins, pos = _params_dec(payload, pos)
         ot, pos = _str_dec(payload, pos); bud, pos = _budget_dec(payload, pos)
         prog.externs.append(ExternDecl(name=nm, cap=cp, op=opn, abi=abi, symbol=sym, inputs=ins, out_type=ot, budget=bud))
@@ -488,6 +745,7 @@ def decode_l0_v2_binary(blob: bytes) -> ProgramAST:
     cnt, pos = _uvar_dec(payload, pos)
     for _ in range(cnt):
         nm, pos = _str_dec(payload, pos); ins, pos = _params_dec(payload, pos); ot, pos = _str_dec(payload, pos)
+        _need(payload, pos, 8)
         mc = struct.unpack_from("<d", payload, pos)[0]; pos += 8
         msel, pos = _str_dec(payload, pos); bud, pos = _budget_dec(payload, pos)
         pr, pos = _str_dec(payload, pos); vr, pos = _str_dec(payload, pos); fb, pos = _str_dec(payload, pos)
@@ -497,20 +755,25 @@ def decode_l0_v2_binary(blob: bytes) -> ProgramAST:
     for _ in range(cnt):
         nm, pos = _str_dec(payload, pos); ins, pos = _params_dec(payload, pos); ot, pos = _str_dec(payload, pos)
         cps, pos = _str_list_dec(payload, pos); bud, pos = _budget_dec(payload, pos)
+        _need(payload, pos, 2)
         did = payload[pos]; pos += 1; tid = payload[pos]; pos += 1
+        dom_v, tier_v = _domain_tier(did, tid)
         sp_b, pos = _spec_dec(payload, pos)
-        prog.holes.append(HoleDecl(name=nm, inputs=ins, out_type=ot, caps=cps, budget=bud, domain=(_L0V2_PROFILES[did - 1] if did > 0 else None), proof_tier=_L0V2_TIERS[tid], spec=sp_b))
+        prog.holes.append(HoleDecl(name=nm, inputs=ins, out_type=ot, caps=cps, budget=bud, domain=dom_v, proof_tier=tier_v, spec=sp_b))
     # Nodes
     cnt, pos = _uvar_dec(payload, pos)
     for _ in range(cnt):
-        decl_h = "#h_" + payload[pos : pos + 6].hex(); pos += 6
+        _need(payload, pos, 16)
+        decl_h = "#h3_" + payload[pos : pos + 16].hex(); pos += 16
         nm, pos = _str_dec(payload, pos); ins, pos = _params_dec(payload, pos); ot, pos = _str_dec(payload, pos)
         cps, pos = _str_list_dec(payload, pos); bud, pos = _budget_dec(payload, pos)
+        _need(payload, pos, 2)
         did = payload[pos]; pos += 1; tid = payload[pos]; pos += 1
+        dom_v, tier_v = _domain_tier(did, tid)
         sp_b, pos = _spec_dec(payload, pos); bdy, rex, pos = _body_dec(payload, pos)
-        nd = NodeDecl(name=nm, inputs=ins, out_type=ot, caps=cps, budget=bud, domain=(_L0V2_PROFILES[did - 1] if did > 0 else None), proof_tier=_L0V2_TIERS[tid], spec=sp_b, body=bdy, ret_expr=rex)
+        nd = NodeDecl(name=nm, inputs=ins, out_type=ot, caps=cps, budget=bud, domain=dom_v, proof_tier=tier_v, spec=sp_b, body=bdy, ret_expr=rex)
         if compute_node_merkle_hash(nd) != decl_h:
-            raise ValueError(f"L0v2 node Merkle mismatch for {nm}: declared {decl_h}, computed {compute_node_merkle_hash(nd)}")
+            raise LegacyFormatUnsupportedError(f"L0v3 node Merkle mismatch for {nm}: declared {decl_h}, computed {compute_node_merkle_hash(nd)}")
         prog.nodes.append(nd)
     # Fills
     cnt, pos = _uvar_dec(payload, pos)
@@ -523,8 +786,8 @@ def decode_l0_v2_binary(blob: bytes) -> ProgramAST:
         a, pos = _str_dec(payload, pos); b, pos = _str_dec(payload, pos)
         prog.equivs.append(EquivDecl(node_a=a, node_b=b))
     if pos != len(payload):
-        raise ValueError(f"L0v2 trailing garbage bytes ({len(payload) - pos} B)")
+        raise LegacyFormatUnsupportedError(f"L0v3 trailing garbage bytes ({len(payload) - pos} B)")
     try:
         return validate_wellformed_ast(prog)
     except SyntaxErrorAxiom as exc:
-        raise ValueError(f"L0v2 AST well-formedness check failed: {exc}")
+        raise LegacyFormatUnsupportedError(f"L0v3 AST well-formedness check failed: {exc}")

@@ -330,7 +330,7 @@ def generate_c11_module(prog: ProgramAST, runtime_header: str = "runtime/axiom_r
             f"ax_res_t ax_invoke_ext_{node_c}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_extern_fn_t extern_cb, ax_telemetry_t* out_tel) {{",
             f"    return ax_invoke_data_{node_c}(int_args, str_arg, infer_cb, cap_cb, extern_cb, NULL, NULL, out_tel);",
             "}",
-            f"ax_res_t ax_invoke_ext_h_{node_hash[3:]}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_extern_fn_t extern_cb, ax_telemetry_t* out_tel) {{",
+            f"ax_res_t ax_invoke_ext_h_{node_hash[4:]}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_extern_fn_t extern_cb, ax_telemetry_t* out_tel) {{",
             f"    return ax_invoke_data_{node_c}(int_args, str_arg, infer_cb, cap_cb, extern_cb, NULL, NULL, out_tel);",
             "}",
             f"ax_res_t ax_invoke_{node_c}(const int64_t* int_args, const char* str_arg, ax_infer_fn_t infer_cb, ax_cap_fn_t cap_cb, ax_telemetry_t* out_tel) {{",

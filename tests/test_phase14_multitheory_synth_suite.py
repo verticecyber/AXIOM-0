@@ -10,7 +10,7 @@ from axiomc import __version__
 from axiomc.cli import build_standalone_elf
 from tests.operator_fixture import operator_cache_kwargs, operator_policy
 from axiomc.codegen_wasm import generate_wasm_module
-from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_v3_binary, encode_l0_v3_binary
 from axiomc.lexer_parser import parse_l1
 from axiomc.mcp_server import AxiomMCPServer
 from axiomc.merkle_cache import AxiomMerkleCache
@@ -46,8 +46,8 @@ class TestAxiomPhase14MultiTheorySynth(unittest.TestCase):
 
         # Lossless L0 & L2 round-trip preserving DOMAIN: & conversion opcodes (0xE060..0xE063)
         h_orig = compute_node_merkle_hash(prog.nodes[2])
-        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_binary(prog)).nodes[2]), h_orig)
-        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v2_binary(prog)).nodes[2]), h_orig)
+        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog)).nodes[2]), h_orig)
+        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog)).nodes[2]), h_orig)
         print(f"\n  [P14 MULTITHEORY] @systems+@finance+@async DAG PROVED, C11===Wasm (28160) & L0/L2 ({h_orig}) ✓")
 
     def test_02_multitheory_domain_isolation_still_blocks_cross_contamination_inside_capsule(self):

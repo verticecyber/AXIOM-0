@@ -196,14 +196,12 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
     # =========================================================================
     # PHASE 21 (`AX-MERKLE-SEC`) — FROZEN FAILING REGRESSIONS
     # =========================================================================
-    @unittest.expectedFailure  # Target: Phase 21 (AX-MERKLE-SEC)
     def test_P0_13_merkle_hash_changes_when_callee_or_cap_changes(self):
         """P0-13: Swapping helper bodies `#rate_a` <-> `#rate_b` must change caller hash & program cache key."""
         p1 = parse_l1("!AXIOM v0.1 @core\n@node #a\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 2]\n    RET %0\n@node #b\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 10]\n    RET %0\n@node #c\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL #a [x]\n    RET %0\n")
         p2 = parse_l1("!AXIOM v0.1 @core\n@node #b\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 2]\n    RET %0\n@node #a\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 10]\n    RET %0\n@node #c\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL #a [x]\n    RET %0\n")
         self.assertNotEqual(compute_program_merkle_key(p1), compute_program_merkle_key(p2))
 
-    @unittest.expectedFailure  # Target: Phase 21 (AX-MERKLE-SEC)
     def test_P0_14_string_literal_whitespace_collision_prevented(self):
         """P0-14: `CONST "a b"` and `CONST "ab"` must NEVER produce the same Merkle hash."""
         n1 = parse_l1('!AXIOM v0.1 @core\n@node #s1\n  IN: [x: Int64]\n  OUT: Str\n  CAPS: []\n  BUDGET: []\n  SPEC:\n  BODY:\n    %0 = CONST "a b"\n    RET %0\n').nodes[0]
@@ -225,26 +223,32 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         with self.assertRaises(Exception):
             mc.build_verified(bad_prog)
 
-    @unittest.expectedFailure  # Target: Phase 21 (AX-MERKLE-SEC)
     def test_P0_16_registry_capsule_bundles_transitive_helper_dependencies(self):
         """P0-16: Importing `#main_pub` must not allow consumer's `#helper` to hijack `#main_pub`'s behavior."""
+        # Phase 21 setup adaptation (assertion untouched): PREs bounded so
+        # the Phase 19 QF_BV overflow prover can verify ADD (x=INT64_MAX
+        # was rejected at publish/invoke, masking the hijack PoC).
         reg = AxiomMerkleRegistry(os.path.join(self.tmp, "reg16"))
-        lib = "!AXIOM v0.1 @core\n@node #helper\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #main_pub\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CALL #helper [x]\n    RET %0\n"
+        lib = "!AXIOM v0.1 @core\n@node #helper\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #main_pub\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = CALL #helper [x]\n    RET %0\n"
         _, cmetas = reg.publish(lib)
         h_main = next(c.merkle_hash for c in cmetas if c.canonical_name == "#main_pub")
-        consumer = f"!AXIOM v0.1 @core\n@import {h_main} AS #imported_main\n@node #helper\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 999000]\n    RET %0\n@node #entry\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CALL #imported_main [x]\n    RET %0\n"
+        consumer = f"!AXIOM v0.1 @core\n@import {h_main} AS #imported_main\n@node #helper\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 999000]\n    RET %0\n@node #entry\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = CALL #imported_main [x]\n    RET %0\n"
         linked = reg.link_program(consumer)
         res, _, _, _ = AxiomMerkleCache(cache_dir=os.path.join(self.tmp, "mc16")).invoke_node(linked, node_name="#entry", int_args=[10])
         self.assertEqual(res.val, 11)
 
-    @unittest.expectedFailure  # Target: Phase 21 (AX-MERKLE-SEC)
     def test_P0_17_registry_first_writer_wins_cap_squatting_blocked(self):
         """P0-17: Publishing same `#h_` body with different `@cap` ALLOW/DENY must produce distinct hashes."""
+        # Phase 21 setup adaptation (assertion untouched): operator policy
+        # supplied through the registry channel, as Phase 20 requires for
+        # any @cap publish (fail-closed POLICY_REQUIRED otherwise).
+        from axiomc.policy import ArchitectPolicy
+        _pol = ArchitectPolicy(caps={"#V": {"allow": ["Safe", "ExportRawKeys"], "deny": []}})
         reg = AxiomMerkleRegistry(os.path.join(self.tmp, "reg17"))
         evil = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Safe, ExportRawKeys]\n  DENY: []\n@node #fn\n  IN: [x: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL v.Safe [x]\n    RET %0\n"
         good = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Safe]\n  DENY: [ExportRawKeys]\n@node #fn\n  IN: [x: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL v.Safe [x]\n    RET %0\n"
-        _, cm_e = reg.publish(evil)
-        _, cm_g = reg.publish(good)
+        _, cm_e = reg.publish(evil, policy=_pol)
+        _, cm_g = reg.publish(good, policy=_pol)
         self.assertNotEqual(cm_e[0].merkle_hash, cm_g[0].merkle_hash)
 
     # =========================================================================

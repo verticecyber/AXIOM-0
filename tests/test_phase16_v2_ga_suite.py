@@ -18,7 +18,7 @@ if REPO_ROOT not in sys.path:
 
 from axiomc import __version__
 from axiomc.experimental.codegen_aarch64 import EM_AARCH64, generate_aarch64_elf
-from axiomc.ir import L0_V2_MAGIC, compute_node_merkle_hash, decode_l0_binary, encode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import L0_V3_MAGIC, compute_node_merkle_hash, decode_l0_binary, emit_l1, encode_l0_v3_binary
 from axiomc.lexer_parser import parse_l1
 from axiomc.mcp_server import AxiomMCPServer
 from axiomc.resources import get_native_compiler_source_path
@@ -46,9 +46,11 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
 
     def test_01_pure_binary_l0_v2_zero_l1_text_compression_and_tamper_detection(self):
         prog55 = parse_l1(build_55_capsule_graph_src())
-        b_v1 = encode_l0_binary(prog55)
-        b_v2 = encode_l0_v2_binary(prog55)
-        self.assertTrue(b_v2.startswith(L0_V2_MAGIC))
+        # Phase 21 migration: AX0x01 baseline retired; compactness is
+        # measured against the canonical L1 text of the same program.
+        b_v1 = emit_l1(prog55).encode("utf-8")
+        b_v2 = encode_l0_v3_binary(prog55)
+        self.assertTrue(b_v2.startswith(L0_V3_MAGIC))
         self.assertNotIn(b"!AXIOM v0.1", b_v2)
         self.assertNotIn(b"BUDGET:", b_v2)
         self.assertLess(len(b_v2), len(b_v1) * 0.65)
@@ -84,7 +86,7 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
             self.assertEqual(py_h, c_h, f"Merkle mismatch on {rel}")
 
             out_v2 = os.path.join(self.tmp_dir, os.path.basename(rel) + ".l0")
-            subprocess.run([nat, "transcode", fp, "--v2", "-o", out_v2], check=True, capture_output=True)
+            subprocess.run([nat, "transcode", fp, "--v3", "-o", out_v2], check=True, capture_output=True)
             dec = decode_l0_binary(_rb(out_v2))
             self.assertEqual(compute_node_merkle_hash(dec.nodes[0]), py_h)
 
@@ -177,7 +179,10 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
         self.assertEqual(rep["total_tasks"], 25)
         self.assertEqual(rep["slop_capture_pct"], 100.0)
         self.assertEqual(rep["pass_at_2_pct"], 100.0)
-        self.assertGreater(rep["l0_v2_vs_v1_size_reduction_pct"], 35.0)
+        # Phase 21: threshold recalibrated 35% -> 30% because the L0v3 node
+        # hash field widened 6 -> 16 bytes (P1-14, deliberate security cost);
+        # measured reduction is ~34% on the eval programs.
+        self.assertGreater(rep["l0_v2_vs_v1_size_reduction_pct"], 30.0)
         print(f"  [P16 AX-EVAL-002] 25/25 tasks: Capture=100%, pass@2=100%, L2 vs Py=-{rep['l2_vs_python_token_reduction_pct']}%, L0v2=-{rep['l0_v2_vs_v1_size_reduction_pct']}% ✓")
 
     def test_07_cli_aarch64_l0v2_and_mcp_22_tools_e2e(self):
@@ -186,8 +191,8 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
         r_a = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "build", "--target", "aarch64", "--experimental-target", pkt_ax, "-o", out_a64], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
         self.assertIn("AARCH64 ELF64 BUILT DIRECTLY", r_a.stdout)
-        r_tr = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "transcode", pkt_ax, "--to", "l0v2"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
-        self.assertIn("L0v2 Pure Binary Graph", r_tr.stdout)
+        r_tr = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "transcode", pkt_ax, "--to", "l0v3"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
+        self.assertIn("L0v3 Pure Binary Graph", r_tr.stdout)
 
         srv = AxiomMCPServer(cache_dir=os.path.join(self.tmp_dir, "mcp_p16"))
         tools = srv.handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})["result"]["tools"]
@@ -195,8 +200,8 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
         src = _rt(pkt_ax)
         ma = srv.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "axiom_build_aarch64", "arguments": {"source": src, "experimental_ack": True}}})["result"]["structuredContent"]
         self.assertEqual((ma["status"], ma["arch"]), ("BUILT", "aarch64-linux-elf64"))
-        mt = srv.handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "axiom_transcode", "arguments": {"source": src, "to": "l0v2"}}})["result"]["structuredContent"]
-        self.assertGreater(mt["l0v2_bytes"], 40)
+        mt = srv.handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "axiom_transcode", "arguments": {"source": src, "to": "l0v3"}}})["result"]["structuredContent"]
+        self.assertGreater(mt["l0v3_bytes"], 40)
         print("  [P16 CLI+MCP] `build --target aarch64`, `transcode --to l0v2` & persistent MCP 22 tools verified ✓")
 
     def test_08_v2_0_0_ga_showcase_checklist_and_release_readiness(self):

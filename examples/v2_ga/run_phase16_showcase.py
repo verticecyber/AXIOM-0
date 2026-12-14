@@ -13,7 +13,7 @@ if REPO_ROOT not in sys.path:
 
 from axiomc import __version__
 from axiomc.experimental.codegen_aarch64 import generate_aarch64_elf
-from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, emit_l1, encode_l0_v3_binary
 from axiomc.lexer_parser import parse_l1
 from axiomc.resources import get_native_compiler_source_path
 from evals.run_live_llm_evals import run_v2_eval_suite
@@ -25,8 +25,8 @@ def run_showcase() -> dict:
     try:
         # 1. Pure Binary L0 v2 (AX0\x02) compression on 55-capsule graph (zero embedded L1 text!)
         prog55 = parse_l1(build_55_capsule_graph_src())
-        l0_v1 = encode_l0_binary(prog55)
-        l0_v2 = encode_l0_v2_binary(prog55)
+        l0_v1 = emit_l1(prog55).encode("utf-8")
+        l0_v2 = encode_l0_v3_binary(prog55)
         dec55 = decode_l0_binary(l0_v2)
         assert len(dec55.nodes) == 55
         assert compute_node_merkle_hash(dec55.nodes[0]) == compute_node_merkle_hash(prog55.nodes[0])

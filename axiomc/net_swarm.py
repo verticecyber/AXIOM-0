@@ -185,7 +185,7 @@ class AxiomWorkerNodeServer:
                         try:
                             blob = (
                                 outer.registry.fetch_capsule_l0_bytes(ref)
-                                if ref.startswith("#h_")
+                                if ref.startswith("#h3_")
                                 else outer.registry.fetch_package_l0_bytes(ref)
                             )
                             self.request.sendall(encode_axiom_msg(MSG_REGISTRY_DATA, {

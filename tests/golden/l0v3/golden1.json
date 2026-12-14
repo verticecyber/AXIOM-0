@@ -1,0 +1,16 @@
+{
+  "blob_bytes": 440,
+  "blob_sha256": "a88034caad76c095895ecee9ef3ba2690e1345cddb35c166ae0ce0eb94597ee2",
+  "format": "AX0x03",
+  "intrinsic_hashes": {
+    "#fee_bps": "#h3_b9216a4d9037fb1b004af9215b1a3951",
+    "#label": "#h3_c131a0dd6ec90f0f4622a7a79f7dcf48",
+    "#main": "#h3_1308e7cbe9f3063601da89bcab6f5b01"
+  },
+  "program_hashes_v3": {
+    "#fee_bps": "#h3_d63b4bb5ff6ade49647d0eb30d2ae8f7",
+    "#label": "#h3_2749fbd82476c5c59a8df27e3fb9ed6b",
+    "#main": "#h3_12a538066fa41a3fee5345403a611b9a"
+  },
+  "source_sha256": "b1ef6c5e43667e1497edf6909e8189827d1691b671a449a21e6e73eec63cf9ed"
+}

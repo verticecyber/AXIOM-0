@@ -59,7 +59,8 @@ C_RESERVED_KEYWORDS = {
 }
 
 RE_HASH_ID = re.compile(r"^#[A-Za-z_][A-Za-z0-9_]{0,63}$")
-RE_MERKLE_REF = re.compile(r"^#(h_[0-9a-f]{12}|pkg_[0-9a-f]{16}|h3_[0-9a-f]{32}|pkg3_[0-9a-f]{32})$")
+RE_MERKLE_REF = re.compile(r"^#(h3_[0-9a-f]{32}|pkg3_[0-9a-f]{32})$")
+RE_LEGACY_MERKLE_REF = re.compile(r"^#(h_[0-9a-f]{12}|pkg_[0-9a-f]{16})$")
 RE_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 # Phase 18 (`ADR-002.1`): Semantic Named SSA Registers (`%[a-z][a-z0-9_]{0,31}`) + positional `%0..%999`
 RE_REG = re.compile(r"^%([a-z][a-z0-9_]{0,31}|[0-9]{1,4}[a-z]?|_c[0-9]{1,4})$")
@@ -616,7 +617,13 @@ class AxiomLL1Parser:
             alias = _validate_hash_id(parts[2], "@import alias", tok.line)
         else:
             raise SyntaxErrorAxiom(
-                f"@import requires '#h_<12hex> [AS #alias]' or '#pkg_<16hex>': got '{tok.rest}'",
+                f"@import requires '#h3_<32hex> [AS #alias]' or '#pkg3_<32hex>': got '{tok.rest}'",
+                tok.line, tok.col,
+            )
+        if RE_LEGACY_MERKLE_REF.match(mref):
+            raise SyntaxErrorAxiom(
+                f"@import legacy format '{mref}' rejected in Phase 21 (AX-MERKLE-SEC): "
+                "use '#h3_<32hex>' / '#pkg3_<32hex>' (AX0x03)",
                 tok.line, tok.col,
             )
         if not RE_MERKLE_REF.match(mref):

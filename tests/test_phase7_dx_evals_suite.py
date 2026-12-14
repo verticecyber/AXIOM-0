@@ -12,7 +12,7 @@ AXIOM-0 Phase 7 (`v0.7.0` / `v0.1.0-alpha`) Verification Suite — AI-Native DX 
 import io, json, os, shutil, tempfile, time, unittest
 from axiomc.gbnf_gen import generate_scoped_gbnf
 from tests.operator_fixture import operator_policy
-from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_v2_binary
+from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_v3_binary
 from axiomc.lexer_parser import parse_l1
 from axiomc.lsp_server import AxiomLSPServer
 from axiomc.mcp_server import AxiomMCPServer
@@ -47,7 +47,7 @@ class TestAxiomPhase7DXEvals(unittest.TestCase):
 """
         prog_src = parse_l1(src)
         orig_hash = compute_node_merkle_hash(prog_src.nodes[0])
-        raw = encode_l0_v2_binary(prog_src)
+        raw = encode_l0_v3_binary(prog_src)
         self.assertGreater(len(raw), 40)
         decoded = decode_l0_binary(raw).nodes[0]
         self.assertEqual(compute_node_merkle_hash(decoded), orig_hash)
@@ -115,7 +115,7 @@ class TestAxiomPhase7DXEvals(unittest.TestCase):
         self.assertEqual(len(pure_only), 1)
         self.assertEqual(len(pure_only[0].source_files), 2)
         card = pure_only[0].format_compact_card()
-        self.assertIn("#h_", card)
+        self.assertIn("#h3_", card)
         print(f"  [P7 QUERY IDX] Deduplicated alpha-equiv capsules across 3 files -> compact card: {card} ✓")
 
     def test_04_mcp_server_hot_check_and_run_under_5ms_no_leakage(self):
@@ -176,7 +176,7 @@ class TestAxiomPhase7DXEvals(unittest.TestCase):
         self.assertIn("!AXIOM-DELTA", diags[0]["message"])
 
         hv = lsp.handle_message({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover", "params": {"textDocument": {"uri": uri}, "position": {"line": 1, "character": 2}}})[0]
-        self.assertIn("#h_", hv["result"]["contents"]["value"])
+        self.assertIn("#h3_", hv["result"]["contents"]["value"])
 
         ca = lsp.handle_message({"jsonrpc": "2.0", "id": 3, "method": "textDocument/codeAction", "params": {"textDocument": {"uri": uri}}})[0]
         self.assertEqual(len(ca["result"]), 1)

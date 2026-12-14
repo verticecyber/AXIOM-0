@@ -1,9 +1,15 @@
 """
-Immutable Content-Addressed Merkle Package Registry (`axiomc/registry.py` — Phase 11 v0.11.0).
+Immutable Content-Addressed Merkle Package Registry (`axiomc/registry.py` — Phase 11, hardened in Phase 21 `AX-MERKLE-SEC`).
 
 Addresses Gap 6:
-  - Indexes capsules exclusively by canonical L0 semantic Merkle hash (`#h_<12hex>`)
-    and packages by L0 binary SHA-256 (`#pkg_<16hex>`).
+  - Indexes capsules exclusively by canonical L0 semantic Merkle hash (`#h3_<32hex>`,
+    transitive program hash binding callees and `@cap` definitions, P0-13/P0-17)
+    and packages by L0 binary SHA-256 (`#pkg3_<32hex>`). Legacy `#h_`/`#pkg_`
+    artifacts are rejected fail-closed.
+  - Capsules bundle the full transitive closure of their dependencies (P0-16);
+    linking hash-scopes imported names so consumer decls cannot hijack them.
+  - Optional Ed25519 package signatures verified against operator
+    `trust_roots.json`/`revocations.json` (`axiomc/trust_store.py`).
   - Enforces **Proof-Before-Publish**: unverified or SMT-rejected code cannot be published.
   - Enforces **Fail-Closed Cryptographic Integrity on Fetch/Link**: recomputes both the
     256-bit L0 binary SHA-256 and the alpha-normalized `#h_...` capsule hash on every load;
@@ -18,16 +24,18 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 import threading
 from typing import Dict, List, Optional, Tuple
 import urllib.error
 import urllib.request
 
 from .ast_nodes import CapDecl, NodeDecl, ProgramAST, TypeDecl
-from .ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_binary
+from .ir import _REF_TOKEN_RE, _node_ref_names, compute_node_merkle_hash, compute_program_hashes_v3, decode_l0_binary, encode_l0_v3_binary
 from .lexer_parser import parse_l1
 from .smt_verifier import is_accepted_verdict, verify_program_smt
 from .static_analyzer import analyze_program_static
+from .trust_store import TrustStoreError, load_trust_store, verify_package_signature
 
 
 class RegistryError(Exception):
@@ -67,16 +75,111 @@ class PublishedPackageMeta:
     l0_sha256: str
     l0_size_bytes: int
     capsule_hashes: List[str] = field(default_factory=list)
+    signer_did: str = ""
+    signature: str = ""
 
 
 def compute_package_id(l0_blob: bytes) -> str:
-    return "#pkg_" + hashlib.sha256(l0_blob).hexdigest()[:16]
+    return "#pkg3_" + hashlib.sha256(l0_blob).hexdigest()[:32]
+
+
+def _rewrite_ref_names(text: str, rename: Dict[str, str]) -> str:
+    if not rename or not text:
+        return text
+    out = text
+    for orig in sorted(rename, key=len, reverse=True):
+        out = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(orig)}(?![A-Za-z0-9_])", rename[orig], out)
+    return out
+
+
+def _transitive_closure(prog: ProgramAST, root_name: str) -> ProgramAST:
+    """Reachable sub-program for one capsule root (Phase 21, P0-16): every
+    transitively referenced node plus the caps/types/externs/infers/holes
+    those nodes (transitively) reference, with their fills/equivs."""
+    nodes_by_name = {n.name: n for n in prog.nodes}
+    if root_name not in nodes_by_name:
+        raise RegistryError(f"capsule root '{root_name}' not found in program")
+    reachable = set()
+    stack = [root_name]
+    while stack:
+        cur = stack.pop()
+        if cur in reachable:
+            continue
+        reachable.add(cur)
+        for ref in _node_ref_names(nodes_by_name[cur]):
+            if ref in nodes_by_name and ref not in reachable:
+                stack.append(ref)
+
+    caps_by_name = {c.name: c for c in prog.caps}
+    types_by_name = {t.name: t for t in prog.types}
+    externs_by_name = {e.name: e for e in prog.externs}
+    infers_by_name = {i.name: i for i in prog.infers}
+    holes_by_name = {h.name: h for h in prog.holes}
+    needed_caps, needed_types, needed_externs, needed_infers, needed_holes = set(), set(), set(), set(), set()
+
+    def _collect(refs) -> bool:
+        changed = False
+        for ref in refs:
+            if ref in caps_by_name and ref not in needed_caps:
+                needed_caps.add(ref); changed = True
+            if ref in types_by_name and ref not in needed_types:
+                needed_types.add(ref); changed = True
+            if ref in externs_by_name and ref not in needed_externs:
+                needed_externs.add(ref); changed = True
+            if ref in infers_by_name and ref not in needed_infers:
+                needed_infers.add(ref); changed = True
+            if ref in holes_by_name and ref not in needed_holes:
+                needed_holes.add(ref); changed = True
+        return changed
+
+    def _type_refs_of(params, out_type) -> set:
+        refs = set()
+        for _, t in params:
+            refs.update(_REF_TOKEN_RE.findall(t))
+        refs.update(_REF_TOKEN_RE.findall(out_type))
+        return refs
+
+    changed = True
+    while changed:
+        changed = False
+        for nm in reachable:
+            if _collect(_node_ref_names(nodes_by_name[nm])):
+                changed = True
+        for nm in needed_types:
+            td = types_by_name[nm]
+            if _collect(set(_REF_TOKEN_RE.findall(td.base)) | set(_REF_TOKEN_RE.findall(" ".join(td.rules)))):
+                changed = True
+        for nm in needed_externs:
+            e = externs_by_name[nm]
+            if _collect({e.cap} | _type_refs_of(e.inputs, e.out_type)):
+                changed = True
+        for nm in needed_infers:
+            inf = infers_by_name[nm]
+            if _collect(_type_refs_of(inf.inputs, inf.out_type)):
+                changed = True
+        for nm in needed_holes:
+            h = holes_by_name[nm]
+            if _collect(set(h.caps) | _type_refs_of(h.inputs, h.out_type)):
+                changed = True
+
+    return ProgramAST(
+        version=prog.version,
+        profile=prog.profile,
+        types=[copy.deepcopy(t) for t in prog.types if t.name in needed_types],
+        caps=[copy.deepcopy(c) for c in prog.caps if c.name in needed_caps],
+        externs=[copy.deepcopy(e) for e in prog.externs if e.name in needed_externs],
+        nodes=[copy.deepcopy(n) for n in prog.nodes if n.name in reachable],
+        infers=[copy.deepcopy(i) for i in prog.infers if i.name in needed_infers],
+        holes=[copy.deepcopy(h) for h in prog.holes if h.name in needed_holes],
+        fills=[copy.deepcopy(f) for f in prog.fills if f.hole_name in needed_holes],
+        equivs=[copy.deepcopy(e) for e in prog.equivs if e.node_a in reachable and e.node_b in reachable],
+    )
 
 
 class AxiomMerkleRegistry:
     """Local Content-Addressed Merkle Package Registry."""
 
-    def __init__(self, root_dir: Optional[str] = None, policy=None):
+    def __init__(self, root_dir: Optional[str] = None, policy=None, trust_store=None):
         self.policy = policy  # operator policy (Phase 20 r3)
         self.root_dir = os.path.abspath(
             root_dir or os.environ.get("AXIOM_REGISTRY_DIR") or os.path.join(os.getcwd(), ".axiom_registry")
@@ -88,6 +191,20 @@ class AxiomMerkleRegistry:
         os.makedirs(self.cap_dir, exist_ok=True)
         if not os.path.exists(self.index_path):
             self._write_index({"packages": {}, "capsules": {}})
+        # Phase 21 trust store: explicit object wins; otherwise auto-load
+        # operator files from the registry root when present. With no
+        # trust store configured the registry runs in local-operator mode
+        # (unsigned packages accepted, same trust channel as F20 policy).
+        roots_path = os.path.join(self.root_dir, "trust_roots.json")
+        revocations_path = os.path.join(self.root_dir, "revocations.json")
+        self._trust_configured = trust_store is not None or os.path.exists(roots_path) or os.path.exists(revocations_path)
+        if trust_store is not None:
+            self._trust_store = trust_store
+        else:
+            self._trust_store = load_trust_store(
+                roots_path if os.path.exists(roots_path) else None,
+                revocations_path if os.path.exists(revocations_path) else None,
+            )
 
     def _read_index(self) -> Dict:
         with open(self.index_path, "r", encoding="utf-8") as f:
@@ -99,7 +216,7 @@ class AxiomMerkleRegistry:
             json.dump(data, f, indent=2, sort_keys=True)
         os.replace(tmp, self.index_path)
 
-    def publish(self, src_or_prog, policy=None) -> Tuple[PublishedPackageMeta, List[PublishedCapsuleMeta]]:
+    def publish(self, src_or_prog, policy=None, signing_key=None, signer_did: str = "") -> Tuple[PublishedPackageMeta, List[PublishedCapsuleMeta]]:
         raw_prog = parse_l1(src_or_prog) if isinstance(src_or_prog, str) else copy.deepcopy(src_or_prog)
         prog = self.link_program(raw_prog) if raw_prog.imports else raw_prog
 
@@ -114,9 +231,30 @@ class AxiomMerkleRegistry:
                 raise RegistryVerificationError(sr.delta_report or f"SMT proof failed for {sr.node_name}")
             engines_by_node[sr.node_name] = sr.engine
 
-        pkg_l0 = encode_l0_binary(prog)
+        pkg_l0 = encode_l0_v3_binary(prog)
         pkg_sha = hashlib.sha256(pkg_l0).hexdigest()
         pkg_id = compute_package_id(pkg_l0)
+
+        # Phase 21 signed packages over the SHA-256 digest of the L0v3 blob.
+        pkg_sig, pkg_signer = "", ""
+        if signing_key is not None:
+            if not signer_did:
+                raise RegistryVerificationError("signing_key requires signer_did (trust-root identity)")
+            import base64 as _b64
+            pkg_sig = _b64.b64encode(signing_key.sign(bytes.fromhex(pkg_sha))).decode("ascii")
+            pkg_signer = signer_did
+        if self._trust_configured:
+            if not pkg_sig:
+                raise RegistryVerificationError(
+                    "registry trust store configured: unsigned publish rejected (fail-closed)"
+                )
+            try:
+                verify_package_signature(
+                    self._trust_store, signer_did=pkg_signer, package_id=pkg_id,
+                    message=bytes.fromhex(pkg_sha), signature_b64=pkg_sig,
+                )
+            except TrustStoreError as exc:
+                raise RegistryVerificationError(f"package signature rejected by trust store: {exc}") from exc
 
         pkg_file = os.path.join(self.pkg_dir, f"{pkg_id[1:]}.l0")
         if not os.path.exists(pkg_file):
@@ -127,18 +265,12 @@ class AxiomMerkleRegistry:
         cap_metas: List[PublishedCapsuleMeta] = []
         cap_hashes: List[str] = []
 
+        prog_hashes = compute_program_hashes_v3(prog)
         for node in prog.nodes:
-            h = compute_node_merkle_hash(node)
+            h = prog_hashes[node.name]
             cap_hashes.append(h)
-            needed_caps = [c for c in prog.caps if c.name in node.caps]
-            sub_prog = ProgramAST(
-                version=prog.version,
-                profile=prog.profile,
-                types=list(prog.types),
-                caps=needed_caps,
-                nodes=[copy.deepcopy(node)],
-            )
-            cap_l0 = encode_l0_binary(sub_prog)
+            sub_prog = _transitive_closure(prog, node.name)
+            cap_l0 = encode_l0_v3_binary(sub_prog)
             cap_sha = hashlib.sha256(cap_l0).hexdigest()
             cap_file = os.path.join(self.cap_dir, f"{h[1:]}.l0")
             if not os.path.exists(cap_file):
@@ -167,13 +299,19 @@ class AxiomMerkleRegistry:
             l0_sha256=pkg_sha,
             l0_size_bytes=len(pkg_l0),
             capsule_hashes=cap_hashes,
+            signer_did=pkg_signer,
+            signature=pkg_sig,
         )
         idx["packages"][pkg_id] = asdict(pkg_meta)
         self._write_index(idx)
         return pkg_meta, cap_metas
 
     def fetch_capsule_l0_bytes(self, merkle_hash: str) -> bytes:
-        if not merkle_hash.startswith("#h_"):
+        if merkle_hash.startswith("#h_") and not merkle_hash.startswith("#h3_"):
+            raise RegistryError(
+                f"legacy capsule hash '{merkle_hash}' rejected in Phase 21 (AX-MERKLE-SEC); use '#h3_<32hex>'"
+            )
+        if not merkle_hash.startswith("#h3_"):
             raise RegistryError(f"Invalid capsule Merkle hash '{merkle_hash}'")
         cap_file = os.path.join(self.cap_dir, f"{merkle_hash[1:]}.l0")
         if not os.path.exists(cap_file):
@@ -184,12 +322,12 @@ class AxiomMerkleRegistry:
             sub_prog = decode_l0_binary(blob)
         except ValueError as exc:
             raise RegistryIntegrityError(f"L0 binary corruption for '{merkle_hash}': {exc}")
-        if len(sub_prog.nodes) != 1:
-            raise RegistryIntegrityError(f"Malformed single-capsule L0 for '{merkle_hash}'")
-        actual_h = compute_node_merkle_hash(sub_prog.nodes[0])
-        if actual_h != merkle_hash:
+        # The capsule blob is the transitive closure (Phase 21, P0-16):
+        # exactly one node in it must program-hash to the requested identity.
+        matches = [nm for nm, h in compute_program_hashes_v3(sub_prog).items() if h == merkle_hash]
+        if len(matches) != 1:
             raise RegistryIntegrityError(
-                f"Merkle hash mismatch: requested {merkle_hash}, decoded capsule hashed to {actual_h}"
+                f"Merkle hash mismatch: requested {merkle_hash}, closure roots matched {matches}"
             )
         return blob
 
@@ -197,7 +335,11 @@ class AxiomMerkleRegistry:
         return decode_l0_binary(self.fetch_capsule_l0_bytes(merkle_hash))
 
     def fetch_package_l0_bytes(self, package_id: str) -> bytes:
-        if not package_id.startswith("#pkg_"):
+        if package_id.startswith("#pkg_") and not package_id.startswith("#pkg3_"):
+            raise RegistryError(
+                f"legacy package ID '{package_id}' rejected in Phase 21 (AX-MERKLE-SEC); use '#pkg3_<32hex>'"
+            )
+        if not package_id.startswith("#pkg3_"):
             raise RegistryError(f"Invalid package ID '{package_id}'")
         pkg_file = os.path.join(self.pkg_dir, f"{package_id[1:]}.l0")
         if not os.path.exists(pkg_file):
@@ -213,17 +355,30 @@ class AxiomMerkleRegistry:
             decode_l0_binary(blob)
         except ValueError as exc:
             raise RegistryIntegrityError(f"Package L0 binary corruption for '{package_id}': {exc}")
+        if self._trust_configured:
+            meta = self._read_index().get("packages", {}).get(package_id) or {}
+            if not meta.get("signature") or not meta.get("signer_did"):
+                raise RegistryIntegrityError(
+                    f"Package '{package_id}' carries no trusted signature (fail-closed)"
+                )
+            try:
+                verify_package_signature(
+                    self._trust_store, signer_did=meta["signer_did"], package_id=package_id,
+                    message=hashlib.sha256(blob).digest(), signature_b64=meta["signature"],
+                )
+            except TrustStoreError as exc:
+                raise RegistryIntegrityError(f"Package signature rejected by trust store: {exc}") from exc
         return blob
 
     def fetch_package(self, package_id: str) -> ProgramAST:
         return decode_l0_binary(self.fetch_package_l0_bytes(package_id))
 
-    def ingest_verified_l0_bytes(self, l0_blob: bytes) -> Tuple[PublishedPackageMeta, List[PublishedCapsuleMeta]]:
+    def ingest_verified_l0_bytes(self, l0_blob: bytes, signing_key=None, signer_did: str = "") -> Tuple[PublishedPackageMeta, List[PublishedCapsuleMeta]]:
         try:
             prog = decode_l0_binary(l0_blob)
         except ValueError as exc:
             raise RegistryIntegrityError(f"Rejected corrupted L0 blob: {exc}")
-        return self.publish(prog)
+        return self.publish(prog, signing_key=signing_key, signer_did=signer_did)
 
     def list_capsules(self) -> List[Dict]:
         idx = self._read_index()
@@ -244,53 +399,190 @@ class AxiomMerkleRegistry:
             c_cnt += 1
         return p_cnt, c_cnt
 
+    def _scoped_merge(self, closure: ProgramAST, prog: ProgramAST) -> Dict[str, str]:
+        """Merge a fetched closure into `prog` (Phase 21, P0-16).
+
+        Every imported node is renamed `#nome__h3_<12hex>` from its
+        transitive program hash, and all references inside the closure
+        are rewritten to the scoped names — a consumer decl with the
+        same original name can never hijack imported behavior. Caps,
+        types, externs, infers and holes keep their names unless the
+        consumer already has a *different* decl under that name, in
+        which case they are scoped by their definition hash too.
+        Returns the full rename map (original -> scoped).
+        """
+        hashes = compute_program_hashes_v3(closure)
+        rename: Dict[str, str] = {n.name: f"{n.name}__h3_{hashes[n.name][4:16]}" for n in closure.nodes}
+
+        def _scoped(name: str, sig) -> str:
+            return f"{name}__h3_{hashlib.sha256(repr(sig).encode('utf-8')).hexdigest()[:12]}"
+
+        def _cap_sig(c):
+            return (tuple(sorted(c.allow)), tuple(sorted(c.deny)))
+
+        def _type_sig(t):
+            return (t.base, tuple(t.rules))
+
+        def _ext_sig(e):
+            return (e.cap, e.op, e.abi, e.symbol, tuple(e.inputs), e.out_type, tuple(sorted(e.budget.items())))
+
+        def _inf_sig(i):
+            return (tuple(i.inputs), i.out_type, i.min_conf, i.model_selector, i.prompt, i.verify, i.fallback, tuple(sorted(i.budget.items())))
+
+        def _hole_sig(h):
+            return (tuple(h.inputs), h.out_type, tuple(h.caps), tuple(sorted(h.budget.items())),
+                    h.domain, h.proof_tier, tuple(h.spec.pre), tuple(h.spec.post), tuple(h.spec.inv), tuple(h.spec.decreases))
+
+        caps_map = {c.name: c for c in prog.caps}
+        types_map = {t.name: t for t in prog.types}
+        externs_map = {e.name: e for e in prog.externs}
+        infers_map = {i.name: i for i in prog.infers}
+        holes_map = {h.name: h for h in prog.holes}
+        nodes_map = {n.name: n for n in prog.nodes}
+
+        for decl, kind_map, sig_fn in (
+            [(c, caps_map, _cap_sig) for c in closure.caps]
+            + [(t, types_map, _type_sig) for t in closure.types]
+            + [(e, externs_map, _ext_sig) for e in closure.externs]
+            + [(i, infers_map, _inf_sig) for i in closure.infers]
+            + [(h, holes_map, _hole_sig) for h in closure.holes]
+        ):
+            existing = kind_map.get(decl.name)
+            if existing is not None and sig_fn(existing) != sig_fn(decl):
+                rename[decl.name] = _scoped(decl.name, sig_fn(decl))
+
+        for t in closure.types:
+            new_name = rename.get(t.name, t.name)
+            if new_name in types_map:
+                continue
+            nt = copy.deepcopy(t)
+            nt.name = new_name
+            nt.base = _rewrite_ref_names(nt.base, rename)
+            nt.rules = [_rewrite_ref_names(r, rename) for r in nt.rules]
+            prog.types.append(nt)
+            types_map[new_name] = nt
+        for c in closure.caps:
+            new_name = rename.get(c.name, c.name)
+            if new_name in caps_map:
+                continue
+            nc = copy.deepcopy(c)
+            nc.name = new_name
+            prog.caps.append(nc)
+            caps_map[new_name] = nc
+        for e in closure.externs:
+            new_name = rename.get(e.name, e.name)
+            if new_name in externs_map:
+                continue
+            ne = copy.deepcopy(e)
+            ne.name = new_name
+            ne.cap = rename.get(ne.cap, ne.cap)
+            ne.inputs = [(k, _rewrite_ref_names(v, rename)) for k, v in ne.inputs]
+            ne.out_type = _rewrite_ref_names(ne.out_type, rename)
+            prog.externs.append(ne)
+            externs_map[new_name] = ne
+        for i in closure.infers:
+            new_name = rename.get(i.name, i.name)
+            if new_name in infers_map:
+                continue
+            ni = copy.deepcopy(i)
+            ni.name = new_name
+            ni.inputs = [(k, _rewrite_ref_names(v, rename)) for k, v in ni.inputs]
+            ni.out_type = _rewrite_ref_names(ni.out_type, rename)
+            prog.infers.append(ni)
+            infers_map[new_name] = ni
+        for h in closure.holes:
+            new_name = rename.get(h.name, h.name)
+            if new_name in holes_map:
+                continue
+            nh = copy.deepcopy(h)
+            nh.name = new_name
+            nh.caps = [rename.get(c, c) for c in nh.caps]
+            nh.inputs = [(k, _rewrite_ref_names(v, rename)) for k, v in nh.inputs]
+            nh.out_type = _rewrite_ref_names(nh.out_type, rename)
+            prog.holes.append(nh)
+            holes_map[new_name] = nh
+        for f in closure.fills:
+            nf = copy.deepcopy(f)
+            nf.hole_name = rename.get(nf.hole_name, nf.hole_name)
+            for ins in nf.body:
+                ins.args = _rewrite_ref_names(ins.args, rename)
+            nf.ret_expr = _rewrite_ref_names(nf.ret_expr, rename)
+            prog.fills.append(nf)
+        for n in closure.nodes:
+            new_name = rename[n.name]
+            if new_name in nodes_map:
+                continue
+            nn = copy.deepcopy(n)
+            nn.name = new_name
+            nn.caps = [rename.get(c, c) for c in nn.caps]
+            nn.inputs = [(k, _rewrite_ref_names(v, rename)) for k, v in nn.inputs]
+            nn.out_type = _rewrite_ref_names(nn.out_type, rename)
+            for ins in nn.body:
+                ins.args = _rewrite_ref_names(ins.args, rename)
+            nn.ret_expr = _rewrite_ref_names(nn.ret_expr, rename)
+            nn.spec.pre = [_rewrite_ref_names(x, rename) for x in nn.spec.pre]
+            nn.spec.post = [_rewrite_ref_names(x, rename) for x in nn.spec.post]
+            nn.spec.inv = [_rewrite_ref_names(x, rename) for x in nn.spec.inv]
+            nn.spec.decreases = [_rewrite_ref_names(x, rename) for x in nn.spec.decreases]
+            prog.nodes.append(nn)
+            nodes_map[new_name] = nn
+        for eq in closure.equivs:
+            na, nb = rename.get(eq.node_a, eq.node_a), rename.get(eq.node_b, eq.node_b)
+            if na in nodes_map and nb in nodes_map:
+                prog.equivs.append(type(eq)(node_a=na, node_b=nb))
+        return rename
+
     def link_program(self, src_or_prog) -> ProgramAST:
         prog = parse_l1(src_or_prog) if isinstance(src_or_prog, str) else copy.deepcopy(src_or_prog)
         if not prog.imports:
             return prog
 
-        existing_types: Dict[str, TypeDecl] = {t.name: t for t in prog.types}
-        existing_caps: Dict[str, CapDecl] = {c.name: c for c in prog.caps}
-        existing_nodes: Dict[str, NodeDecl] = {n.name: n for n in prog.nodes}
-        imported_nodes: List[NodeDecl] = []
+        consumer_nodes = list(prog.nodes)
+        consumer_defined = {n.name for n in prog.nodes}
 
-        def _merge_deps(dep_prog: ProgramAST) -> None:
-            for t in dep_prog.types:
-                if t.name not in existing_types:
-                    existing_types[t.name] = copy.deepcopy(t)
-                    prog.types.append(copy.deepcopy(t))
-            for c in dep_prog.caps:
-                if c.name not in existing_caps:
-                    existing_caps[c.name] = copy.deepcopy(c)
-                    prog.caps.append(copy.deepcopy(c))
+        def _rewrite_consumer(ref_name: str, scoped: str) -> None:
+            if ref_name == scoped:
+                return
+            for cn in consumer_nodes:
+                for ins in cn.body:
+                    ins.args = _rewrite_ref_names(ins.args, {ref_name: scoped})
+                cn.ret_expr = _rewrite_ref_names(cn.ret_expr, {ref_name: scoped})
 
         for imp in prog.imports:
-            if imp.merkle_ref.startswith("#h_"):
-                sub = self.fetch_capsule(imp.merkle_ref)
-                _merge_deps(sub)
-                nd = copy.deepcopy(sub.nodes[0])
-                assert compute_node_merkle_hash(nd) == imp.merkle_ref
-                target_name = imp.alias or nd.name
-                if target_name in existing_nodes:
-                    if compute_node_merkle_hash(existing_nodes[target_name]) == imp.merkle_ref:
-                        continue
-                    raise RegistryError(f"@import alias collision on '{target_name}' with distinct capsule")
-                nd.name = target_name
-                existing_nodes[target_name] = nd
-                imported_nodes.append(nd)
-            elif imp.merkle_ref.startswith("#pkg_"):
+            if imp.merkle_ref.startswith("#h3_"):
+                closure = self.fetch_capsule(imp.merkle_ref)
+                hashes = compute_program_hashes_v3(closure)
+                roots = [nm for nm, h in hashes.items() if h == imp.merkle_ref]
+                if len(roots) != 1:
+                    raise RegistryIntegrityError(f"@import capsule '{imp.merkle_ref}' roots matched {roots}")
+                root_name = roots[0]
+                rename = self._scoped_merge(closure, prog)
+                scoped_root = rename[root_name]
+                if imp.alias:
+                    _rewrite_consumer(imp.alias, scoped_root)
+                elif root_name not in consumer_defined:
+                    _rewrite_consumer(root_name, scoped_root)
+                else:
+                    consumer_node = next(n for n in consumer_nodes if n.name == root_name)
+                    closure_root = next(n for n in closure.nodes if n.name == root_name)
+                    if compute_node_merkle_hash(consumer_node) != compute_node_merkle_hash(closure_root):
+                        raise RegistryError(
+                            f"@import collision on '{root_name}': consumer node differs from imported capsule (use AS #alias)"
+                        )
+            elif imp.merkle_ref.startswith("#pkg3_"):
                 pkg_prog = self.fetch_package(imp.merkle_ref)
-                _merge_deps(pkg_prog)
-                for pnode in pkg_prog.nodes:
-                    nd = copy.deepcopy(pnode)
-                    if nd.name in existing_nodes:
-                        if compute_node_merkle_hash(existing_nodes[nd.name]) == compute_node_merkle_hash(nd):
-                            continue
-                        raise RegistryError(f"@import package node collision on '{nd.name}'")
-                    existing_nodes[nd.name] = nd
-                    imported_nodes.append(nd)
+                pkg_node_names = {n.name for n in pkg_prog.nodes}
+                rename = self._scoped_merge(pkg_prog, prog)
+                for orig_name in sorted(pkg_node_names):
+                    if orig_name not in consumer_defined:
+                        _rewrite_consumer(orig_name, rename[orig_name])
+            elif imp.merkle_ref.startswith(("#h_", "#pkg_")):
+                raise RegistryError(
+                    f"legacy @import ref '{imp.merkle_ref}' rejected in Phase 21 (AX-MERKLE-SEC); use #h3_/#pkg3_"
+                )
+            else:
+                raise RegistryError(f"unsupported @import ref '{imp.merkle_ref}'")
 
-        prog.nodes = list(prog.nodes) + imported_nodes
         prog.imports = []
         return prog
 
@@ -383,7 +675,7 @@ class AxiomRemoteRegistryClient:
 
     def publish_source(self, src_or_prog) -> Dict:
         prog = parse_l1(src_or_prog) if isinstance(src_or_prog, str) else src_or_prog
-        blob = encode_l0_binary(prog)
+        blob = encode_l0_v3_binary(prog)
         req = urllib.request.Request(
             f"{self.base_url}/v1/publish",
             data=blob,
@@ -405,7 +697,7 @@ class AxiomRemoteRegistryClient:
             prog = decode_l0_binary(blob)
         except ValueError as exc:
             raise RegistryIntegrityError(f"Remote registry served corrupted L0 for {merkle_hash}: {exc}")
-        if len(prog.nodes) != 1 or compute_node_merkle_hash(prog.nodes[0]) != merkle_hash:
+        if merkle_hash not in compute_program_hashes_v3(prog).values():
             raise RegistryIntegrityError(f"Remote registry hash spoofing detected for {merkle_hash}!")
         if self.local_cache is not None:
             self.local_cache.ingest_verified_l0_bytes(blob)
