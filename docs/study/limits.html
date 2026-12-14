@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limits of 0.9.x — AXIOM-0</title>
+<meta name="description" content="Study manual for AXIOM-0. Research preview v0.9.0-alpha.">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../study/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <button class="menu" type="button" data-open aria-label="Open contents">Menu</button>
+    <a class="word" href="../index.html">AXIOM-0</a>
+    <span class="slash">/</span>
+    <a class="crumb" href="overview.html">Manual</a>
+    <div class="grow">
+      <span class="mag" aria-hidden="true">/</span>
+      <input class="search" data-search type="search" placeholder="Search the manual" aria-label="Search the manual">
+      <ul class="hits" data-hits hidden></ul>
+    </div>
+  </div>
+</header>
+<div class="drawer" data-drawer>
+  <nav>
+    <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
+    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="on" href="limits.html" aria-current="page">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p>
+  </nav>
+</div>
+<div class="layout">
+  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="on" href="limits.html" aria-current="page">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p></aside>
+  <article class="article">
+    <p class="kicker">Project</p>
+    <div class="meta"><span class="seal plan">Plan</span><span>3 min</span></div>
+    <h1>Limits of 0.9.x</h1>
+    <p class="lede">Read this before you design a system on top of the language.</p>
+    <p class="source">Source · README.md · Out of scope</p>
+    
+    <div class="body"><ul><li>Small, contract-critical capsules: policy checks, bounded arithmetic, fixed-point kernels, the boundary where a model meets a host.</li><li>Not application servers, not CRUD, not a standard library.</li><li>No ambient filesystem, network, or clock. Those are <code>@extern</code> handlers the host supplies.</li><li>No claim of constant-time, cache, or power resistance.</li><li>No published pass@k on live models. Phase 25 owns that measurement.</li><li>GitHub Pages still hosts the generated archive in Portuguese paths. This manual is the study path; the archive is the filing cabinet.</li></ul></div>
+    <nav class="pager">
+    <a href="governance.html"><small>Previous</small><strong>How a phase closes</strong></a>
+    
+  </nav>
+  </article>
+</div>
+<script src="site.js"></script>
+</body></html>

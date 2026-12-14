@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What AXIOM-0 is — AXIOM-0</title>
+<meta name="description" content="Study manual for AXIOM-0. Research preview v0.9.0-alpha.">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../study/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <button class="menu" type="button" data-open aria-label="Open contents">Menu</button>
+    <a class="word" href="../index.html">AXIOM-0</a>
+    <span class="slash">/</span>
+    <a class="crumb" href="overview.html">Manual</a>
+    <div class="grow">
+      <span class="mag" aria-hidden="true">/</span>
+      <input class="search" data-search type="search" placeholder="Search the manual" aria-label="Search the manual">
+      <ul class="hits" data-hits hidden></ul>
+    </div>
+  </div>
+</header>
+<div class="drawer" data-drawer>
+  <nav>
+    <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
+    <p class="kicker">Start</p><a class="on" href="overview.html" aria-current="page">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p>
+  </nav>
+</div>
+<div class="layout">
+  <aside class="side"><p class="kicker">Start</p><a class="on" href="overview.html" aria-current="page">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p></aside>
+  <article class="article">
+    <p class="kicker">Start</p>
+    <div class="meta"><span class="seal normative">Normative</span><span>4 min</span></div>
+    <h1>What AXIOM-0 is</h1>
+    <p class="lede">A small language whose client is a language model: contracts first, a verifier second, effects only through named capabilities.</p>
+    <p class="source">Source · README.md</p>
+    <ul class="toc"><li><a href="#client">The client</a></li><li><a href="#not">What it is not</a></li></ul>
+    <div class="body"><p>AXIOM-0 is not a general-purpose language. It is a capsule language for the places models fail in ways reviewers miss: boundary arithmetic, untrusted data reaching a privileged action, and confidence invented to fill a gap.</p>
+<p>The unit of work is a capsule. A capsule declares inputs, an output, the effects it may perform, a resource budget, and a contract (<code>PRE</code>, <code>POST</code>, optional <code>TEST</code>). The body is flat SSA. A verifier accepts or rejects the capsule. Weaker checks never borrow the word <code>PROVED</code>.</p>
+<h2 id="client">The client</h2>
+<p>The design premise is FUBU — for us, by us. Indentation, nested braces, and multi-file mutable state are friction for an autoregressive model. A line-oriented grammar, a contract glued to the body, and a structured rejection are not.</p>
+<ul><li>Capsules, not directory trees, are the unit you emit and review.</li><li>Uncertainty is a type (<code>Origin:External</code>, <code>Origin:Model</code>), not a comment.</li><li>Effects require a capability. There is no ambient authority.</li><li>A model that does not know can return <code>Escalated</code> instead of a fabricated value.</li></ul>
+<h2 id="not">What it is not</h2>
+<p>It is not a replacement for Python, Rust, or C++. The 0.9.x series has no debugger, no REPL, no broad standard library, and no ambient I/O. Side channels are outside the threat model. Current evals are fault-injection fixtures, not live multi-model benchmarks.</p>
+<p class="callout note">This manual is a study path. The repository still publishes the full AX-* archive, phase reports, and re-audit prompts. Those pages are evidence, not the way to learn the language.</p></div>
+    <nav class="pager">
+    <span></span>
+    <a href="status.html"><small>Next</small><strong>Status</strong></a>
+  </nav>
+  </article>
+</div>
+<script src="site.js"></script>
+</body></html>

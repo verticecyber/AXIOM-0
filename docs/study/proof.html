@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What PROVED means — AXIOM-0</title>
+<meta name="description" content="Study manual for AXIOM-0. Research preview v0.9.0-alpha.">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../study/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <button class="menu" type="button" data-open aria-label="Open contents">Menu</button>
+    <a class="word" href="../index.html">AXIOM-0</a>
+    <span class="slash">/</span>
+    <a class="crumb" href="overview.html">Manual</a>
+    <div class="grow">
+      <span class="mag" aria-hidden="true">/</span>
+      <input class="search" data-search type="search" placeholder="Search the manual" aria-label="Search the manual">
+      <ul class="hits" data-hits hidden></ul>
+    </div>
+  </div>
+</header>
+<div class="drawer" data-drawer>
+  <nav>
+    <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
+    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="on" href="proof.html" aria-current="page">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p>
+  </nav>
+</div>
+<div class="layout">
+  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="on" href="proof.html" aria-current="page">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p></aside>
+  <article class="article">
+    <p class="kicker">Proof</p>
+    <div class="meta"><span class="seal normative">Normative</span><span>6 min</span></div>
+    <h1>What PROVED means</h1>
+    <p class="lede">After phase 19, PROVED is a bit-vector fact about Int64, not a fact about mathematical integers.</p>
+    <p class="source">Source · Phase 19 · AX-SOUND-SMT</p>
+    <ul class="toc"><li><a href="#obligations">The obligations</a></li><li><a href="#repair">When it fails</a></li></ul>
+    <div class="body"><p><code>Int64</code> is <code>BitVec(64)</code> in Z3. Addition, subtraction, multiplication, division, and shifts are the machine operations, including overflow. A postcondition that is true on unbounded integers and false at <code>2^63-1</code> is not proved.</p>
+<h2 id="obligations">The obligations</h2>
+<ul><li>The precondition is satisfiable. Vacuous truth is a rejection.</li><li>Every input satisfying PRE satisfies POST, in bit-vector arithmetic.</li><li>Division by zero and out-of-range shifts are rejected unless a guard makes them unreachable.</li><li>Concrete TEST vectors, if present, match the body.</li><li>Code is not emitted, and a cache hit is not taken, before those checks pass.</li></ul>
+<p class="callout warn">The standalone <code>axiom-native</code> binary is a smaller, experimental checker. It is not the oracle that prints PROVED for the reference toolchain. Hardening it is phase 22. Do not treat its verdict as the language verdict.</p>
+<h2 id="repair">When it fails</h2>
+<p>A rejection is a delta: the clause that failed, a witness input, and the register chain that produced the bad output. That is the object an agent should repair, not a prose stack trace.</p></div>
+    <nav class="pager">
+    <a href="contracts.html"><small>Previous</small><strong>Contracts</strong></a>
+    <a href="taint.html"><small>Next</small><strong>Taint</strong></a>
+  </nav>
+  </article>
+</div>
+<script src="site.js"></script>
+</body></html>

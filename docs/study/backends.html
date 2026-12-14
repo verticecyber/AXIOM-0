@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backends — AXIOM-0</title>
+<meta name="description" content="Study manual for AXIOM-0. Research preview v0.9.0-alpha.">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../study/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <button class="menu" type="button" data-open aria-label="Open contents">Menu</button>
+    <a class="word" href="../index.html">AXIOM-0</a>
+    <span class="slash">/</span>
+    <a class="crumb" href="overview.html">Manual</a>
+    <div class="grow">
+      <span class="mag" aria-hidden="true">/</span>
+      <input class="search" data-search type="search" placeholder="Search the manual" aria-label="Search the manual">
+      <ul class="hits" data-hits hidden></ul>
+    </div>
+  </div>
+</header>
+<div class="drawer" data-drawer>
+  <nav>
+    <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
+    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="on" href="backends.html" aria-current="page">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p>
+  </nav>
+</div>
+<div class="layout">
+  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="on" href="backends.html" aria-current="page">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p></aside>
+  <article class="article">
+    <p class="kicker">Machine</p>
+    <div class="meta"><span class="seal evidence">Evidence</span><span>4 min</span></div>
+    <h1>Backends</h1>
+    <p class="lede">One reference runtime. Everything else is labeled by how much of it has actually executed.</p>
+    <p class="source">Source · README.md · backend maturity</p>
+    
+    <div class="body"><div class="table-wrap"><table><thead><tr><th>Target</th><th>In 0.9.0-alpha</th><th>Do not assume</th></tr></thead><tbody><tr><td>C11 + axiom_rt.h</td><td>Primary. Checked 64-bit arithmetic, bounded arena.</td><td>A second silent semantics.</td></tr><tr><td>x86_64 ELF64</td><td>Active scalar subset, local calls.</td><td>Full ISA parity. That is phase 23.</td></tr><tr><td>WebAssembly</td><td>Present, under remediation.</td><td>Overflow traps. Today it can wrap.</td></tr><tr><td>axiom-native</td><td>Experimental 22-opcode subset.</td><td>That its check equals axiomc.</td></tr><tr><td>aarch64, WGSL, CUDA</td><td>Quarantined prototypes.</td><td>Silicon. They need an explicit experimental flag.</td></tr></tbody></table></div>
+<p>Identity of a capsule is still a name plus a hash that phase 21 has not finished. Do not treat two capsules with the same short digest as the same behavior until content-addressed identity closes. Callers should be bound to the callee's digest, not to the spelling of its name.</p></div>
+    <nav class="pager">
+    <a href="abstention.html"><small>Previous</small><strong>Abstention</strong></a>
+    <a href="agents.html"><small>Next</small><strong>Agents</strong></a>
+  </nav>
+  </article>
+</div>
+<script src="site.js"></script>
+</body></html>

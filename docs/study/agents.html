@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents — AXIOM-0</title>
+<meta name="description" content="Study manual for AXIOM-0. Research preview v0.9.0-alpha.">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../study/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <button class="menu" type="button" data-open aria-label="Open contents">Menu</button>
+    <a class="word" href="../index.html">AXIOM-0</a>
+    <span class="slash">/</span>
+    <a class="crumb" href="overview.html">Manual</a>
+    <div class="grow">
+      <span class="mag" aria-hidden="true">/</span>
+      <input class="search" data-search type="search" placeholder="Search the manual" aria-label="Search the manual">
+      <ul class="hits" data-hits hidden></ul>
+    </div>
+  </div>
+</header>
+<div class="drawer" data-drawer>
+  <nav>
+    <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
+    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="on" href="agents.html" aria-current="page">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p>
+  </nav>
+</div>
+<div class="layout">
+  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="on" href="agents.html" aria-current="page">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p></aside>
+  <article class="article">
+    <p class="kicker">Machine</p>
+    <div class="meta"><span class="seal plan">Plan</span><span>4 min</span></div>
+    <h1>Agents</h1>
+    <p class="lede">Check and run are usable today. A network of models exchanging proofs is phase 24, and it is not closed.</p>
+    <p class="source">Source · docs/mcp-lsp-query.md · AGENTS.md</p>
+    <ul class="toc"><li><a href="#holes">Holes</a></li></ul>
+    <div class="body"><p>An agent should emit a whole capsule, ask <code>axiom check</code> (or the MCP tool of the same name), and repair from the delta. Scoped GBNF can mask illegal next tokens when the host sampler actually loads the grammar. Claude, Gemini, and GPT do not do that unless the operator wires it.</p>
+<h2 id="holes">Holes</h2>
+<p><code>?hole</code> is an unimplemented contract. <code>@fill</code> is a body offered against it. Until phase 24, do not treat a fill received over the network as authenticated. HMAC macaroons with a shared root key are not a public-key delegation story, and the phase that would make them one has not started.</p>
+<p class="callout warn">Prefer a file plus <code>axiom check</code> over any message envelope. The proof is the exit code and the delta, not the prose around them.</p></div>
+    <nav class="pager">
+    <a href="backends.html"><small>Previous</small><strong>Backends</strong></a>
+    <a href="governance.html"><small>Next</small><strong>How a phase closes</strong></a>
+  </nav>
+  </article>
+</div>
+<script src="site.js"></script>
+</body></html>
