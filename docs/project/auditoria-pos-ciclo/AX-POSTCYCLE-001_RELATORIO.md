@@ -62,3 +62,18 @@ C11 varredura de prefixos 0..170:                  aceitos só 169 e 170
   original) — sem mudança nesta rodada.
 - A cópia empacotada `axiomc/data/axiom_rt.h` não foi auditada quanto
   a drift (fora dos achados); só `axiom_native.c` foi sincronizada.
+
+## Adendo — veredito peer pós-ciclo (2026-12-14)
+
+Re-auditoria peer sobre `8382273` aprovou os 7 achados (AX-A-001,
+AX-A-002, AX-D-001, AX-C-001, AX-H-001 com site ao vivo conferido,
+AX-H-002/AX-H-003 com ressalva) e encontrou **um P2 novo só no
+harness do teste**: com Node presente,
+`test_playground_detector_generic_and_executable` falhava com
+`ReferenceError: location is not defined` (`site.js:4`) porque o stub
+do harness não definia `location`; a lógica do detector foi provada
+correta pelo auditor com Node próprio. Correção: stub mínimo
+(`global.location`) no harness — sem mudança de produção além da lede
+do índice do site. Com isso a suíte deve ser verde também em ambiente
+com Node (reexecução do peer confirma); a alegação anterior
+"313 OK" valia apenas em ambiente sem Node (1 skip).

@@ -253,6 +253,7 @@ class TestPostCycleAudit(unittest.TestCase):
             self.skipTest("node unavailable: detector validated statically")
         harness = r"""
 global.document = { querySelector: () => null, querySelectorAll: () => [] };
+global.location = { pathname: "/study/index.html" };
 const fs = require("fs");
 eval(fs.readFileSync(process.argv[2], "utf8"));
 function prog(pre) {
