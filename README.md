@@ -98,7 +98,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ✅ Closed (peer re-audited 2026-12-14 on `65d479f`) |
 | 22 · AX-NATIVE-SAFE | Native runtime memory safety | ✅ Closed (peer re-audited 2026-12-14, round 2 on `71eab72`; round 1 rejected on the way) |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ✅ Closed (peer re-audited 2026-12-14 on `3d03410`) |
-| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | 🔎 `READY_FOR_REAUDIT` — delivered, awaiting external validation (not yet promoted) |
+| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ✅ Closed (peer re-audited 2026-12-14, round 2 on `794aeed`; round 1 rejected on the way) |
 | 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ⏳ Planned |
 
 Words like "zero-trust" and "bit-for-bit parity" were revoked once.
@@ -181,11 +181,12 @@ was delivered as `READY_FOR_REAUDIT` (semantic oracle, Wasm/x86_64
 overflow guards, strict arity, 4-way differential fuzzing) and closed
 by peer re-audit approval on 2026-12-14 over commit `3d03410`
 (verdict in `docs/project/auditoria-fase23/AX-PHASE23-001_VEREDITO_PEER.md`).
-Phase 24 (AX-PROTO-ZERO-TRUST) has since been delivered as
-`READY_FOR_REAUDIT` (authenticated mTLS-capable swarm protocol, axucan2
-Ed25519 with anti-replay, signed tapes with SMT pre-replay, MCP
-sandbox/roles/proof artifacts) and stays unpromoted until external
-validation (`docs/project/auditoria-fase24/`).
+Phase 24 (AX-PROTO-ZERO-TRUST) was delivered as `READY_FOR_REAUDIT`
+(authenticated mTLS-capable swarm protocol, axucan2 Ed25519 with
+anti-replay, signed tapes with SMT pre-replay, MCP sandbox/roles/proof
+artifacts) and closed by peer re-audit approval, round 2, on
+2026-12-14 over commit `794aeed` (round 1 rejected on the way;
+verdict in `docs/project/auditoria-fase24/AX-PHASE24-001_VEREDITO_PEER_R2.md`).
 Declared caveats from the verdict: one operational latency
 failure in `test_phase3_suite.test_03` on WSL `/mnt/c` (5.78ms against
 a 5.0ms ceiling, declared as-is), Drive zip/patch
