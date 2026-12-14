@@ -121,3 +121,56 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
   `REMEDIATION_STATUS`/`AX-GOV-001`/`AX-PLAN-001` encerrando o ciclo
   de remediação (Fases 17–25) e declarando o que continua pendente
   de execução externa (runs live sob AX-EVAL-PROTO-001).
+
+---
+
+## Adendo — Rodada 2 (correção do bloqueador P0-26 R1)
+
+A rodada 1 foi `REJECTED_WITH_BLOCKERS` com **um** bypass executável
+no caminho live; todos os demais IDs (P0-29, P0-30, P1-23, P1-27,
+held-out, simulado) foram aprovados — não reabra esses caminhos.
+
+**O bypass (reproduza antes de julgar a correção):**
+
+```python
+from evals.run_live_llm_evals import run_v2_eval_suite
+rep = run_v2_eval_suite(backend="ollama", endpoint="http://127.0.0.1:9", model="x")
+# R1 (defeito): mode=live_http, empirical_claim=True, live_runs=25,
+#   pass_at_2_pct=16.0 — os únicos "sucessos" eram as tarefas especiais
+#   determinísticas E22–E25 (cegis/typed_gbnf/unsat_prune/live_graph),
+#   contadas no denominador live apesar de nenhum LLM ter respondido.
+```
+
+**Correção aplicada (HEAD da rodada 2):** em `run_v2_eval_suite`,
+o denominador live/pass@k conta **somente tarefas standard com
+transporte respondido** (sem `transport_error`); as tarefas especiais
+são reportadas separadamente (`internal_special_tasks`/
+`internal_special_solved`, linhas com `special_internal=True` e
+`counts_toward_live_pass_at=False`) e nunca entram no denominador.
+A alegação (`empirical_claim=True` + chaves `pass_at_*_pct`) exige:
+transporte HTTP real **e** ≥1 tarefa standard resolvida via LLM.
+Endpoint morto ou só-lixo ⇒ contagens brutas + `blocked_reasons`,
+sem chaves `pass_at_*` e `empirical_claim=False`.
+
+**Reexecute:**
+
+```bash
+# 1) PoC do bloqueador (deve sair sem pass_at_* e empirical_claim=False):
+.venv/bin/python3 -c "from evals.run_live_llm_evals import run_v2_eval_suite; \
+  r=run_v2_eval_suite(backend='ollama', endpoint='http://127.0.0.1:9', model='x'); \
+  assert 'pass_at_2_pct' not in r and not r['empirical_claim'] and r['live_runs']==0; print('blocked ok')"
+# 2) Endpoint falso só-lixo (servidor HTTP local devolvendo texto não-AXIOM):
+#    -> transport responde, solved=0, sem pass_at_*, empirical_claim=False.
+# 3) Controle positivo (servidor HTTP local devolvendo os reparos):
+#    -> pass_at_1/2 emitidos com denominador=21 (só standard);
+#       internal_special_* reportado à parte.
+# 4) Regressão: suíte F25 (testes R2 inclusos), matriz e suíte
+#    completa verdes (sem expected failures).
+```
+
+Testes novos na suíte da fase:
+`test_unreachable_endpoint_emits_no_empirical_claim`,
+`test_garbage_only_endpoint_emits_no_pass_at`,
+`test_live_http_fake_server_claim_denominator_excludes_specials`.
+Status permanece `READY_FOR_REAUDIT`; promoção só com esta
+re-auditoria aprovar o caminho live + regressão.

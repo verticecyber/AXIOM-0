@@ -250,7 +250,9 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
       baseline-reduction claims (`empirical_claim=False`).
     - live (llamacpp/ollama/openai): requires endpoint (or an injected
       transport for mechanics tests). pass@1/pass@2 aggregates are emitted
-      only for real HTTP runs; injected transports yield raw counts only.
+      only for real HTTP runs over standard tasks with a responded
+      transport and at least one LLM-solved task (Phase 25 R2); special
+      deterministic mechanisms are reported separately, never counted.
     """
     t0 = time.perf_counter()
     tasks = build_25_v2_tasks()
@@ -269,9 +271,17 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
     rows = []
     fixture_caught = 0
     fixture_repair_ok = 0
+    # Live pass@k denominator (Phase 25 R2): ONLY standard tasks whose
+    # transport responded (no transport_error). Special deterministic
+    # mechanisms (cegis/typed_gbnf/unsat_prune/live_graph) are reported
+    # separately and NEVER enter the empirical denominator.
     runs_total = 0
+    standard_runs_attempted = 0
+    transport_error_runs = 0
     solved_at_1 = 0
     solved_within_k = 0
+    special_total = 0
+    special_solved = 0
     l0_v1_total = 0
     l0_v2_total = 0
 
@@ -279,9 +289,11 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
         t_start = time.perf_counter()
         per_seed = seeds if (live and t.special_mode == "standard") else (seeds[0],)
         task_solved = []
+        seed_transport_error = []
         caught_any = False
         first_row = None
         for seed in per_seed:
+            transport_error = False
             if t.special_mode == "standard":
                 ok_slop, delta = _verify_ax_src(t.sloppy_ax)
                 caught = not ok_slop
@@ -292,6 +304,7 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
                     llm_generated = False
                 else:
                     _c, solved_at, _why = _run_standard_task_live(t, transport, seed, max_attempts)
+                    transport_error = str(_why).startswith("transport_error")
                     llm_generated = True
                 prog_ok = parse_l1(t.repaired_ax)
                 l2_t = len(emit_l1(prog_ok).split())
@@ -342,15 +355,25 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
                 v1_b = len(emit_l1(prog_g).encode("utf-8")) + 40; v2_b = len(encode_l0_v3_binary(prog_g))
             caught_any = caught_any or bool(caught)
             task_solved.append(solved_at)
+            seed_transport_error.append(bool(transport_error))
             if first_row is None:
-                first_row = (caught, solved_at, l2_t, v1_b, v2_b, llm_generated)
-        caught, solved_at_first, l2_t, v1_b, v2_b, llm_generated = first_row
+                first_row = (caught, solved_at, l2_t, v1_b, v2_b, llm_generated, bool(transport_error))
+        caught, solved_at_first, l2_t, v1_b, v2_b, llm_generated, first_transport_error = first_row
         if caught_any: fixture_caught += 1
         if live:
-            for s_at in task_solved:
-                runs_total += 1
-                if s_at == 1: solved_at_1 += 1
-                if s_at is not None: solved_within_k += 1
+            if t.special_mode == "standard":
+                for s_at, terr in zip(task_solved, seed_transport_error):
+                    standard_runs_attempted += 1
+                    if terr:
+                        transport_error_runs += 1
+                    else:
+                        runs_total += 1
+                        if s_at == 1: solved_at_1 += 1
+                        if s_at is not None: solved_within_k += 1
+            else:
+                # Deterministic internal mechanisms: never an LLM result.
+                special_total += 1
+                if task_solved and task_solved[0] is not None: special_solved += 1
         else:
             if task_solved and task_solved[0] is not None: fixture_repair_ok += 1
         l0_v1_total += v1_b; l0_v2_total += v2_b
@@ -358,6 +381,10 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
             "id": t.task_id, "domain": t.domain, "title": t.title,
             "fixture_caught": bool(caught_any),
             "llm_generated": bool(llm_generated),
+            "special_internal": t.special_mode != "standard",
+            "transport_error": bool(first_transport_error),
+            "counts_toward_live_pass_at": bool(
+                live and t.special_mode == "standard" and not first_transport_error),
             "solved_at_attempt": task_solved[0] if task_solved else None,
             "l2_tokens_est": l2_t,
             "python_tokens_annotation": t.python_tokens_est,
@@ -389,16 +416,38 @@ def run_v2_eval_suite(backend: str = "simulated", endpoint: str = "", model: str
                      "no pass@k claim is made (P0-26)"),
         })
     else:
+        # Claim gate (Phase 25 R2, peer blocker): pass@k percentages are an
+        # empirical claim ONLY when at least one standard task was actually
+        # solved through a real HTTP transport. A dead/garbage endpoint —
+        # or a run whose only "successes" are the deterministic special
+        # mechanisms — emits raw counts, blocked_reasons, and NO pass@k.
+        blocked_reasons = []
+        if transport_kind != "http":
+            blocked_reasons.append("transport_not_http")
+        if runs_total == 0:
+            blocked_reasons.append("no_standard_live_transport_success")
+        if solved_within_k == 0:
+            blocked_reasons.append("no_standard_task_solved_via_live_transport")
+        empirical_claim = not blocked_reasons
         rep.update({
             "mode": "live_http" if transport_kind == "http" else "live_injected_transport",
-            "empirical_claim": transport_kind == "http",
+            "empirical_claim": empirical_claim,
+            "blocked_reasons": blocked_reasons,
             "live_runs": runs_total,
+            "standard_live_runs_attempted": standard_runs_attempted,
+            "transport_error_runs": transport_error_runs,
             "solved_at_1_runs": solved_at_1,
             "solved_within_k_runs": solved_within_k,
+            "internal_special_tasks": special_total,
+            "internal_special_solved": special_solved,
             "max_attempts": max_attempts,
             "seeds": list(seeds),
+            "note": ("live pass@k denominator = standard tasks with a responded "
+                     "transport only; deterministic special mechanisms "
+                     "(cegis/typed_gbnf/unsat_prune/live_graph) are reported "
+                     "separately and never counted as LLM results"),
         })
-        if transport_kind == "http" and runs_total:
+        if empirical_claim:
             rep["pass_at_1_pct"] = round(100.0 * solved_at_1 / runs_total, 1)
             rep["pass_at_2_pct"] = round(100.0 * solved_within_k / runs_total, 1)
     return rep

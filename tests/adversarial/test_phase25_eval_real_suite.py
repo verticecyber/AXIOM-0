@@ -10,11 +10,13 @@ P0-30 paper: no TBD / no GA claims, NOT EXECUTED table, formal references.
 Injected transports/counters are labeled as such — they prove mechanics,
 never evidence.
 """
+import http.server
 import json
 import os
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -116,6 +118,85 @@ class TestPhase25EvalReal(unittest.TestCase):
         self.assertEqual(rep["counter_mode"], "injected")
         self.assertTrue(seen)
         self.assertTrue(all("!AXIOM-PRIMER" in p for p in seen))
+
+    # ---- P0-26 R2: dead/garbage endpoints emit NO empirical claim -------
+    def _fake_ollama_server(self, responder):
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+                text = responder(body.get("prompt", ""))
+                payload = json.dumps({"response": text}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        self.addCleanup(server.server_close)
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
+    def test_unreachable_endpoint_emits_no_empirical_claim(self):
+        rep = run_v2_eval_suite(backend="ollama", endpoint="http://127.0.0.1:9", model="x")
+        self.assertEqual(rep["mode"], "live_http")
+        self.assertFalse(rep["empirical_claim"])
+        self.assertNotIn("pass_at_1_pct", rep)
+        self.assertNotIn("pass_at_2_pct", rep)
+        self.assertEqual(rep["live_runs"], 0)
+        self.assertEqual(rep["solved_within_k_runs"], 0)
+        self.assertGreater(rep["transport_error_runs"], 0)
+        self.assertIn("no_standard_live_transport_success", rep["blocked_reasons"])
+        # Deterministic special mechanisms still run, reported separately.
+        self.assertEqual(rep["internal_special_tasks"], 4)
+        self.assertEqual(rep["internal_special_solved"], 4)
+        for row in rep["rows"]:
+            if row["special_internal"]:
+                self.assertFalse(row["counts_toward_live_pass_at"])
+            else:
+                self.assertTrue(row["transport_error"])
+                self.assertFalse(row["counts_toward_live_pass_at"])
+
+    def test_garbage_only_endpoint_emits_no_pass_at(self):
+        endpoint = self._fake_ollama_server(lambda prompt: "garbage not axiom")
+        rep = run_v2_eval_suite(backend="ollama", endpoint=endpoint, model="fake")
+        self.assertFalse(rep["empirical_claim"])
+        self.assertNotIn("pass_at_1_pct", rep)
+        self.assertNotIn("pass_at_2_pct", rep)
+        self.assertEqual(rep["solved_within_k_runs"], 0)
+        self.assertGreater(rep["live_runs"], 0)  # transport responded...
+        self.assertIn("no_standard_task_solved_via_live_transport", rep["blocked_reasons"])
+        self.assertEqual(rep["internal_special_tasks"], 4)
+
+    def test_live_http_fake_server_claim_denominator_excludes_specials(self):
+        repairs = {t.sloppy_ax: t.repaired_ax for t in build_25_v2_tasks()
+                   if t.special_mode == "standard"}
+
+        def responder(prompt):
+            for sloppy, repaired in repairs.items():
+                if sloppy in prompt:
+                    return repaired
+            return ""
+
+        endpoint = self._fake_ollama_server(responder)
+        rep = run_v2_eval_suite(backend="ollama", endpoint=endpoint, model="fake")
+        self.assertTrue(rep["empirical_claim"])
+        self.assertEqual(rep["pass_at_1_pct"], 100.0)
+        self.assertEqual(rep["pass_at_2_pct"], 100.0)
+        # Denominator = 21 standard tasks only; the 4 deterministic
+        # specials are solved separately and never counted as LLM runs.
+        self.assertEqual(rep["live_runs"], 21)
+        self.assertEqual(rep["solved_within_k_runs"], 21)
+        self.assertEqual(rep["internal_special_tasks"], 4)
+        self.assertEqual(rep["internal_special_solved"], 4)
 
     # ---- P0-29: generated primer + frozen spec --------------------------
     def test_primer_generated_from_compiler_tables(self):
