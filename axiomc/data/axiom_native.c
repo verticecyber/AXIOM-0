@@ -118,7 +118,7 @@ typedef enum {
     OP_CONST, OP_VAL, OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_EQ, OP_LT, OP_GT,
     OP_BAND, OP_BOR, OP_BXOR, OP_BNOT, OP_SHL, OP_SHR,
     OP_DADD, OP_DSUB, OP_DMUL, OP_DDIV,
-    OP_GUARD, OP_LOOP, OP_CALL
+    OP_GUARD, OP_LOOP, OP_CALL, OP_UNSUPPORTED
 } ax_op_t;
 
 typedef struct {
@@ -169,6 +169,8 @@ typedef struct {
     char post[8][MAX_EXPR];
     int  n_inv;
     char inv[8][MAX_EXPR];
+    int  n_decreases;
+    char decreases[8][MAX_EXPR];
     int  steps_budget;
     int  mem_budget;
     int  n_tests;
@@ -176,7 +178,7 @@ typedef struct {
     int  n_instrs;
     ax_instr_t instrs[MAX_INSTRS];
     char ret_expr[MAX_EXPR];
-    char merkle_hash[24];
+    char merkle_hash[40];
     int  dec_scale;
     int  bitwidth;
 } ax_node_t;
@@ -186,6 +188,8 @@ typedef struct {
     char profile[32];
     int  n_nodes;
     ax_node_t nodes[MAX_NODES];
+    int  has_unsupported_decl;
+    char unsupported[160];
 } ax_prog_t;
 
 static char* ax_trim(char* s) {
@@ -211,45 +215,65 @@ static int ax_type_bitwidth(const char* t) {
 }
 
 static int64_t ax_parse_scaled_lit(const char* s, int dec_scale, bool* ok) {
+    /* Phase 22 (P1-03): strict range via unsigned __int128 accumulation.
+       Out-of-Int64 literals are rejected (*ok=false), never clamped. */
     char tmp[128];
+    if (strlen(s) >= sizeof(tmp)) { *ok = false; return 0; }
     strncpy(tmp, s, sizeof(tmp) - 1); tmp[sizeof(tmp) - 1] = '\0';
     char* p = ax_trim(tmp);
     if (!*p) { *ok = false; return 0; }
     bool neg = false;
     if (*p == '-') { neg = true; p++; }
+    if (!*p) { *ok = false; return 0; }
+    unsigned __int128 limit = neg ? (unsigned __int128)9223372036854775808ULL : (unsigned __int128)9223372036854775807ULL;
+    unsigned __int128 mag = 0;
     if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
-        char* ep = NULL;
-        unsigned long long v = strtoull(p + 2, &ep, 16);
-        if (!ep || *ep != '\0') { *ok = false; return 0; }
-        *ok = true;
-        return neg ? -(int64_t)v : (int64_t)v;
-    }
-    const char* dot = strchr(p, '.');
-    if (dot && dec_scale > 0) {
-        int64_t whole = 0;
-        for (const char* q = p; q < dot; ++q) {
-            if (!isdigit((unsigned char)*q)) { *ok = false; return 0; }
-            whole = whole * 10 + (*q - '0');
+        p += 2;
+        if (!*p) { *ok = false; return 0; }
+        for (; *p; ++p) {
+            int d;
+            if (*p >= '0' && *p <= '9') d = *p - '0';
+            else if (*p >= 'a' && *p <= 'f') d = *p - 'a' + 10;
+            else if (*p >= 'A' && *p <= 'F') d = *p - 'A' + 10;
+            else { *ok = false; return 0; }
+            mag = mag * 16 + (unsigned int)d;
+            if (mag > limit) { *ok = false; return 0; }
         }
-        int64_t frac = 0;
-        int fdig = 0;
-        for (const char* q = dot + 1; *q; ++q) {
+    } else {
+        const char* dot = strchr(p, '.');
+        const char* ip_end = dot ? dot : p + strlen(p);
+        if (ip_end == p) { *ok = false; return 0; }
+        for (const char* q = p; q < ip_end; ++q) {
             if (!isdigit((unsigned char)*q)) { *ok = false; return 0; }
-            if (fdig < dec_scale) { frac = frac * 10 + (*q - '0'); fdig++; }
+            mag = mag * 10 + (unsigned int)(*q - '0');
+            if (mag > limit) { *ok = false; return 0; }
         }
-        while (fdig < dec_scale) { frac *= 10; fdig++; }
-        int64_t fac = 1;
-        for (int k = 0; k < dec_scale; ++k) fac *= 10;
-        int64_t res = whole * fac + frac;
-        *ok = true;
-        return neg ? -res : res;
+        if (dot) {
+            if (dec_scale <= 0 || dec_scale > 6) { *ok = false; return 0; }
+            int fdig = 0;
+            for (const char* q = dot + 1; *q; ++q) {
+                if (!isdigit((unsigned char)*q)) { *ok = false; return 0; }
+                if (fdig < dec_scale) {
+                    mag = mag * 10 + (unsigned int)(*q - '0');
+                    fdig++;
+                    if (mag > limit) { *ok = false; return 0; }
+                }
+            }
+            while (fdig < dec_scale) {
+                mag *= 10;
+                fdig++;
+                if (mag > limit) { *ok = false; return 0; }
+            }
+        }
     }
-    char* ep = NULL;
-    long long v = strtoll(p, &ep, 10);
-    if (!ep || *ep != '\0') { *ok = false; return 0; }
     *ok = true;
-    return neg ? -(int64_t)v : (int64_t)v;
+    if (neg) {
+        if (mag == (unsigned __int128)9223372036854775808ULL) return INT64_MIN;
+        return -(int64_t)mag;
+    }
+    return (int64_t)mag;
 }
+
 
 static bool ax_split_bracket_2(const char* raw, char* out0, size_t sz0, char* out1, size_t sz1) {
     const char* lb = strchr(raw, '[');
@@ -351,6 +375,15 @@ static void ax_canon_str(const ax_node_t* n, const char* src, char* out, size_t 
     const char* p = src;
     while (*p && oi + 8 < out_sz) {
         if (isspace((unsigned char)*p)) { p++; continue; }
+        if (*p == '"') {
+            const char* q = p + 1;
+            while (*q && *q != '"') q++;
+            size_t clen = (size_t)(q - (p + 1));
+            char qhdr[24]; int hl = snprintf(qhdr, sizeof(qhdr), "Q%zu:", clen);
+            if (oi + (size_t)hl + clen < out_sz) { memcpy(out + oi, qhdr, (size_t)hl); oi += (size_t)hl; memcpy(out + oi, p + 1, clen); oi += clen; }
+            p = (*q == '"') ? q + 1 : q;
+            continue;
+        }
         /* Match longest token from pnames or instr regs on identifier boundary */
         bool prev_ok = (p == src) || !ax_is_id_char(*(p - 1));
         if (prev_ok) {
@@ -418,8 +451,12 @@ static void ax_compute_node_hash(ax_node_t* n) {
         for (int j = i + 1; j < n->n_budgets; ++j)
             if (strcmp(n->bud_k[bidx[i]], n->bud_k[bidx[j]]) > 0) { int t = bidx[i]; bidx[i] = bidx[j]; bidx[j] = t; }
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|BUDGET:");
-    for (int i = 0; i < n->n_budgets; ++i)
-        off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s%s", i ? "," : "", n->bud_k[bidx[i]], n->bud_v[bidx[i]]);
+    bool bfirst = true;
+    for (int i = 0; i < n->n_budgets; ++i) {
+        if (strcmp(n->bud_k[bidx[i]], "Latency") == 0) continue;
+        off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s%s", bfirst ? "" : ",", n->bud_k[bidx[i]], n->bud_v[bidx[i]]);
+        bfirst = false;
+    }
 
     const char* tier_s = n->tier[0] ? n->tier : "SMT_PROVED";
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|DOMAIN:%s|TIER:%s|PRE:", n->domain, tier_s);
@@ -435,6 +472,11 @@ static void ax_compute_node_hash(ax_node_t* n) {
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|INV:");
     for (int i = 0; i < n->n_inv; ++i) {
         char cb[MAX_EXPR]; ax_canon_str(n, n->inv[i], cb, sizeof(cb));
+        off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s", i ? ";" : "", cb);
+    }
+    off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|DECREASES:");
+    for (int i = 0; i < n->n_decreases; ++i) {
+        char cb[MAX_EXPR]; ax_canon_str(n, n->decreases[i], cb, sizeof(cb));
         off += snprintf(payload + off, sizeof(payload) - (size_t)off, "%s%s", i ? ";" : "", cb);
     }
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|TEST:");
@@ -488,7 +530,7 @@ static void ax_compute_node_hash(ax_node_t* n) {
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|BODY:");
     for (int i = 0; i < n->n_instrs && off < (int)sizeof(payload) - 256; ++i) {
         const char* op_s = n->instrs[i].op_name;
-        char cargs[MAX_EXPR];
+        char cargs[512];
         ax_canon_str(n, n->instrs[i].args, cargs, sizeof(cargs));
         /* Canonical Normal Form L0: desugar simple binary `VAL a + b`, `VAL a - b`, `VAL a * b` & sort commutative args! */
         char eff_op[32]; strncpy(eff_op, op_s, sizeof(eff_op) - 1); eff_op[sizeof(eff_op) - 1] = '\0';
@@ -534,8 +576,77 @@ static void ax_compute_node_hash(ax_node_t* n) {
 
     uint8_t digest[32];
     ax_sha256_bytes((const uint8_t*)payload, strlen(payload), digest);
-    snprintf(n->merkle_hash, sizeof(n->merkle_hash), "#h_%02x%02x%02x%02x%02x%02x",
-             digest[0], digest[1], digest[2], digest[3], digest[4], digest[5]);
+    snprintf(n->merkle_hash, sizeof(n->merkle_hash), "#h3_%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
+             digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
+             digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]);
+}
+
+
+static const char* const AX_PROFILES[9] = {"@core", "@edge", "@stochastic", "@verified", "@systems", "@tensor", "@finance", "@async", "@multitheory"};
+static const char* const AX_UNSUPPORTED_OPS[] = {"CONSTRUCT", "PROJECT", "UPDATE_LINEAR", "MAP", "FILTER", "FOLD", "PAR_MAP", "GATE", "MATCH", "INFER", "HOLE", "SPAWN", "AWAIT", "CHAN_NEW", "SEND", "RECV", "PERSIST_LOAD", "PERSIST_STORE", "PERSIST_DELTA", "LEN", "SLICE", "CONCAT", "FIND", "PARSE_INT", "BYTES_VIEW", "BV_TO_INT", "INT_TO_DEC", "DEC_TO_FLOAT", NULL};
+
+static void ax_mark_unsupported(ax_prog_t* prog, const char* reason) {
+    prog->has_unsupported_decl = 1;
+    if (!prog->unsupported[0]) snprintf(prog->unsupported, sizeof(prog->unsupported), "%s", reason);
+}
+
+static bool ax_is_hash_id(const char* s) {
+    if (!s || s[0] != '#' || !(isalpha((unsigned char)s[1]) || s[1] == '_')) return false;
+    for (const char* q = s + 1; *q; ++q) if (!isalnum((unsigned char)*q) && *q != '_') return false;
+    return true;
+}
+
+static bool ax_is_ident(const char* s) {
+    if (!s || !(isalpha((unsigned char)s[0]) || s[0] == '_')) return false;
+    for (const char* q = s; *q; ++q) if (!isalnum((unsigned char)*q) && *q != '_') return false;
+    return true;
+}
+
+static bool ax_is_reg_name(const char* s) {
+    if (!s || s[0] != '%' || !s[1]) return false;
+    for (const char* q = s + 1; *q; ++q) if (!isalnum((unsigned char)*q) && *q != '_') return false;
+    return true;
+}
+
+static bool ax_is_type_text(const char* s) {
+    if (!s || !*s) return false;
+    for (const char* q = s; *q; ++q) {
+        unsigned char c = (unsigned char)*q;
+        if (!(isalnum(c) || c == '_' || c == '<' || c == '>' || c == ':' || c == ',' || c == '.' || c == '#' || c == '@' || c == '=' || c == '-' || c == ' ')) return false;
+    }
+    return true;
+}
+
+static bool ax_checked_copy(char* dst, size_t sz, const char* src) {
+    size_t l = strlen(src);
+    if (l >= sz) return false;
+    memcpy(dst, src, l + 1);
+    return true;
+}
+
+static bool ax_utf8_valid(const unsigned char* s, size_t len) {
+    size_t i = 0;
+    while (i < len) {
+        unsigned char c = s[i];
+        if (c < 0x80) { i++; continue; }
+        uint32_t cp;
+        size_t extra;
+        if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; extra = 1; if (cp < 2) return false; }
+        else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; extra = 2; }
+        else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; extra = 3; }
+        else return false;
+        if (i + extra >= len) return false;
+        for (size_t k = 1; k <= extra; ++k) {
+            if ((s[i + k] & 0xC0) != 0x80) return false;
+            cp = (cp << 6) | (uint32_t)(s[i + k] & 0x3F);
+        }
+        if (extra == 2 && cp < 0x800) return false;
+        if (extra == 3 && cp < 0x10000) return false;
+        if (cp >= 0xD800 && cp <= 0xDFFF) return false;
+        if (cp > 0x10FFFF) return false;
+        i += extra + 1;
+    }
+    return true;
 }
 
 static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, size_t err_sz) {
@@ -549,19 +660,46 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
     char* save_line = NULL;
     for (char* raw = strtok_r(copy, "\n", &save_line); raw; raw = strtok_r(NULL, "\n", &save_line)) {
         line_no++;
+        if (strlen(raw) > 4096) {
+            snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Line exceeds 4096 bytes", line_no);
+            free(copy); return false;
+        }
         char* line = ax_trim(raw);
         if (!*line || strncmp(line, "//", 2) == 0) continue;
-        if (strchr(line, ';') != NULL) {
-            snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Forbidden ';' injection token", line_no);
-            free(copy); return false;
+        {
+            bool in_q = false;
+            for (const char* sp2 = line; *sp2; ++sp2) {
+                if (*sp2 == '"') in_q = !in_q;
+                else if (*sp2 == ';' && !in_q) {
+                    snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Forbidden ';' injection token", line_no);
+                    free(copy); return false;
+                }
+            }
         }
         if (!got_hdr) {
             if (strncmp(line, "!AXIOM ", 7) != 0) {
                 snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Expected '!AXIOM v0.1 @profile'", line_no);
                 free(copy); return false;
             }
-            if (sscanf(line + 7, "%15s %31s", prog->version, prog->profile) != 2) {
+            int hdr_consumed = 0;
+            if (sscanf(line + 7, "%15s %31s %n", prog->version, prog->profile, &hdr_consumed) != 2) {
                 snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Malformed !AXIOM header", line_no);
+                free(copy); return false;
+            }
+            if (strcmp(prog->version, "v0.1") != 0) {
+                snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Unsupported AXIOM version '%s' (expected v0.1)", line_no, prog->version);
+                free(copy); return false;
+            }
+            {
+                bool prof_ok = false;
+                for (int pi = 0; pi < 9; ++pi) if (strcmp(prog->profile, AX_PROFILES[pi]) == 0) prof_ok = true;
+                if (!prof_ok) {
+                    snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Unknown profile '%s'", line_no, prog->profile);
+                    free(copy); return false;
+                }
+            }
+            if (ax_trim(line + 7 + hdr_consumed)[0] != '\0') {
+                snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Trailing tokens in !AXIOM header", line_no);
                 free(copy); return false;
             }
             got_hdr = true;
@@ -571,11 +709,32 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
             if (prog->n_nodes >= MAX_NODES) { snprintf(err_buf, err_sz, "Too many @nodes"); free(copy); return false; }
             cur = &prog->nodes[prog->n_nodes++];
             memset(cur, 0, sizeof(*cur));
-            strncpy(cur->name, ax_trim(line + 6), MAX_NAME - 1);
+            if (!ax_checked_copy(cur->name, sizeof(cur->name), ax_trim(line + 6)) || !ax_is_hash_id(cur->name)) {
+                snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Invalid @node name", line_no);
+                free(copy); return false;
+            }
             cur->mem_budget = 65536;
             cur->bitwidth = 64;
             in_spec = false; in_body = false;
             continue;
+        }
+        {
+            static const char* const decl_prefixes[] = {"@type ", "@cap ", "@extern ", "@infer ", "?hole ", "@fill ", "@import ", "@equiv ", NULL};
+            bool is_decl = false;
+            for (int di = 0; decl_prefixes[di]; ++di) {
+                if (strncmp(line, decl_prefixes[di], strlen(decl_prefixes[di])) == 0) {
+                    char reason[160];
+                    snprintf(reason, sizeof(reason), "declaration '%.40s' outside native subset", decl_prefixes[di]);
+                    ax_mark_unsupported(prog, reason);
+                    is_decl = true;
+                    break;
+                }
+            }
+            if (is_decl) continue;
+            if (line[0] == '@') {
+                snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Unknown declaration '%s'", line_no, line);
+                free(copy); return false;
+            }
         }
         if (!cur) continue;
         if (strncmp(line, "IN:", 3) == 0) {
@@ -585,18 +744,27 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
             char* sp = NULL;
             for (char* it = strtok_r(lb + 1, ",", &sp); it; it = strtok_r(NULL, ",", &sp)) {
                 char* cl = strchr(it, ':');
-                if (!cl || cur->n_params >= MAX_PARAMS) continue;
+                if (!cl) { snprintf(err_buf, err_sz, "L%d: Malformed IN: parameter", line_no); free(copy); return false; }
                 *cl = '\0';
                 char* pn = ax_trim(it); char* pt = ax_trim(cl + 1);
-                if (strstr(pt, "@cap") != NULL) continue;
-                strncpy(cur->pnames[cur->n_params], pn, MAX_NAME - 1);
-                strncpy(cur->ptypes[cur->n_params], pt, MAX_NAME - 1);
+                if (strstr(pt, "@cap") != NULL) {
+                    ax_mark_unsupported(prog, "@cap-typed parameter outside native subset");
+                    continue;
+                }
+                if (cur->n_params >= MAX_PARAMS) { snprintf(err_buf, err_sz, "L%d: Too many IN: parameters (max %d)", line_no, MAX_PARAMS); free(copy); return false; }
+                if (!ax_is_ident(pn) || !ax_is_type_text(pt)
+                    || !ax_checked_copy(cur->pnames[cur->n_params], MAX_NAME, pn)
+                    || !ax_checked_copy(cur->ptypes[cur->n_params], MAX_NAME, pt)) {
+                    snprintf(err_buf, err_sz, "L%d: Invalid IN: parameter", line_no); free(copy); return false;
+                }
                 int ds = ax_parse_dec_scale(pt);
                 if (ds > 0) cur->dec_scale = ds;
                 cur->n_params++;
             }
         } else if (strncmp(line, "OUT:", 4) == 0) {
-            strncpy(cur->out_type, ax_trim(line + 4), MAX_NAME - 1);
+            if (!ax_checked_copy(cur->out_type, sizeof(cur->out_type), ax_trim(line + 4)) || !ax_is_type_text(cur->out_type)) {
+                snprintf(err_buf, err_sz, "L%d: Invalid OUT: type", line_no); free(copy); return false;
+            }
             int ds = ax_parse_dec_scale(cur->out_type);
             if (ds > 0 && cur->dec_scale == 0) cur->dec_scale = ds;
             cur->bitwidth = ax_type_bitwidth(cur->out_type);
@@ -607,7 +775,12 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
                 char* sp = NULL;
                 for (char* it = strtok_r(lb + 1, ",", &sp); it; it = strtok_r(NULL, ",", &sp)) {
                     char* cn = ax_trim(it);
-                    if (*cn && cur->n_caps < MAX_CAPS) strncpy(cur->caps[cur->n_caps++], cn, MAX_NAME - 1);
+                    if (!*cn) continue;
+                    if (cur->n_caps >= MAX_CAPS) { snprintf(err_buf, err_sz, "L%d: Too many CAPS entries", line_no); free(copy); return false; }
+                    if (!ax_is_hash_id(cn) || !ax_checked_copy(cur->caps[cur->n_caps], MAX_NAME, cn)) {
+                        snprintf(err_buf, err_sz, "L%d: Invalid CAPS entry '%s'", line_no, cn); free(copy); return false;
+                    }
+                    cur->n_caps++;
                 }
             }
         } else if (strncmp(line, "BUDGET:", 7) == 0) {
@@ -626,12 +799,13 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
                 if (bl >= sizeof(bcopy)) bl = sizeof(bcopy) - 1;
                 memcpy(bcopy, lb + 1, bl); bcopy[bl] = 0;
                 char* spb = NULL;
-                for (char* it = strtok_r(bcopy, ",", &spb); it && cur->n_budgets < 8; it = strtok_r(NULL, ",", &spb)) {
+                for (char* it = strtok_r(bcopy, ",", &spb); it; it = strtok_r(NULL, ",", &spb)) {
                     char* s = ax_trim(it);
                     const char* op = strstr(s, "<=");
                     if (!op) op = strstr(s, ">=");
                     if (!op) op = strstr(s, "==");
                     if (op) {
+                        if (cur->n_budgets >= 8) { snprintf(err_buf, err_sz, "L%d: Too many BUDGET entries", line_no); free(copy); return false; }
                         size_t kl = (size_t)(op - s);
                         if (kl > 0 && kl < 31) {
                             memcpy(cur->bud_k[cur->n_budgets], s, kl);
@@ -644,43 +818,62 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
                 }
             }
         } else if (strncmp(line, "DOMAIN:", 7) == 0) {
-            strncpy(cur->domain, ax_trim(line + 7), sizeof(cur->domain) - 1);
+            if (ax_trim(line + 7)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: DOMAIN clause is empty (truncated source?)", line_no); free(copy); return false; }
+            if (!ax_checked_copy(cur->domain, sizeof(cur->domain), ax_trim(line + 7))) { snprintf(err_buf, err_sz, "L%d: DOMAIN value too long", line_no); free(copy); return false; }
         } else if (strncmp(line, "TIER:", 5) == 0) {
-            strncpy(cur->tier, ax_trim(line + 5), sizeof(cur->tier) - 1);
+            if (ax_trim(line + 5)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: TIER clause is empty (truncated source?)", line_no); free(copy); return false; }
+            if (!ax_checked_copy(cur->tier, sizeof(cur->tier), ax_trim(line + 5))) { snprintf(err_buf, err_sz, "L%d: TIER value too long", line_no); free(copy); return false; }
         } else if (strcmp(line, "SPEC:") == 0) {
             in_spec = true; in_body = false;
         } else if (strcmp(line, "BODY:") == 0) {
             in_spec = false; in_body = true;
         } else if (in_spec && strncmp(line, "PRE:", 4) == 0) {
-            if (cur->n_pre < 8) strncpy(cur->pre[cur->n_pre++], ax_trim(line + 4), MAX_EXPR - 1);
+            if (ax_trim(line + 4)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: PRE clause is empty (truncated source?)", line_no); free(copy); return false; }
+            if (cur->n_pre >= 8 || !ax_checked_copy(cur->pre[cur->n_pre], MAX_EXPR, ax_trim(line + 4))) { snprintf(err_buf, err_sz, "L%d: PRE clause overflow or too long (max 8)", line_no); free(copy); return false; }
+            cur->n_pre++;
         } else if (in_spec && strncmp(line, "POST:", 5) == 0) {
-            if (cur->n_post < 8) strncpy(cur->post[cur->n_post++], ax_trim(line + 5), MAX_EXPR - 1);
+            if (ax_trim(line + 5)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: POST clause is empty (truncated source?)", line_no); free(copy); return false; }
+            if (cur->n_post >= 8 || !ax_checked_copy(cur->post[cur->n_post], MAX_EXPR, ax_trim(line + 5))) { snprintf(err_buf, err_sz, "L%d: POST clause overflow or too long (max 8, never silently dropped)", line_no); free(copy); return false; }
+            cur->n_post++;
         } else if (in_spec && strncmp(line, "INV:", 4) == 0) {
-            if (cur->n_inv < 8) strncpy(cur->inv[cur->n_inv++], ax_trim(line + 4), MAX_EXPR - 1);
+            if (ax_trim(line + 4)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: INV clause is empty (truncated source?)", line_no); free(copy); return false; }
+            if (cur->n_inv >= 8 || !ax_checked_copy(cur->inv[cur->n_inv], MAX_EXPR, ax_trim(line + 4))) { snprintf(err_buf, err_sz, "L%d: INV clause overflow or too long (max 8)", line_no); free(copy); return false; }
+            cur->n_inv++;
+        } else if (in_spec && strncmp(line, "DECREASES:", 10) == 0) {
+            if (ax_trim(line + 10)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: DECREASES clause is empty (truncated source?)", line_no); free(copy); return false; }
+            if (cur->n_decreases >= 8 || !ax_checked_copy(cur->decreases[cur->n_decreases], MAX_EXPR, ax_trim(line + 10))) { snprintf(err_buf, err_sz, "L%d: DECREASES clause overflow or too long (max 8)", line_no); free(copy); return false; }
+            cur->n_decreases++;
         } else if (in_spec && strncmp(line, "TEST:", 5) == 0) {
-            if (cur->n_tests < MAX_TESTS) {
+            if (ax_trim(line + 5)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: TEST clause is empty (truncated source?)", line_no); free(copy); return false; }
+            if (cur->n_tests >= MAX_TESTS) { snprintf(err_buf, err_sz, "L%d: Too many TEST vectors (max %d)", line_no, MAX_TESTS); free(copy); return false; }
+            {
                 ax_test_t* tv = &cur->tests[cur->n_tests];
                 memset(tv, 0, sizeof(*tv));
-                strncpy(tv->raw, ax_trim(line + 5), MAX_EXPR - 1);
+                if (!ax_checked_copy(tv->raw, sizeof(tv->raw), ax_trim(line + 5))) { snprintf(err_buf, err_sz, "L%d: TEST vector too long", line_no); free(copy); return false; }
                 char* arrow = strstr(line + 5, "=>");
                 if (arrow) {
                     *arrow = '\0';
                     bool ok = false;
                     tv->expected = ax_parse_scaled_lit(arrow + 2, cur->dec_scale, &ok);
                     char* lb = strchr(line + 5, '['); char* rb = strrchr(line + 5, ']');
-                    if (ok && lb && rb) {
+                    if (!ok || !lb || !rb) { snprintf(err_buf, err_sz, "L%d: Malformed TEST vector (bad literal or brackets)", line_no); free(copy); return false; }
+                    {
                         *rb = '\0';
                         char* sp = NULL;
-                        for (char* it = strtok_r(lb + 1, ",", &sp); it && tv->n_in < MAX_PARAMS; it = strtok_r(NULL, ",", &sp)) {
+                        for (char* it = strtok_r(lb + 1, ",", &sp); it; it = strtok_r(NULL, ",", &sp)) {
+                            if (tv->n_in >= MAX_PARAMS) { snprintf(err_buf, err_sz, "L%d: Too many TEST inputs", line_no); free(copy); return false; }
                             bool ok2 = false;
-                            tv->inputs[tv->n_in++] = ax_parse_scaled_lit(it, cur->dec_scale, &ok2);
+                            int64_t iv2 = ax_parse_scaled_lit(it, cur->dec_scale, &ok2);
+                            if (!ok2) { snprintf(err_buf, err_sz, "L%d: TEST input literal out of range", line_no); free(copy); return false; }
+                            tv->inputs[tv->n_in++] = iv2;
                         }
                         cur->n_tests++;
                     }
                 }
             }
         } else if (in_body && strncmp(line, "RET ", 4) == 0) {
-            strncpy(cur->ret_expr, ax_trim(line + 4), MAX_EXPR - 1);
+            if (ax_trim(line + 4)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: RET expression is empty (truncated source?)", line_no); free(copy); return false; }
+            if (!ax_checked_copy(cur->ret_expr, sizeof(cur->ret_expr), ax_trim(line + 4))) { snprintf(err_buf, err_sz, "L%d: RET expression too long", line_no); free(copy); return false; }
             ax_compute_node_hash(cur);
             in_body = false;
         } else if (in_body && line[0] == '%') {
@@ -691,14 +884,17 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
             char* eq = strchr(line, '=');
             if (!eq) { snprintf(err_buf, err_sz, "L%d: Missing '='", line_no); free(copy); return false; }
             *eq = '\0';
-            strncpy(ins->reg, ax_trim(line), MAX_NAME - 1);
+            if (!ax_checked_copy(ins->reg, sizeof(ins->reg), ax_trim(line)) || !ax_is_reg_name(ins->reg)) {
+                snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Invalid register name", line_no);
+                free(copy); return false;
+            }
             char* rhs = ax_trim(eq + 1);
             char* sp = rhs;
             while (*sp && !isspace((unsigned char)*sp)) sp++;
             size_t olen = (size_t)(sp - rhs);
-            if (olen >= sizeof(ins->op_name)) olen = sizeof(ins->op_name) - 1;
+            if (olen >= sizeof(ins->op_name) || olen == 0) { snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Invalid opcode token", line_no); free(copy); return false; }
             memcpy(ins->op_name, rhs, olen); ins->op_name[olen] = '\0';
-            strncpy(ins->args, ax_trim(sp), MAX_EXPR - 1);
+            if (!ax_checked_copy(ins->args, sizeof(ins->args), ax_trim(sp))) { snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Instruction args too long", line_no); free(copy); return false; }
 
             if (strcmp(ins->op_name, "CONST") == 0) ins->op = OP_CONST;
             else if (strcmp(ins->op_name, "VAL") == 0) ins->op = OP_VAL;
@@ -731,24 +927,46 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
                 char* lb = strchr(ins->args, '[');
                 if (lb) {
                     size_t tl = (size_t)(lb - ins->args);
-                    if (tl >= MAX_NAME) tl = MAX_NAME - 1;
+                    if (tl >= MAX_NAME) { snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] CALL target too long", line_no); free(copy); return false; }
                     memcpy(ins->call_target, ins->args, tl); ins->call_target[tl] = '\0';
                     ax_trim(ins->call_target);
+                    {
+                        bool ct_ok = ins->call_target[0] != '\0';
+                        for (const char* q = ins->call_target; *q; ++q) {
+                            unsigned char c = (unsigned char)*q;
+                            if (!(isalnum(c) || c == '_' || c == '.' || c == '#' || c == '@')) ct_ok = false;
+                        }
+                        if (!ct_ok) { snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Invalid CALL target", line_no); free(copy); return false; }
+                    }
                     char* rb = strrchr(lb, ']');
                     if (rb) {
-                        char abuf[MAX_EXPR];
-                        size_t al = (size_t)(rb - lb - 1);
-                        if (al >= sizeof(abuf)) al = sizeof(abuf) - 1;
-                        memcpy(abuf, lb + 1, al); abuf[al] = '\0';
-                        char* sp2 = NULL;
-                        for (char* it = strtok_r(abuf, ",", &sp2); it && ins->n_call_args < MAX_PARAMS; it = strtok_r(NULL, ",", &sp2)) {
-                            strncpy(ins->call_args[ins->n_call_args++], ax_trim(it), MAX_EXPR - 1);
-                        }
+                            char abuf[MAX_EXPR];
+                            size_t al = (size_t)(rb - lb - 1);
+                            if (al >= sizeof(abuf)) { snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] CALL args too long", line_no); free(copy); return false; }
+                            memcpy(abuf, lb + 1, al); abuf[al] = '\0';
+                            char* sp2 = NULL;
+                            for (char* it = strtok_r(abuf, ",", &sp2); it; it = strtok_r(NULL, ",", &sp2)) {
+                                if (ins->n_call_args >= MAX_PARAMS) { snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Too many CALL args (max %d)", line_no, MAX_PARAMS); free(copy); return false; }
+                                if (!ax_checked_copy(ins->call_args[ins->n_call_args], MAX_EXPR, ax_trim(it))) { snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] CALL arg too long", line_no); free(copy); return false; }
+                                ins->n_call_args++;
+                            }
                     }
                 }
             } else {
-                snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Unknown opcode '%s'", line_no, ins->op_name);
-                free(copy); return false;
+                bool known_unsupported = false;
+                for (int ui = 0; AX_UNSUPPORTED_OPS[ui]; ++ui) {
+                    if (strcmp(ins->op_name, AX_UNSUPPORTED_OPS[ui]) == 0) { known_unsupported = true; break; }
+                }
+                if (!known_unsupported) {
+                    snprintf(err_buf, err_sz, "[LL(1) SyntaxError at L%d] Unknown opcode '%s'", line_no, ins->op_name);
+                    free(copy); return false;
+                }
+                ins->op = OP_UNSUPPORTED;
+                {
+                    char reason[160];
+                    snprintf(reason, sizeof(reason), "opcode '%s' outside native subset", ins->op_name);
+                    ax_mark_unsupported(prog, reason);
+                }
             }
         }
     }
@@ -851,7 +1069,8 @@ static int ax_find_node(const ax_prog_t* prog, const char* name) {
     return -1;
 }
 
-static int64_t ax_eval_node(const ax_prog_t* prog, int node_idx, const int64_t* args, int n_args, int* fuel, int32_t* err_out) {
+static int64_t ax_eval_node(const ax_prog_t* prog, int node_idx, const int64_t* args, int n_args, int* fuel, int32_t* err_out, int depth) {
+    if (depth > 64) { *err_out = 1013; return 0; }
     const ax_node_t* n = &prog->nodes[node_idx];
     ax_env_t env; env.count = 0;
     uint64_t bw_mask = (n->bitwidth >= 64) ? UINT64_MAX : ((uint64_t)((1ULL << n->bitwidth) - 1ULL));
@@ -943,16 +1162,16 @@ static int64_t ax_eval_node(const ax_prog_t* prog, int node_idx, const int64_t* 
         } else if (ins->op == OP_CALL) {
             int cidx = ax_find_node(prog, ins->call_target);
             if (cidx < 0) { *err_out = 1007; return 0; }
-            if (cidx == node_idx) {
-                if (*fuel <= 0) { *err_out = 1013; return 0; }
-                (*fuel)--;
-            }
+            /* Phase 22 (P0-07): fuel is spent on EVERY call hop, so mutual
+               recursion also terminates (previously only self-calls paid). */
+            if (*fuel <= 0) { *err_out = 1013; return 0; }
+            (*fuel)--;
             int64_t cargs[MAX_PARAMS];
             for (int k = 0; k < ins->n_call_args; ++k) {
                 cargs[k] = ax_eval_expr(ins->call_args[k], &env, n->dec_scale, &e);
                 if (e) { *err_out = e; return 0; }
             }
-            rv = ax_eval_node(prog, cidx, cargs, ins->n_call_args, fuel, &e);
+            rv = ax_eval_node(prog, cidx, cargs, ins->n_call_args, fuel, &e, depth + 1);
         }
         if (e) { *err_out = e; return 0; }
         ax_env_set(&env, ins->reg, rv);
@@ -964,6 +1183,24 @@ static int64_t ax_eval_node(const ax_prog_t* prog, int node_idx, const int64_t* 
     if (strcmp(prog->profile, "@systems") == 0) out_v = (int64_t)((uint64_t)out_v & bw_mask);
     *err_out = 0;
     return out_v;
+}
+
+static int64_t ax_iv_saturate(__int128 v) {
+    /* Phase 22 (RT-03): all interval arithmetic goes through __int128
+       here, saturating to the analysis top [+/-10^12]. No signed
+       overflow is reachable (UBSan-clean by construction). */
+    if (v > (__int128)1000000000000LL) return 1000000000000LL;
+    if (v < -(__int128)1000000000000LL) return -1000000000000LL;
+    return (int64_t)v;
+}
+
+static void ax_iv_pair(__int128 mn, __int128 mx, int64_t* lo, int64_t* hi) {
+    if (mn > (__int128)1000000000000LL || mx < -(__int128)1000000000000LL) {
+        *lo = -1000000000000LL; *hi = 1000000000000LL;
+        return;
+    }
+    *lo = ax_iv_saturate(mn);
+    *hi = ax_iv_saturate(mx);
 }
 
 static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_sz) {
@@ -1019,8 +1256,8 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
                                     if (oi == 0 && val > ivs[k].lo) ivs[k].lo = val;
                                     else if (oi == 1 && val < ivs[k].hi) ivs[k].hi = val;
                                     else if (oi == 2) { ivs[k].lo = val; ivs[k].hi = val; }
-                                    else if (oi == 3 && val + 1 > ivs[k].lo) ivs[k].lo = val + 1;
-                                    else if (oi == 4 && val - 1 < ivs[k].hi) ivs[k].hi = val - 1;
+                                    else if (oi == 3) { int64_t nv = ax_iv_saturate((__int128)val + 1); if (nv > ivs[k].lo) ivs[k].lo = nv; }
+                                    else if (oi == 4) { int64_t nv = ax_iv_saturate((__int128)val - 1); if (nv < ivs[k].hi) ivs[k].hi = nv; }
                                 }
                             }
                         }
@@ -1030,7 +1267,6 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
                 }
             }
             /* Propagate intervals through BODY */
-            bool is_runtime_tier = (strcmp(n->tier, "RUNTIME_CHECKED") == 0);
             for (int i = 0; i < n->n_instrs; ++i) {
                 const ax_instr_t* ins = &n->instrs[i];
                 int64_t rlo = IV_MIN, rhi = IV_MAX;
@@ -1055,28 +1291,39 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
                     if (nl) { rlo = v; rhi = v; }
                     else for (int k = 0; k < niv; ++k) if (strcmp(ivs[k].k, ins->args) == 0) { rlo = ivs[k].lo; rhi = ivs[k].hi; break; }
                 } else if ((ins->op == OP_ADD || ins->op == OP_DADD) && a0_ok && a1_ok) {
-                    rlo = (a0_lo <= IV_MIN / 2 || a1_lo <= IV_MIN / 2) ? IV_MIN : (a0_lo + a1_lo);
-                    rhi = (a0_hi >= IV_MAX / 2 || a1_hi >= IV_MAX / 2) ? IV_MAX : (a0_hi + a1_hi);
+                    ax_iv_pair((__int128)a0_lo + (__int128)a1_lo, (__int128)a0_hi + (__int128)a1_hi, &rlo, &rhi);
                 } else if ((ins->op == OP_SUB || ins->op == OP_DSUB) && a0_ok && a1_ok) {
-                    rlo = (a0_lo <= IV_MIN / 2 || a1_hi >= IV_MAX / 2) ? IV_MIN : (a0_lo - a1_hi);
-                    rhi = (a0_hi >= IV_MAX / 2 || a1_lo <= IV_MIN / 2) ? IV_MAX : (a0_hi - a1_lo);
-                } else if (ins->op == OP_MUL && a0_ok && a1_ok && a0_lo >= -1000000 && a0_hi <= 1000000 && a1_lo >= -1000000 && a1_hi <= 1000000) {
-                    int64_t p0 = a0_lo * a1_lo, p1 = a0_lo * a1_hi, p2 = a0_hi * a1_lo, p3 = a0_hi * a1_hi;
-                    rlo = p0; if (p1 < rlo) rlo = p1; if (p2 < rlo) rlo = p2; if (p3 < rlo) rlo = p3;
-                    rhi = p0; if (p1 > rhi) rhi = p1; if (p2 > rhi) rhi = p2; if (p3 > rhi) rhi = p3;
+                    ax_iv_pair((__int128)a0_lo - (__int128)a1_hi, (__int128)a0_hi - (__int128)a1_lo, &rlo, &rhi);
+                } else if (ins->op == OP_MUL && a0_ok && a1_ok) {
+                    __int128 p0 = (__int128)a0_lo * (__int128)a1_lo, p1 = (__int128)a0_lo * (__int128)a1_hi, p2 = (__int128)a0_hi * (__int128)a1_lo, p3 = (__int128)a0_hi * (__int128)a1_hi;
+                    __int128 mn = p0, mx = p0;
+                    if (p1 < mn) mn = p1;
+                    if (p2 < mn) mn = p2;
+                    if (p3 < mn) mn = p3;
+                    if (p1 > mx) mx = p1;
+                    if (p2 > mx) mx = p2;
+                    if (p3 > mx) mx = p3;
+                    ax_iv_pair(mn, mx, &rlo, &rhi);
                 } else if (ins->op == OP_DMUL && a0_ok && a1_ok && a0_lo >= 0 && a1_lo >= 0 && a0_hi <= 1000000000LL && a1_hi <= 1000000000LL) {
                     int64_t sc = 1; for (int s = 0; s < n->dec_scale; ++s) sc *= 10;
-                    rlo = (int64_t)(((__int128)a0_lo * (__int128)a1_lo) / sc);
-                    rhi = (int64_t)(((__int128)a0_hi * (__int128)a1_hi) / sc);
+                    rlo = ax_iv_saturate(((__int128)a0_lo * (__int128)a1_lo) / sc);
+                    rhi = ax_iv_saturate(((__int128)a0_hi * (__int128)a1_hi) / sc);
                 } else if ((ins->op == OP_DIV || ins->op == OP_DDIV) && a0_ok && a1_ok) {
-                    if (!is_runtime_tier && a1_lo <= 0 && a1_hi >= 0) {
+                    if (a1_lo <= 0 && a1_hi >= 0) {
                         snprintf(err_buf, err_sz, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\nSTAGE:    NATIVE_FORMAL_DIV_ZERO_CHECK\nVIOLATED: Unguarded division by zero reachable at %s = %s %s (divisor interval=[%" PRId64 ", %" PRId64 "])", n->name, n->merkle_hash, ins->reg, ins->op_name, ins->args, a1_lo, a1_hi);
                         return false;
                     }
-                    if (a1_lo > 0 && a0_lo >= 0) {
+                    {
                         int64_t sc = 1; if (ins->op == OP_DDIV) for (int s = 0; s < n->dec_scale; ++s) sc *= 10;
-                        rlo = (int64_t)(((__int128)a0_lo * sc) / a1_hi);
-                        rhi = (int64_t)(((__int128)a0_hi * sc) / a1_lo);
+                        __int128 q0 = ((__int128)a0_lo * sc) / a1_lo, q1 = ((__int128)a0_lo * sc) / a1_hi, q2 = ((__int128)a0_hi * sc) / a1_lo, q3 = ((__int128)a0_hi * sc) / a1_hi;
+                        __int128 mn = q0, mx = q0;
+                        if (q1 < mn) mn = q1;
+                        if (q2 < mn) mn = q2;
+                        if (q3 < mn) mn = q3;
+                        if (q1 > mx) mx = q1;
+                        if (q2 > mx) mx = q2;
+                        if (q3 > mx) mx = q3;
+                        ax_iv_pair(mn, mx, &rlo, &rhi);
                     }
                 } else if (ins->op == OP_BAND && a1_ok && a1_lo == a1_hi && a1_lo >= 0) {
                     rlo = 0; rhi = a1_lo;
@@ -1092,8 +1339,8 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
                         return false;
                     }
                     if (a0_ok && a0_lo >= 0 && a0_hi <= 1000000000LL) {
-                        if (ins->op == OP_SHR) { rlo = a0_lo >> a1_lo; rhi = a0_hi >> a1_lo; }
-                        else { rlo = a0_lo << a1_lo; rhi = a0_hi << a1_lo; }
+                        if (ins->op == OP_SHR) { ax_iv_pair((__int128)a0_lo >> a1_lo, (__int128)a0_hi >> a1_lo, &rlo, &rhi); }
+                        else { ax_iv_pair((__int128)a0_lo << a1_lo, (__int128)a0_hi << a1_lo, &rlo, &rhi); }
                     }
                 } else if (ins->op == OP_GUARD) {
                     rlo = 1; rhi = 1;
@@ -1115,8 +1362,8 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
                                 if (strcmp(ivs[k].k, lv) == 0) {
                                     if (oi == 0 && val > ivs[k].lo) ivs[k].lo = val;
                                     else if (oi == 1 && val < ivs[k].hi) ivs[k].hi = val;
-                                    else if (oi == 2 && val + 1 > ivs[k].lo) ivs[k].lo = val + 1;
-                                    else if (oi == 3 && val - 1 < ivs[k].hi) ivs[k].hi = val - 1;
+                                    else if (oi == 2) { int64_t nv = ax_iv_saturate((__int128)val + 1); if (nv > ivs[k].lo) ivs[k].lo = nv; }
+                                    else if (oi == 3) { int64_t nv = ax_iv_saturate((__int128)val - 1); if (nv < ivs[k].hi) ivs[k].hi = nv; }
                                 }
                             }
                         }
@@ -1126,35 +1373,64 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
                 strncpy(ivs[niv].k, ins->reg, MAX_NAME - 1);
                 ivs[niv].lo = rlo; ivs[niv].hi = rhi; niv++;
             }
-            /* Check POST bounds on RET register (only when interval is finite & not RUNTIME_CHECKED) */
+            /* Phase 22 (P0-01): POST and INV verify only when the interval
+               analysis DECIDES every atom true (INTERVAL_VERIFIED).
+               Undecided atoms (top interval, unsupported form, unknown
+               variable) reject fail-closed — never skipped. */
             int64_t out_lo = IV_MIN, out_hi = IV_MAX;
             for (int k = 0; k < niv; ++k) if (strcmp(ivs[k].k, n->ret_expr) == 0) { out_lo = ivs[k].lo; out_hi = ivs[k].hi; break; }
-            if (!is_runtime_tier && (out_lo > IV_MIN || out_hi < IV_MAX)) {
-                for (int poi = 0; poi < n->n_post; ++poi) {
-                    char pcopy[MAX_EXPR]; strncpy(pcopy, n->post[poi], sizeof(pcopy) - 1); pcopy[sizeof(pcopy) - 1] = '\0';
+            if (n->n_post == 0) {
+                snprintf(err_buf, err_sz, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\nSTAGE:    NATIVE_FORMAL_INTERVAL_CHECK\nVIOLATED: no POST obligation on @node %s - INTERVAL_VERIFIED requires at least one decided POST (fail-closed, never vacuous)", n->name, n->merkle_hash, n->name);
+                return false;
+            }
+            for (int k = 0; k < niv; ++k) {
+                if (ivs[k].lo > ivs[k].hi) {
+                    snprintf(err_buf, err_sz, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\nSTAGE:    NATIVE_FORMAL_INTERVAL_CHECK\nVIOLATED: empty interval for '%s' ([%" PRId64 ", %" PRId64 "]) - PRE/GUARD unsatisfiable, fail-closed", n->name, n->merkle_hash, ivs[k].k, ivs[k].lo, ivs[k].hi);
+                    return false;
+                }
+            }
+            for (int pass = 0; pass < 2; ++pass) {
+                const bool is_inv_pass = (pass == 1);
+                int nclauses = is_inv_pass ? n->n_inv : n->n_post;
+                for (int poi = 0; poi < nclauses; ++poi) {
+                    const char* clause_src = is_inv_pass ? n->inv[poi] : n->post[poi];
+                    char pcopy[MAX_EXPR]; strncpy(pcopy, clause_src, sizeof(pcopy) - 1); pcopy[sizeof(pcopy) - 1] = '\0';
                     char* cur_p = pcopy;
                     while (cur_p && *cur_p) {
                         char* nxt_and = strstr(cur_p, " AND ");
                         if (nxt_and) *nxt_and = '\0';
                         char* atom = ax_trim(cur_p);
-                        const char* ops[4] = {">=", "<=", ">", "<"};
-                        for (int oi = 0; oi < 4; ++oi) {
+                        const char* ops[5] = {">=", "<=", "==", ">", "<"};
+                        bool decided = false;
+                        int decided_oi = -1;
+                        int64_t decided_val = 0;
+                        char decided_lv[MAX_NAME]; decided_lv[0] = '\0';
+                        for (int oi = 0; oi < 5; ++oi) {
                             char* pos = strstr(atom, ops[oi]);
                             if (!pos) continue;
                             *pos = '\0';
                             char* lv = ax_trim(atom); char* rv = ax_trim(pos + strlen(ops[oi]));
                             bool nl = false; int64_t val = ax_parse_scaled_lit(rv, n->dec_scale, &nl);
-                            if (nl && strcmp(lv, "OUT") == 0) {
-                                bool breached = (oi == 0 && out_lo > IV_MIN && out_lo < val) ||
-                                                (oi == 1 && out_hi < IV_MAX && out_hi > val) ||
-                                                (oi == 2 && out_lo > IV_MIN && out_lo <= val) ||
-                                                (oi == 3 && out_hi < IV_MAX && out_hi >= val);
-                                if (breached) {
-                                    snprintf(err_buf, err_sz, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\nSTAGE:    NATIVE_FORMAL_INTERVAL_CHECK\nVIOLATED: POST[%d] -> (%s %s %s) breached by computed OUT interval [%" PRId64 ", %" PRId64 "]", n->name, n->merkle_hash, poi, lv, ops[oi], rv, out_lo, out_hi);
-                                    return false;
-                                }
-                            }
+                            if (nl) { decided = true; decided_oi = oi; decided_val = val; snprintf(decided_lv, sizeof(decided_lv), "%s", lv); }
                             break;
+                        }
+                        bool atom_ok = false;
+                        if (decided) {
+                            int64_t lo = IV_MIN, hi = IV_MAX;
+                            bool have_iv = false;
+                            if (strcmp(decided_lv, "OUT") == 0) { lo = out_lo; hi = out_hi; have_iv = true; }
+                            else for (int k = 0; k < niv; ++k) if (strcmp(ivs[k].k, decided_lv) == 0) { lo = ivs[k].lo; hi = ivs[k].hi; have_iv = true; break; }
+                            if (have_iv) {
+                                if (decided_oi == 0) atom_ok = (lo >= decided_val);
+                                else if (decided_oi == 1) atom_ok = (hi <= decided_val);
+                                else if (decided_oi == 2) atom_ok = (lo == decided_val && hi == decided_val);
+                                else if (decided_oi == 3) atom_ok = (lo > decided_val);
+                                else atom_ok = (hi < decided_val);
+                            }
+                        }
+                        if (!atom_ok) {
+                            snprintf(err_buf, err_sz, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\nSTAGE:    NATIVE_FORMAL_INTERVAL_CHECK\nVIOLATED: %s[%d] atom '%s' not decided true by interval analysis (OUT interval=[%" PRId64 ", %" PRId64 "]) — INTERVAL_VERIFIED requires every POST/INV atom decided, fail-closed", n->name, n->merkle_hash, is_inv_pass ? "INV" : "POST", poi, atom, out_lo, out_hi);
+                            return false;
                         }
                         cur_p = nxt_and ? (nxt_and + 5) : NULL;
                     }
@@ -1164,7 +1440,7 @@ static bool ax_verify_program(const ax_prog_t* prog, char* err_buf, size_t err_s
         for (int ti = 0; ti < n->n_tests; ++ti) {
             int fuel = n->steps_budget;
             int32_t e = 0;
-            int64_t got = ax_eval_node(prog, ni, n->tests[ti].inputs, n->tests[ti].n_in, &fuel, &e);
+            int64_t got = ax_eval_node(prog, ni, n->tests[ti].inputs, n->tests[ti].n_in, &fuel, &e, 0);
             if (e != 0 || got != n->tests[ti].expected) {
                 snprintf(err_buf, err_sz,
                          "!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   @node %s (%s)\n"
@@ -1191,21 +1467,31 @@ typedef struct {
     size_t   fix_off[512];
     char     fix_lbl[512][96];
     int      n_fix;
+    int      err;
 } ax_x86_t;
 
 static void x86_init(ax_x86_t* a) { memset(a, 0, sizeof(*a)); a->cap = 8192; a->data = (uint8_t*)malloc(a->cap); }
 static void x86_free(ax_x86_t* a) { free(a->data); a->data = NULL; }
 static void x86_emit(ax_x86_t* a, const void* b, size_t n) {
-    if (a->len + n > a->cap) { a->cap = (a->cap + n) * 2; a->data = (uint8_t*)realloc(a->data, a->cap); }
+    if (a->err) return;
+    if (a->len + n > a->cap) {
+        size_t nc = a->cap ? a->cap : 8192;
+        while (nc < a->len + n) nc *= 2;
+        uint8_t* nd = (uint8_t*)realloc(a->data, nc);
+        if (!nd) { a->err = 1; return; }
+        a->data = nd; a->cap = nc;
+    }
     memcpy(a->data + a->len, b, n); a->len += n;
 }
 static void x86_b(ax_x86_t* a, uint8_t v) { x86_emit(a, &v, 1); }
 static void x86_i32(ax_x86_t* a, int32_t v) { x86_emit(a, &v, 4); }
 static void x86_u64(ax_x86_t* a, uint64_t v) { x86_emit(a, &v, 8); }
 static void x86_lbl(ax_x86_t* a, const char* name) {
+    if (a->n_lbls >= 256) { a->err = 1; return; }
     snprintf(a->lbl_names[a->n_lbls], 96, "%s", name); a->lbl_off[a->n_lbls++] = a->len;
 }
 static void x86_fixup(ax_x86_t* a, const char* name) {
+    if (a->n_fix >= 512) { a->err = 1; return; }
     a->fix_off[a->n_fix] = a->len; snprintf(a->fix_lbl[a->n_fix++], 96, "%s", name); x86_i32(a, 0);
 }
 static void x86_jmp(ax_x86_t* a, const char* l) { x86_b(a, 0xE9); x86_fixup(a, l); }
@@ -1587,6 +1873,7 @@ static bool ax_emit_x86_64_elf(const ax_prog_t* prog, const char* out_path) {
         { const uint8_t b[]={0xC9, 0xC3}; x86_emit(&a, b, 2); }
     }
 
+    if (a.err) { x86_free(&a); return false; }
     /* Patch rel32 fixups */
     for (int i = 0; i < a.n_fix; ++i) {
         size_t tgt = 0; bool found = false;
@@ -1612,6 +1899,7 @@ static bool ax_emit_x86_64_elf(const ax_prog_t* prog, const char* out_path) {
     memcpy(hdr+80,&load_va,8); memcpy(hdr+88,&load_va,8);
     memcpy(hdr+96,&total_sz,8); memcpy(hdr+104,&total_sz,8); memcpy(hdr+112,&align,8);
 
+    if (a.err) { x86_free(&a); return false; }
     FILE* f = fopen(out_path, "wb");
     if (!f) { x86_free(&a); return false; }
     fwrite(hdr, 1, sizeof(hdr), f);
@@ -1720,7 +2008,8 @@ static void ax_gpu_fmt_ident(const char* tok, int dec_scale, char* out, size_t s
     size_t oi = 0;
     for (const char* p = s; *p && oi + 4 < sz; ++p) {
         if (*p == '%') { out[oi++] = 'r'; out[oi++] = '_'; }
-        else out[oi++] = *p;
+        else if (isalnum((unsigned char)*p) || *p == '_') out[oi++] = *p;
+        else out[oi++] = '_';
     }
     out[oi] = '\0';
 }
@@ -1848,7 +2137,11 @@ static bool ax_emit_gpu_direct(const ax_prog_t* prog, const char* target, const 
 /* =========================================================================
  * 5B. Direct Linux AArch64 (ARM64) ELF64 Machine-Code Emitter (ZERO GCC/AS/LD!)
  * ========================================================================= */
-static void a64_push(uint32_t* w, size_t* n, uint32_t insn) { if (*n < 2048) w[(*n)++] = insn; }
+static int g_a64_overflow = 0;
+static void a64_push(uint32_t* w, size_t* n, uint32_t insn) {
+    if (*n < 2048) w[(*n)++] = insn;
+    else g_a64_overflow = 1;
+}
 static void a64_mov_imm(uint32_t* w, size_t* n, int rd, uint64_t u) {
     a64_push(w, n, 0xD2800000U | (uint32_t)((u & 0xFFFFU) << 5) | (uint32_t)(rd & 31));
     for (uint32_t hw = 1; hw < 4; ++hw) {
@@ -1860,6 +2153,7 @@ static void a64_mov_imm(uint32_t* w, size_t* n, int rd, uint64_t u) {
 static bool ax_emit_aarch64_elf(const ax_prog_t* prog, const char* out_path) {
     const ax_node_t* n = &prog->nodes[0];
     uint32_t words[2048]; size_t nw = 0;
+    g_a64_overflow = 0;
     /* _start: zero x0..x5, x19 = steps_budget, BL fn_entry, exit(x1 != 0) via SVC #0 (SYS_exit=93) */
     for (int i = 0; i < n->n_params && i < 6; ++i) a64_mov_imm(words, &nw, i, 0);
     a64_mov_imm(words, &nw, 19, (uint64_t)(n->steps_budget > 0 ? n->steps_budget : 0));
@@ -1929,6 +2223,7 @@ static bool ax_emit_aarch64_elf(const ax_prog_t* prog, const char* out_path) {
     memcpy(phdr + 16, &p_vaddr, 8); memcpy(phdr + 24, &p_vaddr, 8);
     memcpy(phdr + 32, &total_sz, 8); memcpy(phdr + 40, &total_sz, 8); memcpy(phdr + 48, &p_align, 8);
 
+    if (g_a64_overflow) return false;
     FILE* f = fopen(out_path, "wb");
     if (!f) return false;
     fwrite(ehdr, 1, 64, f); fwrite(phdr, 1, 56, f); fwrite(words, 4, nw, f);
@@ -1940,12 +2235,45 @@ static bool ax_emit_aarch64_elf(const ax_prog_t* prog, const char* out_path) {
 /* =========================================================================
  * 5C. Native Pure-Binary L0 v2 (`AX0\x02`) Encoder (100% compatible with axiomc/ir.py!)
  * ========================================================================= */
-static void l0v2_uvar(uint8_t* b, size_t* l, uint64_t v) {
-    do { uint8_t c = (uint8_t)(v & 0x7FU); v >>= 7; if (v) c |= 0x80U; b[(*l)++] = c; } while (v);
+typedef struct {
+    uint8_t* data;
+    size_t len;
+    size_t cap;
+    bool oom;
+} ax_buf_t;
+
+static void ax_buf_put(ax_buf_t* b, const void* src, size_t n) {
+    if (b->oom) return;
+    if (b->len + n > b->cap) {
+        size_t nc = b->cap ? b->cap : 4096;
+        while (nc < b->len + n) nc *= 2;
+        uint8_t* nd = (uint8_t*)realloc(b->data, nc);
+        if (!nd) { b->oom = true; return; }
+        b->data = nd; b->cap = nc;
+    }
+    memcpy(b->data + b->len, src, n);
+    b->len += n;
 }
-static void l0v2_str(uint8_t* b, size_t* l, const char* s) {
-    size_t sl = strlen(s); l0v2_uvar(b, l, sl); memcpy(b + *l, s, sl); *l += sl;
+
+static void ax_buf_u8(ax_buf_t* b, uint8_t v) { ax_buf_put(b, &v, 1); }
+
+static void ax_buf_uvar(ax_buf_t* b, uint64_t v) {
+    while (true) {
+        uint8_t by = (uint8_t)(v & 0x7F);
+        v >>= 7;
+        if (v) by |= 0x80;
+        ax_buf_u8(b, by);
+        if (!v) break;
+    }
 }
+
+static void ax_buf_str(ax_buf_t* b, const char* s) {
+    size_t sl = strlen(s);
+    ax_buf_uvar(b, (uint64_t)sl);
+    ax_buf_put(b, s, sl);
+}
+
+
 static uint16_t l0v2_op_hex(const char* op) {
     if (strcmp(op, "CONST") == 0) return 0xE018;
     if (strcmp(op, "VAL") == 0) return 0xE019;
@@ -1981,82 +2309,86 @@ static uint8_t l0v2_tier_id(const char* t) {
     if (strcmp(t, "RUNTIME_CHECKED") == 0) return 2;
     return 0;
 }
-static bool ax_emit_l0_v2(const ax_prog_t* prog, const char* out_path, size_t* out_bytes) {
-    uint8_t* p = (uint8_t*)malloc(65536);
-    if (!p) return false;
-    size_t pl = 0;
-    p[pl++] = 1; /* version v0.1 */
-    p[pl++] = l0v2_prof_id(prog->profile);
-    for (int z = 0; z < 6; ++z) l0v2_uvar(p, &pl, 0); /* imports, types, caps, externs, infers, holes */
-    l0v2_uvar(p, &pl, (uint64_t)prog->n_nodes);
+static bool ax_emit_l0_v3(const ax_prog_t* prog, const char* out_path, size_t* out_bytes) {
+    ax_buf_t b;
+    memset(&b, 0, sizeof(b));
+    ax_buf_u8(&b, 1); /* version v0.1 */
+    ax_buf_u8(&b, l0v2_prof_id(prog->profile));
+    for (int z = 0; z < 6; ++z) ax_buf_uvar(&b, 0); /* imports, types, caps, externs, infers, holes */
+    ax_buf_uvar(&b, (uint64_t)prog->n_nodes);
     for (int ni = 0; ni < prog->n_nodes; ++ni) {
         const ax_node_t* n = &prog->nodes[ni];
-        /* 6-byte binary Merkle hash from n->merkle_hash ("#h_xxxxxxxxxxxx") */
-        for (int b = 0; b < 6; ++b) {
-            unsigned int hv = 0; sscanf(n->merkle_hash + 3 + b * 2, "%2x", &hv);
-            p[pl++] = (uint8_t)hv;
+        /* 16-byte binary Merkle hash from n->merkle_hash ("#h3_<32hex>") */
+        for (int by = 0; by < 16; ++by) {
+            unsigned int hv = 0; sscanf(n->merkle_hash + 4 + by * 2, "%2x", &hv);
+            ax_buf_u8(&b, (uint8_t)hv);
         }
-        l0v2_str(p, &pl, n->name);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_params);
-        for (int i = 0; i < n->n_params; ++i) { l0v2_str(p, &pl, n->pnames[i]); l0v2_str(p, &pl, n->ptypes[i]); }
-        l0v2_str(p, &pl, n->out_type);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_caps);
-        for (int i = 0; i < n->n_caps; ++i) l0v2_str(p, &pl, n->caps[i]);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_budgets);
-        for (int i = 0; i < n->n_budgets; ++i) { l0v2_str(p, &pl, n->bud_k[i]); l0v2_str(p, &pl, n->bud_v[i]); }
-        p[pl++] = n->domain[0] ? (uint8_t)(l0v2_prof_id(n->domain) + 1) : 0;
-        p[pl++] = l0v2_tier_id(n->tier);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_pre);  for (int i = 0; i < n->n_pre; ++i) l0v2_str(p, &pl, n->pre[i]);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_post); for (int i = 0; i < n->n_post; ++i) l0v2_str(p, &pl, n->post[i]);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_inv);  for (int i = 0; i < n->n_inv; ++i) l0v2_str(p, &pl, n->inv[i]);
-        l0v2_uvar(p, &pl, (uint64_t)n->n_tests);
+        ax_buf_str(&b, n->name);
+        ax_buf_uvar(&b, (uint64_t)n->n_params);
+        for (int i = 0; i < n->n_params; ++i) { ax_buf_str(&b, n->pnames[i]); ax_buf_str(&b, n->ptypes[i]); }
+        ax_buf_str(&b, n->out_type);
+        ax_buf_uvar(&b, (uint64_t)n->n_caps);
+        for (int i = 0; i < n->n_caps; ++i) ax_buf_str(&b, n->caps[i]);
+        ax_buf_uvar(&b, (uint64_t)n->n_budgets);
+        for (int i = 0; i < n->n_budgets; ++i) { ax_buf_str(&b, n->bud_k[i]); ax_buf_str(&b, n->bud_v[i]); }
+        ax_buf_u8(&b, n->domain[0] ? (uint8_t)(l0v2_prof_id(n->domain) + 1) : 0);
+        ax_buf_u8(&b, l0v2_tier_id(n->tier));
+        ax_buf_uvar(&b, (uint64_t)n->n_pre);  for (int i = 0; i < n->n_pre; ++i) ax_buf_str(&b, n->pre[i]);
+        ax_buf_uvar(&b, (uint64_t)n->n_post); for (int i = 0; i < n->n_post; ++i) ax_buf_str(&b, n->post[i]);
+        ax_buf_uvar(&b, (uint64_t)(n->n_inv + n->n_decreases));
+        for (int i = 0; i < n->n_inv; ++i) ax_buf_str(&b, n->inv[i]);
+        for (int i = 0; i < n->n_decreases; ++i) { char db[MAX_EXPR + 16]; snprintf(db, sizeof(db), "__DECREASES__:%s", n->decreases[i]); ax_buf_str(&b, db); }
+        ax_buf_uvar(&b, (uint64_t)n->n_tests);
         double dec_div = 1.0;
         for (int s = 0; s < n->dec_scale; ++s) dec_div *= 10.0;
         for (int i = 0; i < n->n_tests; ++i) {
-            l0v2_uvar(p, &pl, (uint64_t)n->tests[i].n_in);
+            ax_buf_uvar(&b, (uint64_t)n->tests[i].n_in);
             for (int k = 0; k < n->tests[i].n_in; ++k) {
                 if (n->dec_scale > 0) {
                     double dv = (double)n->tests[i].inputs[k] / dec_div;
-                    p[pl++] = 1; memcpy(p + pl, &dv, 8); pl += 8;
+                    ax_buf_u8(&b, 1); ax_buf_put(&b, &dv, 8);
                 } else {
-                    int64_t iv = n->tests[i].inputs[k]; p[pl++] = 0; memcpy(p + pl, &iv, 8); pl += 8;
+                    int64_t iv = n->tests[i].inputs[k]; ax_buf_u8(&b, 0); ax_buf_put(&b, &iv, 8);
                 }
             }
             if (n->dec_scale > 0) {
                 double ev = (double)n->tests[i].expected / dec_div;
-                p[pl++] = 1; memcpy(p + pl, &ev, 8); pl += 8;
+                ax_buf_u8(&b, 1); ax_buf_put(&b, &ev, 8);
             } else {
-                int64_t ev = n->tests[i].expected; p[pl++] = 0; memcpy(p + pl, &ev, 8); pl += 8;
+                int64_t ev = n->tests[i].expected; ax_buf_u8(&b, 0); ax_buf_put(&b, &ev, 8);
             }
         }
-        l0v2_uvar(p, &pl, (uint64_t)n->n_instrs);
+        ax_buf_uvar(&b, (uint64_t)n->n_instrs);
         for (int i = 0; i < n->n_instrs; ++i) {
             const ax_instr_t* ins = &n->instrs[i];
             if (ins->reg[0] == '%' && isdigit((unsigned char)ins->reg[1])) {
-                p[pl++] = 0; l0v2_uvar(p, &pl, (uint64_t)atoi(ins->reg + 1));
+                ax_buf_u8(&b, 0); ax_buf_uvar(&b, (uint64_t)atoi(ins->reg + 1));
             } else {
-                p[pl++] = 1; l0v2_str(p, &pl, ins->reg);
+                ax_buf_u8(&b, 1); ax_buf_str(&b, ins->reg);
             }
             uint16_t hx = l0v2_op_hex(ins->op_name);
-            p[pl++] = (uint8_t)(hx >> 8); p[pl++] = (uint8_t)(hx & 0xFF);
-            l0v2_str(p, &pl, ins->args);
+            ax_buf_u8(&b, (uint8_t)(hx >> 8)); ax_buf_u8(&b, (uint8_t)(hx & 0xFF));
+            ax_buf_str(&b, ins->args);
         }
-        l0v2_str(p, &pl, n->ret_expr);
+        ax_buf_str(&b, n->ret_expr);
     }
-    l0v2_uvar(p, &pl, 0); /* fills */
-    l0v2_uvar(p, &pl, 0); /* equivs */
+    ax_buf_uvar(&b, 0); /* fills */
+    ax_buf_uvar(&b, 0); /* equivs */
 
-    uint8_t digest[32]; ax_sha256_bytes(p, pl, digest);
-    uint8_t hdr[8] = {'A','X','0',0x02, (uint8_t)(pl>>24),(uint8_t)(pl>>16),(uint8_t)(pl>>8),(uint8_t)pl};
+    if (b.oom) { free(b.data); return false; }
+    uint8_t digest[32]; ax_sha256_bytes(b.data, b.len, digest);
+    uint8_t hdr[8] = {'A','X','0',0x03, (uint8_t)(b.len>>24),(uint8_t)(b.len>>16),(uint8_t)(b.len>>8),(uint8_t)b.len};
     FILE* f = fopen(out_path, "wb");
-    if (!f) { free(p); return false; }
-    fwrite(hdr, 1, 8, f); fwrite(digest, 1, 32, f); fwrite(p, 1, pl, f);
-    fclose(f); free(p);
-    if (out_bytes) *out_bytes = 40 + pl;
+    if (!f) { free(b.data); return false; }
+    fwrite(hdr, 1, 8, f); fwrite(digest, 1, 32, f); fwrite(b.data, 1, b.len, f);
+    fclose(f);
+    if (out_bytes) *out_bytes = 40 + b.len;
+    free(b.data);
     return true;
 }
 
-static char* ax_read_file(const char* path) {
+
+static char* ax_read_file(const char* path, size_t* out_len) {
     FILE* f = fopen(path, "rb");
     if (!f) return NULL;
     fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
@@ -2065,6 +2397,7 @@ static char* ax_read_file(const char* path) {
     if (!buf) { fclose(f); return NULL; }
     size_t rd = fread(buf, 1, (size_t)sz, f);
     buf[rd] = '\0'; fclose(f);
+    if (out_len) *out_len = rd;
     return buf;
 }
 
@@ -2073,9 +2406,115 @@ static uint64_t ax_now_ns(void) {
     return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 
+
+/* Phase 22 native subset gate: constructs outside the published subset
+   (docs/native-subset-matrix.md) are rejected with rc=2 by check/build/run. */
+static bool ax_gate_visit(const ax_prog_t* prog, int idx, int* state, char* err_buf, size_t err_sz) {
+    state[idx] = 1;
+    const ax_node_t* n = &prog->nodes[idx];
+    for (int i = 0; i < n->n_instrs; ++i) {
+        const ax_instr_t* ins = &n->instrs[i];
+        if (ins->op != OP_CALL || ins->call_target[0] != '#') continue;
+        int cidx = ax_find_node(prog, ins->call_target);
+        if (cidx < 0) continue;
+        if (state[cidx] == 1) {
+            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: cyclic call graph involving '%s' (acyclic subset, depth<=64)", ins->call_target);
+            return false;
+        }
+        if (state[cidx] == 0 && !ax_gate_visit(prog, cidx, state, err_buf, err_sz)) return false;
+    }
+    state[idx] = 2;
+    return true;
+}
+
+static bool ax_subset_gate(const ax_prog_t* prog, bool for_check, char* err_buf, size_t err_sz) {
+    if (prog->has_unsupported_decl) {
+        snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: %s", prog->unsupported[0] ? prog->unsupported : "unsupported declaration");
+        return false;
+    }
+    {
+        static const char* const allowed_profiles[] = {"@core", "@verified", "@systems", "@finance", NULL};
+        bool prof_ok = false;
+        for (int pi = 0; allowed_profiles[pi]; ++pi) if (strcmp(prog->profile, allowed_profiles[pi]) == 0) prof_ok = true;
+        if (!prof_ok) {
+            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: profile '%s' outside native subset", prog->profile);
+            return false;
+        }
+    }
+    static const char* const allowed_bases[] = {"Int64", "UInt8", "UInt32", "UInt64", "Decimal", NULL};
+    for (int ni = 0; ni < prog->n_nodes; ++ni) {
+        const ax_node_t* n = &prog->nodes[ni];
+        if (n->n_caps > 0) {
+            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: @cap authority on @node %s outside native subset", n->name);
+            return false;
+        }
+        if (for_check && n->tier[0] && strcmp(n->tier, "SMT_PROVED") != 0) {
+            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires SMT_PROVED)", n->tier, n->name);
+            return false;
+        }
+        if (n->n_params > 6) {
+            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: @node %s has %d params (subset max 6 SysV integer args)", n->name, n->n_params);
+            return false;
+        }
+        const char* type_strs[16];
+        int n_type_strs = 0;
+        for (int pi = 0; pi < n->n_params && n_type_strs < 15; ++pi) type_strs[n_type_strs++] = n->ptypes[pi];
+        type_strs[n_type_strs++] = n->out_type;
+        for (int ti = 0; ti < n_type_strs; ++ti) {
+            char base[32];
+            const char* ts = type_strs[ti];
+            size_t bl = 0;
+            while (ts[bl] && ts[bl] != '<' && ts[bl] != ' ' && bl < sizeof(base) - 1) { base[bl] = ts[bl]; bl++; }
+            base[bl] = '\0';
+            bool ok_base = false;
+            for (int bi = 0; allowed_bases[bi]; ++bi) if (strcmp(base, allowed_bases[bi]) == 0) ok_base = true;
+            if (!ok_base) {
+                snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: type '%s' on @node %s outside native subset", ts, n->name);
+                return false;
+            }
+        }
+        for (int i = 0; i < n->n_instrs; ++i) {
+            const ax_instr_t* ins = &n->instrs[i];
+            if (ins->op == OP_UNSUPPORTED) {
+                snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: opcode '%s' on @node %s outside native subset", ins->op_name, n->name);
+                return false;
+            }
+            if (ins->op == OP_CALL) {
+                if (ins->call_target[0] != '#') {
+                    snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: effectful CALL '%s' on @node %s outside native subset", ins->call_target, n->name);
+                    return false;
+                }
+                if (ins->n_call_args > 6) {
+                    snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: CALL to '%s' with %d args on @node %s (subset max 6)", ins->call_target, ins->n_call_args, n->name);
+                    return false;
+                }
+            }
+        }
+    }
+    {
+        int state[MAX_NODES];
+        memset(state, 0, sizeof(state));
+        for (int ni = 0; ni < prog->n_nodes; ++ni) {
+            if (state[ni] == 0 && !ax_gate_visit(prog, ni, state, err_buf, err_sz)) return false;
+        }
+    }
+    return true;
+}
+
+static void ax_json_escape(const char* in, char* out, size_t sz) {
+    size_t oi = 0;
+    for (const char* q = in; *q && oi + 7 < sz; ++q) {
+        unsigned char c = (unsigned char)*q;
+        if (c == '"' || c == '\\') { out[oi++] = '\\'; out[oi++] = (char)c; }
+        else if (c < 0x20) oi += (size_t)snprintf(out + oi, sz - oi, "\\u%04x", c);
+        else out[oi++] = (char)c;
+    }
+    out[oi] = '\0';
+}
+
 int main(int argc, char** argv) {
     if (argc < 2 || strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "version") == 0) {
-        printf("axiom-native %s (zero-toolchain autonomous compiler: x86_64 + aarch64 + wasm + wgsl + cuda + l0v2)\n", AX_VERSION);
+        printf("axiom-native %s (zero-toolchain autonomous compiler: x86_64 + aarch64 + wasm + wgsl + cuda + l0v3)\n", AX_VERSION);
         return 0;
     }
     if (strcmp(argv[1], "primer") == 0) {
@@ -2086,8 +2525,13 @@ int main(int argc, char** argv) {
 
     const char* cmd = argv[1];
     const char* path = argv[2];
-    char* src = ax_read_file(path);
+    size_t src_len = 0;
+    char* src = ax_read_file(path, &src_len);
     if (!src) { fprintf(stderr, "Cannot read file: %s\n", path); return 1; }
+    /* Phase 22 (P1-07): source hygiene before any parsing. */
+    if (src_len > 262144) { fprintf(stderr, "Source exceeds 256KB limit (%zu bytes)\n", src_len); free(src); return 1; }
+    if (memchr(src, '\0', src_len) != NULL) { fprintf(stderr, "Source contains NUL byte\n"); free(src); return 1; }
+    if (!ax_utf8_valid((const unsigned char*)src, src_len)) { fprintf(stderr, "Source is not valid UTF-8\n"); free(src); return 1; }
 
     ax_prog_t* prog = (ax_prog_t*)calloc(1, sizeof(ax_prog_t));
     if (!prog) { free(src); return 1; }
@@ -2095,8 +2539,15 @@ int main(int argc, char** argv) {
     if (!ax_parse_source(src, prog, err_buf, sizeof(err_buf))) {
         fprintf(stderr, "%s\n", err_buf); free(prog); free(src); return 1;
     }
-    if (!ax_verify_program(prog, err_buf, sizeof(err_buf))) {
-        fprintf(stderr, "%s\n", err_buf); free(prog); free(src); return 1;
+    {
+        bool is_verdict_cmd = (strcmp(cmd, "check") == 0 || strcmp(cmd, "build") == 0 || strcmp(cmd, "run") == 0);
+        bool is_check_cmd = (strcmp(cmd, "check") == 0);
+        if (is_verdict_cmd && !ax_subset_gate(prog, is_check_cmd, err_buf, sizeof(err_buf))) {
+            fprintf(stderr, "%s\n", err_buf); free(prog); free(src); return 2;
+        }
+        if (is_check_cmd && !ax_verify_program(prog, err_buf, sizeof(err_buf))) {
+            fprintf(stderr, "%s\n", err_buf); free(prog); free(src); return 1;
+        }
     }
 
     if (strcmp(cmd, "hash") == 0) {
@@ -2106,15 +2557,18 @@ int main(int argc, char** argv) {
     if (strcmp(cmd, "check") == 0) {
         bool as_json = (argc > 3 && strcmp(argv[3], "--json") == 0);
         if (as_json) {
-            printf("{\"status\":\"PROVED\",\"compiler\":\"axiom-native-%s\",\"capsules\":[", AX_VERSION);
+            printf("{\"status\":\"INTERVAL_VERIFIED\",\"compiler\":\"axiom-native-%s\",\"capsules\":[", AX_VERSION);
             for (int i = 0; i < prog->n_nodes; ++i) {
+                char esc_name[256], esc_hash[128];
+                ax_json_escape(prog->nodes[i].name, esc_name, sizeof(esc_name));
+                ax_json_escape(prog->nodes[i].merkle_hash, esc_hash, sizeof(esc_hash));
                 printf("%s{\"target\":\"%s\",\"hash\":\"%s\",\"tests_passed\":%d}",
-                       i ? "," : "", prog->nodes[i].name, prog->nodes[i].merkle_hash, prog->nodes[i].n_tests);
+                       i ? "," : "", esc_name, esc_hash, prog->nodes[i].n_tests);
             }
             printf("]}\n");
         } else {
             for (int i = 0; i < prog->n_nodes; ++i)
-                printf("PROVED ✓  %s (%s) [axiom-native-%s, %d TESTs]\n",
+                printf("INTERVAL_VERIFIED ✓  %s (%s) [axiom-native-%s, %d TESTs]\n",
                        prog->nodes[i].name, prog->nodes[i].merkle_hash, AX_VERSION, prog->nodes[i].n_tests);
         }
         free(prog); free(src); return 0;
@@ -2125,6 +2579,10 @@ int main(int argc, char** argv) {
         for (int i = 3; i < argc; ++i) {
             if (strcmp(argv[i], "--target") == 0 && i + 1 < argc) target = argv[++i];
             else if ((strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--output") == 0) && i + 1 < argc) out_p = argv[++i];
+        }
+        if (strcmp(target, "x86_64") != 0 && prog->n_nodes > 1) {
+            fprintf(stderr, "UNSUPPORTED_IN_NATIVE_SUBSET: target '%s' emitter is single-node (nodes=%d); multi-node programs require x86_64\n", target, prog->n_nodes);
+            free(prog); free(src); return 2;
         }
         bool ok = false;
         if (strcmp(target, "x86_64") == 0) ok = ax_emit_x86_64_elf(prog, out_p);
@@ -2152,7 +2610,7 @@ int main(int argc, char** argv) {
         int fuel = prog->nodes[0].steps_budget;
         int32_t err = 0;
         uint64_t t0 = ax_now_ns();
-        int64_t val = ax_eval_node(prog, 0, iargs, na, &fuel, &err);
+        int64_t val = ax_eval_node(prog, 0, iargs, na, &fuel, &err, 0);
         uint64_t dt = ax_now_ns() - t0;
         const char* tag = (err == 0) ? "OK" : ((err == 1001) ? "REJECTED" : "ERR");
         printf("!AXIOM-TELEMETRY v0.1 [NATIVE_AUTONOMOUS]\n");
@@ -2164,28 +2622,16 @@ int main(int argc, char** argv) {
     }
     if (strcmp(cmd, "transcode") == 0) {
         const char* out_p = "out.l0";
-        bool use_v2 = false;
         for (int i = 3; i < argc; ++i) {
             if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) out_p = argv[++i];
-            else if (strcmp(argv[i], "--v2") == 0) use_v2 = true;
+            else if (strcmp(argv[i], "--v2") == 0 || strcmp(argv[i], "--v3") == 0) { /* Phase 21: both spellings emit AX0x03 */ }
         }
-        if (use_v2) {
-            size_t ob = 0;
-            bool ok = ax_emit_l0_v2(prog, out_p, &ob);
-            free(prog); free(src);
-            if (!ok) return 1;
-            printf("L0v2 BINARY EMITTED ✓  out=%s (%zu bytes, AX0\\x02 pure binary)\n", out_p, ob);
-            return 0;
-        }
-        uint32_t slen = (uint32_t)strlen(src);
-        uint8_t digest[32]; ax_sha256_bytes((const uint8_t*)src, slen, digest);
-        FILE* f = fopen(out_p, "wb");
-        if (!f) { free(prog); free(src); return 1; }
-        uint8_t l0_hdr[8] = {'A','X','0',0x01, (uint8_t)(slen>>24),(uint8_t)(slen>>16),(uint8_t)(slen>>8),(uint8_t)slen};
-        fwrite(l0_hdr, 1, 8, f); fwrite(digest, 1, 32, f); fwrite(src, 1, slen, f);
-        fclose(f);
-        printf("L0 BINARY EMITTED ✓  out=%s (%u bytes)\n", out_p, 40U + slen);
-        free(prog); free(src); return 0;
+        size_t ob = 0;
+        bool ok = ax_emit_l0_v3(prog, out_p, &ob);
+        free(prog); free(src);
+        if (!ok) return 1;
+        printf("L0v3 BINARY EMITTED (AX0x03 pure binary) out=%s (%zu bytes)\n", out_p, ob);
+        return 0;
     }
     free(prog); free(src);
     return 1;

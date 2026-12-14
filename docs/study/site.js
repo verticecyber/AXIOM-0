@@ -37,7 +37,26 @@ function check(t) {
   if (!/BODY:/.test(t)) problems.push("missing BODY");
   if (!/RET /.test(t)) problems.push("missing RET");
   const pre = (t.match(/PRE:\s*(.+)/) || [])[1] || "";
-  if (/(\w+)\s*>\s*0\s+AND\s+\1\s*<\s*0/.test(pre)) problems.push("contradictory PRE — the toolchain rejects this as vacuous");
+  // Generic interval emptiness per variable over simple numeric comparisons
+  // (x > 5 AND x < 3, 0 >= x AND x > 2, ...), not just the x>0/x<0 shape.
+  const bounds = {};
+  const applyBound = (name, op, v) => {
+    const b = (bounds[name] ||= { lo: -Infinity, loStrict: false, hi: Infinity, hiStrict: false });
+    if (op === ">=") { if (v > b.lo) { b.lo = v; b.loStrict = false; } }
+    else if (op === ">") { if (v >= b.lo) { b.lo = v; b.loStrict = true; } }
+    else if (op === "<=") { if (v < b.hi) { b.hi = v; b.hiStrict = false; } }
+    else if (op === "<") { if (v <= b.hi) { b.hi = v; b.hiStrict = true; } }
+    else if (op === "==") {
+      if (v > b.lo) { b.lo = v; b.loStrict = false; }
+      if (v < b.hi) { b.hi = v; b.hiStrict = false; }
+    }
+  };
+  for (const m of pre.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|>|<|==)\s*(-?\d+(?:\.\d+)?)/g)) applyBound(m[1], m[2], parseFloat(m[3]));
+  const flipOp = { "<": ">", ">": "<", "<=": ">=", ">=": "<=", "==": "==" };
+  for (const m of pre.matchAll(/(?<![\d.])(-?\d+(?:\.\d+)?)\s*(>=|<=|>|<|==)\s*([A-Za-z_][A-Za-z0-9_]*)/g)) applyBound(m[3], flipOp[m[2]], parseFloat(m[1]));
+  for (const b of Object.values(bounds)) {
+    if (b.lo > b.hi || (b.lo === b.hi && (b.loStrict || b.hiStrict))) { problems.push("contradictory PRE — the toolchain rejects this as vacuous"); break; }
+  }
   if (problems.length) return { ok: false, text: problems.join(" · ") };
   return { ok: true, text: "Shape is complete. This page does not prove it. Proof runs in axiom check, with Z3." };
 }

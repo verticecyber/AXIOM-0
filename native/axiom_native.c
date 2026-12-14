@@ -818,26 +818,33 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
                 }
             }
         } else if (strncmp(line, "DOMAIN:", 7) == 0) {
+            if (ax_trim(line + 7)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: DOMAIN clause is empty (truncated source?)", line_no); free(copy); return false; }
             if (!ax_checked_copy(cur->domain, sizeof(cur->domain), ax_trim(line + 7))) { snprintf(err_buf, err_sz, "L%d: DOMAIN value too long", line_no); free(copy); return false; }
         } else if (strncmp(line, "TIER:", 5) == 0) {
+            if (ax_trim(line + 5)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: TIER clause is empty (truncated source?)", line_no); free(copy); return false; }
             if (!ax_checked_copy(cur->tier, sizeof(cur->tier), ax_trim(line + 5))) { snprintf(err_buf, err_sz, "L%d: TIER value too long", line_no); free(copy); return false; }
         } else if (strcmp(line, "SPEC:") == 0) {
             in_spec = true; in_body = false;
         } else if (strcmp(line, "BODY:") == 0) {
             in_spec = false; in_body = true;
         } else if (in_spec && strncmp(line, "PRE:", 4) == 0) {
+            if (ax_trim(line + 4)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: PRE clause is empty (truncated source?)", line_no); free(copy); return false; }
             if (cur->n_pre >= 8 || !ax_checked_copy(cur->pre[cur->n_pre], MAX_EXPR, ax_trim(line + 4))) { snprintf(err_buf, err_sz, "L%d: PRE clause overflow or too long (max 8)", line_no); free(copy); return false; }
             cur->n_pre++;
         } else if (in_spec && strncmp(line, "POST:", 5) == 0) {
+            if (ax_trim(line + 5)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: POST clause is empty (truncated source?)", line_no); free(copy); return false; }
             if (cur->n_post >= 8 || !ax_checked_copy(cur->post[cur->n_post], MAX_EXPR, ax_trim(line + 5))) { snprintf(err_buf, err_sz, "L%d: POST clause overflow or too long (max 8, never silently dropped)", line_no); free(copy); return false; }
             cur->n_post++;
         } else if (in_spec && strncmp(line, "INV:", 4) == 0) {
+            if (ax_trim(line + 4)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: INV clause is empty (truncated source?)", line_no); free(copy); return false; }
             if (cur->n_inv >= 8 || !ax_checked_copy(cur->inv[cur->n_inv], MAX_EXPR, ax_trim(line + 4))) { snprintf(err_buf, err_sz, "L%d: INV clause overflow or too long (max 8)", line_no); free(copy); return false; }
             cur->n_inv++;
         } else if (in_spec && strncmp(line, "DECREASES:", 10) == 0) {
+            if (ax_trim(line + 10)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: DECREASES clause is empty (truncated source?)", line_no); free(copy); return false; }
             if (cur->n_decreases >= 8 || !ax_checked_copy(cur->decreases[cur->n_decreases], MAX_EXPR, ax_trim(line + 10))) { snprintf(err_buf, err_sz, "L%d: DECREASES clause overflow or too long (max 8)", line_no); free(copy); return false; }
             cur->n_decreases++;
         } else if (in_spec && strncmp(line, "TEST:", 5) == 0) {
+            if (ax_trim(line + 5)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: TEST clause is empty (truncated source?)", line_no); free(copy); return false; }
             if (cur->n_tests >= MAX_TESTS) { snprintf(err_buf, err_sz, "L%d: Too many TEST vectors (max %d)", line_no, MAX_TESTS); free(copy); return false; }
             {
                 ax_test_t* tv = &cur->tests[cur->n_tests];
@@ -865,6 +872,7 @@ static bool ax_parse_source(const char* src, ax_prog_t* prog, char* err_buf, siz
                 }
             }
         } else if (in_body && strncmp(line, "RET ", 4) == 0) {
+            if (ax_trim(line + 4)[0] == '\0') { snprintf(err_buf, err_sz, "L%d: RET expression is empty (truncated source?)", line_no); free(copy); return false; }
             if (!ax_checked_copy(cur->ret_expr, sizeof(cur->ret_expr), ax_trim(line + 4))) { snprintf(err_buf, err_sz, "L%d: RET expression too long", line_no); free(copy); return false; }
             ax_compute_node_hash(cur);
             in_body = false;

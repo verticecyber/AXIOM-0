@@ -65,12 +65,12 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 ## 3. Verification Verdicts, Non-Vacuity & Termination Semantics
 
 1. **Disjoint Verification Verdicts (No False `PROVED` Stamp — Enforced Phase 19):**
-   - `PROVED`: Emitted **exclusively** when `TIER: SMT_PROVED` discharges all overflow, division, shift, fuel, invariant, and `POST:` obligations in `Z3`, AND passes non-vacuity (`SAT(PRE) == SAT`), AND passes all concrete `TEST:` vectors.
+   - `PROVED`: Emitted **exclusively** when `TIER: SMT_PROVED` discharges all overflow, division, shift, fuel, invariant, and `POST:` obligations in `Z3`, AND passes non-vacuity (`SAT(PRE) == SAT`), AND admits at least one feasible normal exit (SAT of `PRE` ∧ path/`GUARD` conditions reaching `RET`), AND passes all concrete `TEST:` vectors. A capsule with no `POST:` (and no OUT type rules standing in for it) is never `PROVED` (post-cycle audit AX-A-001/002).
    - `UNKNOWN_TIMEOUT`: Emitted fail-closed (`rc = 1`) when `Z3` returns `unknown` or exceeds per-obligation (`2,000 ms`) / per-capsule (`5,000 ms`) timeout.
    - `FUZZ_BOUNDED_5K_OK`: Emitted for `TIER: FUZZ_BOUNDED` only when all `TEST:` vectors pass AND `>= 1,000` inputs satisfying `PRE:` are evaluated with zero traps/postcondition breaches (fewer than `1,000` valid samples rejects fail-closed).
    - `RUNTIME_CHECKED_ONLY`: Emitted for `TIER: RUNTIME_CHECKED`; compiles `POST:` predicates into runtime assertions (`AX_ERR_POST_VIOLATED = 1010`) across all executable backends.
    - `INTERVAL_VERIFIED`: Emitted by standalone `axiom-native` C11 abstract interval verifier on its supported subset (`Native_Approved <= Z3_Proved`); anything outside its subset exits with `rc = 2` (`UNSUPPORTED_IN_NATIVE_SUBSET`).
-2. **Non-Vacuity & Module Completeness:** Empty modules (0 `@node`s) and `@verified` capsules without `POST:` are rejected. Contradictory `PRE:` (`SAT(PRE) == UNSAT`) rejects with `VACUOUS_PRE_REJECTED`.
+2. **Non-Vacuity & Module Completeness:** Empty modules (0 `@node`s) and any capsule claiming `SMT_PROVED` without `POST:` (or OUT type rules) are rejected. Contradictory `PRE:` (`SAT(PRE) == UNSAT`) rejects with `VACUOUS_PRE_REJECTED`; contradictory `GUARD`s leaving no feasible normal exit reject as vacuous paths.
 3. **Loops, Fuel & Recursion:**
    - Multi-node recursion cycles are forbidden.
    - `LOOP` and self-recursion require `BUDGET: [Steps<=N]` (`1 <= N <= 10^6`). Every iteration/self-call decrements remaining fuel, trapping with `(1, AX_ERR_FUEL_EXHAUSTED=1013)` at `0`.

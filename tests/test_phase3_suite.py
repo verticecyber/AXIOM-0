@@ -68,7 +68,11 @@ FBIP_SIMD_PROGRAM = """!AXIOM v0.1 @core
     RET %7
 """
 
-ARENA_TRAP_PROGRAM = "!AXIOM v0.1 @core\n@node #tight_arena_node\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=128B]\n  SPEC:\n    PRE: n >= 1\n  BODY:\n    %0 = CONSTRUCT Fill[n, 7]\n    %1 = FOLD [%0, 0]\n    RET %1\n"
+# Post-cycle audit migration (AX-A-001): PROVED now requires a POST
+# obligation; the SMT executor does not model FOLD arithmetic, so the
+# arena-trap fixture carries the domain-tautological OUT == OUT (this
+# test exercises Mem-budget traps, not postcondition strength).
+ARENA_TRAP_PROGRAM = "!AXIOM v0.1 @core\n@node #tight_arena_node\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=128B]\n  SPEC:\n    PRE: n >= 1\n    POST: OUT == OUT\n  BODY:\n    %0 = CONSTRUCT Fill[n, 7]\n    %1 = FOLD [%0, 0]\n    RET %1\n"
 SWARM_OVERFLOW_PROGRAM = "!AXIOM v0.1 @core\n?hole #compute_fee\n  IN: [base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: base >= 0\n@node #apply_hole_and_add\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=1KB]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: x >= 0 AND y >= 0\n  BODY:\n    %0 = HOLE #compute_fee [x]\n    %1 = ADD [%0, y]\n    RET %1\n@fill #compute_fee BY Agent[Worker-A]\n  BODY:\n    %0 = MUL [base, 2]\n    RET %0\n"
 
 class TestAxiomPhase3(unittest.TestCase):

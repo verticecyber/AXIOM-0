@@ -155,6 +155,14 @@ def verify_systems_qfbv(node: NodeDecl, type_map: Dict[str, TypeDecl], target_ki
     except Exception as exc:
         return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_FAIL_CLOSED\nVIOLATED: {exc}", export_qfbv_smtlib2(node, default_w, last_solver)
     rk = node.ret_expr.strip(); m_ret = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", rk)
+    # Post-cycle audit AX-A-002: at least one feasible normal exit is
+    # required before PROVED (single-path executor: PRE + GUARD conds).
+    if rk.startswith(("Err(", "Rejected(", "Escalated(")):
+        return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED (Z3-QF_BV)\nVIOLATED: RET is Err/Rejected/Escalated - no normal exit exists", export_qfbv_smtlib2(node, default_w, last_solver)
+    obligations += 1
+    st_f, _wit_f, last_solver = _check_qfbv(path_conds, z3.BoolVal(True))
+    if st_f == "UNKNOWN_TIMEOUT": return "UNKNOWN_TIMEOUT", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
+    if st_f == "UNSAT": return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED (Z3-QF_BV)\nVIOLATED: PRE/GUARD path conditions are unsatisfiable - no feasible normal exit", export_qfbv_smtlib2(node, default_w, last_solver)
     ret_bv = _uext_to(_z3_eval_unsigned_bv_expr(m_ret.group(1).strip() if m_ret else rk, env, out_w), out_w)
     all_posts = [("POST", i, p) for i, p in enumerate(node.spec.post)] + [("INV", i, p) for i, p in enumerate(node.spec.inv)]
     out_bt = node.out_type.split("<", 1)[0].strip()
@@ -294,6 +302,8 @@ def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], targe
         if ins.op == "GUARD":
             tb = tighten(box, [ins.args.split("ELSE", 1)[0].strip()])
             if tb is not None: box = tb
+    if any(iv.lo > iv.hi for iv in box.values()):
+        return "REJECTED", 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED\nVIOLATED: PRE/GUARD interval box is empty - no feasible normal exit", export_tensor_smtlib2(node, box)
     smt2 = export_tensor_smtlib2(node, box)
     for vn, iv in box.items():
         if not iv.is_finite(): return "REJECTED", 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_FINITENESS_CHECK\nVIOLATED: Unbounded float '{vn}'", smt2

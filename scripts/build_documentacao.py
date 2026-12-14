@@ -34,10 +34,13 @@ STAGING = ROOT / ".docs-build" / "src"
 CONFIG = ROOT / ".docs-build" / "mkdocs.yml"
 
 STATUS_LINE = (
-    "Fases 17–20 `CLOSED_VERIFIED` (Fase 20 fechada pela re-auditoria "
-    "externa da rodada 4 sobre `c89b6b7`, 2026-12-13, após rodadas 1–3 "
-    "rejeitadas); Fase 21 liberada e não iniciada. Nenhuma capacidade "
-    "além dos gates fechados é afirmada nesta documentação."
+    "Fases 17–25 `CLOSED_VERIFIED` (Fase 20 pela re-auditoria externa da "
+    "rodada 4 sobre `c89b6b7`, 2026-12-13; Fases 21–25 por re-auditoria "
+    "peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação "
+    "encerrado com 297 testes OK e zero expected failures). Runs live sob "
+    "AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed "
+    "`unavailable` até haver endpoint. Nenhuma capacidade além dos gates "
+    "fechados é afirmada nesta documentação."
 )
 
 # ---------------------------------------------------------------- selos

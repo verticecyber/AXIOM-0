@@ -245,8 +245,8 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         from axiomc.policy import ArchitectPolicy
         _pol = ArchitectPolicy(caps={"#V": {"allow": ["Safe", "ExportRawKeys"], "deny": []}})
         reg = AxiomMerkleRegistry(os.path.join(self.tmp, "reg17"))
-        evil = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Safe, ExportRawKeys]\n  DENY: []\n@node #fn\n  IN: [x: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL v.Safe [x]\n    RET %0\n"
-        good = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Safe]\n  DENY: [ExportRawKeys]\n@node #fn\n  IN: [x: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL v.Safe [x]\n    RET %0\n"
+        evil = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Safe, ExportRawKeys]\n  DENY: []\n@node #fn\n  IN: [x: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= -1000000\n  BODY:\n    %0 = CALL v.Safe [x]\n    %1 = GATE %0 REQUIRE (val >= -1000000) ELSE RET Rejected(1001)\n    RET %1\n"
+        good = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Safe]\n  DENY: [ExportRawKeys]\n@node #fn\n  IN: [x: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= -1000000\n  BODY:\n    %0 = CALL v.Safe [x]\n    %1 = GATE %0 REQUIRE (val >= -1000000) ELSE RET Rejected(1001)\n    RET %1\n"
         _, cm_e = reg.publish(evil, policy=_pol)
         _, cm_g = reg.publish(good, policy=_pol)
         self.assertNotEqual(cm_e[0].merkle_hash, cm_g[0].merkle_hash)
@@ -290,7 +290,7 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         # Phase 23 setup adaptation (assertions untouched): bounded PRE so
         # the Phase 19 SMT gate approves the program; runtime args stay
         # at the Int64 boundary to exercise the execution traps.
-        prog = parse_l1("!AXIOM v0.1 @core\n@node #add_ovf\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: a >= 0 AND a <= 100 AND b >= 0 AND b <= 100\n  BODY:\n    %0 = ADD [a, b]\n    RET %0\n")
+        prog = parse_l1("!AXIOM v0.1 @core\n@node #add_ovf\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: a >= 0 AND a <= 100 AND b >= 0 AND b <= 100\n    POST: OUT >= 0 AND OUT <= 200\n  BODY:\n    %0 = ADD [a, b]\n    RET %0\n")
         rc, _, _, _ = AxiomMerkleCache(cache_dir=self.tmp).invoke_node(prog, int_args=[(1 << 63) - 1, 1])
         rw = AxiomWasmVM(generate_wasm_module(prog).wasm_bytes).invoke("add_ovf", [(1 << 63) - 1, 1])
         self.assertEqual((rc.tag, rc.err_code), (1, 1005))
@@ -346,7 +346,7 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         # Phase 24 setup adaptation (assertion untouched): bounded PRE so
         # the Phase 19 SMT gate approves recording; replay-target checks
         # below are the behavior under test.
-        tape = record_execution("!AXIOM v0.1 @core\n@node #f\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n", int_args=[5], cache=AxiomMerkleCache(cache_dir=self.tmp))
+        tape = record_execution("!AXIOM v0.1 @core\n@node #f\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 1\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n", int_args=[5], cache=AxiomMerkleCache(cache_dir=self.tmp))
         with self.assertRaises(ReplayError):
             replay_execution(tape, targets=("bogus",))
 

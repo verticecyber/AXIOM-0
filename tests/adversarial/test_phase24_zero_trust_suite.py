@@ -62,7 +62,7 @@ from axiomc.ucan import (
 ROOT_KEY = b"f24-root-secret"
 SIMPLE_SRC = (
     "!AXIOM v0.1 @core\n@node #f\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n"
-    "  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
+    "  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 1\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
 )
 MINI_ARCH = """!AXIOM v0.1 @core
 ?hole #h

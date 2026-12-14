@@ -74,6 +74,29 @@ class AxiomMerkleCache:
         finally:
             os.close(fd)
 
+    @staticmethod
+    def _write_bytes_nofollow_atomic(path: str, data: bytes) -> None:
+        """Post-cycle audit AX-C-001: write via a fresh O_EXCL temp file in
+        the same directory, then os.replace() onto the target. Replacing
+        swaps a planted symlink itself instead of following it, so the
+        link target (e.g. an external canary file) is never written."""
+        directory = os.path.dirname(os.path.abspath(path))
+        fd, tmp_p = tempfile.mkstemp(prefix=".tmp-write-", dir=directory)
+        try:
+            os.write(fd, data)
+            os.close(fd)
+            fd = -1
+            os.chmod(tmp_p, 0o600)
+            os.replace(tmp_p, path)
+        finally:
+            if fd >= 0:
+                os.close(fd)
+            if os.path.lexists(tmp_p):
+                try:
+                    os.unlink(tmp_p)
+                except OSError:
+                    pass
+
     def _cache_secret(self) -> bytes:
         path = os.path.join(self.cache_dir, ".cache_secret")
         try:
@@ -153,13 +176,11 @@ class AxiomMerkleCache:
         if st_errs: raise ValueError("\n".join(st_errs))
         for sr in verify_program_smt(prog):
             if not is_accepted_verdict(sr.status): raise ValueError(sr.delta_report or f"SMT Proof Failed for {sr.node_name} ({sr.status})")
-        with open(c_p, "w", encoding="utf-8") as _cf:
-            _cf.write(generate_c11_module(prog, runtime_header=self.rt_header_path, force_cow=self.force_cow))
+        self._write_bytes_nofollow_atomic(c_p, generate_c11_module(prog, runtime_header=self.rt_header_path, force_cow=self.force_cow).encode("utf-8"))
         tmp_so = f"{so_p}.tmp.{os.getpid()}"
         subprocess.run(["gcc", "-std=c11", "-O3", "-march=native", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", f"-I{os.path.dirname(self.rt_header_path)}", "-I.", c_p, "-o", tmp_so, "-lm", "-pthread"], check=True, capture_output=True, text=True)
         os.replace(tmp_so, so_p)
-        with open(man_p, "w", encoding="utf-8") as _mf:
-            json.dump({"cache_key": ck, "nodes": nh, "policy_hash": policy_hash(policy), "mac": self._manifest_mac(ck, policy, so_p)}, _mf, indent=2)
+        self._write_bytes_nofollow_atomic(man_p, json.dumps({"cache_key": ck, "nodes": nh, "policy_hash": policy_hash(policy), "mac": self._manifest_mac(ck, policy, so_p)}, indent=2).encode("utf-8"))
         lib = ctypes.CDLL(os.path.abspath(so_p)); self._loaded_libs[ck] = (lib, nh, c_p, so_p)
         return BuildArtifact(ck, so_p, c_p, False, (time.perf_counter() - t0) * 1000.0, nh, lib)
 
