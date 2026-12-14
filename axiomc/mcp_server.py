@@ -96,6 +96,7 @@ class AxiomMCPServer:
                  allow_unsigned_policy: bool = False,
                  workspace_root: Optional[str] = None,
                  role_pubkeys: Optional[Dict[str, object]] = None,
+                 architect_dids: Optional[object] = None,
                  server_did: str = "axiom-mcp-server"):
         """Authority is operator server config only (Phase 20 r3 / P0-12).
 
@@ -126,6 +127,13 @@ class AxiomMCPServer:
         self.workspace_root = os.path.abspath(
             workspace_root or cache_dir or os.path.join(os.path.expanduser("~"), ".cache", "axiom0", "v3"))
         self._role_pubkeys = role_pubkeys
+        # Phase 24 R2 (P0-25): the architect role derives from the token
+        # ISSUER, never from a self-declared cap. Only DIDs explicitly
+        # configured here may grant architect; with role_pubkeys set
+        # but no architect_dids configured, NO token grants architect
+        # (fail-closed). The legacy no-pubkeys local-operator channel
+        # above is the only architect-by-default path.
+        self._architect_dids = frozenset(architect_dids or ())
         self._server_did = server_did
         self._role_replay_guard = UCANReplayGuard()
         self._current_role = "architect" if role_pubkeys is None else "worker"
@@ -136,10 +144,14 @@ class AxiomMCPServer:
     def _resolve_role(self, params) -> str:
         """Phase 24: derive caller role from an axucan2 role token.
         Token lives at params['role_token'] (or arguments['role_token'])
-        and must verify for this server's audience with an
-        'architect' cap for the architect role. No pubkeys configured
-        means the legacy local-operator channel (architect); pubkeys
-        configured + missing/invalid token means worker."""
+        and must verify for this server's audience. The architect role
+        additionally requires the token ISSUER to be an operator-
+        configured architect DID (`architect_dids`) carrying the
+        'architect' cap — any trusted worker DID self-minting a root
+        token with caps=['architect'] stays a worker (P0-25 R2).
+        No pubkeys configured means the legacy local-operator channel
+        (architect); pubkeys configured + missing/invalid/unconfigured-
+        issuer token means worker (fail-closed)."""
         if not self._role_pubkeys:
             return "architect"
         tok_wire = None
@@ -153,6 +165,8 @@ class AxiomMCPServer:
                                     trusted_pubkeys=self._role_pubkeys,
                                     replay_guard=self._role_replay_guard)
         except Exception:
+            return "worker"
+        if tok.iss not in self._architect_dids:
             return "worker"
         return "architect" if "architect" in eff.caps else "worker"
 

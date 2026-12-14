@@ -406,7 +406,8 @@ class TestPhase24ZeroTrust(unittest.TestCase):
         arch_seed, arch_pub = _kp()
         work_seed, work_pub = _kp()
         srv2 = AxiomMCPServer(cache_dir=os.path.join(self.tmp, "mcp2"), workspace_root=root,
-                              role_pubkeys={"did:arch": arch_pub, "did:work": work_pub}, policy=None)
+                              role_pubkeys={"did:arch": arch_pub, "did:work": work_pub},
+                              architect_dids={"did:arch"}, policy=None)
 
         def call2(name, arguments, token=None):
             params = {"name": name, "arguments": arguments}
@@ -432,6 +433,88 @@ class TestPhase24ZeroTrust(unittest.TestCase):
         self.assertNotEqual(r_arch["status"], "REJECTED")
         r_pub = call2("axiom_pkg_publish", {"source": SIMPLE_SRC, "registry_dir": os.path.join(self.tmp, "regx")},
                       token=_role_token(work_seed, "did:work", []))
+        self.assertNotEqual(r_pub["status"], "PUBLISHED")
+
+    # ---- P0-25 round 2: self-promotion must not grant architect ------------
+    @staticmethod
+    def _ed25519_kp():
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+
+        priv = Ed25519PrivateKey.generate()
+        seed = priv.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())
+        pub = base64.b64encode(priv.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode()
+        return seed, pub
+
+    def _role_server(self, architect_dids):
+        arch_seed, arch_pub = self._ed25519_kp()
+        work_seed, work_pub = self._ed25519_kp()
+        srv = AxiomMCPServer(
+            cache_dir=os.path.join(self.tmp, f"mcp_role_{len(architect_dids or ())}_{id(self) % 99999}"),
+            workspace_root=self.tmp,
+            role_pubkeys={"did:arch": arch_pub, "did:work": work_pub},
+            architect_dids=architect_dids, policy=None)
+        return srv, arch_seed, work_seed
+
+    @staticmethod
+    def _mcp_call(srv, name, arguments, token=None):
+        params = {"name": name, "arguments": arguments}
+        if token:
+            params["role_token"] = token
+        req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}
+        return srv.handle_request(req)["result"]["structuredContent"]
+
+    @staticmethod
+    def _role_token(seed, iss, caps):
+        cav = Caveat(caps=caps, allow=[], deny=[], budget={}, target_holes=[], exp=int(time.time()) + 300)
+        return mint_root_ucan(seed, iss=iss, aud="axiom-mcp-server", caveat=cav).encode_wire()
+
+    _WEAKEN_DECL = (
+        "@node #f\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n"
+        "  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
+    )
+
+    def test_mcp_worker_self_promotion_rejected_both_paths(self):
+        srv, arch_seed, work_seed = self._role_server({"did:arch"})
+        opened = self._mcp_call(srv, "axiom_graph_open", {"source": SIMPLE_SRC},
+                                token=self._role_token(arch_seed, "did:arch", ["architect"]))
+        wid = opened["workspace_id"]
+        forged = self._role_token(work_seed, "did:work", ["architect"])
+        r_up = self._mcp_call(srv, "axiom_graph_upsert",
+                              {"workspace_id": wid, "declaration_l1": self._WEAKEN_DECL}, token=forged)
+        self.assertEqual(r_up["status"], "REJECTED")
+        r_pub = self._mcp_call(srv, "axiom_pkg_publish",
+                               {"source": SIMPLE_SRC, "registry_dir": os.path.join(self.tmp, "regx")}, token=forged)
+        self.assertNotEqual(r_pub["status"], "PUBLISHED")
+        # Legit architect (configured DID) still applies the same upsert.
+        r_ok = self._mcp_call(srv, "axiom_graph_upsert",
+                              {"workspace_id": wid, "declaration_l1": self._WEAKEN_DECL},
+                              token=self._role_token(arch_seed, "did:arch", ["architect"]))
+        self.assertNotEqual(r_ok["status"], "REJECTED")
+
+    def test_mcp_architect_role_fail_closed_without_configured_dids(self):
+        srv, arch_seed, _work_seed = self._role_server(None)
+        opened = self._mcp_call(srv, "axiom_graph_open", {"source": SIMPLE_SRC})
+        wid = opened["workspace_id"]
+        arch_tok = self._role_token(arch_seed, "did:arch", ["architect"])
+        r_up = self._mcp_call(srv, "axiom_graph_upsert",
+                              {"workspace_id": wid, "declaration_l1": self._WEAKEN_DECL}, token=arch_tok)
+        self.assertEqual(r_up["status"], "REJECTED")
+        r_pub = self._mcp_call(srv, "axiom_pkg_publish",
+                               {"source": SIMPLE_SRC, "registry_dir": os.path.join(self.tmp, "regy")}, token=arch_tok)
+        self.assertNotEqual(r_pub["status"], "PUBLISHED")
+
+    def test_mcp_unconfigured_issuer_token_rejected(self):
+        srv, _arch_seed, _work_seed = self._role_server({"did:arch"})
+        opened = self._mcp_call(srv, "axiom_graph_open", {"source": SIMPLE_SRC})
+        wid = opened["workspace_id"]
+        mallory_seed, _mallory_pub = self._ed25519_kp()
+        forged = self._role_token(mallory_seed, "did:mallory", ["architect"])
+        r_up = self._mcp_call(srv, "axiom_graph_upsert",
+                              {"workspace_id": wid, "declaration_l1": self._WEAKEN_DECL}, token=forged)
+        self.assertEqual(r_up["status"], "REJECTED")
+        r_pub = self._mcp_call(srv, "axiom_pkg_publish",
+                               {"source": SIMPLE_SRC, "registry_dir": os.path.join(self.tmp, "regz")}, token=forged)
         self.assertNotEqual(r_pub["status"], "PUBLISHED")
 
     # ---- P1-18/P2-10: framing robustness + rate limit + echo validation ------

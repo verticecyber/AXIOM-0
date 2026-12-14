@@ -110,3 +110,57 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
   Qualquer bypass executável (execução sem auth, replay aceito,
   escrita fora do root, tape forjada aceita, veredito sem prova)
   ⇒ `REJECTED_WITH_BLOCKERS`.
+
+---
+
+## Adendo — Rodada 2 (correção do bloqueador P0-25 R1)
+
+A rodada 1 foi `REJECTED_WITH_BLOCKERS` com **um** bypass executável
+P0-25 (auto-promoção a architect por worker confiável autoemitindo
+root com `caps=["architect"]`); todos os demais IDs foram aprovados —
+não reabra esses caminhos.
+
+**O bypass (reproduza antes de julgar a correção):** com
+`role_pubkeys={"did:arch": arch_pub, "did:work": work_pub}`, um worker
+cunha um root token axucan2 com a **própria** chave, `iss="did:work"`,
+`caps=["architect"]`, audiência `axiom-mcp-server`. A versão R1 de
+`_resolve_role` verificava a cadeia contra as pubkeys confiáveis e
+concedia `architect` só pela presença do cap — qualquer DID confiável
+se auto-promovia. Resultado executado: upsert `CONTRACT_CHANGE`
+(enfraquecendo POST) ⇒ `APPLIED_PROVED` pelo worker forjado.
+
+**Correção semântica aplicada (HEAD da rodada 2):** o papel architect
+deriva do **emissor autorizado pelo operador**: novo parâmetro
+`architect_dids` do `AxiomMCPServer`; `_resolve_role` só concede
+`architect` se `token.iss ∈ architect_dids` **e** o cap `architect`
+está presente nas caveats efetivas. Sem `architect_dids` configurado
+(com `role_pubkeys` ativo), **nenhum** token concede architect
+(fail-closed). Sem `role_pubkeys` segue o canal local-operator legado
+(documentado). A correção está nos dois consumidores de
+`_current_role` (`axiom_graph_upsert` em `CONTRACT_CHANGE` e
+`axiom_pkg_publish`) — confira por grep que não há terceiro caminho.
+Sem blacklist de strings: a derivação é por identidade configurada.
+
+**Reexecute:**
+
+```bash
+# 1) PoC do bypass (deve ser REJECTED nos dois caminhos agora):
+#    servidor com role_pubkeys={arch,work} + architect_dids={did:arch};
+#    worker cunha iss=did:work caps=["architect"] com a própria chave;
+#    axiom_graph_upsert CONTRACT_CHANGE  -> REJECTED (ROLE_AUTHORIZATION)
+#    axiom_pkg_publish                   -> REJECTED
+# 2) Variantes obrigatórias:
+#    - architect legítimo (iss ∈ architect_dids, cap architect) -> APPLIED_PROVED
+#    - token de DID não configurado como architect               -> REJECTED
+#    - architect_dids vazio/None com pubkeys ativas              -> REJECTED até p/ arch
+#    - worker caps=[] / expirado / audiência errada / lixo       -> REJECTED (worker)
+# 3) Regressão: suíte F24 (testes novos da rodada inclusos), matriz
+#    P0-24/P0-25 e suíte completa verdes.
+```
+
+Testes novos na suíte da fase:
+`test_mcp_worker_self_promotion_rejected_both_paths`,
+`test_mcp_architect_role_fail_closed_without_configured_dids`,
+`test_mcp_unconfigured_issuer_token_rejected`.
+Status permanece `READY_FOR_REAUDIT`; promoção só com esta
+re-auditoria aprovar os dois caminhos + regressão.
