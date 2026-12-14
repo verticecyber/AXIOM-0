@@ -96,7 +96,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 19 · AX-SOUND-SMT | Bit-precise QF_BV semantics, non-vacuous proof | ✅ Closed (externally re-audited) |
 | 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | ✅ Closed (externally re-audited, Round 4 on `c89b6b7`; Rounds 1–3 rejected on the way) |
 | 21 · AX-MERKLE-SEC | Content-addressed identity, signed registry | ✅ Closed (peer re-audited 2026-12-14 on `65d479f`) |
-| 22 · AX-NATIVE-SAFE | Native runtime memory safety | ⏳ Planned |
+| 22 · AX-NATIVE-SAFE | Native runtime memory safety | 🔨 In progress |
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ⏳ Planned |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ⏳ Planned |
 | 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ⏳ Planned |
@@ -133,10 +133,11 @@ The toolchain also exposes an MCP server (`axiom mcp`) so agents can
 check capsules, run them, generate scoped GBNF grammars and synthesize
 constants without leaving their loop.
 
-A static site and structural playground preview lives in
-[documentação completa no site](https://verticecyber.github.io/AXIOM-0/documentacao/) (manual pesquisável gerado de `docs/`, `docs/project/` e `spec/` por `scripts/build_documentacao.py`; landing em [`docs/`](docs/index.html)). The playground validates capsule shape in
-the browser only — real proof runs in the toolchain, never in
-JavaScript, and the page will never print `PROVED` for you.
+The [project site](https://verticecyber.github.io/AXIOM-0/) carries a
+short study path and the complete searchable documentation. Its
+playground validates capsule shape in the browser only — real proof
+runs in the toolchain, never in JavaScript, and the page will never
+print `PROVED` for you.
 
 ## Explicitly out of scope for the 0.9.x series
 
@@ -158,8 +159,8 @@ JavaScript, and the page will never print `PROVED` for you.
 This project is developed under an adversarial protocol: whoever
 implements a phase does not close it. The executor's maximum status is
 `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` requires an external auditor to
-re-execute the attack matrix against the delivered artifact. Rounds 1
-1, 2 and 3 of Phase 20 were rejected by the external auditor — 19
+re-execute the attack matrix against the delivered artifact. Rounds 1,
+2 and 3 of Phase 20 were rejected by the external auditor — 19
 working bypasses in Round 1, 25 new bypasses in Round 2 (P0-11, P1-11
 and P1-12 closed) and 3 structural bypasses in Round 3. The structural
 Round 4 remediation was then approved by external re-audit on commit
