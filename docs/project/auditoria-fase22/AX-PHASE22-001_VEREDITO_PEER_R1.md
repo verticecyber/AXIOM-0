@@ -109,6 +109,8 @@ rejeição exercitada continue sendo a de TEST vector
 (`SPEC_TEST_VECTOR_CHECK`), preservada a intenção do teste.
 
 Evidência da rodada 2: suíte F22 17/17 OK; suíte completa
-**257 testes OK (10 expected failures)** reexecutada após os fixes.
+**259 testes OK (10 expected failures)** reexecutada após os fixes
+(257 da R1 + 2 testes novos da rodada; contagem corrigida no
+arquivamento do veredito R2, que registrou a divergência).
 Nova re-auditoria dos dois PoCs + regressão completa pendente
 (adendo em `PROMPT_VALIDACAO_F22.md`). Sem promoção.
