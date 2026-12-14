@@ -1,7 +1,7 @@
 ---
 name: Bug report
 about: Something in the toolchain, docs or site is wrong
-labels: bug
+labels: "type: bug, status: needs-triage"
 ---
 
 **What happened**

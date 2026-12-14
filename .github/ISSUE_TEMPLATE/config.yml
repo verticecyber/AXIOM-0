@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and discussion
+    url: https://github.com/verticecyber/AXIOM-0/discussions
+    about: Questions belong in Discussions; the tracker is the engineering backlog.
+  - name: Security report
+    url: https://github.com/verticecyber/AXIOM-0/security/policy
+    about: A working bypass of a closed phase gate is a security report. Do not post exploit details publicly.

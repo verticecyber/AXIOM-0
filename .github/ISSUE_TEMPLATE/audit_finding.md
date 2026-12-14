@@ -1,7 +1,7 @@
 ---
 name: Audit finding / bypass
 about: A claim in the docs or a phase gate does not hold
-labels: audit
+labels: "type: audit, status: needs-triage"
 ---
 
 **Claim or gate challenged** (file, phase, ID — e.g. P0-11)
