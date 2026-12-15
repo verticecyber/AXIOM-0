@@ -229,7 +229,9 @@ class TestPostCycleAudit(unittest.TestCase):
 
         status = read("docs/study/status.html")
         self.assertNotIn("Released, not started", status)
-        self.assertNotIn("<td>Planned</td>", status)
+        # Phases 27-29 legitimately read Planned; 21-25 must not.
+        self.assertNotIn("21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Planned</td>", status)
+        self.assertNotIn("22 · AX-NATIVE-SAFE</td><td>Native compiler memory safety</td><td>Planned</td>", status)
         for row in (
             "<td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Closed</td>",
             "<td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td>Closed, Round 2 (live runs pending external execution)</td>",

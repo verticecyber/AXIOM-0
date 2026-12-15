@@ -128,3 +128,38 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
   atualização para `REMEDIATION_STATUS`/`AX-GOV-001`/`AX-PLAN-001`
   promovendo a Fase 26 (a Fase 27 continua PLANNED e herda
   guard/status/campos sem redefini-los).
+
+---
+
+## Adendo — rodada corretiva (re-auditoria `c592887` REPROVADA)
+
+A re-auditoria cruzada sobre a entrega inicial reprovou a Fase 26
+com bloqueadores **BF26-01** (allowlist por par arquivo+literal não
+detecta nova emissão no mesmo arquivo autorizado), **BF26-02**
+(recibo do swarm afirmava `PROVED_MODULAR_ASSUME_GUARANTEE` para
+arquiteto de tier fraco) e **BF26-03** (upsert não-nó retornando
+`APPLIED_PROVED`/`formal` sem prova), além de três ramos não
+verificados (exporter vazio, `graph_commit` SMT-falso, equivalência
+fuzz sem propriedade) e da dívida de baseline Phase 5. A rodada
+corretiva (relatório `AX-PHASE26-002_RELATORIO_CORRETIVO.md`)
+endereça cada um; reexecute **antes dos grupos acima**:
+
+1. **BF26-01:** confira a varredura por sítio (arquivo+contexto
+   AST+literal) e refaça a contraprova: injete
+   `return "SYNTHESIZED_PROVED"` numa função **nova** dentro de
+   `axiomc/synth.py` (cópia temporária) — o teste de varredura deve
+   **falhar**; literal novo em arquivo não autorizado idem.
+2. **BF26-02:** loopback com arquiteto `RUNTIME_CHECKED` e outro
+   `FUZZ_BOUNDED` — recibo completo sem nenhum composto `PROVED`,
+   `architect_proved=False` e garantia real no campo
+   `ARCHITECT_SPEC`; arquiteto SMT mantém o rótulo provado.
+3. **BF26-03:** upsert `@type` sem dependente ⇒ `APPLIED_VALIDATED`
+   com `assurance_kind=""`; upsert que reverifica dependente
+   runtime ⇒ idem, nunca `APPLIED_PROVED`.
+4. **Ramos pendentes:** exporter forçado a vazio ⇒ nenhum artefato
+   de prova falsa; `graph_commit` SMT-falso ⇒ recusa sem arquivo;
+   equivalência fuzz sem propriedade ⇒ recusada em API e MCP.
+5. **Phase 5:** suíte completa no seu ambiente (com o staging
+   `.docs-build` gerado pelo build de docs, se aplicável) — o teste
+   de inglês deve passar; reporte skips com IDs e declare o
+   ambiente (Node presente/ausente).

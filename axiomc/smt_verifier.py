@@ -41,7 +41,14 @@ def assurance_kind_for_result(res) -> str:
     return "formal"
 
 def output_property_clauses(node, type_map) -> List[str]:
-    """POST + INV + OUT type-rule clauses (the evaluated output property)."""
+    """POST + INV + OUT type-rule clauses (the evaluated output property).
+
+    Phase 26 counted-set declaration (per tier): SMT_PROVED and fuzz
+    evaluate exactly this set; RUNTIME_CHECKED compiles only POST
+    predicates as runtime assertions, so its properties_instrumented
+    counts POST clauses (properties_checked stays 0 until an observed
+    run evaluates them). MCP records mirror these fields verbatim.
+    """
     type_map = type_map or {}
     clauses = list(node.spec.post) + list(node.spec.inv)
     obt = node.out_type.split("<", 1)[0].strip()
@@ -1387,6 +1394,11 @@ def verify_node_smt(node, holes_by_name=None, types_by_name=None, nodes_by_name=
         return SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_UNKNOWN_FAIL_CLOSED ({engine_name})\nVIOLATED: {unk}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED")
 
 def verify_equivalence(prog: ProgramAST, name_a: str, name_b: str) -> EquivProofResult:
+    """Equivalence = equality of outputs over PRE. Nodes declared
+    RUNTIME_CHECKED are still SMT-proved *for the equivalence relation*
+    (engine Z3-QF_BV ⇒ EQUIV_PROVED refers to that proof, not to the
+    nodes' declared tier); fuzz-tier nodes use bounded sampling
+    (⇒ EQUIV_FUZZ_BOUNDED). Documented per Phase 26 corrective round."""
     type_map, hole_map, node_map, fill_map = {t.name: t for t in prog.types}, {h.name: h for h in prog.holes}, {n.name: n for n in prog.nodes}, {fl.hole_name: fl for fl in prog.fills}
     if name_a not in node_map or name_b not in node_map: return EquivProofResult(name_a, name_b, "REJECTED", "Z3-QF_BV", None, "Unknown @equiv target")
     na, nb = node_map[name_a], node_map[name_b]; engine = "Z3-QF_BV"

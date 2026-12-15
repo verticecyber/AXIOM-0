@@ -535,13 +535,26 @@ class AxiomGraphWorkspace:
         mh = compute_node_merkle_hash(obj) if kind == "@node" else compute_contract_fingerprint(obj)
         dt = (time.perf_counter() - t0) * 1000.0
         _sr_up = self._proof_cache.get(name, (None, None, None))[2]
+        # Phase 26 corrective BF26-03: a non-node declaration has no SMT
+        # proof of its own — neutral APPLIED_VALIDATED, never formal
+        # guarantee. APPLIED_PROVED requires the full freshly verified
+        # cone (target + reverified dependents) to be SMT PROVED.
+        if kind != "@node":
+            _up_status, _up_kind = "APPLIED_VALIDATED", ""
+            _sr_up = None
+        else:
+            _cone = [self._proof_cache[n][2] for n in dict.fromkeys([name] + list(reverified)) if n in self._proof_cache]
+            _agg_u, _up_kind = aggregate_verdict(_cone) if _cone else ("PARTIAL_REJECTED", "formal")
+            _up_status = {"PROVED": "APPLIED_PROVED", "VERIFIED_FUZZ_BOUNDED": "APPLIED_FUZZ_BOUNDED",
+                          "RUNTIME_GUARDED": "APPLIED_RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED": "APPLIED_RUNTIME_GUARDED",
+                          "VERIFIED_MIXED_TIERS": "APPLIED_VERIFIED_MIXED_TIERS"}.get(_agg_u, self._applied_status(_sr_up))
         return GraphUpsertResult(
-            status=self._applied_status(_sr_up) if kind == "@node" else "APPLIED_PROVED",
+            status=_up_status,
             workspace_id=self.workspace_id, target=name, kind=kind, change_kind=impact.change_kind,
             merkle_hash=mh, reverified_nodes=reverified,
             skipped_cached_nodes=max(0, len(self.nodes) - len(reverified)),
             total_nodes=len(self.nodes), elapsed_ms=round(dt, 4),
-            assurance_kind=assurance_kind_for_result(_sr_up) if _sr_up is not None else "formal",
+            assurance_kind=_up_kind,
             properties_checked=getattr(_sr_up, "properties_checked", 0),
             properties_instrumented=getattr(_sr_up, "properties_instrumented", 0),
         )

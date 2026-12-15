@@ -461,13 +461,17 @@ class AxiomDistributedSwarmClient:
         extern_map = {e.name: e for e in base_prog.externs}
         already_filled = {fl.hole_name: fl for fl in base_prog.fills}
 
+        _arch_results = []
         for n in base_prog.nodes:
             res = verify_node_smt(
                 n, holes_by_name=hole_map, types_by_name=type_map,
                 nodes_by_name=node_map, target_kind="@node", profile=base_prog.profile,
             )
+            _arch_results.append(res)
             if not is_accepted_verdict(res.status):
                 raise ValueError(f"Architect Blueprint SMT Failure:\n{res.delta_report}")
+        from .smt_verifier import aggregate_verdict as _agg_arch_net
+        _arch_status, _arch_kind = _agg_arch_net(_arch_results) if _arch_results else ("PARTIAL_REJECTED", "formal")
 
         open_holes = [h for h in base_prog.holes if h.name not in already_filled]
         resolutions: Dict[str, HoleResolutionResult] = {}
@@ -643,7 +647,7 @@ class AxiomDistributedSwarmClient:
         total_ms = (time.perf_counter() - t_start) * 1000.0
         resolved_cnt = len(already_filled) + sum(1 for r in resolutions.values() if r.resolved)
         report = SwarmExecutionReport(
-            architect_proved=True,
+            architect_proved=(_arch_status == "PROVED"),
             all_holes_resolved=all_ok,
             total_ms=total_ms,
             holes_total=len(base_prog.holes),
@@ -653,6 +657,8 @@ class AxiomDistributedSwarmClient:
             resolutions=resolutions,
             merged_program=merged if all_ok else None,
             native_artifact=native_art,
+            architect_status=_arch_status,
+            architect_assurance=_arch_kind,
         )
         report.receipt_text = format_swarm_receipt(report)
         return report

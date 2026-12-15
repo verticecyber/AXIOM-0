@@ -31,6 +31,7 @@ class SwarmExecutionReport:
     holes_total: int; holes_resolved: int; initial_rejections_caught: int; auto_repairs_succeeded: int
     resolutions: Dict[str, HoleResolutionResult] = field(default_factory=dict)
     merged_program: Optional[ProgramAST] = None; native_artifact: Optional[BuildArtifact] = None; receipt_text: str = ""
+    architect_status: str = ""; architect_assurance: str = ""
 
 
 def extract_minimal_hole_slice_l1(prog: ProgramAST, hole: HoleDecl) -> str:
@@ -94,10 +95,14 @@ class SwarmOrchestrator:
         already_filled = {fl.hole_name: fl for fl in base_prog.fills}
         arch_errs = analyze_program_static(base_prog, policy=self.policy)
         if arch_errs: raise ValueError("Architect Blueprint Static Failure:\n" + "\n".join(arch_errs))
+        _arch_results = []
         with self._verifier_lock:
             for node in base_prog.nodes:
                 r = verify_node_smt(node, holes_by_name=hole_map, target_kind="@node")
+                _arch_results.append(r)
                 if not is_accepted_verdict(r.status): raise ValueError(f"Architect Blueprint SMT Failure:\n{r.delta_report}")
+        from .smt_verifier import aggregate_verdict as _agg_arch
+        _arch_status, _arch_kind = _agg_arch(_arch_results) if _arch_results else ("PARTIAL_REJECTED", "formal")
         unresolved = [h for h in base_prog.holes if h.name not in already_filled]
 
         def _solve_one(hole: HoleDecl) -> HoleResolutionResult:
@@ -144,7 +149,8 @@ class SwarmOrchestrator:
                 if rc > 0: auto_rep += 1
             else: all_ok = False
         art = self.cache.build_verified(merged, policy=self.policy) if (all_ok and compile_native) else None
-        rep = SwarmExecutionReport(True, all_ok, (time.perf_counter() - t_start) * 1000.0, len(base_prog.holes), len(already_filled) + sum(1 for r in resolutions.values() if r.resolved), init_rej, auto_rep, resolutions, merged if all_ok else None, art)
+        rep = SwarmExecutionReport(_arch_status == "PROVED", all_ok, (time.perf_counter() - t_start) * 1000.0, len(base_prog.holes), len(already_filled) + sum(1 for r in resolutions.values() if r.resolved), init_rej, auto_rep, resolutions, merged if all_ok else None, art,
+                                   architect_status=_arch_status, architect_assurance=_arch_kind)
         rep.receipt_text = format_swarm_receipt(rep)
         return rep
 
@@ -153,7 +159,8 @@ def format_swarm_receipt(rep: SwarmExecutionReport) -> str:
     lines = [
         "!AXIOM-SWARM-RECEIPT v0.1",
         f"STATUS: {'CONVERGED_VERIFIED' if rep.all_holes_resolved else 'INCOMPLETE_REJECTED'}",
-        "ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓",
+        ("ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓" if rep.architect_proved
+         else f"ARCHITECT_SPEC: {getattr(rep, 'architect_status', '') or 'UNVERIFIED'} (assurance={getattr(rep, 'architect_assurance', '') or 'unknown'}; modular guarantee not SMT-proven)"),
         f"HOLES_RESOLVED: {rep.holes_resolved} / {rep.holes_total}",
         f"ZERO_TRUST_BLOCKS: {rep.initial_rejections_caught} unsafe/buggy @fills blocked",
         f"AUTO_REPAIRS: {rep.auto_repairs_succeeded} converged via !AXIOM-DELTA",
