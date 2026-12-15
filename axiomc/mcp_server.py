@@ -45,7 +45,7 @@ from .query_index import entries_to_json_dicts, index_workspace, query_capsules
 from .registry import AxiomMerkleRegistry, RegistryError
 from .replay import ExecutionTape, ReplayError, replay_execution
 from .resources import get_gbnf_grammar_text, get_primer_text
-from .smt_verifier import is_accepted_verdict, verify_equivalence, verify_program_smt
+from .smt_verifier import aggregate_verdict, assurance_kind_for_result, is_accepted_verdict, verify_equivalence, verify_program_smt
 from .ucan import UCANReplayGuard, UCANSecurityError, UCANToken, verify_ucan_chain
 from .policy import PolicyError, load_policy_file, policy_hash
 from .static_analyzer import analyze_program_static
@@ -76,7 +76,7 @@ MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
     {"name": "axiom_graph_open", "description": "Open a live transactional Merkle-DAG graph workspace in RAM for incremental ~60-token capsule patching.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "profile": {"type": "string"}, "workspace_id": {"type": "string"}}}},
     {"name": "axiom_graph_upsert", "description": "Surgically insert/update a single declaration in a live graph workspace, re-verifying ONLY affected capsules with atomic rollback.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "declaration_l1": {"type": "string"}, "transactional": {"type": "boolean"}}, "required": ["workspace_id", "declaration_l1"]}},
     {"name": "axiom_graph_impact", "description": "Compute exact forward/reverse dependency cone and BODY_ONLY_CHANGE vs CONTRACT_CHANGE impact in a live graph workspace.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "target": {"type": "string"}, "proposed_declaration_l1": {"type": "string"}}, "required": ["workspace_id", "target"]}},
-    {"name": "axiom_graph_commit", "description": "Verify 100% proved workspace integrity and atomically commit canonical .ax and .l0 artifacts.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "out_ax_path": {"type": "string"}, "out_l0_path": {"type": "string"}}, "required": ["workspace_id"]}},
+    {"name": "axiom_graph_commit", "description": "Verify workspace contract tiers (assurance reported per node, never overstated) and atomically commit canonical .ax and .l0 artifacts.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "out_ax_path": {"type": "string"}, "out_l0_path": {"type": "string"}}, "required": ["workspace_id"]}},
     {"name": "axiom_step_check", "description": "Run incremental step-by-step verification and early UNSAT dead-branch / budget / taint pruning on a partial capsule body.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "candidate_line": {"type": "string"}, "node": {"type": "string"}, "include_next_gbnf": {"type": "boolean"}}, "required": ["source"]}},
     {"name": "axiom_build_aarch64", "description": "[EXPERIMENTAL PROTOTYPE — NOT EXECUTED ON ARM64 IN CI] Emit an experimental AArch64 ELF64 prototype (requires experimental_ack=true).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "experimental_ack": {"type": "boolean"}}, "required": ["source"]}},
 ]
@@ -217,28 +217,44 @@ class AxiomMCPServer:
         smt_results = verify_program_smt(prog)
         records = []
         for r in smt_results:
-            if not is_accepted_verdict(r.status):
-                return {
-                    "status": "REJECTED", "stage": "SMT_SPEC_CHECK",
-                    "target": r.node_name, "hash": r.node_hash, "delta": r.delta_report, "cache_hit": False,
-                }
             records.append({
-                "target": r.node_name, "hash": r.node_hash, "tier": r.proof_tier,
-                "engine": r.engine, "obligations": r.obligations_checked, "tests_passed": r.tests_passed,
+                "target": r.node_name, "hash": r.node_hash, "status": r.status, "tier": r.proof_tier,
+                "engine": r.engine, "assurance_kind": assurance_kind_for_result(r),
+                "properties_checked": r.properties_checked,
+                "properties_instrumented": r.properties_instrumented,
+                "samples_checked": r.samples_checked,
+                "obligations": r.obligations_checked, "tests_passed": r.tests_passed,
             })
-
-        try:
-            from .smt_verifier import export_smtlib2 as _exp_smt2
-            _proofs = []
-            _type_map = {t.name: t for t in prog.types}
-            for _n in prog.nodes:
-                _smt2 = _exp_smt2(_n, _type_map)
-                _proofs.append({"target": _n.name, "smt2_sha256": hashlib.sha256(_smt2.encode("utf-8")).hexdigest(), "smt2": _smt2})
-        except Exception:
-            _proofs = []
+        _agg_status, _agg_kind = aggregate_verdict(smt_results)
+        if _agg_status in ("PARTIAL_REJECTED", "INCONCLUSIVE_PARTIAL"):
+            _offender = next((r for r in smt_results if not is_accepted_verdict(r.status)), smt_results[0])
+            return {
+                "status": _agg_status,
+                "stage": "BATCH_PARTIAL_REJECTED" if _agg_status == "PARTIAL_REJECTED" else "BATCH_INCONCLUSIVE_PARTIAL",
+                "target": _offender.node_name, "hash": _offender.node_hash, "delta": _offender.delta_report,
+                "assurance_kind": _agg_kind, "capsules": records, "cache_hit": False,
+            }
+        _proofs = []
+        _artifacts = []
+        _type_map = {t.name: t for t in prog.types}
+        for r in smt_results:
+            _script = r.smtlib2_script or ""
+            if r.status == "PROVED" and not _script:
+                try:
+                    from .smt_verifier import export_smtlib2 as _exp_smt2
+                    _node_r = next(n for n in prog.nodes if n.name == r.node_name)
+                    _script = _exp_smt2(_node_r, _type_map)
+                except Exception:
+                    _script = ""
+            if r.status == "PROVED" and "(assert" in _script:
+                _proofs.append({"target": r.node_name, "smt2_sha256": hashlib.sha256(_script.encode("utf-8")).hexdigest(), "smt2": _script})
+            elif _script:
+                _artifacts.append({"target": r.node_name, "kind": "obligation_script_unproved", "proved": False,
+                                   "smt2_sha256": hashlib.sha256(_script.encode("utf-8")).hexdigest(), "smt2": _script})
         res = {
-            "status": "PROVED", "capsules": records, "declassify_audit": audit_log, "cache_hit": False,
-            "proofs": _proofs,
+            "status": _agg_status, "verification_status": _agg_status, "assurance_kind": _agg_kind,
+            "capsules": records, "declassify_audit": audit_log, "cache_hit": False,
+            "proofs": _proofs, "verification_artifacts": _artifacts,
             "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 4),
         }
         self._check_memo[digest] = dict(res)
@@ -254,9 +270,18 @@ class AxiomMCPServer:
             int_args=args.get("int_args") or [],
             str_arg=args.get("str_arg") or "",
         )
+        _prog_run = parse_l1(args["source"])
+        _vres = self.cache.verification_results(art.cache_key) or verify_program_smt(_prog_run)
+        _vagg, _vkind = aggregate_verdict(_vres)
+        _tgt = args.get("node") or (_prog_run.nodes[0].name if _prog_run.nodes else "")
+        _post_n = len(next((n.spec.post for n in _prog_run.nodes if n.name == _tgt), []))
+        _evaluated = _post_n if (int(res.tag) == 0 and _vagg == "RUNTIME_GUARDED") else 0
+        _vstatus = "VERIFIED_RUNTIME_CHECKED" if (_vagg == "RUNTIME_GUARDED" and _evaluated > 0) else _vagg
         return {
             "tag": int(res.tag), "err_code": int(res.err_code), "val": int(res.val),
             "cache_hit": art.cache_hit, "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 4),
+            "verification_status": _vstatus, "assurance_kind": _vkind,
+            "properties_checked": _evaluated, "properties_instrumented": _post_n,
             "telemetry": receipt,
         }
 
@@ -267,7 +292,7 @@ class AxiomMCPServer:
     def _tool_equiv(self, args: Dict[str, Any]) -> Dict[str, Any]:
         prog = parse_l1(args["source"])
         er = verify_equivalence(prog, args["node_a"], args["node_b"])
-        return {"status": er.status, "engine": er.engine, "witness": er.witness, "delta": er.delta_report}
+        return {"status": er.status, "engine": er.engine, "witness": er.witness, "delta": er.delta_report, "samples_checked": getattr(er, "samples_checked", 0), "properties_checked": getattr(er, "properties_checked", 0)}
 
     def _tool_smt2(self, args: Dict[str, Any]) -> Dict[str, Any]:
         prog = parse_l1(args["source"])
@@ -317,11 +342,12 @@ class AxiomMCPServer:
 
     def _tool_build_wasm(self, args: Dict[str, Any]) -> Dict[str, Any]:
         chk = self._tool_check({"source": args["source"]})
-        if not is_accepted_verdict(str(chk.get("status", ""))) and chk.get("status") != "VERIFIED_MIXED_TIERS":
+        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
             return chk
         wart = generate_wasm_module(parse_l1(args["source"]))
         return {
             "status": "BUILT",
+            "verification_status": chk.get("status"), "assurance_kind": chk.get("assurance_kind"), "tiers": chk.get("capsules"),
             "wasm_bytes_len": len(wart.wasm_bytes),
             "wasm_base64": base64.b64encode(wart.wasm_bytes).decode("ascii"),
             "sha256": wart.sha256,
@@ -333,14 +359,23 @@ class AxiomMCPServer:
 
     def _tool_run_wasm(self, args: Dict[str, Any]) -> Dict[str, Any]:
         chk = self._tool_check({"source": args["source"]})
-        if not is_accepted_verdict(str(chk.get("status", ""))) and chk.get("status") != "VERIFIED_MIXED_TIERS":
+        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
             return chk
         prog = parse_l1(args["source"])
         wart = generate_wasm_module(prog)
         tn = args.get("node") or prog.nodes[0].name
         wres = AxiomWasmVM(wart.wasm_bytes).invoke(tn, args.get("int_args") or [])
+        _prog_rw = parse_l1(args["source"])
+        _tgt_rw = args.get("node") or (_prog_rw.nodes[0].name if _prog_rw.nodes else "")
+        _post_rw = len(next((n.spec.post for n in _prog_rw.nodes if n.name == _tgt_rw), []))
+        _run_vstatus = chk.get("status")
+        if _run_vstatus == "RUNTIME_GUARDED" and int(wres.tag) == 0 and _post_rw > 0:
+            _run_vstatus = "VERIFIED_RUNTIME_CHECKED"
         return {
             "status": "OK" if wres.tag == 0 else "REJECTED",
+            "verification_status": _run_vstatus, "assurance_kind": chk.get("assurance_kind"),
+            "properties_checked": _post_rw if _run_vstatus == "VERIFIED_RUNTIME_CHECKED" else 0,
+            "properties_instrumented": _post_rw,
             "tag": wres.tag, "err_code": wres.err_code, "val": wres.val,
             "wasm_ops": wres.instructions_executed,
             "telemetry": wres.telemetry_text,
@@ -354,6 +389,8 @@ class AxiomMCPServer:
             pmeta, cmetas = reg.publish(args["source"])
             return {
                 "status": "PUBLISHED",
+                "publish_status": getattr(pmeta, "publish_status", ""),
+                "assurance_kind": getattr(pmeta, "assurance_kind", ""),
                 "package_id": pmeta.package_id,
                 "l0_sha256": pmeta.l0_sha256,
                 "capsules": [c.merkle_hash for c in cmetas],
@@ -383,11 +420,12 @@ class AxiomMCPServer:
         if not args.get("experimental_ack", False):
             return {"status": "REJECTED_EXPERIMENTAL_GATE", "experimental": True, "error": "aarch64 is an unverified experimental prototype in 0.9.0-alpha; pass experimental_ack=true."}
         chk = self._tool_check({"source": args["source"]})
-        if not is_accepted_verdict(str(chk.get("status", ""))) and chk.get("status") != "VERIFIED_MIXED_TIERS":
+        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
             return chk
         aart = generate_aarch64_elf(parse_l1(args["source"]))
         return {
-            "status": "BUILT", "arch": "aarch64-linux-elf64",
+            "status": "BUILT", "verification_status": chk.get("status"), "assurance_kind": chk.get("assurance_kind"), "tiers": chk.get("capsules"),
+            "arch": "aarch64-linux-elf64",
             "elf_bytes_len": len(aart.elf_bytes), "code_size_bytes": aart.code_size_bytes,
             "instruction_count": aart.instruction_count, "entry_vaddr": hex(aart.entry_vaddr),
             "sha256": aart.sha256, "elf_base64": base64.b64encode(aart.elf_bytes).decode("ascii"),
@@ -396,11 +434,12 @@ class AxiomMCPServer:
 
     def _tool_build_x86_64(self, args: Dict[str, Any]) -> Dict[str, Any]:
         chk = self._tool_check({"source": args["source"]})
-        if not is_accepted_verdict(str(chk.get("status", ""))) and chk.get("status") != "VERIFIED_MIXED_TIERS":
+        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
             return chk
         xart = generate_x86_64_elf(parse_l1(args["source"]))
         return {
             "status": "BUILT",
+            "verification_status": chk.get("status"), "assurance_kind": chk.get("assurance_kind"), "tiers": chk.get("capsules"),
             "arch": "x86_64-linux-elf64",
             "elf_bytes_len": len(xart.elf_bytes),
             "code_size_bytes": xart.code_size_bytes,
@@ -463,6 +502,8 @@ class AxiomMCPServer:
             "graph_merkle_root": cr.graph_merkle_root, "total_nodes": cr.total_nodes,
             "l0_size_bytes": cr.l0_size_bytes, "out_ax_path": cr.out_ax_path,
             "out_l0_path": cr.out_l0_path, "error": cr.error,
+            "assurances_present": list(getattr(cr, "assurances_present", ())),
+            "aggregate_status": getattr(cr, "aggregate_status", ""),
         }
 
     def _tool_step_check(self, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -504,12 +545,13 @@ class AxiomMCPServer:
         if not args.get("experimental_ack", False):
             return {"status": "REJECTED_EXPERIMENTAL_GATE", "experimental": True, "error": "wgsl/cuda are unverified experimental prototypes in 0.9.0-alpha; pass experimental_ack=true."}
         chk = self._tool_check({"source": args["source"]})
-        if not is_accepted_verdict(str(chk.get("status", ""))) and chk.get("status") != "VERIFIED_MIXED_TIERS":
+        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
             return chk
         tgt = args.get("target", "wgsl")
         gart = emit_wgsl_kernel(parse_l1(args["source"])) if tgt == "wgsl" else emit_cuda_kernel(parse_l1(args["source"]))
         return {
             "status": "EMITTED",
+            "verification_status": chk.get("status"), "assurance_kind": chk.get("assurance_kind"),
             "target": gart.target,
             "kernel_name": gart.kernel_name,
             "node_merkle_hash": gart.node_merkle_hash,
@@ -586,7 +628,7 @@ class AxiomMCPServer:
                 result = {
                     "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
                     "structuredContent": payload,
-                    "isError": str(payload.get("status", "")).startswith(("REJECTED", "PRUNE_", "UNKNOWN_TIMEOUT")),
+                    "isError": str(payload.get("status", "")).startswith(("REJECTED", "PARTIAL_REJECTED", "INCONCLUSIVE_PARTIAL", "PRUNE_", "UNKNOWN_TIMEOUT")),
                 }
             else:
                 return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: '{method}'"}}

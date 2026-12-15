@@ -1,0 +1,6523 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação completa do AXIOM-0 (0.9.0-alpha research preview): linguagem, verificação formal QF_BV, taint & capabilities, governança e arquivo completo AX-*.">
+      
+      
+      
+        <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase25/auditoria-completa-luna-81b0af4/">
+      
+      
+        <link rel="prev" href="../../auditoria-fase24/prompt-validacao-f24/">
+      
+      
+        <link rel="next" href="../ax-phase25-000-design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/banner.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Auditoria adversarial completa — AXIOM-0 - AXIOM-0 — Documentação</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/axiom.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#auditoria-adversarial-completa-axiom-0" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../../.." title="AXIOM-0 — Documentação" class="md-header__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AXIOM-0 — Documentação
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Auditoria adversarial completa — AXIOM-0
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Compartilhar" aria-label="Compartilhar" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="AXIOM-0 — Documentação" class="md-nav__button md-logo" aria-label="AXIOM-0 — Documentação" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AXIOM-0 — Documentação
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    verticecyber/AXIOM-0
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comece aqui
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Comece aqui
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../comece/visao-geral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../comece/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5-Minute Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../comece/status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 v0.9.0-alpha Adversarial Remediation Checklist (AX-PLAN-001 v5.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../comece/readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    README
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../comece/contribuindo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing to AXIOM-0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../comece/seguranca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Policy (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../comece/codigo-de-conduta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linguagem
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Linguagem
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../linguagem/isa-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../linguagem/algebraic-data-and-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../linguagem/numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../linguagem/graph-typed-gbnf-pruning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da linguagem e ISA
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da linguagem e ISA
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia/spec-v0-9-semantic-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia/spec-v0-1-language-freeze/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 Surface Grammar Header Note (!AXIOM v0.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia/axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia/axiom0-gbnf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    axiom0_v0.1.gbnf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/ax-doc-001-v2-0-0-axiom0-language-reference-manual/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-002: AXIOM-0 Compiler, Backends & Runtime Architecture Guide (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specification (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/ax-spec-001-v1-0-rascunho-estrutural-zero-friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/ax-spec-002-v2-0-especificacao-universal-multi-modelo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v2): Especificação Universal AI-Native & Interoperabilidade Multi-Modelo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 (v3): Arquitetura de Alto Desempenho, Tokenização Binária, Nós Híbridos, Lens & Benchmark vs. Linguage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramática GBNF LL(1) & !AXIOM-PRIMER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../referencia-ax/axiom-primer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM_PRIMER.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verificação formal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verificação formal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../verificacao/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Adversarial Remediation Status (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../verificacao/multitheory-cegis-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../verificacao/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internal Fault-Injection Checks (evals/runevals.py)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../verificacao/benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducible Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Taint & Capabilities — Fase 20
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Taint & Capabilities — Fase 20
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/ax-phase20-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/ax-phase20-002-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/ax-phase20-003-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/ax-phase20-004-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/ax-phase20-004-veredito-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/prompt-carbon-reauditoria-f20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/prompt-carbon-reauditoria-f20-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/prompt-carbon-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_CARBON_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/prompt-grok-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_GROK_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/prompt-reauditoria-f20-r4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/prompt-sonnet-reauditoria-f20-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PROMPT_SONNET_REAUDITORIA_F20_R3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/fatia-1-1-gate-p0-08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-1-1-gate-p0-08
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/fatia-2-2-conf-p0-08b/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-2-2-conf-p0-08b
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/fatia-3-3-taint-p0-09-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-3-3-taint-p0-09-10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/fatia-4-4-policy-p0-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-4-4-policy-p0-12
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/fatia-5-5-pctaint-abstencao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-5-5-pctaint-abstencao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../taint/fatia-6-6-suites-regressao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FATIA-6-6-suites-regressao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime e backends
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runtime e backends
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runtime/autonomous-multi-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runtime/ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runtime/async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runtime/registry-net-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runtime/swarm-and-lens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Model Zero-Trust Swarm & AXIOM Lens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runtime/v2-l0-native-evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Binary L0 v2 (AX0\\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agentes: MCP, LSP e protocolo
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../agentes/mcp-lsp-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../agentes/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../agentes/llms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    llms.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Governança e auditoria
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Governança e auditoria
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-001: Auditoria Pós-v1.0.0 (AI-as-the-Client) e Decisões Arquiteturais do Ciclo v2.0 (Fases 13 a 16)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-adr-002a-v1-0-nota-muse-olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-adr-002-ergonomia-cognitiva-ai-first-e-camada-fubu-v0-10-revisao-de-utilizador-ia-muse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ADR-002: Ergonomia Cognitiva AI-First e Camada FUBU v0.10 (Revisão sob Perspectiva de Utilizador IA — Muse)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GOV-001: Padrão de Documentação Auditável e Registro Mestre (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-LAUNCH-001 | Launch Pack: Show HN, Reddit Drafts & Wave 2 Validation Checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-man-001-en-the-axiom-0-manifesto-for-us-by-us-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001-EN | The AXIOM-0 Manifesto: For Us, By Us (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-man-001-manifesto-ai-first-fubu-axiom-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-MAN-001 | O Manifesto AXIOM-0: Por Nós, Para Nós (FUBU)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/ax-paper-001-axiom-0-an-ai-native-programming-language-and-verifiable-inter-agent-protocol-arxiv-draft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PAPER-001 | AXIOM-0: Designing an AI-Native Programming Language and Verifiable Inter-Agent Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/axiom0-analise-adversarial-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Análise Adversarial do Operador
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/axiom-0-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/meta-analise-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meta-análise: a análise do Grok à luz do estado atual (mid-F19)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/olhar-de-usuario-ia-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 pelo olhar de quem vai usar: uma IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/revisao-fases-17-25-e-prompt-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão das Fases 17–25 (Carbon) — AXIOM-0 pós-auditoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../governanca/revisao-plano-v5-1-carbon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto e roadmap
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projeto e roadmap
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PLAN-002: Plano Mestre Faseado da Documentação Oficial Completa — AXIOM-0 v2.0.0 GA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/readme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI workflows (cópias de referência)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/ci-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ci.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/docs-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    docs.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/release-yml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    release.yml.txt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../projeto/site-blueprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquivo completo AX-*
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquivo completo AX-*
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../indice-projeto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice do projeto (fonte)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Trans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc) & Verificador Formal SMT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & FUBU Anti-Slop Guarantees (AXIOM-0 v0.6.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relatorio-fase13-abi-algebrica-higherorder-structured-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DATA-001: Relatório Técnico da Fase 13 — ABI Algébrica de Primeira Classe, Coleções de Ordem Superior & Fro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decoder, Scoped GBNF, axiom query), Anti-Slo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-eval-001-v0-7-0-antislop-eval-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-001: AXIOM-0 Anti-Slop Empirical Benchmark Report (v0.7.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relatorio-benchmark-empirico-multidominio-25-tarefas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Tarefas — AXIOM-0 v2.0.0 GA vs. Python 3 vs. 
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-eval-proto-001-protocolo-preregistrado-de-avaliacao-real-ax-eval-real/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 AX-EVAL-REAL)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component M
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relatorio-fase15-grafovivo-gbnftipada-podaunsat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-GRAPH-001: Relatório Técnico da Fase 15 — Workspace de Grafo Semântico Transacional Vivo, GBNF Tipada até o
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounde
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase17-001-relatorio-tecnico-fase-17-ax-truth-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE17-001 | Relatório Técnico da Fase 17 (AX-TRUTH)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase18-001-relatorio-tecnico-fase-18-ax-parse-safe-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE18-001 | Relatório Técnico da Fase 18 (AX-PARSE-SAFE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT_2026-12-13.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit-2026-12-13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase20-001b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase20-001-relatorio-tecnico-fase-20-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase20-002b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase20-002-relatorio-tecnico-fase-20-rodada-2-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase20-003b-v0-9-0-alpha-ax-taint-cap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003B_v0.9.0-alpha_AX-TAINT-CAP.patch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-phase20-003-relatorio-tecnico-fase-20-rodada-3-ax-taint-cap-ready-for-reaudit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-rt-001-v0-3-relatorio-fase3-runtime-cache-infer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-RT-001: Relatório de Conclusão da Fase 3 — Runtime Nativo C11/SIMD Zero-GC, Cache Merkle O(1), Ponte @infer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-001: Adversarial Red-Team, ASan/UBSan Sanitizer & Performance Audit Report (AXIOM-0 v0.5.5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a/manifest-ax-sec-002a/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SEC-002A (v1.1) — Consolidated Adversarial Audit Evidence Archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a/muse-meta-auditoria-adversarial-v2-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a/live-c11-asan-ubsan-rt03-rt04-rt05-rt06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    live_c11_asan_ubsan_RT03_RT04_RT05_RT06.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-01_sympify_rce.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-02_unclosed_bracket.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-03-native-ubsan-interval-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-03_native_ubsan_interval_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-05_native_asan_stack_overflow.ax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    redteam_v2_deep_audit.py
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    transcript_session1_RT01_RT02_raw.log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relatorio-fase14-multiteoria-cegis-faultslice-traptrace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-SYNTH-001: Relatório Técnico da Fase 14 — Composição Multi-Teoria por Cápsula, Síntese Simbólica CEGIS (?co
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Was
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-prototipos-e-benchmarks/ax-v2-001-v2-0-0-relatorio-fase16-l0v2-nativeparity-aarch64-releasega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-V2-001: Relatório Técnico da Fase 16 & Release v2.0.0 GA — Bytecode Binário Puro L0 v2, Paridade Total axio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase21/ax-phase21-000-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fase 21 (AX-MERKLE-SEC) — Design e Mapa de Implementação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase21/ax-phase21-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Técnico — Fase 21 (AX-MERKLE-SEC) — READYFORREAUDIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase21/ax-phase21-001-veredito-peer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito de Re-Auditoria Peer — Fase 21 (AX-MERKLE-SEC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase21/prompt-validacao-f21/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt — Re-auditoria Externa da Fase 21 (AX-MERKLE-SEC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase22/ax-phase22-000-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fase 22 (AX-NATIVE-SAFE) — Design e Mapa de Implementação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase22/ax-phase22-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Técnico — Fase 22 (AX-NATIVE-SAFE) — READYFORREAUDIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase22/ax-phase22-001-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito Peer R1 — Fase 22 (AX-NATIVE-SAFE) — REPROVADA (2 bloqueios)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase22/ax-phase22-001-veredito-peer-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito Peer R2 — Fase 22 (AX-NATIVE-SAFE) — APROVADA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase22/prompt-validacao-f22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt — Re-auditoria Externa da Fase 22 (AX-NATIVE-SAFE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase23/ax-phase23-000-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fase 23 (AX-BACKEND-PARITY) — Design e Mapa de Implementação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase23/ax-phase23-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — READYFORREAUDIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase23/ax-phase23-001-veredito-peer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito Peer — Fase 23 (AX-BACKEND-PARITY) — APROVADA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase23/prompt-validacao-f23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt — Re-auditoria Externa da Fase 23 (AX-BACKEND-PARITY)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase24/ax-phase24-000-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fase 24 (AX-PROTO-ZERO-TRUST) — Design e Mapa de Implementação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase24/ax-phase24-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Técnico — Fase 24 (AX-PROTO-ZERO-TRUST) — READYFORREAUDIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase24/ax-phase24-001-veredito-peer-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito Peer R2 — Fase 24 (AX-PROTO-ZERO-TRUST) — APROVADA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase24/prompt-validacao-f24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt — Re-auditoria Externa da Fase 24 (AX-PROTO-ZERO-TRUST)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria adversarial completa — AXIOM-0
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria adversarial completa — AXIOM-0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#resumo-executivo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resumo executivo
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Resumo executivo">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#divergencia-de-referencia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Divergência de referência
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escopo-e-metodo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escopo e método
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#achados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Achados
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Achados">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ax-a-001-p0-proved-sem-obrigacao-post" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-A-001 — P0 — PROVED sem obrigação POST
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-a-002-p0-proved-com-zero-retornos-normais-viaveis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-A-002 — P0 — PROVED com zero retornos normais viáveis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-d-001-p0-truncamento-c11-em-post-vira-binario-constante" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-D-001 — P0 — truncamento C11 em POST: vira binário constante
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-c-001-p1-manifesto-do-cache-segue-symlink-na-escrita" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-C-001 — P1 — manifesto do cache segue symlink na escrita
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-h-001-p1-status-publico-nao-reflete-repositorio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-H-001 — P1 — status público não reflete repositório
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-h-002-p2-suite-completa-tem-unknown_timeout-intermitente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-H-002 — P2 — suite completa tem UNKNOWN_TIMEOUT intermitente
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-h-003-p2-playground-detecta-so-uma-forma-de-pre-impossivel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-H-003 — P2 — playground detecta só uma forma de PRE impossível
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resultados-por-area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resultados por área
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Resultados por área">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-parser-semantica-e-smt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A — parser, semântica e SMT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-capacidades-taint-helpers-e-colecoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B — capacidades, taint, helpers e coleções
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-blob-merkle-assinatura-registry-e-linker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C — blob, Merkle, assinatura, registry e linker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-compilador-c11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D — compilador C11
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#e-numerica-e-backends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E — numérica e backends
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f-transporte-e-fronteiras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        F — transporte e fronteiras
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#g-avaliacao-empirica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G — avaliação empírica
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#h-documentacao-e-alegacoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        H — documentação e alegações
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#execucoes-registradas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execuções registradas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limites-restantes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limites restantes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#correcoes-necessarias-antes-da-reavaliacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correções necessárias antes da reavaliação
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parecer-final" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parecer final
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase25-000-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design — Fase 25 (AX-EVAL-REAL)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase25-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Técnico — Fase 25 (AX-EVAL-REAL) — READYFORREAUDIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase25-001-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito Peer R1 — Fase 25 (AX-EVAL-REAL) — REPROVADA (histórico)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase25-001-veredito-peer-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito Peer R2 — Fase 25 (AX-EVAL-REAL) — APROVADA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prompt-validacao-f25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt — Re-auditoria Externa da Fase 25 (AX-EVAL-REAL)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase26/ax-phase26-000-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design — Fase 26 (AX-TIER-FIDELITY)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda2-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda3-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/ax-roadmap-f26-29-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório da tarefa — Roadmap de correções Fases 26–29 (pós-ciclo)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/ax-roadmap-f26-29-validacao-emenda2-ccced89/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação adversarial da segunda emenda — Roadmap AXIOM-0 Fases 26–29
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/ax-roadmap-f26-29-validacao-emenda-946eee5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação adversarial da emenda — Roadmap AXIOM-0 Fases 26–29
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/axiom-0-novos-achados-colapso-de-tier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AXIOM-0 — Novos achados: colapso de tier de verificação fora do MCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/parecer-peer-emenda-946eee5-muse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parecer peer — Emenda do roadmap F26–29 (946eee5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/parecer-peer-roadmap-f26-29-muse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parecer peer — Roadmap AXIOM-0 Fases 26–29
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/validacao-adversarial-uso-axiom0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação adversarial da AXIOM-0 como linguagem para agentes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-pos-ciclo-2/validacao-roadmap-f26-29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parecer de validação adversarial — Roadmap AXIOM-0 Fases 26–29
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#resumo-executivo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resumo executivo
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Resumo executivo">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#divergencia-de-referencia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Divergência de referência
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escopo-e-metodo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escopo e método
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#achados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Achados
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Achados">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ax-a-001-p0-proved-sem-obrigacao-post" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-A-001 — P0 — PROVED sem obrigação POST
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-a-002-p0-proved-com-zero-retornos-normais-viaveis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-A-002 — P0 — PROVED com zero retornos normais viáveis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-d-001-p0-truncamento-c11-em-post-vira-binario-constante" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-D-001 — P0 — truncamento C11 em POST: vira binário constante
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-c-001-p1-manifesto-do-cache-segue-symlink-na-escrita" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-C-001 — P1 — manifesto do cache segue symlink na escrita
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-h-001-p1-status-publico-nao-reflete-repositorio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-H-001 — P1 — status público não reflete repositório
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-h-002-p2-suite-completa-tem-unknown_timeout-intermitente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-H-002 — P2 — suite completa tem UNKNOWN_TIMEOUT intermitente
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ax-h-003-p2-playground-detecta-so-uma-forma-de-pre-impossivel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AX-H-003 — P2 — playground detecta só uma forma de PRE impossível
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resultados-por-area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resultados por área
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Resultados por área">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-parser-semantica-e-smt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A — parser, semântica e SMT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-capacidades-taint-helpers-e-colecoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B — capacidades, taint, helpers e coleções
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-blob-merkle-assinatura-registry-e-linker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C — blob, Merkle, assinatura, registry e linker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-compilador-c11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D — compilador C11
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#e-numerica-e-backends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E — numérica e backends
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f-transporte-e-fronteiras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        F — transporte e fronteiras
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#g-avaliacao-empirica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G — avaliação empírica
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#h-documentacao-e-alegacoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        H — documentação e alegações
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#execucoes-registradas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execuções registradas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limites-restantes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limites restantes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#correcoes-necessarias-antes-da-reavaliacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correções necessárias antes da reavaliação
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parecer-final" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parecer final
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+    
+      
+    
+    <a href="https://github.com/verticecyber/AXIOM-0/raw/master/docs/arquivo/auditoria-fase25/auditoria-completa-luna-81b0af4.md" title="Exibir fonte desta página" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<div class="admonition info">
+<p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase25/AUDITORIA_COMPLETA_LUNA_81b0af4.md</code></p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado com 297 testes OK e zero expected failures). Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+</div>
+<h1 id="auditoria-adversarial-completa-axiom-0">Auditoria adversarial completa — AXIOM-0<a class="headerlink" href="#auditoria-adversarial-completa-axiom-0" title="Permanent link">&para;</a></h1>
+<p><strong>Data:</strong> 14/12/2026<br />
+<strong>Repositório:</strong> verticecyber/AXIOM-0<br />
+<strong>Branch:</strong> main<br />
+<strong>Commit examinado:</strong> 81b0af45c8b00c7cf0c55cf10edd4f5297bf3ca2<br />
+<strong>Parecer:</strong> reprovado para alegações de prova universal e promoção sem correções<br />
+<strong>Código de produção alterado:</strong> não. Nenhum commit foi feito.</p>
+<h2 id="resumo-executivo">Resumo executivo<a class="headerlink" href="#resumo-executivo" title="Permanent link">&para;</a></h2>
+<p>Foram confirmados três defeitos P0:</p>
+<ol>
+<li>O SMT Python retorna PROVED para programas @core sem POST.</li>
+<li>O SMT Python retorna PROVED quando guardas contraditórias deixam zero caminhos de retorno normal.</li>
+<li>O parser C11 aceita fonte truncada após POST:, anuncia INTERVAL_VERIFIED, gera executável e retorna zero para qualquer entrada.</li>
+</ol>
+<p>Também foram confirmados dois P1: escrita arbitrária condicionada por symlink no manifesto do cache Merkle; status do site público atrasado em relação às fases fechadas no repositório. Dois P2: falha intermitente UNKNOWN_TIMEOUT no conjunto completo e heurística estreita no playground para PRE impossível.</p>
+<p>A auditoria percorreu A–H: parser/semântica/SMT; capacidades e fluxo de informação; registry, Merkle, assinatura, importação e linker; parser/compilador nativo; aritmética/backends; transporte e protocolo; avaliação empírica; documentação e site. Foram executadas suítes por fase, matriz congelada, mutações, fuzzing com sanitizadores, diferenciais entre implementações, testes TLS locais e reprodução dos achados críticos.</p>
+<p>O checkout estava limpo antes da auditoria. Nenhum código de produção foi alterado. Resultados positivos são restritos às amostras e ambientes documentados; não provam ausência de outros defeitos.</p>
+<h3 id="divergencia-de-referencia">Divergência de referência<a class="headerlink" href="#divergencia-de-referencia" title="Permanent link">&para;</a></h3>
+<p>O pedido apontava HEAD 8103b9c. O checkout estava em 81b0af45c8b00c7cf0c55cf10edd4f5297bf3ca2, igual a origin/main. As conclusões valem para esse SHA. Se a referência pretendida era outro commit, é necessário repetir a auditoria nele.</p>
+<h2 id="escopo-e-metodo">Escopo e método<a class="headerlink" href="#escopo-e-metodo" title="Permanent link">&para;</a></h2>
+<p>Venv descartável em /tmp/axiom0-audit-81b0af45-20261214; requirements.lock instalada com --require-hashes. C11 compilado com ASan e UBSan. Artefatos temporários em /tmp. Nenhum código ou dado do corpus alterado.</p>
+<ul>
+<li><strong>A — semântica/SMT:</strong> parse, obrigações, PRE/POST, PROVED/UNKNOWN/REJECTED, guards e publicação.</li>
+<li><strong>B — capacidades/informação:</strong> taint, declassificação, helpers, GATE, collections e políticas.</li>
+<li><strong>C — registry/integridade:</strong> serialização, Merkle, assinatura, ciclos, fetch, import/link e cache.</li>
+<li><strong>D — compilador C11:</strong> subset, parser, truncamentos, perfis, x86_64, fuzz e sanitizadores.</li>
+<li><strong>E — numérica/backends:</strong> Int64, Decimal, shifts, diferenciais, Wasm e AArch64.</li>
+<li><strong>F — fronteiras:</strong> TLS, certificados, UCAN, DID, sandbox, rate limit, timeout e replay.</li>
+<li><strong>G — avaliação:</strong> baselines, held-outs, endpoint e integridade de métricas.</li>
+<li><strong>H — comunicação:</strong> documentação, status, site, playground e alegações.</li>
+</ul>
+<p>Revisão conduzida pela mesma família de ferramenta que implementa o projeto; não equivale a revisão independente por outra implementação. Rede somente em loopback; nenhum endpoint externo configurado.</p>
+<h2 id="achados">Achados<a class="headerlink" href="#achados" title="Permanent link">&para;</a></h2>
+<h3 id="ax-a-001-p0-proved-sem-obrigacao-post">AX-A-001 — P0 — PROVED sem obrigação POST<a class="headerlink" href="#ax-a-001-p0-proved-sem-obrigacao-post" title="Permanent link">&para;</a></h3>
+<p><strong>Efeito:</strong> @core recebe PROVED sem provar a pós-condição anunciada.</p>
+<p>Em axiomc/smt_verifier.py, verify_node_smt constrói obrigações e retorna PROVED sem exigir POST para @core. O gate de POST de @verified não cobre esse caminho.</p>
+<table>
+<thead>
+<tr>
+<th>SPEC</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vazio</td>
+<td>PROVED; 1 obrigação; CLI rc=0</td>
+</tr>
+<tr>
+<td>somente PRE</td>
+<td>PROVED; 1 obrigação; CLI rc=0</td>
+</tr>
+<tr>
+<td>somente INV: x == x</td>
+<td>PROVED; 2 obrigações; CLI rc=0</td>
+</tr>
+<tr>
+<td>somente TEST</td>
+<td>PROVED; 1 obrigação; CLI rc=0</td>
+</tr>
+</tbody>
+</table>
+<p>A variante sem cabeçalho SPEC foi rejeitada; a falha é ausência de POST dentro de SPEC aceito. O defeito atravessou publicação: AxiomMerkleRegistry.publish aceitou o programa, informou ACCEPTED e emitiu pacote L0 de 109 bytes, após PROVED com uma obrigação.</p>
+<p><strong>Localização:</strong> axiomc/smt_verifier.py, verify_node_smt, aprox. linhas 1206–1255; retorno PROVED perto da 1255. Publicação em axiomc/registry.py.</p>
+<p><strong>Correção:</strong> exigir POST real e a prova dessa obrigação antes de PROVED. Regressar SPEC vazio, só PRE, só INV, só TEST, POST malformado/falso/verdadeiro e tentativa de publicação.</p>
+<h3 id="ax-a-002-p0-proved-com-zero-retornos-normais-viaveis">AX-A-002 — P0 — PROVED com zero retornos normais viáveis<a class="headerlink" href="#ax-a-002-p0-proved-com-zero-retornos-normais-viaveis" title="Permanent link">&para;</a></h3>
+<p><strong>Efeito:</strong> especificação “provada” sob guardas impossíveis.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>!AXIOM v0.1 @core
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>@node #n
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  IN: [x: Int64]
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>  OUT: Int64
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  CAPS: []
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>  BUDGET: []
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  SPEC:
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    POST: OUT &gt;= 0
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  BODY:
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    %g1 = GUARD (x &gt;= 0) ELSE RET Rejected(0)
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    %g2 = GUARD (x &lt; 0) ELSE RET Rejected(0)
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    %0 = VAL x
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    RET %0
+</code></pre></div>
+<p>As guardas exigem x &gt;= 0 e x &lt; 0 simultaneamente. verify_program_smt retornou PROVED com duas obrigações. eval_node_concrete retornou REJECTED para x=-1, 0 e 1. C11 rejeitou a mesma fonte: “empty interval for 'x' ([0, -1]) - PRE/GUARD unsatisfiable”.</p>
+<p><strong>Localização:</strong> axiomc/smt_verifier.py, _execute_qfbv_capsule ramo GUARD, aprox. linhas 668–681; retorno PROVED perto da 1255. Adiciona a condição verdadeira, mas não exige saída normal viável.</p>
+<p><strong>Correção:</strong> PROVED requer ao menos uma execução normal viável após PRE e GUARD. Cobrir PRE insatisfatível, guards contraditórios, múltiplos ramos e todos os ramos Rejected.</p>
+<h3 id="ax-d-001-p0-truncamento-c11-em-post-vira-binario-constante">AX-D-001 — P0 — truncamento C11 em POST: vira binário constante<a class="headerlink" href="#ax-d-001-p0-truncamento-c11-em-post-vira-binario-constante" title="Permanent link">&para;</a></h3>
+<p><strong>Efeito:</strong> prefixo incompleto passa por verificado e gera binário incompatível com a fonte.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>!AXIOM v0.1 @core
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>@node #n
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  IN: [x: Int64]
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  OUT: Int64
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  CAPS: []
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  BUDGET: []
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  SPEC:
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    PRE: x &gt;= 0 AND x &lt;= 10
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    POST: OUT &gt;= 0
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>  BODY:
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    %0 = VAL x
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    RET %0
+</code></pre></div>
+<p>Prefixo de 126 bytes termina em POST:. Prefixo de 127 bytes termina em POST mais espaço. Ambos passaram em check (rc=0, INTERVAL_VERIFIED), geraram ELF com build rc=0 e executaram 0, 5 e -1 como OK(val=0, err=0). O comando hash isolado também retorna rc=0; não é gate de prova.</p>
+<p>Foram testados todos os prefixos de 0 a 169 bytes da fonte de 170 bytes. Comprimentos 126 e 127 foram aceitos indevidamente; 169, que só remove a quebra de linha final, também foi aceito. Os demais foram rejeitados.</p>
+<p><strong>Localização:</strong> native/axiom_native.c, ax_parse_source aprox. linhas 831–833 copia POST vazio e incrementa n_post; verificador só rejeita n_post==0 perto das linhas 1374–1376. Contagem aceita sem validar expressão.</p>
+<p><strong>Correção:</strong> rejeitar POST vazio/truncado antes de incrementar contadores; regressar prefixos 126/127 e limites de PRE, BODY, RET e tokens. Reexecutar check, build e binários.</p>
+<h3 id="ax-c-001-p1-manifesto-do-cache-segue-symlink-na-escrita">AX-C-001 — P1 — manifesto do cache segue symlink na escrita<a class="headerlink" href="#ax-c-001-p1-manifesto-do-cache-segue-symlink-na-escrita" title="Permanent link">&para;</a></h3>
+<p><strong>Efeito:</strong> quem puder plantar symlink no cache ativo pode fazer rebuild sobrescrever arquivo externo.</p>
+<p>PoC em cache temporário: criar entrada válida com AxiomMerkleCache.build_verified; criar canário externo KEEP-ME; remover manifesto e apontá-lo por symlink para o canário; reconstruir. Resultado: cache_hit=False, manifesto continuou symlink e canário externo foi substituído por JSON com cache_key, nodes, policy_hash e MAC.</p>
+<p>axiomc/merkle_cache.py lê com _read_bytes_nofollow perto da linha 120, mas rebuild abre manifest com open(man_p, "w") perto da linha 161, seguindo symlink. Teste separado para caminho .so substituiu o symlink pelo arquivo regular e deixou o alvo intacto.</p>
+<p><strong>Condição:</strong> requer capacidade de plantar/trocar symlink em cache_dir. Cache padrão é privado, modo 0700, reduzindo exposição local usual; escrita arbitrária é reproduzível em diretório compartilhado, permissões incorretas ou corrida.</p>
+<p><strong>Correção:</strong> escrita atômica sem seguir symlink, validação de diretório/componentes contra TOCTOU e repetição do canário externo.</p>
+<h3 id="ax-h-001-p1-status-publico-nao-reflete-repositorio">AX-H-001 — P1 — status público não reflete repositório<a class="headerlink" href="#ax-h-001-p1-status-publico-nao-reflete-repositorio" title="Permanent link">&para;</a></h3>
+<p>No site https://verticecyber.github.io/AXIOM-0/, fase 21 aparecia “Released, not started” e fases 22–25 “Planned”. docs/study/agents.html:39 dizia F24 não fechada; linha 44 dizia F24 não iniciada. README e REMEDIATION_STATUS_v0.9.0-alpha.md do commit auditado dizem fases 17–25 CLOSED_VERIFIED.</p>
+<p><strong>Correção:</strong> alinhar e publicar status aprovado; conferir a página após atualização. Esta auditoria não publicou mudanças.</p>
+<h3 id="ax-h-002-p2-suite-completa-tem-unknown_timeout-intermitente">AX-H-002 — P2 — suite completa tem UNKNOWN_TIMEOUT intermitente<a class="headerlink" href="#ax-h-002-p2-suite-completa-tem-unknown_timeout-intermitente" title="Permanent link">&para;</a></h3>
+<p>make test com Python limpo executou 297 testes em 338,278 s: 1 falha, 0 erros, 0 expected failures. Falhou test_03_taint_launder_smt_fail_closed_and_l0_bitflip em tests/test_adversarial_redteam.py:40: esperava REJECTED para produto não linear e recebeu UNKNOWN_TIMEOUT.</p>
+<p>O mesmo teste isolado logo depois passou em 0,095 s. UNKNOWN_TIMEOUT é fail-closed; não houve falsa aceitação. O achado é instabilidade acumulada e não reprodução do status “297 OK”. Descoberta independente tests/adversarial passou 164 testes em 149,424 s.</p>
+<p><strong>Correção:</strong> diagnosticar instabilidade, repetir com ambiente registrado e atualizar alegação com resultado bruto reproduzível.</p>
+<h3 id="ax-h-003-p2-playground-detecta-so-uma-forma-de-pre-impossivel">AX-H-003 — P2 — playground detecta só uma forma de PRE impossível<a class="headerlink" href="#ax-h-003-p2-playground-detecta-so-uma-forma-de-pre-impossivel" title="Permanent link">&para;</a></h3>
+<p>docs/study/site.js:40 tem regex para mesma variável comparada como &gt; 0 e &lt; 0. No Chrome, x &gt; 0 AND x &lt; 0 gerou aviso. x &gt; 5 AND x &lt; 3 mostrou “Shape is complete. This page does not prove it. Proof runs in axiom check, with Z3.”</p>
+<p>A página não declara PROVED e avisa que não faz prova, limitando risco; a promessa de detectar PRE impossível é mais ampla que a heurística.</p>
+<p><strong>Correção:</strong> ampliar detector ou restringir promessa; validar no Chrome.</p>
+<h2 id="resultados-por-area">Resultados por área<a class="headerlink" href="#resultados-por-area" title="Permanent link">&para;</a></h2>
+<h3 id="a-parser-semantica-e-smt">A — parser, semântica e SMT<a class="headerlink" href="#a-parser-semantica-e-smt" title="Permanent link">&para;</a></h3>
+<p>POST falso, atom não suportado x =~ 0 e POST malformado foram rejeitados. Em contrapartida, os dois P0 são reproduzíveis e publicação aceitou programa sem POST. Python e C11 divergem para guards incompatíveis: PROVED versus rejeição fail-closed.</p>
+<p><strong>Parecer A:</strong> falha de soundness. PROVED do caminho Python não é confiável até correção.</p>
+<h3 id="b-capacidades-taint-helpers-e-colecoes">B — capacidades, taint, helpers e coleções<a class="headerlink" href="#b-capacidades-taint-helpers-e-colecoes" title="Permanent link">&para;</a></h3>
+<p>Quatro suítes Fase 20: 12, 12, 21 e 14 testes, 59 no total. Casos: tautologias GATE disfarçadas; Record &lt; e &gt;; limites simbólicos; teto de largura de declassificação; conf_floor por ADD/SEND/RECV; helpers de dois saltos e ordem superior; MAP, PAR_MAP, FILTER, FOLD; @cap concedida a si próprio; interseção ALLOW/DENY; Escalated e Union. Nenhuma divergência encontrada nas suítes.</p>
+<p>Comparação gramática/opcodes: parser 58, _KNOWN_OPS 57; somente GBNF: nenhum; somente parser: RET, sintaxe de retorno e não opcode SSA. Gerador delega à análise estática. Evidência limitada, não cobertura total.</p>
+<h3 id="c-blob-merkle-assinatura-registry-e-linker">C — blob, Merkle, assinatura, registry e linker<a class="headerlink" href="#c-blob-merkle-assinatura-registry-e-linker" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Blob dourado: 440 bytes; SHA-256 a88034caad76c095895ecee9ef3ba2690e1345cddb35c166ae0ce0eb94597ee2; bytes idênticos ao manifesto.</li>
+<li>Truncamentos do blob de 0 a 439 bytes: todos rejeitados.</li>
+<li>3.520 mutações de um bit: todas rejeitadas.</li>
+<li>Strings a b, ab, a,b, a:b, a#b, a%b, a|b e vazia: hashes h3 distintos.</li>
+<li>Troca de assinaturas entre dois pacotes: ambos fetches rejeitados.</li>
+<li>Signatários expirado, ainda não válido, recorder-only e revogado: rejeitados na publicação.</li>
+<li>Ciclo #a ↔ #b: CALL_GRAPH_CYCLE_CHECK.</li>
+<li>Importação de dois saltos testada com fechamento L0v3 hash-validamente semeado em registry temporário. Root/helper/deep receberam nomes #...__h3..., chamada do root escopada ao helper; x=0 retornou 3 apesar de #helper/#deep maliciosos locais.</li>
+<li>Publicação sintética de três nós + importação excedeu 80 s e foi interrompida. Linker passou isoladamente com fechamento semeado; não equivale ao fluxo ponta a ponta.</li>
+<li>index.json symlink foi seguido na leitura, mas publicação substituiu o link via os.replace e alvo externo não mudou; nenhum exploit demonstrado nesse caminho.</li>
+<li>AX-C-001 é a exceção confirmada no cache.</li>
+</ul>
+<p><strong>Parecer C:</strong> integridade, assinaturas e ciclos passaram nos cenários; manifesto inseguro e fluxo de três nós não validado ponta a ponta.</p>
+<h3 id="d-compilador-c11">D — compilador C11<a class="headerlink" href="#d-compilador-c11" title="Permanent link">&para;</a></h3>
+<p>Matrizes congeladas: subset nativo 17 + regressões P0 34 = 51, sem falhas. Perfis proibidos canônicos retornaram rc=2 nos comandos de veredito; hash isolado retorna rc=0 e não é gate. Grafias inválidas (@EDGE, sem @, concatenadas) rejeitadas. Linha 4096 aceita, 4097 rejeitada.</p>
+<p>Fuzz C11 próprio, seed 0xA22B0A7, 2.000 vetores (1.000 check, 1.000 build): zero crash ASan/UBSan. Check: rc2=149, rc1=747, rc0=104. Build: rc1=587, rc2=158, rc0=255. O P0 foi encontrado fora da matriz e precisa virar regressão.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>gcc<span class="w"> </span>-std<span class="o">=</span>c11<span class="w"> </span>-O2<span class="w"> </span>-g<span class="w"> </span>-fno-omit-frame-pointer<span class="w"> </span>-fsanitize<span class="o">=</span>address,undefined<span class="w"> </span>-Wall<span class="w"> </span>-Wextra<span class="w"> </span>-Werror<span class="w"> </span>native/axiom_native.c<span class="w"> </span>-o<span class="w"> </span>/tmp/axiom-native-asan
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/tmp/axiom-native-asan<span class="w"> </span>check<span class="w"> </span>/tmp/prefix126.ax
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>/tmp/axiom-native-asan<span class="w"> </span>build<span class="w"> </span>/tmp/prefix126.ax<span class="w"> </span>--target<span class="w"> </span>x86_64<span class="w"> </span>-o<span class="w"> </span>/tmp/prefix126
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>/tmp/prefix126<span class="w"> </span><span class="m">0</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>/tmp/prefix126<span class="w"> </span><span class="m">5</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>/tmp/prefix126<span class="w"> </span>-1
+</code></pre></div>
+<h3 id="e-numerica-e-backends">E — numérica e backends<a class="headerlink" href="#e-numerica-e-backends" title="Permanent link">&para;</a></h3>
+<p>Fase 23: 6 testes passaram: extremos Int64/negação mínima, VAL, DDIV/DMUL Decimal e divisor negativo, SHR lógico/shift inválido, aridade e x86.</p>
+<p>Diferencial próprio: 500 casos, seed 0xE25C0FFEE — 300 aritmética core, 100 sistemas/shifts e 100 Decimal financeiro. Sem divergência fora do trap documentado de DDIV em Wasm. Wasm teve 1.005 traps quando intermediário a*10^S excedia Int64 embora quociente final exato coubesse; C11/x86/oráculo retornaram o valor. Nenhum valor Wasm incorreto observado nos casos comparados.</p>
+<p>Geração AArch64 produziu ELF 13.396 bytes, código 13.276 bytes e 3.319 instruções, sem execução. qemu-aarch64, naga e nvcc ausentes; AArch64/GPU não validados por execução.</p>
+<h3 id="f-transporte-e-fronteiras">F — transporte e fronteiras<a class="headerlink" href="#f-transporte-e-fronteiras" title="Permanent link">&para;</a></h3>
+<p>Com PKI própria e TLS 1.3 em loopback: plaintext rejeitado; cliente válido aceito; ausência de certificado, CA errada e certificados cliente/servidor expirados rejeitados. UCAN expirado, audience errada e escopo incompatível rejeitados. DID did:Arch, did:arch1, did:arch , did:arch-ops com cap architect rejeitadas em axiom_graph_upsert e axiom_pkg_publish.</p>
+<p>Sandbox rejeitou ../, caminho absoluto, symlink e sub/../../ sem arquivo externo. Rate limit 2: duas MSG_SUBMIT_FILL (17), depois duas MSG_ERROR (127) com RATE_LIMITED: dispatch rate exceeded; worker chamou duas vezes. Timeout de 0,5 s para cabeçalho parcial slowloris passou; replay/tape forgery passaram.</p>
+<p>Fase 24: 14 testes em 19,205 s, com ResourceWarning SSLSocket. Persistência de leak de descritores não medida; nenhum leak confirmado. Somente loopback.</p>
+<h3 id="g-avaliacao-empirica">G — avaliação empírica<a class="headerlink" href="#g-avaliacao-empirica" title="Permanent link">&para;</a></h3>
+<p>Fase 25: 18 testes passaram em 15,653 s. Endpoint inalcançável/lixo não produz pass@k nem alegação empírica; ausência simulada de chaves pass; drift de primer; baselines executadas; adaptadores seed/primer/GBNF; gates held-out.</p>
+<p>Sem endpoint, rustc, tiktoken ou LLM ao vivo, não houve baseline Rust, BPE ou avaliação online. Indisponibilidade foi declarada; não se observou métrica inventada. H01–H04 são públicos; avaliações cegas futuras precisam de tarefas não publicadas.</p>
+<h3 id="h-documentacao-e-alegacoes">H — documentação e alegações<a class="headerlink" href="#h-documentacao-e-alegacoes" title="Permanent link">&para;</a></h3>
+<ul>
+<li>README.md:42 promete pós-condição universal e não vacuidade; contradito pelos P0 de A.</li>
+<li>REMEDIATION_STATUS_v0.9.0-alpha.md:15 declara “297 OK”; execução atual teve UNKNOWN_TIMEOUT.</li>
+<li>Site e agents.html atrasados (AX-H-001).</li>
+<li>Não foi localizada alegação “130+ fuzz vectors” nos arquivos públicos consultados.</li>
+<li>“116/116” aparece em material anterior qualificado como consistência interna, não superioridade universal. Rascunho tem TBD de Wave2 e pede preenchimento; nenhum TBD encontrado no paper final consultado, cuja alegação de teste passou.</li>
+<li>“Zero-GC” descreve arquitetura de arena e testes ASan/LSan; não prova ausência em todos os backends, especialmente AArch64/GPU não executados.</li>
+</ul>
+<h2 id="execucoes-registradas">Execuções registradas<a class="headerlink" href="#execucoes-registradas" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>/home/juan/work/AXIOM-0
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>/tmp/axiom0-audit-81b0af45-20261214/venv
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>/tmp/axiom0-audit-81b0af45-20261214/venv/bin/pip<span class="w"> </span>install<span class="w"> </span>--require-hashes<span class="w"> </span>-r<span class="w"> </span>requirements.lock
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>make<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="nv">PYTHON</span><span class="o">=</span>/tmp/axiom0-audit-81b0af45-20261214/venv/bin/python
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nv">ASAN_OPTIONS</span><span class="o">=</span><span class="nv">detect_leaks</span><span class="o">=</span><span class="m">1</span>:halt_on_error<span class="o">=</span><span class="m">1</span>:abort_on_error<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\\</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nv">UBSAN_OPTIONS</span><span class="o">=</span><span class="nv">print_stacktrace</span><span class="o">=</span><span class="m">1</span>:halt_on_error<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\\</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nv">PYTHONDONTWRITEBYTECODE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>/tmp/axiom0-audit-81b0af45-20261214/venv/bin/python<span class="w"> </span>-B<span class="w"> </span><span class="se">\\</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>tests/adversarial<span class="w"> </span>-p<span class="w"> </span><span class="s2">"test_*.py"</span><span class="w"> </span>-v
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Execução</th>
+<th style="text-align: right;">Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subset nativo + matriz P0</td>
+<td style="text-align: right;">51; 0 falhas</td>
+</tr>
+<tr>
+<td>Fase 18</td>
+<td style="text-align: right;">9; passou</td>
+</tr>
+<tr>
+<td>Fase 19</td>
+<td style="text-align: right;">9; passou</td>
+</tr>
+<tr>
+<td>Fase 20</td>
+<td style="text-align: right;">59 em quatro suítes; passou</td>
+</tr>
+<tr>
+<td>Fase 21</td>
+<td style="text-align: right;">15; passou</td>
+</tr>
+<tr>
+<td>Fase 23</td>
+<td style="text-align: right;">6; passou</td>
+</tr>
+<tr>
+<td>Fase 24</td>
+<td style="text-align: right;">14; passou, ResourceWarning</td>
+</tr>
+<tr>
+<td>Fase 25</td>
+<td style="text-align: right;">18; passou</td>
+</tr>
+<tr>
+<td>tests/adversarial independente</td>
+<td style="text-align: right;">164; passou</td>
+</tr>
+<tr>
+<td>make test completo</td>
+<td style="text-align: right;">297; 1 falha UNKNOWN_TIMEOUT</td>
+</tr>
+<tr>
+<td>Fuzz C11 ASan/UBSan próprio</td>
+<td style="text-align: right;">2.000; zero crash</td>
+</tr>
+<tr>
+<td>Mutações de 1 bit do blob</td>
+<td style="text-align: right;">3.520 rejeitadas</td>
+</tr>
+<tr>
+<td>Diferencial aritmético próprio</td>
+<td style="text-align: right;">500; sem divergência fora trap Wasm</td>
+</tr>
+</tbody>
+</table>
+<p>As suítes por fase podem se sobrepor ao conjunto completo; não somar como testes únicos.</p>
+<h2 id="limites-restantes">Limites restantes<a class="headerlink" href="#limites-restantes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>qemu-aarch64, naga e nvcc indisponíveis: AArch64/GPU não executados.</li>
+<li>rustc, tiktoken e endpoint indisponíveis: sem baseline Rust, BPE ou avaliação LLM ao vivo.</li>
+<li>Rede somente em loopback.</li>
+<li>Publicação/importação sintética de três nós interrompida após &gt;80 s; linker testado separado com fechamento L0v3 semeado.</li>
+<li>Sem revisão cruzada por outra família de ferramenta.</li>
+<li>DDIV Wasm tem divergência conservadora documentada; nenhum valor errado observado nos casos testados.</li>
+<li>Fuzz e matrizes são amostras, não prova de ausência geral de defeitos.</li>
+</ul>
+<h2 id="correcoes-necessarias-antes-da-reavaliacao">Correções necessárias antes da reavaliação<a class="headerlink" href="#correcoes-necessarias-antes-da-reavaliacao" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>P0 / SMT Python:</strong> exigir POST e retorno normal viável antes de PROVED; testar publicação.</li>
+<li><strong>P0 / C11:</strong> rejeitar POST vazio e prefixos incompletos; regressar comprimentos 126/127 e executar check, build e binário.</li>
+<li><strong>P1 / cache:</strong> proteger manifesto contra symlink/TOCTOU e repetir canário externo.</li>
+<li><strong>P2 / suíte:</strong> diagnosticar timeout acumulado, repetir make test e atualizar status com resultado reproduzível.</li>
+<li><strong>P1 / site:</strong> alinhar ao estado aprovado e confirmar leitura após publicação.</li>
+<li><strong>P2 / playground:</strong> ampliar detector ou restringir promessa; validar no Chrome.</li>
+<li>Após mudanças, refazer revisão adversarial de A, C, D e H e regressões completas. Este relatório não autoriza merge ou publicação.</li>
+</ol>
+<h2 id="parecer-final">Parecer final<a class="headerlink" href="#parecer-final" title="Permanent link">&para;</a></h2>
+<p>O commit auditado tem defeitos reproduzíveis que permitem PROVED sem pós-condição ou execução normal viável, além de aceitação de truncamento C11 que produz binário constante. O estado não sustenta alegação confiável de prova universal nem promoção baseada apenas nos status atuais.</p>
+<p>Resultados positivos em B, partes de C, E, F e G ficam limitados aos cenários registrados. O teste incompleto de três nós e os limites de backend estão explicitados. Nenhuma alteração de produção, publicação, merge ou commit foi feita.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../../auditoria-fase24/prompt-validacao-f24/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Prompt — Re-auditoria Externa da Fase 24 (AX-PROTO-ZERO-TRUST)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                Prompt — Re-auditoria Externa da Fase 24 (AX-PROTO-ZERO-TRUST)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ax-phase25-000-design/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Design — Fase 25 (AX-EVAL-REAL)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                Design — Fase 25 (AX-EVAL-REAL)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.action.view"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

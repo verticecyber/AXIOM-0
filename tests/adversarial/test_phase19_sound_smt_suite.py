@@ -80,7 +80,10 @@ class TestPhase19SoundSMTSuite(unittest.TestCase):
         r_fz = verify_program_smt(parse_l1(fz_ok))[0]
         self.assertEqual(r_fz.status, "FUZZ_BOUNDED_5K_OK")
         self.assertTrue(is_accepted_verdict(r_fz.status))
-        self.assertGreaterEqual(r_fz.obligations_checked, 1000)
+        # Phase 26 migration: obligations_checked now counts property
+        # clauses only; evaluated samples live in samples_checked.
+        self.assertGreaterEqual(r_fz.samples_checked, 1000)
+        self.assertEqual(r_fz.obligations_checked, 1)
         rt_src = "!AXIOM v0.1 @core\n@node #rt_x86\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
         prog_rt = parse_l1(rt_src)
         r_rt = verify_program_smt(prog_rt)[0]

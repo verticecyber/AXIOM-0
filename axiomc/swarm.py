@@ -126,7 +126,7 @@ class SwarmOrchestrator:
                 if not is_accepted_verdict(sr.status):
                     rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, "REJECTED", "SMT_SPEC_CHECK", dt, sr.delta_report)); delta_fb = sr.delta_report; continue
                 mh = compute_node_merkle_hash(synth)
-                rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, "PROVED", "ALL_GATES_PROVED", dt, None, mh))
+                rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, sr.status, "ALL_GATES_PASSED", dt, None, mh))
                 rec.resolved, rec.accepted_fill, rec.merkle_hash = True, fl, mh
                 return rec
             return rec

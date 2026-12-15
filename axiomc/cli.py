@@ -20,7 +20,7 @@ from .query_index import entries_to_json_dicts, index_workspace, query_capsules
 from .registry import AxiomMerkleRegistry, RegistryError
 from .replay import ExecutionTape, ReplayError, record_execution, replay_execution
 from .resources import get_gbnf_grammar_text, get_native_compiler_source_path, get_primer_text, get_runtime_header_path
-from .smt_verifier import is_accepted_verdict, verify_equivalence, verify_program_smt
+from .smt_verifier import aggregate_verdict, assurance_kind_for_result, is_accepted_verdict, verify_equivalence, verify_program_smt
 from .policy import PolicyError, load_policy_file, program_requires_policy
 from .static_analyzer import analyze_program_static
 from .graph_workspace import AxiomGraphWorkspace
@@ -72,16 +72,18 @@ def check_source(src: str, as_json: bool = False, registry_dir: Optional[str] = 
         return 1
     results, jrecs = verify_program_smt(prog), []
     for res in results:
-        if not is_accepted_verdict(res.status):
-            out_st = "UNKNOWN_TIMEOUT" if res.status == "UNKNOWN_TIMEOUT" else "REJECTED"
-            print(json.dumps({"status": out_st, "stage": "SMT_SPEC_CHECK", "target": res.node_name, "hash": res.node_hash, "delta": res.delta_report}, indent=2) if as_json else (res.delta_report or out_st))
-            return 1
-        jrecs.append({"target": res.node_name, "hash": res.node_hash, "engine": res.engine, "tier": res.proof_tier, "obligations": res.obligations_checked, "tests_passed": res.tests_passed, "status": res.status})
+        jrecs.append({"target": res.node_name, "hash": res.node_hash, "engine": res.engine, "tier": res.proof_tier, "obligations": res.obligations_checked, "tests_passed": res.tests_passed, "status": res.status,
+                      "assurance_kind": assurance_kind_for_result(res), "properties_checked": res.properties_checked,
+                      "properties_instrumented": res.properties_instrumented, "samples_checked": res.samples_checked})
         if not as_json:
             print(f"{res.status} ✓  {res.node_name} ({res.node_hash}) [{res.proof_tier}/{res.engine}, {res.obligations_checked} obligations, {res.tests_passed} TESTs]")
+    _agg_status, _agg_kind = aggregate_verdict(results)
+    if _agg_status in ("PARTIAL_REJECTED", "INCONCLUSIVE_PARTIAL"):
+        _offender = next((r for r in results if not is_accepted_verdict(r.status)), results[0])
+        print(json.dumps({"status": _agg_status, "stage": "BATCH_PARTIAL_REJECTED" if _agg_status == "PARTIAL_REJECTED" else "BATCH_INCONCLUSIVE_PARTIAL", "target": _offender.node_name, "hash": _offender.node_hash, "delta": _offender.delta_report, "capsules": jrecs}, indent=2) if as_json else (_offender.delta_report or _agg_status))
+        return 1
     if as_json:
-        agg_status = "PROVED" if (jrecs and all(r["status"] == "PROVED" for r in jrecs)) else (jrecs[0]["status"] if len(jrecs) == 1 else "VERIFIED_MIXED_TIERS")
-        print(json.dumps({"status": agg_status, "capsules": jrecs, "declassify_audit": audit_log}, indent=2))
+        print(json.dumps({"status": _agg_status, "verification_status": _agg_status, "assurance_kind": _agg_kind, "capsules": jrecs, "declassify_audit": audit_log}, indent=2))
     return 0
 
 
@@ -285,7 +287,7 @@ def main(argv=None) -> int:
         _st = analyze_program_static(parse_l1(src), policy=_cli_policy(args))
         if _st: print("\n".join(_st)); return 1
         er = verify_equivalence(parse_l1(src), args.node_a, args.node_b)
-        if er.status == "EQUIV_PROVED": print(f"EQUIV_PROVED ✓  {er.node_a} === {er.node_b} [{er.engine}]"); return 0
+        if er.status in ("EQUIV_PROVED", "EQUIV_FUZZ_BOUNDED"): print(f"{er.status} ✓  {er.node_a} === {er.node_b} [{er.engine}] samples={er.samples_checked}"); return 0
         print(er.delta_report or f"NOT_EQUIVALENT: {er.witness}"); return 1
     elif args.cmd == "smt2":
         _st = analyze_program_static(parse_l1(src), policy=_cli_policy(args))
@@ -318,7 +320,7 @@ def main(argv=None) -> int:
         else:
             with open(args.arg, "r", encoding="utf-8") as _pf: patch_txt = _pf.read()
             ur = ws.upsert(patch_txt, transactional=True)
-            if ur.status != "APPLIED_PROVED":
+            if not ur.status.startswith("APPLIED_"):
                 print(json.dumps({"status": ur.status, "delta": ur.delta_report}, indent=2) if args.json else (ur.delta_report or ur.status))
                 return 1
             cr = ws.commit(out_ax_path=args.output, out_l0_path=args.l0)

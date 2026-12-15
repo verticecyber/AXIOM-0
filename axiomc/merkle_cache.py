@@ -59,6 +59,12 @@ class AxiomMerkleCache:
         except OSError:
             pass
         self._loaded_libs: Dict[str, Tuple[ctypes.CDLL, Dict[str, str], str, str]] = {}
+        self._smt_results_by_key: Dict[str, list] = {}
+
+    def verification_results(self, cache_key: str) -> list:
+        """Phase 26: SMT results recorded when this cache key was built
+        (empty if the artifact was loaded from disk by a fresh instance)."""
+        return list(self._smt_results_by_key.get(cache_key, []))
 
     @staticmethod
     def _read_bytes_nofollow(path: str) -> bytes:
@@ -174,7 +180,9 @@ class AxiomMerkleCache:
                 return BuildArtifact(ck, so_p, c_p, True, (time.perf_counter() - t0) * 1000.0, nh, lib)
         st_errs = analyze_program_static(prog, policy=policy, audit_log=audit_log)
         if st_errs: raise ValueError("\n".join(st_errs))
-        for sr in verify_program_smt(prog):
+        _smt_res = verify_program_smt(prog)
+        self._smt_results_by_key[ck] = list(_smt_res)
+        for sr in _smt_res:
             if not is_accepted_verdict(sr.status): raise ValueError(sr.delta_report or f"SMT Proof Failed for {sr.node_name} ({sr.status})")
         self._write_bytes_nofollow_atomic(c_p, generate_c11_module(prog, runtime_header=self.rt_header_path, force_cow=self.force_cow).encode("utf-8"))
         tmp_so = f"{so_p}.tmp.{os.getpid()}"

@@ -160,10 +160,36 @@ class AxiomWorkerNodeServer:
 
         class _ConnHandler(socketserver.BaseRequestHandler):
             def handle(self):
+                # Phase 26 TLS hygiene: socketserver shutdown closes the
+                # ORIGINAL raw request, not the SSLSocket we wrapped into
+                # self.request — close it explicitly here so no socket is
+                # left for GC finalization (ResourceWarning).
+                try:
+                    self._handle_inner()
+                finally:
+                    if outer.tls_context is not None:
+                        try:
+                            self.request.close()
+                        except Exception:
+                            pass
+
+            def _handle_inner(self):
                 if outer.tls_context is not None:
+                    _raw_req = self.request
+                    _ssock = None
                     try:
-                        self.request = outer.tls_context.wrap_socket(self.request, server_side=True)
+                        _ssock = outer.tls_context.wrap_socket(_raw_req, server_side=True, do_handshake_on_connect=False)
+                        _ssock.do_handshake()
+                        self.request = _ssock
                     except (ssl.SSLError, OSError):
+                        # Phase 26 TLS hygiene: close whichever socket object
+                        # exists so no SSLSocket is left to GC-finalization.
+                        for _s in (_ssock, _raw_req):
+                            if _s is not None:
+                                try:
+                                    _s.close()
+                                except Exception:
+                                    pass
                         return
                 try:
                     self.request.settimeout(outer.conn_timeout)
@@ -347,9 +373,29 @@ class RemoteWorkerRoute:
     attenuated_caveat: Optional[Caveat] = None
 
 
+def _wrap_tls_client(tls_context, raw_sock, hostname: str):
+    """Wrap a client socket with explicit handshake + cleanup on failure
+    (Phase 26 TLS hygiene: no SSLSocket left for GC finalization)."""
+    if tls_context is None:
+        return raw_sock
+    ssock = None
+    try:
+        ssock = tls_context.wrap_socket(raw_sock, server_hostname=hostname, do_handshake_on_connect=False)
+        ssock.do_handshake()
+        return ssock
+    except Exception:
+        for _s in (ssock, raw_sock):
+            if _s is not None:
+                try:
+                    _s.close()
+                except Exception:
+                    pass
+        raise
+
+
 def p2p_push_l0(host: str, port: int, l0_blob: bytes, ucan_token: Optional[str] = None, tls_context=None) -> Dict:
     _raw = socket.create_connection((host, port), timeout=5.0)
-    sock = tls_context.wrap_socket(_raw, server_hostname=host) if tls_context is not None else _raw
+    sock = _wrap_tls_client(tls_context, _raw, host)
     with sock:
         _push_payload: Dict = {"l0_b64": base64.b64encode(l0_blob).decode("ascii")}
         if ucan_token:
@@ -363,7 +409,7 @@ def p2p_push_l0(host: str, port: int, l0_blob: bytes, ucan_token: Optional[str] 
 
 def p2p_pull_l0(host: str, port: int, merkle_ref: str, ucan_token: Optional[str] = None, tls_context=None) -> bytes:
     _raw = socket.create_connection((host, port), timeout=5.0)
-    sock = tls_context.wrap_socket(_raw, server_hostname=host) if tls_context is not None else _raw
+    sock = _wrap_tls_client(tls_context, _raw, host)
     with sock:
         _pull_payload: Dict = {"merkle_ref": merkle_ref}
         if ucan_token:
@@ -438,7 +484,7 @@ class AxiomDistributedSwarmClient:
             res_rec = HoleResolutionResult(hole_name=h.name, resolved=False)
 
             _raw_sock = socket.create_connection((route.host, route.port), timeout=5.0)
-            sock = self.tls_context.wrap_socket(_raw_sock, server_hostname=route.host) if self.tls_context is not None else _raw_sock
+            sock = _wrap_tls_client(self.tls_context, _raw_sock, route.host)
             with sock:
                 sock.sendall(encode_axiom_msg(MSG_HELLO, {"architect_did": self.architect_did, "protocol": "!AXIOM-MSG/0.1"}))
                 self.wire_frames_sent += 1
@@ -557,7 +603,7 @@ class AxiomDistributedSwarmClient:
                         continue
 
                     m_hash = compute_node_merkle_hash(synth_node)
-                    res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, "PROVED", "ALL_GATES_PROVED", dt, None, m_hash))
+                    res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, smt_fill.status, "ALL_GATES_PASSED", dt, None, m_hash))
                     res_rec.resolved = True
                     res_rec.accepted_fill = cand_fill
                     res_rec.merkle_hash = m_hash

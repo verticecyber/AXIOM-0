@@ -16,7 +16,7 @@ from .ast_nodes import (
 )
 from .ir import compute_fill_merkle_hash, compute_node_merkle_hash, compute_program_hashes_v3, emit_l1, encode_l0_v3_binary
 from .lexer_parser import SyntaxErrorAxiom, parse_l1, validate_wellformed_ast
-from .smt_verifier import SMTProofResult, _topological_node_order, is_accepted_verdict, verify_equivalence, verify_node_smt
+from .smt_verifier import SMTProofResult, _topological_node_order, aggregate_verdict, assurance_kind_for_result, is_accepted_verdict, verify_equivalence, verify_node_smt
 from .policy import policy_hash
 from .static_analyzer import analyze_node_static, analyze_program_static, compute_taint_summaries, synthesize_filled_hole_node
 
@@ -141,6 +141,9 @@ class GraphUpsertResult:
     total_nodes: int
     elapsed_ms: float
     delta_report: Optional[str] = None
+    assurance_kind: str = ""
+    properties_checked: int = 0
+    properties_instrumented: int = 0
 
 
 @dataclass
@@ -153,6 +156,8 @@ class GraphCommitResult:
     out_ax_path: Optional[str] = None
     out_l0_path: Optional[str] = None
     error: Optional[str] = None
+    assurances_present: Tuple[str, ...] = ()
+    aggregate_status: str = ""
 
 
 class AxiomGraphWorkspace:
@@ -359,6 +364,31 @@ class AxiomGraphWorkspace:
                             stack.append((tgt, path + [cur]))
         return True, None, reverified
 
+    def _assurance_records(self) -> List[Dict[str, Any]]:
+        """Phase 26: per-node verification records from the proof cache."""
+        records = []
+        for nm in sorted(self.nodes):
+            cached = self._proof_cache.get(nm)
+            if cached is None:
+                continue
+            sr = cached[2]
+            records.append({
+                "target": nm, "status": sr.status, "tier": sr.proof_tier,
+                "engine": sr.engine, "assurance_kind": assurance_kind_for_result(sr),
+                "properties_checked": sr.properties_checked,
+                "properties_instrumented": sr.properties_instrumented,
+                "samples_checked": sr.samples_checked,
+                "obligations": sr.obligations_checked,
+            })
+        return records
+
+    @staticmethod
+    def _applied_status(sr) -> str:
+        if sr is None: return "APPLIED_PROVED"
+        if sr.status == "PROVED": return "APPLIED_PROVED"
+        if sr.status == "FUZZ_BOUNDED_5K_OK": return "APPLIED_FUZZ_BOUNDED"
+        return "APPLIED_RUNTIME_GUARDED"
+
     def load_program(self, src_or_ast) -> Dict[str, Any]:
         t0 = time.perf_counter()
         prog = parse_l1(src_or_ast) if isinstance(src_or_ast, str) else copy.deepcopy(src_or_ast)
@@ -376,8 +406,21 @@ class AxiomGraphWorkspace:
 
         ok, err, rev_list = self._verify_node_set(list(self.nodes.keys()))
         dt = (time.perf_counter() - t0) * 1000.0
+        _records = self._assurance_records()
+        _agg, _agg_kind = aggregate_verdict(_records) if ok else ("PARTIAL_REJECTED", "mixed")
+        _open_map = {
+            "PROVED": "OPEN_PROVED",
+            "VERIFIED_FUZZ_BOUNDED": "OPEN_VERIFIED_FUZZ_BOUNDED",
+            "RUNTIME_GUARDED": "OPEN_RUNTIME_GUARDED",
+            "VERIFIED_RUNTIME_CHECKED": "OPEN_VERIFIED_RUNTIME_CHECKED",
+            "VERIFIED_MIXED_TIERS": "OPEN_VERIFIED_MIXED_TIERS",
+        }
         return {
-            "status": "OPEN_PROVED" if ok else "OPEN_WITH_ERRORS",
+            "status": _open_map.get(_agg, "OPEN_WITH_ERRORS") if ok else "OPEN_WITH_ERRORS",
+            "aggregate_status": _agg if ok else "PARTIAL_REJECTED",
+            "assurance_kind": _agg_kind,
+            "assurances_present": sorted({r["assurance_kind"] for r in _records}),
+            "nodes": _records,
             "workspace_id": self.workspace_id,
             "profile": self.profile,
             "counts": {
@@ -463,16 +506,18 @@ class AxiomGraphWorkspace:
                 return GraphUpsertResult("REJECTED_ROLLED_BACK", self.workspace_id, name, kind, impact.change_kind, "", [name], len(self.nodes), len(self.nodes), round(dt, 4), sr_f.delta_report)
             mh = compute_node_merkle_hash(synth)
             dt = (time.perf_counter() - t0) * 1000.0
-            return GraphUpsertResult("APPLIED_PROVED", self.workspace_id, name, kind, impact.change_kind, mh, [name], len(self.nodes), len(self.nodes), round(dt, 4))
+            return GraphUpsertResult(self._applied_status(sr_f), self.workspace_id, name, kind, impact.change_kind, mh, [name], len(self.nodes), len(self.nodes), round(dt, 4),
+                                     assurance_kind=assurance_kind_for_result(sr_f), properties_checked=sr_f.properties_checked, properties_instrumented=sr_f.properties_instrumented)
 
         if kind == "@equiv":
             er = verify_equivalence(self.to_program_ast(), obj.node_a, obj.node_b)
-            if er.status != "EQUIV_PROVED":
+            if er.status not in ("EQUIV_PROVED", "EQUIV_FUZZ_BOUNDED"):
                 if transactional: _rollback()
                 dt = (time.perf_counter() - t0) * 1000.0
                 return GraphUpsertResult("REJECTED_ROLLED_BACK", self.workspace_id, name, kind, impact.change_kind, "", [], len(self.nodes), len(self.nodes), round(dt, 4), er.delta_report)
             dt = (time.perf_counter() - t0) * 1000.0
-            return GraphUpsertResult("APPLIED_PROVED", self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4))
+            return GraphUpsertResult("APPLIED_PROVED" if er.status == "EQUIV_PROVED" else "APPLIED_FUZZ_BOUNDED", self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4),
+                                     assurance_kind="formal" if er.status == "EQUIV_PROVED" else "bounded_sampling", properties_checked=getattr(er, "properties_checked", 0))
 
         ok, err, reverified = self._verify_node_set(impact.nodes_to_reverify)
         if not ok:
@@ -489,12 +534,16 @@ class AxiomGraphWorkspace:
 
         mh = compute_node_merkle_hash(obj) if kind == "@node" else compute_contract_fingerprint(obj)
         dt = (time.perf_counter() - t0) * 1000.0
+        _sr_up = self._proof_cache.get(name, (None, None, None))[2]
         return GraphUpsertResult(
-            status="APPLIED_PROVED",
+            status=self._applied_status(_sr_up) if kind == "@node" else "APPLIED_PROVED",
             workspace_id=self.workspace_id, target=name, kind=kind, change_kind=impact.change_kind,
             merkle_hash=mh, reverified_nodes=reverified,
             skipped_cached_nodes=max(0, len(self.nodes) - len(reverified)),
             total_nodes=len(self.nodes), elapsed_ms=round(dt, 4),
+            assurance_kind=assurance_kind_for_result(_sr_up) if _sr_up is not None else "formal",
+            properties_checked=getattr(_sr_up, "properties_checked", 0),
+            properties_instrumented=getattr(_sr_up, "properties_instrumented", 0),
         )
 
     def compute_graph_merkle_root(self) -> str:
@@ -541,6 +590,8 @@ class AxiomGraphWorkspace:
                 f.write(l0_bytes)
             os.replace(tmp_l0, out_l0_path)
 
+        _records = self._assurance_records()
+        _agg_c, _agg_kind_c = aggregate_verdict(_records)
         return GraphCommitResult(
             status="COMMITTED",
             workspace_id=self.workspace_id,
@@ -549,6 +600,8 @@ class AxiomGraphWorkspace:
             l0_size_bytes=len(l0_bytes),
             out_ax_path=out_ax_path,
             out_l0_path=out_l0_path,
+            assurances_present=tuple(sorted({r["assurance_kind"] for r in _records})),
+            aggregate_status=_agg_c,
         )
 
 

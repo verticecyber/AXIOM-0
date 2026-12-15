@@ -29,6 +29,51 @@ from .synth import auto_pin_witness_test, compute_fault_slice
 ACCEPTED_VERDICTS: Set[str] = {"PROVED", "FUZZ_BOUNDED_5K_OK", "RUNTIME_CHECKED_ONLY"}
 MIN_FUZZ_VALID_SAMPLES = 1000
 def is_accepted_verdict(status: str) -> bool: return status in ACCEPTED_VERDICTS
+
+def assurance_kind_for_result(res) -> str:
+    """Phase 26: closed assurance vocabulary per capsule/result."""
+    tier = getattr(res, "proof_tier", "") or ""
+    status = getattr(res, "status", "") or ""
+    if tier in ("FUZZ_BOUNDED", "FUZZ_100K") or status == "FUZZ_BOUNDED_5K_OK":
+        return "bounded_sampling"
+    if tier == "RUNTIME_CHECKED" or status == "RUNTIME_CHECKED_ONLY":
+        return "runtime_check"
+    return "formal"
+
+def output_property_clauses(node, type_map) -> List[str]:
+    """POST + INV + OUT type-rule clauses (the evaluated output property)."""
+    type_map = type_map or {}
+    clauses = list(node.spec.post) + list(node.spec.inv)
+    obt = node.out_type.split("<", 1)[0].strip()
+    if obt in type_map:
+        clauses.extend(re.sub(r"\bself\b", "OUT", r) for r in type_map[obt].rules)
+    return clauses
+
+def aggregate_verdict(results) -> Tuple[str, str]:
+    """Phase 26 batch semantics (V2-01): per-capsule status is always
+    preserved by callers' records; the aggregate never hides a rejected
+    or inconclusive item behind a success name. Returns
+    (aggregate_status, aggregate_assurance_kind)."""
+    results = list(results)
+    if not results:
+        return "PARTIAL_REJECTED", "formal"
+    def _st(r): return r.get("status", "") if isinstance(r, dict) else getattr(r, "status", "")
+    def _kind(r): return r.get("assurance_kind") if isinstance(r, dict) and r.get("assurance_kind") else assurance_kind_for_result(r)
+    def _checked(r): return r.get("properties_checked", 0) if isinstance(r, dict) else getattr(r, "properties_checked", 0)
+    if any(_st(r) in ("REJECTED", "NO_OUTPUT_PROPERTY") or (not is_accepted_verdict(_st(r)) and _st(r) != "UNKNOWN_TIMEOUT") for r in results):
+        return "PARTIAL_REJECTED", "mixed"
+    if any(_st(r) == "UNKNOWN_TIMEOUT" for r in results):
+        return "INCONCLUSIVE_PARTIAL", "mixed"
+    kinds = {_kind(r) for r in results}
+    if kinds == {"formal"}:
+        return "PROVED", "formal"
+    if kinds == {"bounded_sampling"}:
+        return "VERIFIED_FUZZ_BOUNDED", "bounded_sampling"
+    if kinds == {"runtime_check"}:
+        if all(_checked(r) > 0 for r in results):
+            return "VERIFIED_RUNTIME_CHECKED", "runtime_check"
+        return "RUNTIME_GUARDED", "runtime_check"
+    return "VERIFIED_MIXED_TIERS", "mixed"
 class SMTUnknownError(Exception): pass
 class SMTTimeoutError(Exception): pass
 
@@ -37,11 +82,13 @@ class SMTProofResult:
     node_name: str; node_hash: str; engine: str; status: str; obligations_checked: int
     delta_report: Optional[str] = None; smtlib2_script: str = ""
     proof_tier: str = "SMT_PROVED"; tests_passed: int = 0
+    properties_checked: int = 0; properties_instrumented: int = 0; samples_checked: int = 0
 
 @dataclass
 class EquivProofResult:
     node_a: str; node_b: str; status: str; engine: str
     witness: Optional[Dict[str, Any]] = None; delta_report: Optional[str] = None
+    samples_checked: int = 0; properties_checked: int = 0
 
 def _strip_outer_parens(expr: str) -> str:
     cleaned = expr.strip()
@@ -1177,6 +1224,12 @@ def _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map
     rng = random.Random(20261211); boundary = [-1000, -100, -10, -2, -1, 0, 1, 2, 5, 10, 50, 100, 500, 1000, 10000]
     post_clauses = list(node.spec.post) + list(node.spec.inv); obt = node.out_type.split("<", 1)[0].strip()
     if obt in type_map: post_clauses.extend(re.sub(r"\bself\b", "OUT", r) for r in type_map[obt].rules)
+    # Phase 26 (B-01/V2-01): fuzz without any output property is refused at
+    # the source, before sampling — never an accepted verdict.
+    if not post_clauses:
+        return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "NO_OUTPUT_PROPERTY", 0,
+                              "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_NO_OUTPUT_PROPERTY\nVIOLATED: FUZZ_BOUNDED tier has no output property to evaluate (no POST/INV/OUT type rule)",
+                              "", proof_tier=tier_label, properties_checked=0, properties_instrumented=0, samples_checked=0)
     checked = 0
     for trial in range(num_samples):
         vec = [rng.choice(boundary) if trial < 500 else rng.randint(-10000, 10000) for _ in int_params]
@@ -1189,7 +1242,7 @@ def _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map
         if not ok_pre: continue
         checked += 1; st, out_val = eval_node_concrete(node, vec, node_map, hole_map, fill_map, profile=profile)
         if st in ("ERR_DIV_ZERO", "ERR_ARITH_OVERFLOW", "ERR_FUEL_EXHAUSTED", "ERR_SHIFT_OOB"):
-            return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: {st}", "", proof_tier=tier_label)
+            return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: {st}", "", proof_tier=tier_label, properties_checked=len(post_clauses), properties_instrumented=len(post_clauses), samples_checked=checked)
         if st != "OK": continue
         for raw_p in post_clauses:
             out_v, prop = "OUT", raw_p
@@ -1198,10 +1251,10 @@ def _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map
                 if mb: out_v = mb.group(1)
                 prop = rh.strip()
             if not bool(_eval_concrete_expr(prop, {**env_pre, "OUT": out_val, out_v: out_val})):
-                return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: ({prop})", "", proof_tier=tier_label)
+                return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: ({prop})", "", proof_tier=tier_label, properties_checked=len(post_clauses), properties_instrumented=len(post_clauses), samples_checked=checked)
     if checked < MIN_FUZZ_VALID_SAMPLES:
-        return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_INSUFFICIENT_SAMPLES", "", proof_tier=tier_label)
-    return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "FUZZ_BOUNDED_5K_OK", checked, None, "", proof_tier=tier_label, tests_passed=len(node.spec.tests))
+        return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", len(post_clauses), f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_INSUFFICIENT_SAMPLES", "", proof_tier=tier_label, properties_checked=len(post_clauses) if checked else 0, properties_instrumented=len(post_clauses), samples_checked=checked)
+    return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "FUZZ_BOUNDED_5K_OK", len(post_clauses), None, "", proof_tier=tier_label, tests_passed=len(node.spec.tests), properties_checked=len(post_clauses), properties_instrumented=len(post_clauses), samples_checked=checked)
 
 def _concrete_post_counterexample(node, prover, node_map, hole_map, fill_map, profile):
     """Post-cycle audit AX-H-002: fast concrete falsification of POST.
@@ -1274,7 +1327,7 @@ def verify_node_smt(node, holes_by_name=None, types_by_name=None, nodes_by_name=
                 if p_rt.check_sat([_bv128_spec_bool(rewrite_decimal_literals_to_scaled_ints(p, dec_s) if dec_s > 0 else p, p_rt.param_bvs) for p in node.spec.pre]) is None:
                     return SMTProofResult(node.name, node_hash, "RUNTIME_CHECKED", "REJECTED", 0, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", "", proof_tier="RUNTIME_CHECKED")
             except (SMTUnknownError, SMTTimeoutError): pass
-        return SMTProofResult(node.name, node_hash, "RUNTIME_CHECKED", "RUNTIME_CHECKED_ONLY", 0, None, "", proof_tier="RUNTIME_CHECKED", tests_passed=len(node.spec.tests))
+        return SMTProofResult(node.name, node_hash, "RUNTIME_CHECKED", "RUNTIME_CHECKED_ONLY", 0, None, "", proof_tier="RUNTIME_CHECKED", tests_passed=len(node.spec.tests), properties_checked=0, properties_instrumented=len(node.spec.post))
     # Post-cycle audit AX-A-001: PROVED is only emitted on the SMT_PROVED
     # dispatch below, and only with a real postcondition obligation (SPEC
     # POST, or OUT type rules standing in for it). A capsule with neither
@@ -1283,10 +1336,12 @@ def verify_node_smt(node, holes_by_name=None, types_by_name=None, nodes_by_name=
         return SMTProofResult(node.name, node_hash, engine_name, "REJECTED", 0, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED ({engine_name})\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition", "", proof_tier=node.proof_tier)
     if theory == "QF_BV_SYSTEMS":
         st, obs, delta, smt2 = verify_systems_qfbv(node, type_map, target_kind=target_kind)
-        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier="SMT_PROVED", tests_passed=len(node.spec.tests))
+        _nprops = (len(node.spec.post) + len(node.spec.inv) + (len(type_map[out_bt].rules) if out_bt in type_map else 0)) if st == "PROVED" else 0
+        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier="SMT_PROVED", tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops)
     if theory == "INTERVAL_FP":
         st, obs, delta, smt2 = verify_tensor_intervals(node, type_map, target_kind=target_kind)
-        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier="SMT_PROVED", tests_passed=len(node.spec.tests))
+        _nprops = len(node.spec.post) if st == "PROVED" else 0
+        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier="SMT_PROVED", tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops)
     dec_scale = get_node_decimal_scale(node) if theory == "QF_BV_DECIMAL" else 0
     def prep(e: str) -> str: return rewrite_decimal_literals_to_scaled_ints(e, dec_scale) if dec_scale > 0 else e
     int_vars = [pname for pname, ptype in node.inputs if _is_int_like_type(ptype, type_map)]
@@ -1324,7 +1379,8 @@ def verify_node_smt(node, holes_by_name=None, types_by_name=None, nodes_by_name=
                 if hit is not None:
                     wit, model = hit; actual_val = _bv_as_signed_int(model, ret_bv); cw = {k: wit[k] for k in int_vars if k in wit}
                     return SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    SMT_SPEC_CHECK ({engine_name})\nVIOLATED: {ck}[{ic}] -> ({rc.strip()})\nWITNESS:  {cw}\nACTUAL:   OUT = {actual_val}\nFAULT_SLICE: {compute_fault_slice(node)}\nPINNED_TEST: {auto_pin_witness_test(node, cw, actual_val)}\nREPAIR_HOLE:\n  ?hole #patch_{node.name.lstrip('#')}_{ic}\n    IN:   [{', '.join(f'{k}: {t}' for k, t in node.inputs if _is_int_like_type(t, type_map))}]\n    OUT:  {node.out_type}\n    MUST: {rc.strip()}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED")
-        return SMTProofResult(node.name, node_hash, engine_name, "PROVED", prover.obligations, None, export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED", tests_passed=len(node.spec.tests))
+        _nprops = len(node.spec.post) + (0 if inv_consumed else len(node.spec.inv)) + (len(type_map[out_bt].rules) if out_bt in type_map else 0)
+        return SMTProofResult(node.name, node_hash, engine_name, "PROVED", prover.obligations, None, export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED", tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops)
     except SMTTimeoutError as tout:
         return SMTProofResult(node.name, node_hash, engine_name, "UNKNOWN_TIMEOUT", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT\nSTAGE:    SMT_TIMEOUT_FAIL_CLOSED ({engine_name})\nVIOLATED: {tout}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED")
     except (SMTUnknownError, Exception) as unk:
@@ -1335,6 +1391,9 @@ def verify_equivalence(prog: ProgramAST, name_a: str, name_b: str) -> EquivProof
     if name_a not in node_map or name_b not in node_map: return EquivProofResult(name_a, name_b, "REJECTED", "Z3-QF_BV", None, "Unknown @equiv target")
     na, nb = node_map[name_a], node_map[name_b]; engine = "Z3-QF_BV"
     if na.proof_tier in ("FUZZ_BOUNDED", "FUZZ_100K") or nb.proof_tier in ("FUZZ_BOUNDED", "FUZZ_100K"):
+        if not output_property_clauses(na, type_map) or not output_property_clauses(nb, type_map):
+            return EquivProofResult(name_a, name_b, "REJECTED", "FUZZ_BOUNDED_5K", None,
+                                    "NO_OUTPUT_PROPERTY: fuzz equivalence requires an output property on both nodes")
         rng = random.Random(20261211); ip = [p for p, t in na.inputs if _is_int_like_type(t, type_map)]; checked = 0
         for _ in range(5000):
             vec = [rng.randint(-500, 500) for _ in ip]; ep = {p: vec[k] for k, p in enumerate(ip)}
@@ -1342,8 +1401,10 @@ def verify_equivalence(prog: ProgramAST, name_a: str, name_b: str) -> EquivProof
             checked += 1
             if eval_node_concrete(na, vec, node_map, hole_map, fill_map, profile=prog.profile) != eval_node_concrete(nb, vec, node_map, hole_map, fill_map, profile=prog.profile):
                 return EquivProofResult(name_a, name_b, "NOT_EQUIVALENT", "FUZZ_BOUNDED_5K", ep, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    EQUIV_DIFF_FUZZ\nWITNESS:  {ep}")
-        if checked < MIN_FUZZ_VALID_SAMPLES: return EquivProofResult(name_a, name_b, "REJECTED", "FUZZ_BOUNDED_5K", None, f"Insufficient fuzz samples ({checked})")
-        return EquivProofResult(name_a, name_b, "EQUIV_PROVED", "FUZZ_BOUNDED_5K")
+        if checked < MIN_FUZZ_VALID_SAMPLES: return EquivProofResult(name_a, name_b, "REJECTED", "FUZZ_BOUNDED_5K", None, f"Insufficient fuzz samples ({checked})", samples_checked=checked)
+        return EquivProofResult(name_a, name_b, "EQUIV_FUZZ_BOUNDED", "FUZZ_BOUNDED_5K", None,
+                                f"Equivalence by bounded sampling only (not an SMT proof): samples_checked={checked} properties_checked={len(output_property_clauses(na, type_map))}",
+                                samples_checked=checked, properties_checked=len(output_property_clauses(na, type_map)))
     try:
         iva = [p for p, t in na.inputs if _is_int_like_type(t, type_map)]; ivb = [p for p, t in nb.inputs if _is_int_like_type(t, type_map)]
         if len(iva) != len(ivb): return EquivProofResult(name_a, name_b, "REJECTED", engine, None, "Arity mismatch")
@@ -1365,7 +1426,7 @@ def verify_equivalence(prog: ProgramAST, name_a: str, name_b: str) -> EquivProof
                 if hit is not None:
                     wit, m = hit; cw = {k: wit[k] for k in iva if k in wit}
                     return EquivProofResult(name_a, name_b, "NOT_EQUIVALENT", engine, cw, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    EQUIV_SMT_CHECK ({engine})\nWITNESS:  {cw}\nACTUAL:   {name_a}={_bv_as_signed_int(m, out_a)} != {name_b}={_bv_as_signed_int(m, out_b)}")
-        return EquivProofResult(name_a, name_b, "EQUIV_PROVED", engine)
+        return EquivProofResult(name_a, name_b, "EQUIV_PROVED", engine, properties_checked=len(output_property_clauses(na, type_map)))
     except SMTTimeoutError as tout: return EquivProofResult(name_a, name_b, "UNKNOWN_TIMEOUT", engine, None, f"EQUIV_TIMEOUT_FAIL_CLOSED: {tout}")
     except (SMTUnknownError, Exception) as unk: return EquivProofResult(name_a, name_b, "REJECTED", engine, None, f"EQUIV_UNKNOWN_FAIL_CLOSED: {unk}")
 

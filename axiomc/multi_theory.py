@@ -251,12 +251,17 @@ def _eval_concrete_float(node: NodeDecl, vals: Dict[str, float]) -> Tuple[str, f
         elif op == "FABS": env[ins.reg] = abs(ev_f(args.strip("[]")))
     rk = node.ret_expr.strip(); m_ret = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", rk); rk = m_ret.group(1).strip() if m_ret else rk
     return ("OK", float(env[rk]) if rk in env else float(rk))
-def export_tensor_smtlib2(node: NodeDecl, box: Dict[str, Interval]) -> str:
+def export_tensor_smtlib2(node: NodeDecl, box: Dict[str, Interval], post_asserts: Optional[List[str]] = None) -> str:
     lines = [f"; AXIOM-0 Executable QF_NRA / Interval Proof Obligation -- {node.name} ({compute_node_merkle_hash(node)})", "(set-logic QF_NRA)"]
     for pn, iv in box.items():
         lines.append(f"(declare-const {pn} Real)")
         if math.isfinite(iv.lo): lines.append(f"(assert (>= {pn} {iv.lo}))")
         if math.isfinite(iv.hi): lines.append(f"(assert (<= {pn} {iv.hi}))")
+    if post_asserts:
+        # Phase 26 (V2-02): the exported proof artifact must encode the
+        # output obligation itself, not only the input box.
+        if "OUT" not in box: lines.append("(declare-const OUT Real)")
+        lines.extend(post_asserts)
     lines.append("(check-sat)")
     return "\n".join(lines) + "\n"
 def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], target_kind: str = "@node") -> Tuple[str, int, Optional[str], str]:
@@ -359,4 +364,15 @@ def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], targe
             obligations += 1; _, op, rhs = pi; bound = float(rhs)
             holds = (out_lo >= bound) if op == ">=" else (out_lo > bound) if op == ">" else (out_hi <= bound) if op == "<=" else (out_hi < bound) if op == "<" else (out_lo == bound and out_hi == bound) if op == "==" else (out_hi < bound or out_lo > bound)
             if not holds: return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SPEC_CHECK\nVIOLATED: POST[{ic}] -> ({atom})\nWITNESS:  { {k: v.lo for k, v in box.items()} }", smt2
-    return "PROVED", obligations, None, smt2
+    _post_lines = []
+    for _post in node.spec.post:
+        for _atom in _split_and(_post):
+            _pi = _parse_simple_ineq(_atom)
+            if _pi and _pi[0] == "OUT":
+                _sym = {">=": ">=", ">": ">", "<=": "<=", "<": "<", "==": "="}.get(_pi[1])
+                if _sym:
+                    try:
+                        _v = float(_pi[2]); _post_lines.append(f"(assert ({_sym} OUT {_v!r}))")
+                    except ValueError:
+                        pass
+    return "PROVED", obligations, None, export_tensor_smtlib2(node, box, _post_lines or None)

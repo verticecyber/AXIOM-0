@@ -4,7 +4,7 @@ from typing import Any, BinaryIO, Dict, List, Optional
 from . import __version__
 from .ir import compute_node_merkle_hash
 from .lexer_parser import SyntaxErrorAxiom, parse_l1
-from .smt_verifier import is_accepted_verdict, verify_program_smt
+from .smt_verifier import assurance_kind_for_result, is_accepted_verdict, verify_program_smt
 from .static_analyzer import analyze_program_static
 
 
@@ -28,9 +28,12 @@ class AxiomLSPServer:
         if diags:
             return diags
         for sr in verify_program_smt(prog):
+            line0 = next((max(0, nd.span.line - 1) for nd in prog.nodes if nd.name == sr.node_name), 0)
             if not is_accepted_verdict(sr.status):
-                line0 = next((max(0, nd.span.line - 1) for nd in prog.nodes if nd.name == sr.node_name), 0)
                 diags.append({"range": {"start": {"line": line0, "character": 0}, "end": {"line": line0, "character": 80}}, "severity": 1, "source": "axiom-smt", "message": sr.delta_report or f"SMT Proof Failed for {sr.node_name}"})
+            elif sr.status != "PROVED":
+                diags.append({"range": {"start": {"line": line0, "character": 0}, "end": {"line": line0, "character": 80}}, "severity": 3, "source": "axiom-tier",
+                              "message": f"Weak tier {sr.proof_tier}: verdict {sr.status} ({assurance_kind_for_result(sr)}); properties_checked={sr.properties_checked} properties_instrumented={sr.properties_instrumented} samples_checked={sr.samples_checked} — not an SMT proof"})
         return diags
 
     def _build_hover(self, uri: str, line: int) -> Optional[Dict[str, Any]]:

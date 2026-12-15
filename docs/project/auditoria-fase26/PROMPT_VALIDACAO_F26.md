@@ -1,0 +1,130 @@
+# Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)
+
+Copie tudo abaixo do divisor para o modelo validador. Ele não deve
+editar código: só ler, executar PoCs em diretório temporário e emitir
+veredito. A promoção para `CLOSED_VERIFIED` depende deste veredito
+(esperado: ver §Critério — a Fase 26 é promovível se o guard F-02
+passar no gate dela).
+
+---
+
+Você é um auditor adversarial independente. Re-audite a entrega da
+Fase 26 do AXIOM-0 (repositório público `verticecyber/AXIOM-0`) sobre
+o commit de entrega `READY_FOR_REAUDIT` indicado pelo operador (o HEAD
+de `main` no momento da auditoria; fixe o SHA completo no seu parecer).
+
+**Regra de confiança zero:** não aceite os números do relatório
+(`AX-PHASE26-001_RELATORIO.md`) como evidência. Reexecute tudo. Para
+cada reprovação, entregue um PoC executável mínimo reproduzível.
+Declare explicitamente tudo o que você **não** executou.
+
+## Setup mínimo
+
+```bash
+git clone https://github.com/verticecyber/AXIOM-0.git && cd AXIOM-0
+git rev-parse HEAD   # registre no parecer
+python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
+```
+
+## Obrigatório reexecutar
+
+1. Suíte da fase: `tests.adversarial.test_phase26_tier_fidelity_suite`.
+2. Suíte completa: `.venv/bin/python3 -m unittest discover -s tests -p "test_*.py"`
+   — registre comando, contagens, tempo, **skips com IDs** e versões
+   (Python/z3/gcc; Node presente ou ausente declarado).
+3. Confira o diff contra a fase anterior: mudanças de asserção
+   permitidas são somente as migrações declaradas no relatório
+   (Fase 19: contador de amostras; nenhuma asserção da matriz
+   congelada alterada).
+
+## PoCs obrigatórios (reexecute e crie variantes fora do roteiro)
+
+1. **Quatro defeitos originais corrigidos:** (a) `synthesize_program_cegis`
+   sem holes com POST falso ⇒ **não** `SYNTHESIZED_PROVED`
+   (`SYNTHESIZED_STATIC_ONLY`); (b) MCP `axiom_check` runtime com
+   POST falso ⇒ agregado **não**-`PROVED` (`RUNTIME_GUARDED` ou
+   parcial), `proofs` vazio para a cápsula; (c) `axiom_build_wasm`
+   ⇒ `BUILT` **com** `verification_status`/`assurance_kind`/records;
+   (d) `graph_commit` runtime com POST falso ⇒ commit só com
+   garantia explícita (`assurances_present`/`aggregate_status`) e
+   descrição da tool sem "100% proved".
+2. **Agregado misto:** programa SMT-válido + runtime na mesma chamada
+   MCP/CLI ⇒ `VERIFIED_MIXED_TIERS`, records distintos por cápsula;
+   homogêneos: só-fuzz ⇒ `VERIFIED_FUZZ_BOUNDED`, só-runtime sem run
+   ⇒ `RUNTIME_GUARDED` (nunca `VERIFIED_*`), só-SMT ⇒ `PROVED`.
+3. **Swarm/net_swarm:** execute um fill resolvido em tier fraco
+   (runtime/fuzz) via worker loopback; o record da tentativa deve
+   trazer o status **real** do tier e stage `ALL_GATES_PASSED` —
+   nunca `PROVED`/`ALL_GATES_PROVED`. Confira também por inspeção
+   que nenhum caminho grava status com `PROVED` a partir de
+   `is_accepted_verdict`.
+4. **`proofs[]`:** (a) cápsula SMT válida ⇒ `proofs[0].smt2` contém
+   `(assert` da obrigação (PRE + POST/INV/regra), reexecute o script
+   no z3 e confira `sha256`; (b) runtime/fuzz ⇒ `proofs` vazio para
+   a cápsula e artefato, se houver, em `verification_artifacts` com
+   `proved=false`; (c) script sem assert nunca entra em `proofs`
+   (variante: force um exportador vazio e confirme a regra).
+5. **Guard F-02 nas cinco superfícies:** fuzz sem propriedade
+   (PRE ampla, sem POST/INV/regra) recusado com
+   `NO_OUTPUT_PROPERTY` em API (`verify_program_smt`), CLI
+   (`check --json`, rc≠0), MCP (`axiom_check`), graph (`graph_open`
+   não-sucesso) e Registry (`publish` levanta) — com controles
+   positivos (fuzz-com-propriedade e SMT aceitos) em cada uma.
+   Consumidor legado nunca lê sucesso para o caso sem propriedade.
+6. **Lotes adversariais (V2-01):** SMT válido + fuzz sem propriedade
+   ⇒ top-level `PARTIAL_REJECTED` (status por cápsula preservado,
+   publish do lote recusado); SMT válido + `UNKNOWN_TIMEOUT`
+   sintético ⇒ `INCONCLUSIVE_PARTIAL`; lote só com a formal
+   selecionada e resto rejeitado **não** pode responder `PROVED`.
+7. **Runtime sem run vs com run (V2-03):** check/graph/build de
+   runtime ⇒ `RUNTIME_GUARDED` com `properties_checked=0` e
+   `properties_instrumented >= 1` quando há POST; `axiom_run`
+   observado com assertivas avaliadas ⇒
+   `VERIFIED_RUNTIME_CHECKED` com `properties_checked > 0`.
+   Contadores nunca somados entre unidades distintas no agregado.
+8. **Graph commit por tier:** POST falso em runtime (commit com
+   garantia explícita) e em SMT (recusa, arquivo não gravado como
+   sucesso); `assurances_present` coerente com os nós.
+9. **Build sem SMT:** `axiom_build_wasm` de fonte com POST falso em
+   tier SMT ⇒ não-`BUILT`; em runtime ⇒ `BUILT` +
+   `verification_status` honesto separado.
+10. **Equivalência por fuzz:** API e MCP `axiom_equiv` ⇒
+    `EQUIV_FUZZ_BOUNDED` com `samples_checked`/`properties_checked`;
+    equivalência SMT ⇒ `EQUIV_PROVED`; par sem propriedade ⇒
+    recusa, nunca equivalência amostrada.
+11. **Registry/LSP:** publish nos três tiers ⇒ `publish_status`
+    exato (`PUBLISHED_SMT_PROVED`/`_FUZZ_BOUNDED`/`_RUNTIME_GUARDED`)
+    com `status` legado `PUBLISHED` presente e significando só
+    "publicado"; consumidor legado e novo leem o mesmo pacote.
+    LSP: runtime/fuzz aceitos geram diagnóstico informativo de tier
+    (nunca silêncio, nunca erro); SMT válido segue sem diagnóstico.
+12. **Varredura `PROVED`:** rode a suíte (teste de varredura verde);
+    numa cópia temporária, adicione um literal de status novo com
+    `PROVED` em `axiomc/` (incl. subpasta) e confirme que o teste
+    **reprova**; remova e confirme verde. Confira a classificação
+    (status emitido × token de tier × stage) das ocorrências no C.
+13. **Ambiente/higiene:** suíte F24 sob
+    `-W error::ResourceWarning` sem warnings; reporte skips com IDs
+    (Node presente ou ausente declarado) — "verde com skip" não
+    conta como todos executados.
+
+## Veredito (formato obrigatório)
+
+- Veredito por item (varredura, synth, swarm, agregados/lote, guard
+  F-02 cinco superfícies, proofs, graph_commit, build tools,
+  equivalência, registry/compat, LSP, TLS hygiene, docs gerada):
+  **APROVADA** ou **REPROVADA**, cada reprovação com PoC executável
+  e saída bruta.
+- Números brutos: SHA do commit, versões, comandos exatos,
+  contagens/tempos/skips das execuções.
+- Seções: "variantes além do roteiro" e "limitações desta auditoria".
+- Critério de promoção: recomende `CLOSED_VERIFIED` somente se
+  **todos** os itens estiverem aprovados, sem bypass novo:
+  qualquer caminho que emita `PROVED`/compostos sem SMT concluído,
+  aceite/publicação de fuzz sem propriedade, agregado que esconda
+  item recusado/inconclusivo, artefato em `proofs[]` sem obrigação
+  codificada, ou `VERIFIED_*` runtime sem run avaliado ⇒
+  `REJECTED_WITH_BLOCKERS`. Nesse caso, anexe os textos exatos de
+  atualização para `REMEDIATION_STATUS`/`AX-GOV-001`/`AX-PLAN-001`
+  promovendo a Fase 26 (a Fase 27 continua PLANNED e herda
+  guard/status/campos sem redefini-los).

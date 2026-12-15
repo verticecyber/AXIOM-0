@@ -33,7 +33,7 @@ import urllib.request
 from .ast_nodes import CapDecl, NodeDecl, ProgramAST, TypeDecl
 from .ir import _REF_TOKEN_RE, _node_ref_names, compute_node_merkle_hash, compute_program_hashes_v3, decode_l0_binary, encode_l0_v3_binary
 from .lexer_parser import parse_l1
-from .smt_verifier import is_accepted_verdict, verify_program_smt
+from .smt_verifier import assurance_kind_for_result, is_accepted_verdict, verify_program_smt
 from .static_analyzer import analyze_program_static
 from .trust_store import TrustStoreError, load_trust_store, verify_package_signature
 
@@ -66,6 +66,9 @@ class PublishedCapsuleMeta:
     smt_engine: str
     l0_sha256: str
     package_id: str
+    assurance_kind: str = ""
+    properties_checked: int = 0
+    properties_instrumented: int = 0
 
 
 @dataclass
@@ -77,6 +80,8 @@ class PublishedPackageMeta:
     capsule_hashes: List[str] = field(default_factory=list)
     signer_did: str = ""
     signature: str = ""
+    publish_status: str = ""
+    assurance_kind: str = ""
 
 
 def compute_package_id(l0_blob: bytes) -> str:
@@ -226,10 +231,12 @@ class AxiomMerkleRegistry:
 
         smt_res = verify_program_smt(prog)
         engines_by_node: Dict[str, str] = {}
+        res_by_node = {}
         for sr in smt_res:
             if not is_accepted_verdict(sr.status):
                 raise RegistryVerificationError(sr.delta_report or f"SMT proof failed for {sr.node_name}")
             engines_by_node[sr.node_name] = sr.engine
+            res_by_node[sr.node_name] = sr
 
         pkg_l0 = encode_l0_v3_binary(prog)
         pkg_sha = hashlib.sha256(pkg_l0).hexdigest()
@@ -289,10 +296,26 @@ class AxiomMerkleRegistry:
                 smt_engine=engines_by_node.get(node.name, "SMT_PROVED"),
                 l0_sha256=cap_sha,
                 package_id=pkg_id,
+                assurance_kind=assurance_kind_for_result(res_by_node[node.name]) if node.name in res_by_node else "",
+                properties_checked=getattr(res_by_node.get(node.name), "properties_checked", 0),
+                properties_instrumented=getattr(res_by_node.get(node.name), "properties_instrumented", 0),
             )
             cap_metas.append(meta)
             idx["capsules"][h] = asdict(meta)
 
+        # Phase 26 (D): qualified publish status. Legacy consumers keep
+        # reading the package-level "PUBLISHED" act; publish_status is the
+        # tier-qualified primary signal for new consumers. No run is
+        # observed at publish time, so runtime capsules are GUARDED.
+        _kinds = {c.assurance_kind for c in cap_metas if c.assurance_kind}
+        if _kinds == {"formal"}:
+            _pub_status, _pub_kind = "PUBLISHED_SMT_PROVED", "formal"
+        elif _kinds == {"bounded_sampling"}:
+            _pub_status, _pub_kind = "PUBLISHED_FUZZ_BOUNDED", "bounded_sampling"
+        elif _kinds == {"runtime_check"}:
+            _pub_status, _pub_kind = "PUBLISHED_RUNTIME_GUARDED", "runtime_check"
+        else:
+            _pub_status, _pub_kind = "PUBLISHED_MIXED_TIERS", "mixed"
         pkg_meta = PublishedPackageMeta(
             package_id=pkg_id,
             profile=prog.profile,
@@ -301,6 +324,8 @@ class AxiomMerkleRegistry:
             capsule_hashes=cap_hashes,
             signer_did=pkg_signer,
             signature=pkg_sig,
+            publish_status=_pub_status,
+            assurance_kind=_pub_kind,
         )
         idx["packages"][pkg_id] = asdict(pkg_meta)
         self._write_index(idx)

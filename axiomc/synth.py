@@ -180,8 +180,15 @@ def synthesize_program_cegis(src_or_ast, node_name: Optional[str] = None, max_ro
     if not holes:
         h = compute_node_merkle_hash(node)
         dt = (time.perf_counter() - t0) * 1000.0
-        rec_nc = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: ALREADY_CONCRETE\nTARGET: @node {node.name} ({h})"
-        return SynthResult("SYNTHESIZED_PROVED", node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc)
+        # Phase 26: ALREADY_CONCRETE with only static analysis behind it is
+        # NOT a proof. SYNTHESIZED_PROVED requires the SMT verdict PROVED.
+        _sr_nc = verify_node_smt(node, profile=prog.profile)
+        if _sr_nc.status == "PROVED":
+            rec_nc = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: ALREADY_CONCRETE\nTARGET: @node {node.name} ({h})"
+            return SynthResult("SYNTHESIZED_PROVED", node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc)
+        rec_nc = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: SYNTHESIZED_STATIC_ONLY\nTARGET: @node {node.name} ({h})\nNOTE: static analysis passed; no SMT proof obtained (verdict {_sr_nc.status})"
+        return SynthResult("SYNTHESIZED_STATIC_ONLY", node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc,
+                           f"Static-only synthesis: SMT verdict {_sr_nc.status} (not a proof)")
 
     ret_expr, hole_syms, _ = _build_symbolic_output_with_holes(node, holes)
     in_names = [p for p, t in node.inputs if "@cap" not in t and "Str" not in t]
