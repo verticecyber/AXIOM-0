@@ -100,10 +100,10 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ✅ Closed (peer re-audited 2026-12-14 on `3d03410`) |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ✅ Closed (peer re-audited 2026-12-14, round 2 on `794aeed`; round 1 rejected on the way) |
 | 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ✅ Closed (peer re-audited 2026-12-14, round 2 on `8103b9c`; round 1 rejected on the way) — live runs remain pending external execution, fail-closed unavailable until then |
-| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP/graph/registry/LSP/equivalence | ⏳ Planned (roadmap amendment awaiting owner approval) |
-| 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | ⏳ Planned (roadmap amendment awaiting owner approval) |
-| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | ⏳ Planned (roadmap amendment awaiting owner approval) |
-| 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | ⏳ Planned (roadmap amendment awaiting owner approval) |
+| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP/graph/registry/LSP/equivalence | 🔎 Open — in progress (max `READY_FOR_REAUDIT`) |
+| 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | ⏳ Planned |
+| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | ⏳ Planned |
+| 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | ⏳ Planned |
 
 Words like "zero-trust" and "bit-for-bit parity" were revoked once.
 They return only with evidence, phase by phase.
@@ -114,7 +114,7 @@ They return only with evidence, phase by phase.
 | :--- | :--- | :--- |
 | **C11** (`codegen_c.py` + `axiom_rt.h`) | Primary reference runtime | Checked 64-bit two's-complement arithmetic, bounded linear arena, structured concurrency |
 | **x86_64 ELF64** (`codegen_x86_64.py`) | Active scalar subset | Up to 6 scalar parameters, local `@node` calls; differential parity in Phase 23 |
-| **WebAssembly** (`codegen_wasm.py`) | Under remediation | `Int64` overflow currently wraps instead of trapping; Phase 23 |
+| **WebAssembly** (`codegen_wasm.py`) | Active (Phase 23) | `Int64` overflow/div-by-zero guards trap like C11; one documented fail-closed divergence: Wasm DDIV traps 1005 when the intermediate leaves `Int64` even if the final quotient fits. No bit-for-bit parity claim beyond the differential evidence |
 | **`axiom-native`** (standalone C11) | Experimental subset | 22-opcode scalar subset, interval checking; hardening in Phase 22 |
 | **aarch64 / WGSL / CUDA** | Quarantined prototypes | Behind `--experimental-target`; not silicon-verified in CI |
 
@@ -128,8 +128,8 @@ They return only with evidence, phase by phase.
 git clone https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
 pip install -e ".[smt,dev]"
-./axiom check examples/numeric_fuel_domains/finance_settlement.ax
-./axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
+python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
+python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
 python3 -B -m unittest discover -s tests -p "test_*.py" -v
 ```
 
@@ -154,9 +154,14 @@ print `PROVED` for you.
    host application.
 3. **Side channels** (timing, cache, power, host-observable exit codes)
    are outside the 0.9.x threat model.
-4. **Current eval harnesses are deterministic fault-injection checks**
-   with hand-written fixtures, not live LLM evaluations. The real
-   evaluation is pre-registered for Phase 25.
+4. **Live LLM evaluation is pre-registered, not yet executed.** Protocol
+   `AX-EVAL-PROTO-001` (Phase 25) is frozen with independent held-out
+   tasks, executed Python/Rust baselines where a toolchain exists,
+   total-loop BPE accounting and raw JSONL logs. No live-LLM results
+   are claimed: real-endpoint runs remain pending external execution
+   and the harness reports `unavailable` fail-closed until an endpoint
+   exists. The in-repo harnesses are deterministic fault-injection
+   checks, not live evaluations.
 
 ## Governance
 
@@ -203,7 +208,15 @@ over commit `8103b9c` (round 1 rejected on the way; verdicts in
 `_R2.md`). No live-LLM results are claimed: real-endpoint runs, the
 rustc Rust arm and tiktoken counting remain pending external execution,
 fail-closed unavailable until then. The remediation cycle Phases 17–25
-is complete.
+is complete. After the cycle closed, a full adversarial audit of
+`81b0af4` (2026-12-14) confirmed three P0 soundness defects — SMT
+`PROVED` without a postcondition, `PROVED` with no feasible normal
+exit, and C11 truncation acceptance — plus cache/site findings; all
+were reproduced, fixed and peer-re-validated on `8382273`/`cf26092`
+(see `docs/project/auditoria-pos-ciclo/`). Corrective Phases 26–29
+(tier fidelity, fuzz property, first contact, diagnostics) are
+planned and amended in `946eee5`/`ccced89`/`9b09cc2`; Phase 26 opened
+2026-12-15 after owner approval, and 27–29 remain `PLANNED`.
 Declared caveats from the verdict: one operational latency
 failure in `test_phase3_suite.test_03` on WSL `/mnt/c` (5.78ms against
 a 5.0ms ceiling, declared as-is), Drive zip/patch
@@ -234,6 +247,7 @@ pinned SMT dependency from `requirements.lock`, and run
   [`docs/project/SITE_BLUEPRINT.md`](docs/project/SITE_BLUEPRINT.md)
 - **Phase 20 closing verdict** — external re-audit approval of Round 4:
   [`docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md`](docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md)
+- **Phase 21–25 peer verdicts** — closing verdicts index: [`docs/project/`](docs/project/README.md) (`auditoria-fase21/` … `auditoria-fase25/`)
 - **For agents** — [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt)
 
 ## Contributing and security
