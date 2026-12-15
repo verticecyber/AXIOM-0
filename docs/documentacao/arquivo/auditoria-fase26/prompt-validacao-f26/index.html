@@ -3235,6 +3235,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5312,6 +5316,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ax-phase26-006-relatorio-corretivo5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 5 — Fase 26 (bloqueadores BF26-R3-01/R4-01/R4-02)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5320,6 +5352,34 @@
     
   
     Reauditoria adversarial independente — Fase 26, rodada corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-reaudit-7812593/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial independente — Fase 26, rodada corretiva 4
   
 
     
@@ -5565,6 +5625,17 @@
     <span class="md-ellipsis">
       
         Adendo — rodada corretiva 4 (re-auditorias sobre 2f8b61b REPROVADAS)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-5-re-auditorias-sobre-7812593-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 5 (re-auditorias sobre 7812593 REPROVADAS)
       
     </span>
   </a>
@@ -6065,6 +6136,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-5-re-auditorias-sobre-7812593-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 5 (re-auditorias sobre 7812593 REPROVADAS)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6095,7 +6177,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado com 297 testes OK e zero expected failures). Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação. Fase 26 está <code>READY_FOR_REAUDIT</code>: a rodada 2 (<code>9db85df</code>) foi rejeitada (BF26-R2-01) e a rodada corretiva 3 está em curso; 27–29 <code>PLANNED</code>. Esta árvore pode repetir numeração anterior.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R4 publicada em <code>7812593</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C); rodada corretiva 5 em curso; <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
 </div>
 <h1 id="prompt-re-auditoria-externa-da-fase-26-ax-tier-fidelity">Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)<a class="headerlink" href="#prompt-re-auditoria-externa-da-fase-26-ax-tier-fidelity" title="Permanent link">&para;</a></h1>
 <p>Copie tudo abaixo do divisor para o modelo validador. Ele não deve
@@ -6335,6 +6417,44 @@ originais, reexecute:</p>
    <code>CLOSED_VERIFIED</code> vedado, Fase 27 PLANNED; docs gerada coerente.</li>
 <li><strong>Ambiente:</strong> reporte Node presente/ausente e skips com IDs;
    rode F26+F24 sob <code>-W error::ResourceWarning</code>.</li>
+</ol>
+<hr />
+<h2 id="adendo-rodada-corretiva-5-re-auditorias-sobre-7812593-reprovadas">Adendo — rodada corretiva 5 (re-auditorias sobre <code>7812593</code> REPROVADAS)<a class="headerlink" href="#adendo-rodada-corretiva-5-re-auditorias-sobre-7812593-reprovadas" title="Permanent link">&para;</a></h2>
+<p>A correção R4 foi reprovada pelos dois validadores por emissores
+dinâmicos de <code>PROVED</code> fora do inventário (Muse BF26-R3-01: folding
+Python incompleto; Luna BF26-R3-02/R4-01: sweep C sem concatenação/
+headers/continuação de linha; BF26-R4-02: docs gerada divergente do
+builder). Pareceres integrais em <code>AX-PHASE26-REAUDIT_7812593.md</code> e
+<code>VEREDITO_F26_PEER_R3.md</code> (mais R1/R2 arquivados). Antes dos grupos
+originais, reexecute:</p>
+<ol>
+<li><strong>Formas constantes novas (qualquer lado):</strong> tente montar
+   <code>PROVED</code>/<code>SYNTHESIZED_PROVED</code> por composição constante em Python
+   (concat, <code>%</code> com tupla, slice reverso, <code>replace</code>/<code>translate</code>/
+   <code>upper</code>, variável intermediária constante, rot13, <code>getattr</code>,
+   <code>fromhex</code>, <code>bytearray</code>, <code>join(map(chr))</code>, <code>eval</code> constante) e em
+   C (concat adjacente, continuação <code>\</code>+newline, literal em <code>.h</code>,
+   macro <code>#define</code> concatenada e seu uso, escapes hex/octal/<code>\u</code>) —
+   cada forma deve gerar sítio inesperado e reprovar o gate (com
+   compilação C provando a saída <code>PROVED</code> onde aplicável). Forma
+   constante nova que escape reprova a rodada.</li>
+<li><strong>Resíduo declarado:</strong> composição não-constante entre fronteiras
+   e token-pasting/arrays C estão nomeados no relatório corretivo 5;
+   confirme que o resíduo reproduz exatamente o declarado (nem
+   mais, nem menos).</li>
+<li><strong>Docs gerada:</strong> rode o builder oficial para um diretório
+   temporário e compare com <code>docs/documentacao/</code> commitada
+   (conjuntos + hashes): divergência zero é exigida; confira que o
+   banner/estado corrente da Fase 26 vem da <code>STATUS_LINE</code> do builder.</li>
+<li><strong>Estado público:</strong> README/REMEDIATION/PLAN/GOV/site devem dizer
+   correção R4 publicada em <code>7812593</code>, dupla reprovação
+   (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01/02), rodada
+   corretiva 5, <code>READY_FOR_REAUDIT</code>, <code>CLOSED_VERIFIED</code> vedado,
+   Fase 27 PLANNED.</li>
+<li><strong>Ambiente:</strong> reporte Node presente/ausente e skips com IDs;
+   F26+F24 sob <code>-W error::ResourceWarning</code> sem warnings; confira
+   que <code>test_sweep_dynamic_forms_detected</code> está definido <strong>uma</strong>
+   única vez e cobre translate/macro/hex.</li>
 </ol>
 
 

@@ -253,3 +253,44 @@ originais, reexecute:
    `CLOSED_VERIFIED` vedado, Fase 27 PLANNED; docs gerada coerente.
 4. **Ambiente:** reporte Node presente/ausente e skips com IDs;
    rode F26+F24 sob `-W error::ResourceWarning`.
+
+
+---
+
+## Adendo — rodada corretiva 5 (re-auditorias sobre `7812593` REPROVADAS)
+
+A correção R4 foi reprovada pelos dois validadores por emissores
+dinâmicos de `PROVED` fora do inventário (Muse BF26-R3-01: folding
+Python incompleto; Luna BF26-R3-02/R4-01: sweep C sem concatenação/
+headers/continuação de linha; BF26-R4-02: docs gerada divergente do
+builder). Pareceres integrais em `AX-PHASE26-REAUDIT_7812593.md` e
+`VEREDITO_F26_PEER_R3.md` (mais R1/R2 arquivados). Antes dos grupos
+originais, reexecute:
+
+1. **Formas constantes novas (qualquer lado):** tente montar
+   `PROVED`/`SYNTHESIZED_PROVED` por composição constante em Python
+   (concat, `%` com tupla, slice reverso, `replace`/`translate`/
+   `upper`, variável intermediária constante, rot13, `getattr`,
+   `fromhex`, `bytearray`, `join(map(chr))`, `eval` constante) e em
+   C (concat adjacente, continuação `\`+newline, literal em `.h`,
+   macro `#define` concatenada e seu uso, escapes hex/octal/`\u`) —
+   cada forma deve gerar sítio inesperado e reprovar o gate (com
+   compilação C provando a saída `PROVED` onde aplicável). Forma
+   constante nova que escape reprova a rodada.
+2. **Resíduo declarado:** composição não-constante entre fronteiras
+   e token-pasting/arrays C estão nomeados no relatório corretivo 5;
+   confirme que o resíduo reproduz exatamente o declarado (nem
+   mais, nem menos).
+3. **Docs gerada:** rode o builder oficial para um diretório
+   temporário e compare com `docs/documentacao/` commitada
+   (conjuntos + hashes): divergência zero é exigida; confira que o
+   banner/estado corrente da Fase 26 vem da `STATUS_LINE` do builder.
+4. **Estado público:** README/REMEDIATION/PLAN/GOV/site devem dizer
+   correção R4 publicada em `7812593`, dupla reprovação
+   (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01/02), rodada
+   corretiva 5, `READY_FOR_REAUDIT`, `CLOSED_VERIFIED` vedado,
+   Fase 27 PLANNED.
+5. **Ambiente:** reporte Node presente/ausente e skips com IDs;
+   F26+F24 sob `-W error::ResourceWarning` sem warnings; confira
+   que `test_sweep_dynamic_forms_detected` está definido **uma**
+   única vez e cobre translate/macro/hex.

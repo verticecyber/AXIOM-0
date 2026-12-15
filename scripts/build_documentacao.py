@@ -37,10 +37,12 @@ STATUS_LINE = (
     "Fases 17–25 `CLOSED_VERIFIED` (Fase 20 pela re-auditoria externa da "
     "rodada 4 sobre `c89b6b7`, 2026-12-13; Fases 21–25 por re-auditoria "
     "peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação "
-    "encerrado com 297 testes OK e zero expected failures). Runs live sob "
-    "AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed "
-    "`unavailable` até haver endpoint. Nenhuma capacidade além dos gates "
-    "fechados é afirmada nesta documentação."
+    "encerrado). Fase 26 `READY_FOR_REAUDIT` — correção R4 publicada em "
+    "`7812593`; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, "
+    "BF26-R3-02 C); rodada corretiva 5 em curso; `CLOSED_VERIFIED` vedado; "
+    "Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de "
+    "execução externa, fail-closed `unavailable` até haver endpoint. "
+    "Nenhuma capacidade além dos gates fechados é afirmada nesta documentação."
 )
 
 # ---------------------------------------------------------------- selos

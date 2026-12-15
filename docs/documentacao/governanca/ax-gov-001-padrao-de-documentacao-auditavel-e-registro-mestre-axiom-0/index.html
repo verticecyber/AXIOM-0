@@ -3245,6 +3245,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5322,6 +5326,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-006-relatorio-corretivo5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 5 — Fase 26 (bloqueadores BF26-R3-01/R4-01/R4-02)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5330,6 +5362,34 @@
     
   
     Reauditoria adversarial independente — Fase 26, rodada corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-7812593/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial independente — Fase 26, rodada corretiva 4
   
 
     
@@ -5874,7 +5934,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: normativo — governança · Fonte no repositório: <code>docs/project/00_Governanca_e_Auditoria/AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado com 297 testes OK e zero expected failures). Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação. Fase 26 está <code>READY_FOR_REAUDIT</code>: a rodada 2 (<code>9db85df</code>) foi rejeitada (BF26-R2-01) e a rodada corretiva 3 está em curso; 27–29 <code>PLANNED</code>. Esta árvore pode repetir numeração anterior.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R4 publicada em <code>7812593</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C); rodada corretiva 5 em curso; <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
 </div>
 <!-- Exported from Google Drive: AX-GOV-001 | Padrao de Documentacao Auditavel e Registro Mestre (AXIOM-0) | modified 2026-12-13T18:40:33.913Z | text export, formatting simplified -->
 
@@ -5918,6 +5978,7 @@
 <li>Nota de Correção Fase 26 — Rodada 2 (15/12/2026 — READY_FOR_REAUDIT, reauditorias REPROVADAS): A correção publicada em <code>9ef7ff5</code> foi reprovada pelo peer Muse (B-R2-01 sweep por ocorrência, B-R2-02 harness JS com Node) e pela reauditoria cruzada Luna (BF26-01 residual — mesma função/literal colapsa no inventário; BF26-02 — exclusão Phase 5 por nome esconde .docs-build aninhado) + R26-DOC-01 (status público dessincronizado) e R26-HYG-01 (coletor do sweep sem fechar handles). Rodada corretiva 2 em andamento sobre <code>9ef7ff5</code>: inventário por ocorrência individual (ordinal por contexto, sem truncamento), exclusão Phase 5 só no staging da raiz com contraprova aninhada, stub JS completo do mount, handles fechados e recibo swarm sem VERIFIED sem prova. CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores; Fase 27 PLANNED. Relatório: <code>docs/project/auditoria-fase26/AX-PHASE26-003_RELATORIO_CORRETIVO2.md</code>.</li>
 <li>Nota de Correção Fase 26 — Rodada 3 (15/12/2026 — READY_FOR_REAUDIT, reauditorias REPROVADAS): A correção R2 publicada em <code>9db85df</code> foi reprovada pelo peer Muse (B-R2-01/B-R2-02) e pela reauditoria cruzada Luna (BF26-01 residual, BF26-02) na rodada anterior, e em nova rodada dupla pelo mesmo bloqueador BF26-R2-01 (emissor dinâmico de PROVED por composição escapa do inventário estático por literal). Rodada corretiva 3 sobre <code>9db85df</code>: coletor do sweep com constant-folding (concat/join/chr/format/f-string/bytes-decode/% sobre constantes) e inventário por ocorrência, resíduo declarado para composição não-constante. CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores; Fase 27 PLANNED. Relatório: <code>docs/project/auditoria-fase26/AX-PHASE26-004_RELATORIO_CORRETIVO3.md</code>.</li>
 <li>Nota de Correção Fase 26 — Rodada 4 (15/12/2026 — READY_FOR_REAUDIT, reauditorias REPROVADAS): A correção R3 publicada em <code>e5b110e</code>/<code>2f8b61b</code> foi reprovada pelo peer Muse (BF26-R3-01: folding Python incompleto — formas constantes %tupla/reverse/replace/translate/upper/variável intermediária/rot13/getattr/fromhex/bytearray/join(map(chr))/eval escapam) e pela reauditoria cruzada Luna (BF26-R3-02: sweep C cego para concatenação adjacente e headers .h). Rodada corretiva 4 sobre <code>2f8b61b</code>: coletor com folding genérico seguro de whitelist fechada + propagação de constantes locais + regra de fragmentos (resíduo não-constante declarado), scan C com concatenação adjacente/decoding de escapes/macros e .h incluídos, ResourceWarning das suítes antigas (Phase 3/4/14) corrigidos nos testes. CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores; Fase 27 PLANNED. Relatório: <code>docs/project/auditoria-fase26/AX-PHASE26-005_RELATORIO_CORRETIVO4.md</code>.</li>
+<li>Nota de Correção Fase 26 — Rodada 5 (15/12/2026 — READY_FOR_REAUDIT, reauditorias REPROVADAS): A correção R4 publicada em <code>7812593</code> foi reprovada pelo peer Muse (BF26-R3-01: folding Python incompleto — %tupla, reverse, replace, translate, upper, variável intermediária, rot13, getattr, fromhex, bytearray, join(map(chr)), eval escapam) e pela reauditoria cruzada Luna (BF26-R3-02: sweep C cego para concatenação adjacente e headers .h; BF26-R4-01: continuação de linha C; BF26-R4-02: HTML commitado ≠ saída do builder em 166 caminhos). Rodada corretiva 5 sobre <code>7812593</code>: folding genérico seguro com whitelist fechada + propagação local + regra de fragmentos (resíduo não-constante declarado), scan C com normalização de continuação/decoding de escapes/macros e .h incluídos, STATUS_LINE do builder atualizada na fonte única, comparação builder×commitado travada em teste, texto duplicado de fixtures removido e formas omitidas (translate/macro/hex) consolidadas na definição efetiva. CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores; Fase 27 PLANNED. Relatório: <code>docs/project/auditoria-fase26/AX-PHASE26-006_RELATORIO_CORRETIVO5.md</code>.</li>
 </ul>
 <h1 id="1-objetivo-e-principios-de-auditoria">1. Objetivo e Princípios de Auditoria<a class="headerlink" href="#1-objetivo-e-principios-de-auditoria" title="Permanent link">&para;</a></h1>
 <p>Este documento estabelece o sistema oficial de organização, nomenclatura, versionamento e rastreabilidade de todos os artefatos de especificação, planejamento, decisões arquiteturais e código-fonte da linguagem AI-Native AXIOM-0.</p>

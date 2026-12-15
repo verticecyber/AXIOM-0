@@ -315,6 +315,9 @@ class TestPhase26TierFidelity(unittest.TestCase):
         def _scan_c(path, rel, counter, macro_table):
             with open(path, encoding="utf-8", errors="ignore") as fh:
                 src = fh.read()
+            # BF26-R4-01: C translation phase 2 (line splicing) happens
+            # before tokenization, so normalize backslash-newline first.
+            src = re.sub(r"\\\r?\n", " ", src)
             # macro definitions: #define NAME <adjacent literals>
             lit_re = re.compile(r'"((?:\\.|[^"\\])*)"')
 
@@ -335,6 +338,16 @@ class TestPhase26TierFidelity(unittest.TestCase):
                                 out.append(chr(int(hexs, 16) % 256))
                                 i = j
                                 continue
+                        if nxt in ("u", "U"):
+                            n_hex = 4 if nxt == "u" else 8
+                            hexs = inner[i + 2:i + 2 + n_hex]
+                            if len(hexs) == n_hex and all(c in "0123456789abcdefABCDEF" for c in hexs):
+                                out.append(chr(int(hexs, 16) % 256))
+                                i += 2 + n_hex
+                                continue
+                            out.append(nxt)
+                            i += 2
+                            continue
                         if nxt in "01234567":
                             j = i + 1
                             octs = ""
@@ -577,10 +590,15 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertIn(("axiomc/experimental/newmod.py", "<module>", "PHASE26_NEW_PROVED_STATUS", 0), found3)
 
     def test_sweep_dynamic_forms_detected(self):
-        # BF26-R2-01: dynamic composition forms must register sites.
-        tmp_root = os.path.join(self.tmp, "sweep_dyn")
+        # BF26-R2-01 + BF26-R4-01: every constant composition form must
+        # register a site — Python forms, same-function injection, and
+        # C concatenation/continuation/headers/macros/escapes (compiled).
+        tmp_root = os.path.join(self.tmp, "sweep_dyn2")
         os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"))
-        mutant = '''def via_concat():
+        mutant = '''import codecs
+
+
+def via_concat():
     return "PRO" + "VED"
 
 
@@ -606,22 +624,116 @@ def via_bytes():
 
 def via_percent():
     return "%sVED" % "PRO"
+
+
+def via_percent_tuple():
+    return "%s%s" % ("PRO", "VED")
+
+
+def via_reverse():
+    return "DEVORP"[::-1]
+
+
+def via_replace():
+    return "PXROVED".replace("X", "")
+
+
+def via_translate():
+    return "PROVED!".translate({ord("!"): None})
+
+
+def via_upper():
+    return "proved".upper()
+
+
+def via_intermediate():
+    _a = "PRO"
+    _b = _a + "VED"
+    return _b
+
+
+def via_rot13():
+    return codecs.encode("CEBIRQ", "rot13")
+
+
+def via_getattr():
+    return getattr("proved", "upper")()
+
+
+def via_fromhex():
+    return bytes.fromhex("50524f564544").decode()
+
+
+def via_bytearray():
+    return bytes(bytearray([80, 82, 79, 86, 69, 68])).decode()
+
+
+def via_joinmapchr():
+    return "".join(map(chr, [80, 82, 79, 86, 69, 68]))
+
+
+def via_eval():
+    return eval("'PRO' + 'VED'")
 '''
+        form_names = ("via_concat", "via_join", "via_chr", "via_format", "via_fstring",
+                      "via_bytes", "via_percent", "via_percent_tuple", "via_reverse",
+                      "via_replace", "via_translate", "via_upper", "via_intermediate",
+                      "via_rot13", "via_getattr", "via_fromhex", "via_bytearray",
+                      "via_joinmapchr", "via_eval")
         ns = {}
         exec(mutant, ns)
-        for name in ("via_concat", "via_join", "via_chr", "via_format",
-                     "via_fstring", "via_bytes", "via_percent"):
+        for name in form_names:
             self.assertEqual(ns[name](), "PROVED", name)
-        with open(os.path.join(tmp_root, "axiomc", "experimental", "mutant.py"), "w", encoding="utf-8") as fh:
+        with open(os.path.join(tmp_root, "axiomc", "experimental", "mutant2.py"), "w", encoding="utf-8") as fh:
             fh.write(mutant)
         found = self._collect_proved_sites(tmp_root)
-        for name in ("via_concat", "via_join", "via_chr", "via_format",
-                     "via_fstring", "via_bytes", "via_percent"):
+        for name in form_names:
             self.assertTrue(
                 any(s[1] == name and "PROVED" in s[2] for s in found),
                 f"dynamic form {name} escaped the sweep")
 
-        # Same-function injection with concat form inside the authorized
+        # C probes: adjacent concat, header literal, line continuation,
+        # macro concatenation+usage, hex/octal escapes — compiled proof.
+        cdir = os.path.join(tmp_root, "axiomc", "experimental")
+        with open(os.path.join(cdir, "probe.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\nconst char *get_status(void) { return "PRO" "VED"; }\nint main(void) { puts(get_status()); return 0; }\n')
+        with open(os.path.join(cdir, "probe.h"), "w", encoding="utf-8") as fh:
+            fh.write('#pragma once\nstatic const char *get_status_h(void) { return "PROVED"; }\n')
+        with open(os.path.join(cdir, "probe_main.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#include "probe.h"\nint main(void) { puts(get_status_h()); return 0; }\n')
+        with open(os.path.join(cdir, "probe_cont.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\nconst char *get_status(void) {\n    return "PRO" \\\n           "VED";\n}\nint main(void) { puts(get_status()); return 0; }\n')
+        with open(os.path.join(cdir, "probe_macro.h"), "w", encoding="utf-8") as fh:
+            fh.write('#pragma once\n#define AX_STATUS "PRO" "VED"\n')
+        with open(os.path.join(cdir, "probe_macro.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#include "probe_macro.h"\nint main(void) { puts(AX_STATUS); return 0; }\n')
+        with open(os.path.join(cdir, "probe_hex.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\nint main(void) { puts("\\x50ROVED"); puts("\\120ROVED"); return 0; }\n')
+        found_c = self._collect_proved_sites(tmp_root)
+        self.assertTrue(any(s[0].endswith("probe.c") and "PROVED" in s[2] for s in found_c),
+                        "C adjacent concatenation escaped the sweep")
+        self.assertTrue(any(s[0].endswith("probe.h") and "PROVED" in s[2] for s in found_c),
+                        "header literal escaped the sweep")
+        self.assertTrue(any(s[0].endswith("probe_cont.c") and "PROVED" in s[2] for s in found_c),
+                        "C line-continuation concatenation escaped the sweep")
+        self.assertTrue(any(s[0].endswith("probe_macro.h") and "PROVED" in s[2] for s in found_c),
+                        "macro define concatenation escaped the sweep")
+        self.assertTrue(any(s[0].endswith("probe_hex.c") and "PROVED" in s[2] for s in found_c),
+                        "C hex/octal escape literal escaped the sweep")
+        gcc = shutil.which("gcc")
+        if gcc:
+            for exe, main_c in (("probe_c_bin", "probe.c"), ("probe_h_bin", "probe_main.c"),
+                                ("probe_cont_bin", "probe_cont.c"), ("probe_macro_bin", "probe_macro.c"),
+                                ("probe_hex_bin", "probe_hex.c")):
+                exe_path = os.path.join(cdir, exe)
+                r = subprocess.run([gcc, "-std=c11", "-O2", "-I", cdir,
+                                    os.path.join(cdir, main_c), "-o", exe_path],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                out = subprocess.run([exe_path], capture_output=True, text=True)
+                self.assertEqual(out.stdout.strip().splitlines()[0], "PROVED", exe)
+
+        # Same-function injection (concat form) inside the authorized
         # synthesize_program_cegis must be a NEW unexpected site.
         shutil.copy(os.path.join(REPO_ROOT, "axiomc", "synth.py"),
                     os.path.join(tmp_root, "axiomc", "synth.py"))
@@ -638,64 +750,6 @@ def via_percent():
                 and s[2] == "SYNTHESIZED_PROVED" for s in unexpected),
             f"same-function concat injection not detected: {sorted(unexpected)[:5]}")
 
-    def test_sweep_dynamic_forms_detected(self):
-        # BF26-R2-01 (option a): every constant composition form must
-        # register a site; C adjacent concatenation and .h literals too.
-        tmp_root = os.path.join(self.tmp, "sweep_dyn2")
-        os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"))
-        mutant = (
-            "import codecs\n\n"
-            "def via_percent_tuple():\n    return \"%s%s\" % (\"PRO\", \"VED\")\n\n"
-            "def via_reverse():\n    return \"DEVORP\"[::-1]\n\n"
-            "def via_replace():\n    return \"PXROVED\".replace(\"X\", \"\")\n\n"
-            "def via_upper():\n    return \"proved\".upper()\n\n"
-            "def via_intermediate():\n    _a = \"PRO\"\n    _b = _a + \"VED\"\n    return _b\n\n"
-            "def via_rot13():\n    return codecs.encode(\"CEBIRQ\", \"rot13\")\n\n"
-            "def via_getattr():\n    return getattr(\"proved\", \"upper\")()\n\n"
-            "def via_fromhex():\n    return bytes.fromhex(\"50524f564544\").decode()\n\n"
-            "def via_bytearray():\n    return bytes(bytearray([80, 82, 79, 86, 69, 68])).decode()\n\n"
-            "def via_joinmapchr():\n    return \"\".join(map(chr, [80, 82, 79, 86, 69, 68]))\n\n"
-            "def via_eval():\n    return eval(\"'PRO' + 'VED'\")\n"
-        )
-        ns = {}
-        exec(mutant, ns)
-        for name in ("via_percent_tuple", "via_reverse", "via_replace", "via_upper",
-                     "via_intermediate", "via_rot13", "via_getattr", "via_fromhex",
-                     "via_bytearray", "via_joinmapchr", "via_eval"):
-            self.assertEqual(ns[name](), "PROVED", name)
-        with open(os.path.join(tmp_root, "axiomc", "experimental", "mutant2.py"), "w", encoding="utf-8") as fh:
-            fh.write(mutant)
-        found = self._collect_proved_sites(tmp_root)
-        for name in ("via_percent_tuple", "via_reverse", "via_replace", "via_upper",
-                     "via_intermediate", "via_rot13", "via_getattr", "via_fromhex",
-                     "via_bytearray", "via_joinmapchr", "via_eval"):
-            self.assertTrue(
-                any(s[1] == name and "PROVED" in s[2] for s in found),
-                f"dynamic form {name} escaped the sweep")
-
-        # C: adjacent literal concatenation + header literal, compiled proof
-        csrc = '#include <stdio.h>\nconst char *get_status(void) { return "PRO" "VED"; }\nint main(void) { puts(get_status()); return 0; }\n'
-        with open(os.path.join(tmp_root, "axiomc", "experimental", "probe.c"), "w", encoding="utf-8") as fh:
-            fh.write(csrc)
-        with open(os.path.join(tmp_root, "axiomc", "experimental", "probe.h"), "w", encoding="utf-8") as fh:
-            fh.write('#pragma once\nstatic const char *get_status_h(void) { return "PROVED"; }\n')
-        with open(os.path.join(tmp_root, "axiomc", "experimental", "probe_main.c"), "w", encoding="utf-8") as fh:
-            fh.write('#include <stdio.h>\n#include "probe.h"\nint main(void) { puts(get_status_h()); return 0; }\n')
-        found_c = self._collect_proved_sites(tmp_root)
-        self.assertTrue(any(s[0].endswith("probe.c") and "PROVED" in s[2] for s in found_c),
-                        "C adjacent concatenation escaped the sweep")
-        self.assertTrue(any(s[0].endswith("probe.h") and "PROVED" in s[2] for s in found_c),
-                        "header literal escaped the sweep")
-        gcc = shutil.which("gcc")
-        if gcc:
-            for exe, main_c in (("probe_c_bin", "probe.c"), ("probe_h_bin", "probe_main.c")):
-                exe_path = os.path.join(tmp_root, "axiomc", "experimental", exe)
-                r = subprocess.run([gcc, "-std=c11", "-O2", "-I", os.path.join(tmp_root, "axiomc", "experimental"),
-                                    os.path.join(tmp_root, "axiomc", "experimental", main_c), "-o", exe_path],
-                                   capture_output=True, text=True)
-                self.assertEqual(r.returncode, 0, r.stderr)
-                out = subprocess.run([exe_path], capture_output=True, text=True)
-                self.assertEqual(out.stdout.strip(), "PROVED")
 
     def test_phase5_nested_docs_build_not_excluded(self):
         # BF26-02 counterproof: a nested .docs-build must NOT hide markers;
@@ -1170,6 +1224,39 @@ def via_percent():
         self.assertEqual(r_rt.status, "RUNTIME_CHECKED_ONLY")
         self.assertEqual(r_rt.properties_instrumented, 1)  # POST only, declared
         self.assertEqual(r_rt.properties_checked, 0)
+
+
+    def test_generated_docs_match_builder_output(self):
+        # BF26-R4-02 gate: committed docs/documentacao/ must be byte-equal
+        # to a fresh official-builder run (no hand-edited banner drift).
+        import importlib.util as _ilu
+        if _ilu.find_spec("mkdocs") is None:
+            self.skipTest("mkdocs unavailable: generated-docs equality not executed")
+        out_dir = os.path.join(self.tmp, "docs_rebuild")
+        staging = os.path.join(REPO_ROOT, ".docs-build")
+        try:
+            r = subprocess.run([sys.executable, "-B", "scripts/build_documentacao.py",
+                                "--output", out_dir],
+                               cwd=REPO_ROOT, capture_output=True, text=True, timeout=600)
+            self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
+
+            def _tree(root_dir):
+                out = {}
+                for dirpath, _dirs, files in os.walk(root_dir):
+                    for fn in files:
+                        full = os.path.join(dirpath, fn)
+                        rel = os.path.relpath(full, root_dir)
+                        with open(full, "rb") as fh:
+                            out[rel] = hashlib.sha256(fh.read()).hexdigest()
+                return out
+            committed = _tree(os.path.join(REPO_ROOT, "docs", "documentacao"))
+            rebuilt = _tree(out_dir)
+            self.assertEqual(set(committed), set(rebuilt),
+                             f"file sets differ: {sorted(set(committed) ^ set(rebuilt))[:5]}")
+            differing = sorted(k for k in committed if committed[k] != rebuilt[k])
+            self.assertEqual(differing, [], f"generated docs drift (first 5): {differing[:5]}")
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 if __name__ == "__main__":
