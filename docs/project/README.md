@@ -3,7 +3,7 @@
 Exportada do Google Drive (`AXIOM-0 | AI-Native Language`) e dos artefatos locais em 2026-12-13, para validação local.
 Google Docs foram exportados como Markdown de texto (formatação simplificada, tabelas preservadas). Nomes preservam os IDs AX-*.
 
-**Status honesto:** Fases 17–20 `CLOSED_VERIFIED`. Fase 20 fechada pela re-auditoria externa da rodada 4 sobre `c89b6b7` (2026-12-13), após rodadas 1–3 rejeitadas (19 + 25 + 3 bypasses); Fase 21 liberada e não iniciada. Documentação completa navegável no site: https://verticecyber.github.io/AXIOM-0/documentacao/ (gerada por `scripts/build_documentacao.py`).
+**Status honesto (2026-12-15):** Fases 17–25 `CLOSED_VERIFIED` (Fase 20 na rodada 4, `c89b6b7`; 21–25 por re-auditoria peer em 2026-12-14). Fase 26 `READY_FOR_REAUDIT`: a rodada 2 (`9db85df`) foi rejeitada (BF26-R2-01) e a rodada corretiva 3 está em curso. Fases 27–29 `PLANNED`. O manual em inglês é o estado corrente; esta árvore pode repetir a numeração de 13/12. Site: https://verticecyber.github.io/AXIOM-0/documentacao/ (gerada por `scripts/build_documentacao.py`).
 
 **Blueprint do site + playground:** [`SITE_BLUEPRINT.md`](SITE_BLUEPRINT.md) — plano executável do site GitHub Pages com documentação completa e playground em fases.
 
@@ -13,7 +13,7 @@ Google Docs foram exportados como Markdown de texto (formatação simplificada, 
 - `01_Planejamento_e_Roadmap/` — AX-PLAN-001 (plano mestre), AX-PLAN-002, AX-DOC-004
 - `02_Especificacoes_Tecnicas/` — AX-DOC-001..003, AX-SPEC-001..004, primer
 - `03_Prototipos_e_Benchmarks/` — relatórios de fase (Fases 2–20), patches F17–F20, AX-EVAL-002, evidência AX-SEC-002A extraída como texto
-- `auditoria-fase20/` — relatórios das rodadas 1–4 da Fase 20, prompts de re-auditoria e o veredito externo de aprovação da rodada 4 (`AX-PHASE20-004_VEREDITO_R4.md`; Fase 20 `CLOSED_VERIFIED`, Fase 21 liberada e não iniciada)
+- `auditoria-fase20/` — relatórios das rodadas 1–4 da Fase 20, prompts de re-auditoria e o veredito externo de aprovação da rodada 4 (`AX-PHASE20-004_VEREDITO_R4.md`; Fase 20 `CLOSED_VERIFIED` naquele documento, de 13/12/2026)
 - `auditoria-adversarial/` — auditoria adversarial original da v2.0.0 e revisões
 
 ## Arquivos de documentação incluídos (82)

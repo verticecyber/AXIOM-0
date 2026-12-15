@@ -9,11 +9,11 @@
 > workflows não estão ativos). Playground P2/P3 e deploy via Actions
 > seguem como plano abaixo.
 >
-> **Status honesto do projeto (vale para todo o site):** Fases 17–20
-> `CLOSED_VERIFIED`; Fase 20 fechada pela re-auditoria externa da
-> rodada 4 sobre `c89b6b7` (2026-12-13), após rodadas 1–3 rejeitadas
-> (19 + 25 + 3 bypasses). Fase 21 liberada e não iniciada. Nenhuma página do site pode afirmar
-> "zero-trust", "PROVED" ou paridade de backends além da evidência dos gates.
+> **Status honesto do projeto (vale para todo o site, 2026-12-15):** Fases 17–25
+> `CLOSED_VERIFIED`. Fase 26 está `READY_FOR_REAUDIT`: a rodada 2 (`9db85df`) foi
+> rejeitada (BF26-R2-01) e a rodada corretiva 3 está em curso. Fases 27–29 são
+> `PLANNED`. Nenhuma página pode tratar zero-trust, PROVED ou paridade de
+> backends como um fato além do veredito da fase que os registrou.
 
 ## 1. Objetivo e público
 
@@ -261,4 +261,4 @@ pública e o build.
 | About: topics | ❌ Nenhum visível | Adicionar topics preparados |
 | Social preview | ❌ Sem `banner.png` (conector não sobe binário) | Upload manual em Settings → General |
 | Workflows de CI/docs | ❌ Não ativos no caminho real (App sem permissão `workflows`, 403) | Copiar `docs/project/ci-workflows/*.yml.txt` → `.github/workflows/` e commitar com a própria conta |
-| Validação Fase 20 | ✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 `CLOSED_VERIFIED`, Fase 21 liberada e não iniciada | Kickoff da Fase 21 quando o mantenedor decidir |
+| Validação Fase 20 | ✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 `CLOSED_VERIFIED` em 13/12/2026. Fases 21–25 fecharam depois; Fase 26 está em rodada corretiva 3 | Não reabrir a Fase 21 |
