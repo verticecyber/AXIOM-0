@@ -100,7 +100,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 23 · AX-BACKEND-PARITY | Differential backend parity | ✅ Closed (peer re-audited 2026-12-14 on `3d03410`) |
 | 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | ✅ Closed (peer re-audited 2026-12-14, round 2 on `794aeed`; round 1 rejected on the way) |
 | 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ✅ Closed (peer re-audited 2026-12-14, round 2 on `8103b9c`; round 1 rejected on the way) — live runs remain pending external execution, fail-closed unavailable until then |
-| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP/graph/registry/LSP/equivalence | 🔎 `READY_FOR_REAUDIT` — external re-audit REJECTED (BF26-01..03), corrective round in progress; promotion barred until correction + independent re-execution |
+| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP/graph/registry/LSP/equivalence | 🔎 `READY_FOR_REAUDIT` — correction published on `9ef7ff5`; dual re-audit REJECTED again (BF26-01 residual, BF26-02, B-R2-02); second corrective round in progress, promotion barred |
 | 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | ⏳ Planned |
 | 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | ⏳ Planned |
 | 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | ⏳ Planned |

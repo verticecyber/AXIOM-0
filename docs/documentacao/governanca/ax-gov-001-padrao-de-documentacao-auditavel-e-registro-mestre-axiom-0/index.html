@@ -3229,6 +3229,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5222,6 +5228,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-003-relatorio-corretivo2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 2 — Fase 26 (re-auditorias sobre 9ef7ff5 REPROVADAS)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-9ef7ff5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-c592887/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/prompt-validacao-f26/" class="md-nav__link">
         
   
@@ -5634,7 +5724,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: normativo — governança · Fonte no repositório: <code>docs/project/00_Governanca_e_Auditoria/AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado com 297 testes OK e zero expected failures). Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação. Fase 26 está <code>READY_FOR_REAUDIT</code> desde 2026-12-15, com veredito peer ainda pendente; fases 27–29 <code>PLANNED</code>. Onde esta árvore ainda mostrar a numeração anterior, o estado corrente é o README e o <a href="https://verticecyber.github.io/AXIOM-0/study/status.html">manual em inglês</a>.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado com 297 testes OK e zero expected failures). Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
 </div>
 <!-- Exported from Google Drive: AX-GOV-001 | Padrao de Documentacao Auditavel e Registro Mestre (AXIOM-0) | modified 2026-12-13T18:40:33.913Z | text export, formatting simplified -->
 
@@ -5675,6 +5765,7 @@
 <li>Nota de Roadmap Pós-Ciclo (14/12/2026 — Fases 26–29 PLANNED, nada promovido): Com base nos relatórios adversariais arquivados em <code>docs/project/auditoria-pos-ciclo-2/</code> (validação como linguagem para agentes sobre <code>8382273</code>, achados F-01–F-09; colapso de tier fora do MCP sobre <code>cf26092</code>, achados N-01–N-04 — todos reproduzidos por execução no HEAD <code>cf26092</code> antes do planejamento), o AX-PLAN-001 ganha quatro fases corretivas <strong>PLANNED</strong>, nesta ordem: <strong>Fase 26 (AX-TIER-FIDELITY)</strong> — fidelidade de tier em MCP/graph/registry/LSP/equivalência (F-01, F-03, N-01–N-04); <strong>Fase 27 (AX-FUZZ-PROPERTY)</strong> — fuzz exige propriedade na fonte (F-02); <strong>Fase 28 (AX-FIRST-CONTACT)</strong> — <code>./axiom</code> executável/quickstart, recibos por tipo, exemplos SSA semântico, mapa de versões (F-04, F-05, F-07, F-08); <strong>Fase 29 (AX-DIAGNOSTICS)</strong> — spans/códigos/witness/ações LSP localizados (F-06). Governança inalterada e reforçada: quem implementa entrega no máximo <code>READY_FOR_REAUDIT</code>; <code>CLOSED_VERIFIED</code> só após re-auditoria externa reexecutar os PoCs; <code>PROVED</code> e compostos reservados a prova SMT concluída; nenhuma fase pode enfraquecer garantia ou renomear status para esconder tier fraco. <strong>Renumeração declarada:</strong> o ciclo v0.10 detalhado no PLAN §11/§12 (antes Fases 26–28, decisões ADR-002.3–002.7) passa a <strong>30–32</strong> (conteúdo inalterado; changelogs históricos v5.4/v5.7 preservados — mapa 26→30, 27→31, 28→32). <strong>Backlog sem fase (F-09 e rumo):</strong> patch estruturado sobre AST, diff semântico com shadow run, pacote de contexto por tarefa com orçamento de tokens e negociação entre agentes com abstenção tipada — casas futuras são as renumeradas 30/31/32 (contexto, álgebra de edição/diff/sombra, negociação), sem data prometida e sem duplicar o <code>OLHAR_DE_USUARIO_IA_AXIOM0.md</code> arquivado; abertura exige métricas justificadoras (custo total do loop do AX-EVAL-PROTO-001) registradas em adendo futuro. Runtime sem POST (<code>RUNTIME_CHECKED_ONLY</code>) fica fora da Fase 27 por decisão de produto declarada no relatório (nada provado é afirmado). <strong>A Fase 26 só abre após aprovação do dono deste roadmap.</strong> Relatório da tarefa: <code>docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_RELATORIO.md</code>.</li>
 <li>Nota de Emenda ao Roadmap Pós-Ciclo (14/12/2026 — PLANNED, aguarda aprovação do dono): Emenda única aos pareceres peer (Muse, aprovado com ressalvas) e adversarial (GPT Luna, reprovado para abertura da Fase 26) sobre o roadmap de <code>01dd067</code>, incorporada ao §9/§10 do AX-PLAN-001: <strong>(A)</strong> aceite da Fase 26 ganha varredura completa por status com <code>PROVED</code> em todo <code>axiomc/</code> (incl. <code>synth.py</code>/<code>swarm.py</code>/<code>net_swarm.py</code>/<code>lens.py</code> nomeados, teste de varredura com allowlist justificada), agregado misto SMT+runtime, tools de build com verificação separada da compilação, <code>graph_commit</code> com decisão registrada (commit com garantia explícita por tier; descrição sem "100% proved") e <code>proofs</code> restrito a obrigação SMT provada; <strong>(C)</strong> <code>properties_checked</code> e <code>assurance_kind</code> são <strong>definidos na Fase 26</strong> (semântica fechada no item 10) e a Fase 27 não os redefine; <strong>(D)</strong> compatibilidade de <code>PUBLISHED</code>: <code>publish_status</code> qualificado (valores fechados) como campo primário novo, <code>status="PUBLISHED"</code> legado mantido depreciado nesta fase, aceite com consumidor legado e novo em Registry/CLI/MCP sem reescrever asserts antigos; <strong>(E)</strong> barreira de promoção escrita como regra: a Fase 26 entrega <code>READY_FOR_REAUDIT</code> mas <strong>não é promovível a <code>CLOSED_VERIFIED</code> enquanto F-02 estiver aberto</strong> (Fase 27); <strong>(F)</strong> política de ambiente nos gates das quatro fases (Z3/gcc onde usados; Node presente ou skip explícito só do teste JS com ID; contagem de skips sempre reportada — "verde com skip" ≠ todos executados); <strong>(G)</strong> Fase 28 com lista fechada dos 11 exemplos de domínio + allowlist vazia e mapa F-08 no <code>README.md</code> com rótulos exatos/links testados; Fase 29 com code actions nomeadas e fixtures de ranges numéricos; nenhum nome de status novo com "ex.:" no aceite; <code>ResourceWarning</code> de socket TLS mapeado para a Fase 26 (higiene do teste mTLS). <strong>(B) Resíduos de renumeração corrigidos nas referências ativas</strong> (campo Status e §8.6 do PLAN, célula de registro deste GOV, Evidência do ADR-002; changelogs históricos preservados); a árvore gerada <code>docs/documentacao/</code> fica <strong>declarada atrasada</strong> no PLAN §11 com dono (executor da Fase 26) e momento (entrega READY_FOR_REAUDIT da 26). <strong>Listagem pública:</strong> README e este checklist passam a listar as Fases 26–29 como ☐ PLANNED <strong>por proposta desta emenda, aguardando aprovação do dono</strong> — status público que omite fase planejada é a mesma classe do site atrasado (AX-H-001); se o dono preferir não listar, a remoção é cosmética e reversível, mas o silêncio não se repete. Fases 26–29 seguem <strong>PLANNED</strong>; a Fase 26 abre somente após aprovação do dono desta emenda. Relatório: <code>docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md</code>.</li>
 <li>Nota de Correção Fase 26 (15/12/2026 — READY_FOR_REAUDIT, reauditoria REPROVADA): A reauditoria cruzada (GPT Luna) sobre <code>c592887</code> reprovou a Fase 26 com bloqueadores BF26-01 (allowlist PROVED por par arquivo+literal não detecta nova emissão no mesmo arquivo), BF26-02 (recibo do swarm afirma PROVED_MODULAR para arquiteto de tier fraco) e BF26-03 (upsert não-nó retornando APPLIED_PROVED/formal sem prova), mais três ramos não verificados (exporter vazio, graph_commit SMT-falso, equivalência fuzz sem propriedade) e a dívida de baseline Phase 5 (staging .docs-build). Correção obrigatória em andamento sobre <code>c592887</code> (sweep por sítio AST/contexto com contraprova, garantia real do arquiteto até o recibo, APPLIED_VALIDATED neutro para não-nós, testes dos ramos pendentes, dívida Phase 5 corrigida na raiz). CLOSED_VERIFIED vedado até correção + reexecução independente dos PoCs. Fase 27/28/29 seguem PLANNED. Relatório: <code>docs/project/auditoria-fase26/AX-PHASE26-002_RELATORIO_CORRETIVO.md</code>.</li>
+<li>Nota de Correção Fase 26 — Rodada 2 (15/12/2026 — READY_FOR_REAUDIT, reauditorias REPROVADAS): A correção publicada em <code>9ef7ff5</code> foi reprovada pelo peer Muse (B-R2-01 sweep por ocorrência, B-R2-02 harness JS com Node) e pela reauditoria cruzada Luna (BF26-01 residual — mesma função/literal colapsa no inventário; BF26-02 — exclusão Phase 5 por nome esconde .docs-build aninhado) + R26-DOC-01 (status público dessincronizado) e R26-HYG-01 (coletor do sweep sem fechar handles). Rodada corretiva 2 em andamento sobre <code>9ef7ff5</code>: inventário por ocorrência individual (ordinal por contexto, sem truncamento), exclusão Phase 5 só no staging da raiz com contraprova aninhada, stub JS completo do mount, handles fechados e recibo swarm sem VERIFIED sem prova. CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores; Fase 27 PLANNED. Relatório: <code>docs/project/auditoria-fase26/AX-PHASE26-003_RELATORIO_CORRETIVO2.md</code>.</li>
 </ul>
 <h1 id="1-objetivo-e-principios-de-auditoria">1. Objetivo e Princípios de Auditoria<a class="headerlink" href="#1-objetivo-e-principios-de-auditoria" title="Permanent link">&para;</a></h1>
 <p>Este documento estabelece o sistema oficial de organização, nomenclatura, versionamento e rastreabilidade de todos os artefatos de especificação, planejamento, decisões arquiteturais e código-fonte da linguagem AI-Native AXIOM-0.</p>

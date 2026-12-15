@@ -45,11 +45,12 @@ class TestAxiomPhase5Packaging(unittest.TestCase):
         pt_markers = re.compile(r"\b(PROVADO|FORMALMENTE|REQUER|NÃO|Relatório|Rascunho|Especificação)\b")
         scanned = 0
         for root, dirs, files in os.walk(REPO_ROOT):
-            # ".docs-build" is generated mkdocs staging (build output, like
-            # build/dist): its config embeds historical PT page titles from
-            # source filenames; it is not shipped source. Phase 26 baseline
-            # debt fix (Luna re-audit: failure only when staging exists).
-            dirs[:] = [d for d in dirs if d not in ("__pycache__", "build", "dist", ".git", ".docs-build")]
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", "build", "dist", ".git")]
+            # Phase 26 corrective BF26-02: only the ROOT generated mkdocs
+            # staging (.docs-build/ at repo root, build output like
+            # build/dist) is excluded — never a nested .docs-build.
+            if os.path.relpath(root, REPO_ROOT) == ".":
+                dirs[:] = [d for d in dirs if d != ".docs-build"]
             # Phase 20 r4: docs/project/ is the historical PT-BR project
             # archive (governance, audit trail, phase reports). The 100%
             # English audit scopes code + normative docs, not the archive.

@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/prompt-validacao-f26/">
       
       
-        <link rel="prev" href="../ax-phase26-002-relatorio-corretivo/">
+        <link rel="prev" href="../ax-phase26-reaudit-c592887/">
       
       
         <link rel="next" href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/">
@@ -3219,6 +3219,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5209,6 +5215,90 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-003-relatorio-corretivo2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 2 — Fase 26 (re-auditorias sobre 9ef7ff5 REPROVADAS)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-reaudit-9ef7ff5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-reaudit-c592887/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -5309,6 +5399,17 @@
     <span class="md-ellipsis">
       
         Veredito (formato obrigatório)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-2-re-auditorias-sobre-9ef7ff5-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 2 (re-auditorias sobre 9ef7ff5 REPROVADAS)
       
     </span>
   </a>
@@ -5749,6 +5850,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-2-re-auditorias-sobre-9ef7ff5-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 2 (re-auditorias sobre 9ef7ff5 REPROVADAS)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adendo-rodada-corretiva-re-auditoria-c592887-reprovada" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5915,6 +6027,32 @@ Declare explicitamente tudo o que você <strong>não</strong> executou.</p>
   guard/status/campos sem redefini-los).</li>
 </ul>
 <hr />
+<h2 id="adendo-rodada-corretiva-2-re-auditorias-sobre-9ef7ff5-reprovadas">Adendo — rodada corretiva 2 (re-auditorias sobre <code>9ef7ff5</code> REPROVADAS)<a class="headerlink" href="#adendo-rodada-corretiva-2-re-auditorias-sobre-9ef7ff5-reprovadas" title="Permanent link">&para;</a></h2>
+<p>A correção publicada em <code>9ef7ff5</code> foi reprovada pelo peer Muse
+(B-R2-01, B-R2-02) e pela re-auditoria cruzada Luna (BF26-01
+residual, BF26-02, R26-DOC-01, R26-HYG-01). Pareceres integrais em
+<code>docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_9EF7FF5.md</code> e
+<code>..._C592887.md</code>. Antes dos grupos originais, reexecute:</p>
+<ol>
+<li><strong>BF26-01 residual:</strong> copie <code>axiomc/synth.py</code>, insira
+   <code>_x = "SYNTHESIZED_PROVED"</code> <strong>dentro</strong> de
+   <code>synthesize_program_cegis</code> (mesma função/literal já inventariado)
+   — o sweep deve <strong>reprovar</strong> (nova ocorrência ordinal). Refaça
+   também as contraprovas anteriores (função nova; arquivo novo).</li>
+<li><strong>BF26-02:</strong> crie <code>axiomc/.docs-build/hidden.md</code> com marcador
+   <code>Rascunho</code> e rode <code>test_03</code> da Phase 5 — deve <strong>detectar</strong>
+   (falhar); com o staging só na raiz, deve passar.</li>
+<li><strong>B-R2-02 (com Node):</strong> rode a suíte completa <strong>com Node
+   presente</strong> — <code>test_playground_detector_generic_and_executable</code>
+   deve passar sem skip; reporte contagem de skips com IDs. Sem
+   Node, declare a condição (nunca "verde incondicional").</li>
+<li><strong>Higiene/DOC:</strong> F26 sob <code>-W error::ResourceWarning</code> limpa;
+   confira README/REMEDIATION/PLAN/GOV/site no estado factual
+   (correção publicada em <code>9ef7ff5</code>; dupla reprovação;
+   <code>READY_FOR_REAUDIT</code>; <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED)
+   e recibo do swarm com <code>STATUS: CONVERGED</code> (sem <code>VERIFIED</code>) para
+   arquiteto de tier fraco.</li>
+</ol>
 <h2 id="adendo-rodada-corretiva-re-auditoria-c592887-reprovada">Adendo — rodada corretiva (re-auditoria <code>c592887</code> REPROVADA)<a class="headerlink" href="#adendo-rodada-corretiva-re-auditoria-c592887-reprovada" title="Permanent link">&para;</a></h2>
 <p>A re-auditoria cruzada sobre a entrega inicial reprovou a Fase 26
 com bloqueadores <strong>BF26-01</strong> (allowlist por par arquivo+literal não
@@ -5982,7 +6120,7 @@ endereça cada um; reexecute <strong>antes dos grupos acima</strong>:</p>
       <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
         
           
-          <a href="../ax-phase26-002-relatorio-corretivo/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Relatório corretivo — Fase 26 (re-auditoria Luna c592887 REPROVADA)">
+          <a href="../ax-phase26-reaudit-c592887/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -5992,7 +6130,7 @@ endereça cada um; reexecute <strong>antes dos grupos acima</strong>:</p>
                 Anterior
               </span>
               <div class="md-ellipsis">
-                Relatório corretivo — Fase 26 (re-auditoria Luna c592887 REPROVADA)
+                Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY
               </div>
             </div>
           </a>

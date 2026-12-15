@@ -131,6 +131,33 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
 
 ---
 
+## Adendo — rodada corretiva 2 (re-auditorias sobre `9ef7ff5` REPROVADAS)
+
+A correção publicada em `9ef7ff5` foi reprovada pelo peer Muse
+(B-R2-01, B-R2-02) e pela re-auditoria cruzada Luna (BF26-01
+residual, BF26-02, R26-DOC-01, R26-HYG-01). Pareceres integrais em
+`docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_9EF7FF5.md` e
+`..._C592887.md`. Antes dos grupos originais, reexecute:
+
+1. **BF26-01 residual:** copie `axiomc/synth.py`, insira
+   `_x = "SYNTHESIZED_PROVED"` **dentro** de
+   `synthesize_program_cegis` (mesma função/literal já inventariado)
+   — o sweep deve **reprovar** (nova ocorrência ordinal). Refaça
+   também as contraprovas anteriores (função nova; arquivo novo).
+2. **BF26-02:** crie `axiomc/.docs-build/hidden.md` com marcador
+   `Rascunho` e rode `test_03` da Phase 5 — deve **detectar**
+   (falhar); com o staging só na raiz, deve passar.
+3. **B-R2-02 (com Node):** rode a suíte completa **com Node
+   presente** — `test_playground_detector_generic_and_executable`
+   deve passar sem skip; reporte contagem de skips com IDs. Sem
+   Node, declare a condição (nunca "verde incondicional").
+4. **Higiene/DOC:** F26 sob `-W error::ResourceWarning` limpa;
+   confira README/REMEDIATION/PLAN/GOV/site no estado factual
+   (correção publicada em `9ef7ff5`; dupla reprovação;
+   `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` vedado; Fase 27 PLANNED)
+   e recibo do swarm com `STATUS: CONVERGED` (sem `VERIFIED`) para
+   arquiteto de tier fraco.
+
 ## Adendo — rodada corretiva (re-auditoria `c592887` REPROVADA)
 
 A re-auditoria cruzada sobre a entrega inicial reprovou a Fase 26

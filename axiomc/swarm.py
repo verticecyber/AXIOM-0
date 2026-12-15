@@ -158,7 +158,7 @@ class SwarmOrchestrator:
 def format_swarm_receipt(rep: SwarmExecutionReport) -> str:
     lines = [
         "!AXIOM-SWARM-RECEIPT v0.1",
-        f"STATUS: {'CONVERGED_VERIFIED' if rep.all_holes_resolved else 'INCOMPLETE_REJECTED'}",
+        f"STATUS: {'CONVERGED_VERIFIED' if (rep.all_holes_resolved and rep.architect_proved and all(a.status == 'PROVED' for r in rep.resolutions.values() for a in r.attempts if a.status != 'REJECTED')) else ('CONVERGED' if rep.all_holes_resolved else 'INCOMPLETE_REJECTED')}",
         ("ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓" if rep.architect_proved
          else f"ARCHITECT_SPEC: {getattr(rep, 'architect_status', '') or 'UNVERIFIED'} (assurance={getattr(rep, 'architect_assurance', '') or 'unknown'}; modular guarantee not SMT-proven)"),
         f"HOLES_RESOLVED: {rep.holes_resolved} / {rep.holes_total}",

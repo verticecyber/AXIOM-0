@@ -68,26 +68,34 @@ class TestPhase26TierFidelity(unittest.TestCase):
     def _check(self, source, srv=None):
         return self._call("axiom_check", {"source": source}, srv=srv)
 
-    # ---- Recursive PROVED sweep by stable site (BF26-01) -------------------
+    # ---- Recursive PROVED sweep by stable site (BF26-01 v3) -------------------
     @staticmethod
     def _collect_proved_sites(root):
-        """Collect (relpath, AST/context, literal[:80]) for every PROVED
-        string constant under axiomc/** and the C backend. Tier-name
-        tokens ("SMT_PROVED" requested tier) are exempt by design."""
+        """Collect per-OCCURRENCE sites: (relpath, AST/context, literal, ordinal).
+
+        Ordinal distinguishes repeated literals in the same context, so a
+        new emission inside an already-authorized function is a new site.
+        Tier-name tokens ("SMT_PROVED") are exempt by design. Handles are
+        always closed (R26-HYG-01).
+        """
         import ast as _ast
         sites = set()
         pat = re.compile(r'"[^"\n]*PROVED[^"\n]*"|\'[^\'\n]*PROVED[^\'\n]*\'')
 
-        def _scan_c(path, rel):
+        def _scan_c(path, rel, counter):
             fn_ctx = "<module>"
-            for line in open(path, encoding="utf-8", errors="ignore"):
-                m = re.match(r"^(?:static\s+|inline\s+)*[\w\*]+\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{", line)
-                if m:
-                    fn_ctx = "<c:" + m.group(1) + ">"
-                for mm in pat.finditer(line):
-                    if mm.group(0) in ('"SMT_PROVED"', "'SMT_PROVED'"):
-                        continue
-                    sites.add((rel, fn_ctx, mm.group(0)[:80]))
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                for line in fh:
+                    m = re.match(r"^(?:static\s+|inline\s+)*[\w\*]+\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{", line)
+                    if m:
+                        fn_ctx = "<c:" + m.group(1) + ">"
+                    for mm in pat.finditer(line):
+                        if mm.group(0) in ('"SMT_PROVED"', "'SMT_PROVED'"):
+                            continue
+                        key = (rel, fn_ctx, mm.group(0))
+                        ordinal = counter.get(key, 0)
+                        counter[key] = ordinal + 1
+                        sites.add((rel, fn_ctx, mm.group(0), ordinal))
 
         axiomc_root = os.path.join(root, "axiomc")
         for dirpath, dirs, files in os.walk(axiomc_root):
@@ -96,12 +104,15 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 path = os.path.join(dirpath, fn)
                 rel = os.path.relpath(path, root)
                 if fn.endswith(".py"):
+                    with open(path, encoding="utf-8", errors="ignore") as fh:
+                        src = fh.read()
                     try:
-                        tree = _ast.parse(open(path, encoding="utf-8", errors="ignore").read())
+                        tree = _ast.parse(src)
                     except SyntaxError:
                         continue
+                    consts = []
 
-                    def visit(node, ctx, _rel=rel):
+                    def visit(node, ctx):
                         for child in _ast.iter_child_nodes(node):
                             nctx = ctx
                             if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
@@ -111,64 +122,83 @@ class TestPhase26TierFidelity(unittest.TestCase):
                             if isinstance(child, _ast.Constant) and isinstance(child.value, str):
                                 v = child.value
                                 if "PROVED" in v and v != "SMT_PROVED":
-                                    sites.add((_rel, nctx, v[:80]))
-                            visit(child, nctx, _rel)
+                                    consts.append((child.lineno, child.col_offset, nctx, v))
+                            visit(child, nctx)
                     visit(tree, "<module>")
+                    counter = {}
+                    for _ln, _col, ctx, v in sorted(consts):
+                        key = (rel, ctx, v)
+                        ordinal = counter.get(key, 0)
+                        counter[key] = ordinal + 1
+                        sites.add((rel, ctx, v, ordinal))
                 elif fn.endswith((".c", ".gbnf")):
-                    _scan_c(path, rel)
+                    _scan_c(path, rel, {})
         native_c = os.path.join(root, "native", "axiom_native.c")
         if os.path.exists(native_c):
-            _scan_c(native_c, "native/axiom_native.c")
+            _scan_c(native_c, "native/axiom_native.c", {})
         return sites
 
     _EXPECTED_PROVED_SITES = {
-        ('axiomc/cli.py', 'main', 'EQUIV_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/cli.py', 'main', 'SYNTHESIZED_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', '"UNSUPPORTED_IN_NATIVE_SUBSET: proof tier \'%s\' on @node %s outside native subset'): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'APPLIED_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', 'REJECTED_UNPROVED'): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', 'OPEN_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'APPLIED_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'EQUIV_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'reanchor_lens_edits', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'reanchor_lens_edits', 'REANCHORED_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/lens.py', 'render_lens', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'render_lens', 'PROVED ✓'): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/lens.py', 'render_node_lens', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'render_node_lens', '[FORMALLY PROVED ✓]'): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/lens.py', 'render_node_lens', '[REQUIRES RESYNTHESIS / UNPROVED ⚠]'): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/lsp_server.py', 'AxiomLSPServer._compute_diagnostics', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_aarch64', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_wasm', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_x86_64', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_emit_gpu', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_run_wasm', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/multi_theory.py', 'verify_systems_qfbv', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/multi_theory.py', 'verify_tensor_intervals', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/net_swarm.py', 'AxiomDistributedSwarmClient.execute_distributed', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', 'PUBLISHED_SMT_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/smt_verifier.py', '<module>', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED'): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "' under TIER: SMT_PROVED"): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', 'aggregate_verdict', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', 'output_property_clauses', 'POST + INV + OUT type-rule clauses (the evaluated output property).\n\n    Phase 2'): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/smt_verifier.py', 'verify_equivalence', 'EQUIV_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/smt_verifier.py', 'verify_equivalence', 'Equivalence = equality of outputs over PRE. Nodes declared\n    RUNTIME_CHECKED a'): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', '!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED ('): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', ')\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requ'): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', 'verify_program_smt', 'EQUIV_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/smt_verifier.py', 'verify_program_smt', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/swarm.py', 'SwarmOrchestrator.execute_swarm', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/swarm.py', 'format_swarm_receipt', 'ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓'): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/synth.py', 'synthesize_program_cegis', '!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\nTARGET:     @node '): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED'): 'SMT verdict literal — emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED'): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('native/axiom_native.c', '<c:ax_subset_gate>', '"UNSUPPORTED_IN_NATIVE_SUBSET: proof tier \'%s\' on @node %s outside native subset'): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/cli.py', 'main', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/cli.py', 'main', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', '"UNSUPPORTED_IN_NATIVE_SUBSET: proof tier \'%s\' on @node %s outside native subset (check requires SMT_PROVED)"', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'APPLIED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'APPLIED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', 'REJECTED_UNPROVED', 0): 'badge/comparison gated on SMT verdict at this site',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', 'OPEN_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'APPLIED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'APPLIED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'EQUIV_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'EQUIV_PROVED', 2): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/lens.py', 'reanchor_lens_edits', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/lens.py', 'reanchor_lens_edits', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/lens.py', 'reanchor_lens_edits', 'REANCHORED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/lens.py', 'render_lens', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/lens.py', 'render_lens', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/lens.py', 'render_lens', 'PROVED ✓', 0): 'badge/comparison gated on SMT verdict at this site',
+        ('axiomc/lens.py', 'render_node_lens', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/lens.py', 'render_node_lens', '[FORMALLY PROVED ✓]', 0): 'badge/comparison gated on SMT verdict at this site',
+        ('axiomc/lens.py', 'render_node_lens', '[REQUIRES RESYNTHESIS / UNPROVED ⚠]', 0): 'badge/comparison gated on SMT verdict at this site',
+        ('axiomc/lsp_server.py', 'AxiomLSPServer._compute_diagnostics', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_aarch64', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_wasm', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_x86_64', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_emit_gpu', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_run_wasm', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/multi_theory.py', 'verify_systems_qfbv', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/multi_theory.py', 'verify_tensor_intervals', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/net_swarm.py', 'AxiomDistributedSwarmClient.execute_distributed', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', 'PUBLISHED_SMT_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/smt_verifier.py', '<module>', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 1): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/smt_verifier.py', 'output_property_clauses', 'POST + INV + OUT type-rule clauses (the evaluated output property).\n\n    Phase 26 counted-set declaration (per tier): SMT_PROVED and fuzz\n    evaluate exactly this set; RUNTIME_CHECKED compiles only POST\n    predicates as runtime assertions, so its properties_instrumented\n    counts POST clauses (properties_checked stays 0 until an observed\n    run evaluates them). MCP records mirror these fields verbatim.\n    ', 0): 'documentation/error text describing the SMT gate (category iii)',
+        ('axiomc/smt_verifier.py', 'verify_equivalence', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/smt_verifier.py', 'verify_equivalence', "Equivalence = equality of outputs over PRE. Nodes declared\n    RUNTIME_CHECKED are still SMT-proved *for the equivalence relation*\n    (engine Z3-QF_BV ⇒ EQUIV_PROVED refers to that proof, not to the\n    nodes' declared tier); fuzz-tier nodes use bounded sampling\n    (⇒ EQUIV_FUZZ_BOUNDED). Documented per Phase 26 corrective round.", 0): 'documentation/error text describing the SMT gate (category iii)',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', '!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED (', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', ')\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition', 0): 'documentation/error text describing the SMT gate (category iii)',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 2): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/smt_verifier.py', 'verify_program_smt', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/smt_verifier.py', 'verify_program_smt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/swarm.py', 'SwarmOrchestrator.execute_swarm', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/swarm.py', 'format_swarm_receipt', 'ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓', 0): 'documentation/error text describing the SMT gate (category iii)',
+        ('axiomc/swarm.py', 'format_swarm_receipt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/synth.py', 'synthesize_program_cegis', '!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\nTARGET:     @node ', 0): 'documentation/error text describing the SMT gate (category iii)',
+        ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
+        ('native/axiom_native.c', '<c:ax_subset_gate>', '"UNSUPPORTED_IN_NATIVE_SUBSET: proof tier \'%s\' on @node %s outside native subset (check requires SMT_PROVED)"', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
     }
 
     def test_proved_sweep_sites_exact(self):
@@ -181,26 +211,65 @@ class TestPhase26TierFidelity(unittest.TestCase):
         for _site, why in self._EXPECTED_PROVED_SITES.items():
             self.assertTrue(why.strip(), f"empty justification for {_site}")
 
-    def test_sweep_counterproof_injected_emission_fails(self):
-        # BF26-01 counterproof: an allowed literal emitted from a NEW
-        # unverified function inside an already-authorized file must be
-        # detected as an unexpected site (the old pair-collapse passed).
+    def test_sweep_counterproof_injected_emissions_fail(self):
+        # BF26-01: (1) new emission inside an already-authorized function
+        # (same context, same literal) must be a NEW site and fail;
+        # (2) new function in an authorized file must fail;
+        # (3) new literal in an unauthorized file must fail.
         tmp_root = os.path.join(self.tmp, "sweep_tree")
         os.makedirs(os.path.join(tmp_root, "axiomc"))
         shutil.copy(os.path.join(REPO_ROOT, "axiomc", "synth.py"),
                     os.path.join(tmp_root, "axiomc", "synth.py"))
+        with open(os.path.join(tmp_root, "axiomc", "synth.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        marker = "    from .static_analyzer import analyze_program_static as _analyze\n"
+        assert marker in src
+        with open(os.path.join(tmp_root, "axiomc", "synth.py"), "w", encoding="utf-8") as fh:
+            fh.write(src.replace(marker, marker + "    _unauthorized_same_fn = 'SYNTHESIZED_PROVED'\n", 1))
+        found = self._collect_proved_sites(tmp_root)
+        injected = [s for s in found if s[1] == "synthesize_program_cegis" and s[2] == "SYNTHESIZED_PROVED"]
+        self.assertGreaterEqual(len(injected), 2)
+        unexpected = found - set(self._EXPECTED_PROVED_SITES)
+        self.assertTrue(unexpected, "same-function injection not detected")
+
         with open(os.path.join(tmp_root, "axiomc", "synth.py"), "a", encoding="utf-8") as fh:
             fh.write("\n\ndef unauthorized_status():\n    return 'SYNTHESIZED_PROVED'\n")
-        found = self._collect_proved_sites(tmp_root)
-        injected = ("axiomc/synth.py", "unauthorized_status", "SYNTHESIZED_PROVED")
-        self.assertIn(injected, found)
-        self.assertNotIn(injected, set(self._EXPECTED_PROVED_SITES))
-        # And a new literal in a previously unauthorized file is caught too.
+        found2 = self._collect_proved_sites(tmp_root)
+        self.assertIn(("axiomc/synth.py", "unauthorized_status", "SYNTHESIZED_PROVED", 0), found2)
+
         os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"), exist_ok=True)
         with open(os.path.join(tmp_root, "axiomc", "experimental", "newmod.py"), "w", encoding="utf-8") as fh:
             fh.write("X = 'PHASE26_NEW_PROVED_STATUS'\n")
-        found2 = self._collect_proved_sites(tmp_root)
-        self.assertIn(("axiomc/experimental/newmod.py", "<module>", "PHASE26_NEW_PROVED_STATUS"), found2)
+        found3 = self._collect_proved_sites(tmp_root)
+        self.assertIn(("axiomc/experimental/newmod.py", "<module>", "PHASE26_NEW_PROVED_STATUS", 0), found3)
+
+    def test_phase5_nested_docs_build_not_excluded(self):
+        # BF26-02 counterproof: a nested .docs-build must NOT hide markers;
+        # the root staging dir remains excluded.
+        import tests.test_phase5_packaging_suite as p5_mod
+        orig_root = p5_mod.REPO_ROOT
+        try:
+            # nested marker must be DETECTED (test_03 raises)
+            nested_root = os.path.join(self.tmp, "p5nested", "axiomc", ".docs-build")
+            os.makedirs(nested_root)
+            with open(os.path.join(nested_root, "hidden.md"), "w", encoding="utf-8") as fh:
+                fh.write("Rascu" + "nho\n")
+            p5_mod.REPO_ROOT = os.path.join(self.tmp, "p5nested")
+            case = p5_mod.TestAxiomPhase5Packaging("test_03_oss_governance_and_100pct_english_audit")
+            with self.assertRaises(AssertionError):
+                case.test_03_oss_governance_and_100pct_english_audit()
+            # root staging excluded: same marker under root .docs-build passes
+            root_root = os.path.join(self.tmp, "p5root")
+            os.makedirs(os.path.join(root_root, ".docs-build"))
+            with open(os.path.join(root_root, ".docs-build", "mkdocs.yml"), "w", encoding="utf-8") as fh:
+                fh.write("x: Rascu" + "nho\n")
+            with open(os.path.join(root_root, "ok.py"), "w", encoding="utf-8") as fh:
+                fh.write("x = 1\n")
+            p5_mod.REPO_ROOT = root_root
+            case2 = p5_mod.TestAxiomPhase5Packaging("test_03_oss_governance_and_100pct_english_audit")
+            case2.test_03_oss_governance_and_100pct_english_audit()
+        finally:
+            p5_mod.REPO_ROOT = orig_root
 
 
     # ---- Guard F-02 on five surfaces -------------------------------------
