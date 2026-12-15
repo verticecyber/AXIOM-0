@@ -3235,6 +3235,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5256,6 +5262,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-004-relatorio-corretivo3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 3 — Fase 26 (bloqueador BF26-R2-01)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-9db85df/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial — Fase 26, rodada corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-9ef7ff5/" class="md-nav__link">
         
   
@@ -5320,6 +5382,34 @@
     
   
     Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/veredito-f26-peer-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26 rodada corretiva 2 (R3)
   
 
     
@@ -5739,7 +5829,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 23 (<code>AX-BACKEND-PARITY</code> — <code>CLOSED_VERIFIED</code>):</strong> Checked <code>Int64</code>/<code>DDIV</code> overflow guards in Wasm and <code>x86_64</code>, strict argument arity checks, and 4-way differential fuzzing against <code>semantic_oracle.py</code>. Delivered with the frozen matrix P0-18/P0-19/P0-20 closed, an independent semantic oracle, exact 128-bit DMUL/DDIV on Wasm (mul128) and x86_64 (mul/div), SP-relative AArch64 slots, WGSL 64-bit types with declared fuel, typed Wasm host-trap conversion, and a 4-way differential suite (1,000+ extreme cases + 2,000 generated cases, Oracle === C11 === Wasm === x86_64); promotion to <code>CLOSED_VERIFIED</code> requires external re-audit approval (prompt: <code>docs/project/auditoria-fase23/PROMPT_VALIDACAO_F23.md</code>). One documented divergence remains fail-closed: Wasm DDIV traps 1005 when the intermediate <code>a*10^S</code> leaves Int64 even if the final quotient fits (C11/x86_64/oracle compute it exactly in 128 bits). Closed by peer re-audit approval on 2026-12-14 over commit <code>3d03410</code> (verdict archived in <code>AX-PHASE23-001_VEREDITO_PEER.md</code>): frozen matrix green, full suite 265 tests OK with 7 expected failures (Phases 24–25), auditor's own 600-case differential fuzz with zero divergences; Wasm DDIV conservative trap accepted as fail-closed documented divergence (never a wrong value); declared caveats: same-family auditor (cross-family confirmation desirable as a note), AArch64/GPU codegen-only without execution (no qemu/naga/nvcc). Phase 24 (<code>AX-PROTO-ZERO-TRUST</code>) is released.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 24 (<code>AX-PROTO-ZERO-TRUST</code> — <code>CLOSED_VERIFIED</code>, round 2):</strong> <code>!AXIOM-MSG</code> over mTLS 1.3, asymmetric <code>Ed25519</code> <code>axucan2.</code> with <code>jti</code> anti-replay, signed <code>.axtape.json</code>, and <code>axiom mcp</code> <code>Ed25519</code> role separation (<code>architect</code> vs <code>worker</code>) + <code>dir_fd</code>/<code>O_NOFOLLOW</code> path confinement. Delivered with the frozen matrix P0-21..P0-25 closed, axucan2 Ed25519 delegation with single-use <code>jti</code> replay guard and strict payload schema, authenticated worker dispatch (fail-closed without a configured verifier) with optional mutual TLS 1.3, bounded/rate-limited framing handling, signed tapes with SMT pre-replay and strict target validation, MCP workspace confinement with architect/worker role tokens and SMT-LIB proof artifacts, and full Steps/Mem/Calls budget enforcement on fills; promotion to <code>CLOSED_VERIFIED</code> requires external re-audit approval (prompt: <code>docs/project/auditoria-fase24/PROMPT_VALIDACAO_F24.md</code>). Closed by peer re-audit approval, round 2, on 2026-12-14 over commit <code>794aeed</code> (round 1 was <code>REJECTED_WITH_BLOCKERS</code> with one executable bypass — a trusted worker self-minting a root token with <code>caps=["architect"]</code> was granted the architect role by cap declaration alone; fixed semantically by deriving the role from the operator-configured architect issuer set, fail-closed when unconfigured, and re-audited with off-script variants including delegated chains; verdict archived in <code>AX-PHASE24-001_VEREDITO_PEER_R2.md</code>: suite 279 tests OK with 2 expected failures (Phase 25), auditor fuzz 2,000 vectors clean; declared caveats: same-family auditor, localhost-only scope this round). Phase 25 (<code>AX-EVAL-REAL</code>) is released.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 25 (<code>AX-EVAL-REAL</code> — <code>CLOSED_VERIFIED</code>, round 2):</strong> Frozen <code>spec/SPEC_v0.9.md</code>, auto-generated <code>AXIOM_PRIMER.txt</code>, pre-registered <code>AX-EVAL-PROTO-001</code> with independent held-out tasks, real multi-seed LLM runs vs executed <code>python3</code>/<code>rustc</code>, real BPE token accounting, and raw JSONL logs. Delivered honest by construction: simulated mode is an internal fixture check emitting no pass@k keys and no invented Python/Rust reductions (live mode fail-closed without endpoint, primer+GBNF+seed on every adapter); primer generated from the compiler tables (9 profiles / 58 opcodes, drift raises) with <code>@import</code> documented; SPEC v0.9 frozen byte-identical to the semantic draft body; held-out H01..H04 with references executed for real (Python subprocess; Rust <code>unavailable</code> without rustc — never invented), total-loop BPE accounting via tiktoken when present (unavailable/null otherwise, claims blocked), raw JSONL attempt logs, and pass@k keys only under claim gates (live transport + real counter + N&gt;=5 seeds); AX-PAPER-001 rewritten (no TBD, no GA claims, Table 2 NOT EXECUTED, BibTeX references, P1-23 ergonomics limitation). Environment limits declared: no live endpoint, no rustc, no tiktoken wheel for the local Python — so no live-LLM results are claimed anywhere; promotion to <code>CLOSED_VERIFIED</code> requires external re-audit approval (prompt: <code>docs/project/auditoria-fase25/PROMPT_VALIDACAO_F25.md</code>). Closed by peer re-audit approval, round 2, on 2026-12-14 over commit <code>8103b9c</code> (round 1 was <code>REJECTED_WITH_BLOCKERS</code> with one executable bypass — dead-endpoint live report claimed empirical pass@k from deterministic special tasks; fixed by restricting the live denominator to standard tasks with responded transport and requiring at least one LLM-solved standard task, re-audited with variants including HTTP 500 / invalid JSON / partial control; verdicts archived in <code>AX-PHASE25-001_VEREDITO_PEER_R1.md</code> / <code>_R2.md</code>: frozen matrix + F25 suite 52 tests OK, full suite 297 tests OK with zero expected failures; declared caveats: same-family auditor, and pending external execution (real-endpoint live runs, rustc Rust arm, tiktoken cl100k) — fail-closed <code>unavailable</code> until executed; published held-out needs unpublished successor tasks for future live runs). The remediation cycle Phases 17–25 is complete.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Phase 26 (<code>AX-TIER-FIDELITY</code> — <code>READY_FOR_REAUDIT</code>, not promoted):</strong> tier fidelity across every adapter (PLAN s10 item 10 as amended): recursive PROVED sweep with automated test, NO_OUTPUT_PROPERTY guard in this phase (five surfaces), batch precedence (PARTIAL_REJECTED/INCONCLUSIVE_PARTIAL), homogeneous/mixed aggregates with RUNTIME_GUARDED for no-run runtime, properties_checked/properties_instrumented + assurance_kind defined here, proofs[] only with encoded SMT obligations, graph_commit explicit assurance, build verification separated from BUILT, additively qualified publish_status with legacy status kept, synth/swarm honest labels, LSP tier diagnostics, TLS ResourceWarning hygiene (separate non-maskable sub-delivery), generated docs regenerated. Delivered 2026-12-15; promotion to CLOSED_VERIFIED requires external re-audit (prompt: <code>docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md</code>). Phase 27 remains PLANNED and inherits guard/status/fields without redefining them. External re-audit on <code>c592887</code> REJECTED (BF26-01..03); corrective round published on <code>9ef7ff5</code> was REJECTED again by dual re-audit (BF26-01 residual, BF26-02, B-R2-02); second corrective round in progress — CLOSED_VERIFIED barred until correction and independent re-execution by both validators.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Phase 26 (<code>AX-TIER-FIDELITY</code> — <code>READY_FOR_REAUDIT</code>, not promoted):</strong> tier fidelity across every adapter (PLAN s10 item 10 as amended): recursive PROVED sweep with automated test, NO_OUTPUT_PROPERTY guard in this phase (five surfaces), batch precedence (PARTIAL_REJECTED/INCONCLUSIVE_PARTIAL), homogeneous/mixed aggregates with RUNTIME_GUARDED for no-run runtime, properties_checked/properties_instrumented + assurance_kind defined here, proofs[] only with encoded SMT obligations, graph_commit explicit assurance, build verification separated from BUILT, additively qualified publish_status with legacy status kept, synth/swarm honest labels, LSP tier diagnostics, TLS ResourceWarning hygiene (separate non-maskable sub-delivery), generated docs regenerated. Delivered 2026-12-15; promotion to CLOSED_VERIFIED requires external re-audit (prompt: <code>docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md</code>). Phase 27 remains PLANNED and inherits guard/status/fields without redefining them. External re-audit on <code>c592887</code> REJECTED (BF26-01..03); corrective round published on <code>9ef7ff5</code> was REJECTED again by dual re-audit (BF26-01 residual, BF26-02, B-R2-02); corrective round 2 published on <code>9db85df</code> was REJECTED again (BF26-R2-01: dynamically composed PROVED escapes the sweep); corrective round 3 in progress — CLOSED_VERIFIED barred until correction and independent re-execution by both validators.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Phase 27 (<code>AX-FUZZ-PROPERTY</code> — <code>PLANNED</code>, amendment awaiting owner approval):</strong> fuzz without an output property rejected at the source as <code>NO_OUTPUT_PROPERTY</code> (F-02); <code>properties_checked</code> semantics inherited from Phase 26; registry refuses property-less fuzz. Gate: <code>READY_FOR_REAUDIT</code> → external re-audit re-runs the F-02 PoCs (PLAN §10 item 11).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Phase 28 (<code>AX-FIRST-CONTACT</code> — <code>PLANNED</code>, amendment awaiting owner approval):</strong> executable <code>./axiom</code>/verified quickstart (F-04), type-formatted receipts (F-05), closed list of 11 domain examples in semantic SSA (F-07), version map on the README first page (F-08). Gate: <code>READY_FOR_REAUDIT</code> → external re-audit (PLAN §10 item 12).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Phase 29 (<code>AX-DIAGNOSTICS</code> — <code>PLANNED</code>, amendment awaiting owner approval):</strong> localized LSP diagnostics with real ranges, stable codes, structured witness and named code actions (F-06). Gate: <code>READY_FOR_REAUDIT</code> → external re-audit re-runs the LSP fixture probes (PLAN §10 item 13).</li>

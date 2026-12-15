@@ -71,16 +71,150 @@ class TestPhase26TierFidelity(unittest.TestCase):
     # ---- Recursive PROVED sweep by stable site (BF26-01 v3) -------------------
     @staticmethod
     def _collect_proved_sites(root):
-        """Collect per-OCCURRENCE sites: (relpath, AST/context, literal, ordinal).
+        """Collect per-OCCURRENCE PROVED emission sites (BF26-R2-01).
 
-        Ordinal distinguishes repeated literals in the same context, so a
-        new emission inside an already-authorized function is a new site.
-        Tier-name tokens ("SMT_PROVED") are exempt by design. Handles are
-        always closed (R26-HYG-01).
+        Key: (relpath, AST/C context, folded literal, ordinal). Constant
+        folding covers statically evaluable string composition:
+        BinOp +/%, JoinedStr with constant interpolations, chr(),
+        str.join/format/format_map over constants, bytes([...]).decode().
+        Residual (declared): composition involving non-constant values
+        (variables/calls/subscripts) is not folded — except JoinedStr,
+        whose constant fragments are also joined so a PROVED token split
+        around an interpolation still registers. Tier-name tokens
+        ("SMT_PROVED") are exempt by design. Handles always closed.
         """
         import ast as _ast
         sites = set()
         pat = re.compile(r'"[^"\n]*PROVED[^"\n]*"|\'[^\'\n]*PROVED[^\'\n]*\'')
+
+        def _fold(node):
+            if isinstance(node, _ast.Constant):
+                if isinstance(node.value, (str, int, bytes)) and not isinstance(node.value, bool):
+                    return node.value
+                return None
+            if isinstance(node, _ast.BinOp):
+                left = _fold(node.left)
+                right = _fold(node.right)
+                if left is None or right is None:
+                    return None
+                try:
+                    if isinstance(node.op, _ast.Add):
+                        r = left + right
+                    elif isinstance(node.op, _ast.Mod):
+                        r = left % right
+                    elif isinstance(node.op, _ast.Mult):
+                        if isinstance(left, (str, bytes)) and isinstance(right, int) and not isinstance(right, bool):
+                            if right < 0 or len(left) * right > 10000:
+                                return None
+                            r = left * right
+                        elif isinstance(right, (str, bytes)) and isinstance(left, int) and not isinstance(left, bool):
+                            if left < 0 or len(right) * left > 10000:
+                                return None
+                            r = left * right
+                        else:
+                            return None
+                    else:
+                        return None
+                except Exception:
+                    return None
+                if isinstance(r, (str, bytes)) and len(r) > 10000:
+                    return None
+                return r
+            if isinstance(node, _ast.JoinedStr):
+                parts = []
+                for v in node.values:
+                    if isinstance(v, _ast.Constant) and isinstance(v.value, str):
+                        parts.append(v.value)
+                    elif isinstance(v, _ast.FormattedValue):
+                        fv = _fold(v.value)
+                        if fv is None:
+                            return None
+                        if v.format_spec is not None:
+                            spec = _fold(v.format_spec)
+                            if not isinstance(spec, str):
+                                return None
+                            try:
+                                parts.append(format(fv, spec))
+                            except Exception:
+                                return None
+                        else:
+                            parts.append(str(fv))
+                    else:
+                        return None
+                return "".join(parts)
+            if isinstance(node, (_ast.List, _ast.Tuple)):
+                vals = [_fold(e) for e in node.elts]
+                if any(v is None for v in vals):
+                    return None
+                return vals
+            if isinstance(node, _ast.Dict):
+                out = {}
+                for k_node, v_node in zip(node.keys, node.values):
+                    if k_node is None:
+                        return None
+                    k = _fold(k_node)
+                    v = _fold(v_node)
+                    if not isinstance(k, str) or v is None:
+                        return None
+                    out[k] = v
+                return out
+            if isinstance(node, _ast.Call):
+                if isinstance(node.func, _ast.Name) and node.func.id == "chr" and len(node.args) == 1 and not node.keywords:
+                    a = _fold(node.args[0])
+                    if isinstance(a, int) and not isinstance(a, bool):
+                        try:
+                            return chr(a)
+                        except Exception:
+                            return None
+                    return None
+                if isinstance(node.func, _ast.Name) and node.func.id == "bytes" and len(node.args) == 1 and not node.keywords:
+                    a = _fold(node.args[0])
+                    if isinstance(a, list) and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 255 for x in a):
+                        return bytes(a)
+                    if isinstance(a, str):
+                        return a.encode()
+                    return None
+                if isinstance(node.func, _ast.Attribute):
+                    attr = node.func.attr
+                    recv = _fold(node.func.value)
+                    if recv is None:
+                        return None
+                    if attr == "join" and isinstance(recv, str) and len(node.args) == 1 and not node.keywords:
+                        seq = _fold(node.args[0])
+                        if isinstance(seq, list) and all(isinstance(x, str) for x in seq):
+                            return recv.join(seq)
+                        return None
+                    if attr == "format" and isinstance(recv, str):
+                        args = [_fold(a) for a in node.args]
+                        kwargs = {kw.arg: _fold(kw.value) for kw in node.keywords if kw.arg}
+                        if len(kwargs) != len(node.keywords) or any(a is None for a in args) or any(v is None for v in kwargs.values()):
+                            return None
+                        try:
+                            return recv.format(*args, **kwargs)
+                        except Exception:
+                            return None
+                    if attr == "format_map" and isinstance(recv, str) and len(node.args) == 1:
+                        m = _fold(node.args[0])
+                        if isinstance(m, dict):
+                            try:
+                                return recv.format_map(m)
+                            except Exception:
+                                return None
+                        return None
+                    if attr == "decode" and isinstance(recv, (bytes, bytearray)):
+                        enc = "utf-8"
+                        if node.args:
+                            e = _fold(node.args[0])
+                            if isinstance(e, str):
+                                enc = e
+                            else:
+                                return None
+                        try:
+                            return bytes(recv).decode(enc)
+                        except Exception:
+                            return None
+                return None
+            return None
 
         def _scan_c(path, rel, counter):
             fn_ctx = "<module>"
@@ -119,6 +253,16 @@ class TestPhase26TierFidelity(unittest.TestCase):
                                 nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
                             elif isinstance(child, _ast.ClassDef):
                                 nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
+                            if isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call)):
+                                fv = _fold(child)
+                                if isinstance(fv, str) and "PROVED" in fv and fv != "SMT_PROVED":
+                                    consts.append((child.lineno, child.col_offset, nctx, fv))
+                                elif isinstance(child, _ast.JoinedStr):
+                                    joined = "".join(
+                                        c.value for c in child.values
+                                        if isinstance(c, _ast.Constant) and isinstance(c.value, str))
+                                    if "PROVED" in joined:
+                                        consts.append((child.lineno, child.col_offset, nctx, joined))
                             if isinstance(child, _ast.Constant) and isinstance(child.value, str):
                                 v = child.value
                                 if "PROVED" in v and v != "SMT_PROVED":
@@ -137,6 +281,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         if os.path.exists(native_c):
             _scan_c(native_c, "native/axiom_native.c", {})
         return sites
+
 
     _EXPECTED_PROVED_SITES = {
         ('axiomc/cli.py', 'main', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
@@ -176,14 +321,18 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/net_swarm.py', 'AxiomDistributedSwarmClient.execute_distributed', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', 'PUBLISHED_SMT_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/smt_verifier.py', '<module>', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' higher-order callee  is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 1): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', 'FOLD reducer  is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "Unsupported opcode '' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', 'aggregate_verdict', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/smt_verifier.py', 'output_property_clauses', 'POST + INV + OUT type-rule clauses (the evaluated output property).\n\n    Phase 26 counted-set declaration (per tier): SMT_PROVED and fuzz\n    evaluate exactly this set; RUNTIME_CHECKED compiles only POST\n    predicates as runtime assertions, so its properties_instrumented\n    counts POST clauses (properties_checked stays 0 until an observed\n    run evaluates them). MCP records mirror these fields verbatim.\n    ', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/smt_verifier.py', 'verify_equivalence', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/smt_verifier.py', 'verify_equivalence', "Equivalence = equality of outputs over PRE. Nodes declared\n    RUNTIME_CHECKED are still SMT-proved *for the equivalence relation*\n    (engine Z3-QF_BV ⇒ EQUIV_PROVED refers to that proof, not to the\n    nodes' declared tier); fuzz-tier nodes use bounded sampling\n    (⇒ EQUIV_FUZZ_BOUNDED). Documented per Phase 26 corrective round.", 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/smt_verifier.py', 'verify_node_smt', '!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED (', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', '!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED ()\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', 'verify_node_smt', ')\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
@@ -194,6 +343,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/swarm.py', 'format_swarm_receipt', 'ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/swarm.py', 'format_swarm_receipt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/synth.py', 'synthesize_program_cegis', '!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\nTARGET:     @node ', 0): 'documentation/error text describing the SMT gate (category iii)',
+        ('axiomc/synth.py', 'synthesize_program_cegis', '!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\nTARGET:     @node  ()\nBINDINGS:   []\nCEGIS_LOOP:  round(s),  ms\nENGINE:     ', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
@@ -242,6 +392,68 @@ class TestPhase26TierFidelity(unittest.TestCase):
             fh.write("X = 'PHASE26_NEW_PROVED_STATUS'\n")
         found3 = self._collect_proved_sites(tmp_root)
         self.assertIn(("axiomc/experimental/newmod.py", "<module>", "PHASE26_NEW_PROVED_STATUS", 0), found3)
+
+    def test_sweep_dynamic_forms_detected(self):
+        # BF26-R2-01: dynamic composition forms must register sites.
+        tmp_root = os.path.join(self.tmp, "sweep_dyn")
+        os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"))
+        mutant = '''def via_concat():
+    return "PRO" + "VED"
+
+
+def via_join():
+    return "".join(["PRO", "VED"])
+
+
+def via_chr():
+    return chr(80) + "ROVED"
+
+
+def via_format():
+    return "{}VED".format("PRO")
+
+
+def via_fstring():
+    return f"{'PRO'}VED"
+
+
+def via_bytes():
+    return bytes([80, 82, 79, 86, 69, 68]).decode()
+
+
+def via_percent():
+    return "%sVED" % "PRO"
+'''
+        ns = {}
+        exec(mutant, ns)
+        for name in ("via_concat", "via_join", "via_chr", "via_format",
+                     "via_fstring", "via_bytes", "via_percent"):
+            self.assertEqual(ns[name](), "PROVED", name)
+        with open(os.path.join(tmp_root, "axiomc", "experimental", "mutant.py"), "w", encoding="utf-8") as fh:
+            fh.write(mutant)
+        found = self._collect_proved_sites(tmp_root)
+        for name in ("via_concat", "via_join", "via_chr", "via_format",
+                     "via_fstring", "via_bytes", "via_percent"):
+            self.assertTrue(
+                any(s[1] == name and "PROVED" in s[2] for s in found),
+                f"dynamic form {name} escaped the sweep")
+
+        # Same-function injection with concat form inside the authorized
+        # synthesize_program_cegis must be a NEW unexpected site.
+        shutil.copy(os.path.join(REPO_ROOT, "axiomc", "synth.py"),
+                    os.path.join(tmp_root, "axiomc", "synth.py"))
+        with open(os.path.join(tmp_root, "axiomc", "synth.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        marker = "    from .static_analyzer import analyze_program_static as _analyze\n"
+        assert marker in src
+        with open(os.path.join(tmp_root, "axiomc", "synth.py"), "w", encoding="utf-8") as fh:
+            fh.write(src.replace(marker, marker + "    _unauthorized = 'SYNTHESIZED_' + 'PRO' + 'VED'\n", 1))
+        found2 = self._collect_proved_sites(tmp_root)
+        unexpected = found2 - set(self._EXPECTED_PROVED_SITES)
+        self.assertTrue(
+            any(s[0] == "axiomc/synth.py" and s[1] == "synthesize_program_cegis"
+                and s[2] == "SYNTHESIZED_PROVED" for s in unexpected),
+            f"same-function concat injection not detected: {sorted(unexpected)[:5]}")
 
     def test_phase5_nested_docs_build_not_excluded(self):
         # BF26-02 counterproof: a nested .docs-build must NOT hide markers;

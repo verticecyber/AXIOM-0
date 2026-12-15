@@ -190,3 +190,34 @@ endereça cada um; reexecute **antes dos grupos acima**:
    `.docs-build` gerado pelo build de docs, se aplicável) — o teste
    de inglês deve passar; reporte skips com IDs e declare o
    ambiente (Node presente/ausente).
+
+
+---
+
+## Adendo — rodada corretiva 3 (re-auditorias sobre `9db85df` REPROVADAS)
+
+A correção R2 publicada em `9db85df` foi reprovada pelos dois
+validadores pelo mesmo bloqueador **BF26-R2-01**: emissor dinâmico
+de `PROVED` (concatenação/`join`/`chr`/`format`/f-string/`bytes`
+sobre constantes) escapava do inventário estático por literal.
+Pareceres integrais arquivados nesta pasta
+(`AX-PHASE26-REAUDIT_9DB85DF.md`, `VEREDITO_F26_PEER_R3.md`, além de
+R1/R2). Antes dos grupos originais, reexecute:
+
+1. **Formas dinâmicas:** no código sob auditoria, crie emissores
+   temporários com cada forma (`"PRO"+"VED"`, `"".join([...])`,
+   `chr(80)+"ROVED"`, `"{}VED".format("PRO")`, f-string com fragmento,
+   `bytes([...]).decode()`, `"%sVED" % "PRO"`) — inclusive uma
+   concatenação dentro de `synthesize_program_cegis` — e rode o teste
+   de varredura: cada forma deve aparecer como **sítio inesperado**
+   e reprovar o gate. Remova as mutações e confirme verde.
+2. **Resíduo declarado:** tente compor `PROVED` a partir de valor
+   não-constante (variável/chamada/subscript) e de f-string dividida
+   por interpolação não-constante; declare o resultado — o resíduo
+   está nomeado no relatório corretivo 3.
+3. **Estado público:** confira README/REMEDIATION/PLAN/GOV/site no
+   estado factual (R2 publicada em `9db85df`; dupla reprovação
+   BF26-R2-01; rodada 3; `READY_FOR_REAUDIT`; `CLOSED_VERIFIED`
+   vedado; Fase 27 PLANNED) e a docs gerada regenerada.
+4. **Ambiente:** reporte Node presente/ausente e contagem de skips
+   com IDs; F26 sob `-W error::ResourceWarning` sem warnings.

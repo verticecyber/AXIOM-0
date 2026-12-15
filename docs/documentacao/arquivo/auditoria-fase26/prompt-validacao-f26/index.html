@@ -16,7 +16,7 @@
         <link rel="prev" href="../ax-phase26-reaudit-c592887/">
       
       
-        <link rel="next" href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/">
+        <link rel="next" href="../veredito-f26-peer-r3/">
       
       
         
@@ -3225,6 +3225,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5246,6 +5252,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../ax-phase26-004-relatorio-corretivo3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 3 — Fase 26 (bloqueador BF26-R2-01)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-reaudit-9db85df/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial — Fase 26, rodada corretiva 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ax-phase26-reaudit-9ef7ff5/" class="md-nav__link">
         
   
@@ -5427,10 +5489,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-3-re-auditorias-sobre-9db85df-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 3 (re-auditorias sobre 9db85df REPROVADAS)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../veredito-f26-peer-r3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26 rodada corretiva 2 (R3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -5871,6 +5972,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-3-re-auditorias-sobre-9db85df-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 3 (re-auditorias sobre 9db85df REPROVADAS)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6085,6 +6197,34 @@ endereça cada um; reexecute <strong>antes dos grupos acima</strong>:</p>
    de inglês deve passar; reporte skips com IDs e declare o
    ambiente (Node presente/ausente).</li>
 </ol>
+<hr />
+<h2 id="adendo-rodada-corretiva-3-re-auditorias-sobre-9db85df-reprovadas">Adendo — rodada corretiva 3 (re-auditorias sobre <code>9db85df</code> REPROVADAS)<a class="headerlink" href="#adendo-rodada-corretiva-3-re-auditorias-sobre-9db85df-reprovadas" title="Permanent link">&para;</a></h2>
+<p>A correção R2 publicada em <code>9db85df</code> foi reprovada pelos dois
+validadores pelo mesmo bloqueador <strong>BF26-R2-01</strong>: emissor dinâmico
+de <code>PROVED</code> (concatenação/<code>join</code>/<code>chr</code>/<code>format</code>/f-string/<code>bytes</code>
+sobre constantes) escapava do inventário estático por literal.
+Pareceres integrais arquivados nesta pasta
+(<code>AX-PHASE26-REAUDIT_9DB85DF.md</code>, <code>VEREDITO_F26_PEER_R3.md</code>, além de
+R1/R2). Antes dos grupos originais, reexecute:</p>
+<ol>
+<li><strong>Formas dinâmicas:</strong> no código sob auditoria, crie emissores
+   temporários com cada forma (<code>"PRO"+"VED"</code>, <code>"".join([...])</code>,
+   <code>chr(80)+"ROVED"</code>, <code>"{}VED".format("PRO")</code>, f-string com fragmento,
+   <code>bytes([...]).decode()</code>, <code>"%sVED" % "PRO"</code>) — inclusive uma
+   concatenação dentro de <code>synthesize_program_cegis</code> — e rode o teste
+   de varredura: cada forma deve aparecer como <strong>sítio inesperado</strong>
+   e reprovar o gate. Remova as mutações e confirme verde.</li>
+<li><strong>Resíduo declarado:</strong> tente compor <code>PROVED</code> a partir de valor
+   não-constante (variável/chamada/subscript) e de f-string dividida
+   por interpolação não-constante; declare o resultado — o resíduo
+   está nomeado no relatório corretivo 3.</li>
+<li><strong>Estado público:</strong> confira README/REMEDIATION/PLAN/GOV/site no
+   estado factual (R2 publicada em <code>9db85df</code>; dupla reprovação
+   BF26-R2-01; rodada 3; <code>READY_FOR_REAUDIT</code>; <code>CLOSED_VERIFIED</code>
+   vedado; Fase 27 PLANNED) e a docs gerada regenerada.</li>
+<li><strong>Ambiente:</strong> reporte Node presente/ausente e contagem de skips
+   com IDs; F26 sob <code>-W error::ResourceWarning</code> sem warnings.</li>
+</ol>
 
 
 
@@ -6137,13 +6277,13 @@ endereça cada um; reexecute <strong>antes dos grupos acima</strong>:</p>
         
         
           
-          <a href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções">
+          <a href="../veredito-f26-peer-r3/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Veredito peer — Fase 26 rodada corretiva 2 (R3)">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções
+                Veredito peer — Fase 26 rodada corretiva 2 (R3)
               </div>
             </div>
             <div class="md-footer__button md-icon">
