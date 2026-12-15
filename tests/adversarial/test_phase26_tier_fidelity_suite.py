@@ -99,12 +99,26 @@ class TestPhase26TierFidelity(unittest.TestCase):
            getattr on a module (module first argument AND non-literal
            attribute — literal-attribute getattr is ordinary access;
            dynamic-on-instance misuse in an emitting position is
-           caught by layer 4), and C stringification (#param /
+           caught by layer 5), and C stringification (#param /
            digraph %:) in #define
            bodies (comments normalized to whitespace first, so
            #/**/x is caught). Pure token pasting (##) without
            stringification remains a declared residual.
-        4. Defense-in-depth for rogue files (explicitly NOT the
+        4. Formal-birth references (round 8 proveniência): any
+           reference to a FORMAL_CLAIMING_STATUSES member of
+           VerdictStatus outside a comparison context (member operand
+           of Compare, possibly through Tuple/List/Set/BoolOp), and
+           any call to formal_verdict / formal_equiv_verdict /
+           derived_formal_status / require_smt_evidence /
+           _mint_evidence, registers a site. Legitimate inventoried
+           birth points (verifier mints, derived births gated by
+           evidence, gated surface publications) are allowlisted by
+           exact site with evidence justification; comparisons are
+           permitted by construction and are not sites. A new module
+           returning VerdictStatus.PROVED — or mutating an
+           allowlisted function with a new formal emission — fails
+           exactness.
+        5. Defense-in-depth for rogue files (explicitly NOT the
            completeness claim): a closed-constant string-shaped
            expression in an emitting position (return/assign/
            annassign/augassign/yield/expr subtree) outside the
@@ -128,6 +142,9 @@ class TestPhase26TierFidelity(unittest.TestCase):
         RESERVED = {str(_m) for _m in
                     list(_tmod.DeclaredTier) + list(_tmod.VerdictStatus) + list(_tmod.AssuranceKind)}
         _SUBSTR_RESERVED = {v for v in RESERVED if "PROVED" in v}
+        _FORMAL_NAMES = {m.name for m in _tmod.VerdictStatus if m in _tmod.FORMAL_CLAIMING_STATUSES}
+        _FORMAL_CALLS = {"formal_verdict", "formal_equiv_verdict", "derived_formal_status",
+                         "require_smt_evidence", "_mint_evidence"}
         sites = set()
 
         # ---------------- Python side ----------------
@@ -466,11 +483,14 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     return True
                 return False
 
-            def visit(node, ctx, bound, kinds, in_sink=False, prohib_done=False):
+            def visit(node, ctx, bound, kinds, in_sink=False, prohib_done=False, cmp_ctx=False):
                 for child in _ast.iter_child_nodes(node):
                     nctx = ctx
                     if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
                         nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
+                    child_cmp = cmp_ctx and isinstance(node, (_ast.Tuple, _ast.List, _ast.Set, _ast.BoolOp, _ast.UnaryOp))
+                    if isinstance(node, _ast.Compare):
+                        child_cmp = True
                     child_sink = in_sink or (isinstance(node, (_ast.Return, _ast.Assign, _ast.AnnAssign, _ast.AugAssign, _ast.Yield, _ast.YieldFrom)) and child is getattr(node, "value", None))
                     if isinstance(node, _ast.Expr) and child is getattr(node, "value", None) and isinstance(child, _ast.Call) and isinstance(child.func, _ast.Name) and child.func.id == "print":
                         child_sink = True
@@ -507,6 +527,12 @@ class TestPhase26TierFidelity(unittest.TestCase):
                             if module_first and not literal_attr:
                                 consts.append((child.lineno, child.col_offset, nctx, "<BANNED_CALL:getattr-dynamic>"))
                                 registered = True
+                    if isinstance(child, _ast.Attribute) and isinstance(child.value, _ast.Name) and child.value.id == "VerdictStatus" and child.attr in _FORMAL_NAMES and not child_cmp:
+                        consts.append((child.lineno, child.col_offset, nctx, f"<FORMAL_REF:VerdictStatus.{child.attr}>"))
+                    if isinstance(child, _ast.Call):
+                        _fname = child.func.id if isinstance(child.func, _ast.Name) else (child.func.attr if isinstance(child.func, _ast.Attribute) else None)
+                        if _fname in _FORMAL_CALLS:
+                            consts.append((child.lineno, child.col_offset, nctx, f"<FORMAL_CALL:{_fname}>"))
                     if not registered and child_sink and not prohib_done and isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call, _ast.Subscript, _ast.IfExp)):
                         marker = _prohibited_marker(child, bound, kinds, imps, local_defs)
                         if marker is not None:
@@ -515,7 +541,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     if isinstance(child, (_ast.For, _ast.While)) and _visit_loops(child, nctx, bound, kinds, child_sink):
                         pass
                     else:
-                        visit(child, nctx, bound, kinds, child_sink, child_prohib_done)
+                        visit(child, nctx, bound, kinds, child_sink, child_prohib_done, child_cmp)
                     _propagate(child, nctx, bound, kinds)
 
             visit(tree, "<module>", {}, {})
@@ -810,34 +836,34 @@ class TestPhase26TierFidelity(unittest.TestCase):
 
 
     _EXPECTED_PROVED_SITES = {
-        ('axiomc/cli.py', 'check_source', '<UNFOLDED_CLOSED_STRING_EXPR:module:json.dumps>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/codegen_wasm.py', '_WasmBodyBuilder.finalize_body', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'emit_wit', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'encode_sleb128', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'encode_uleb128', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 1): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 2): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 3): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 4): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 5): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 6): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 1): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 2): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 3): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 4): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 5): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module._scan_cap_calls', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
-        ('axiomc/codegen_x86_64.py', '_build_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
-        ('axiomc/codegen_x86_64.py', 'generate_x86_64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
-        ('axiomc/codegen_x86_64.py', 'generate_x86_64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/cli.py', 'check_source', '<UNFOLDED_CLOSED_STRING_EXPR:module:json.dumps>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/codegen_wasm.py', '_WasmBodyBuilder.finalize_body', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'emit_wit', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'encode_sleb128', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'encode_uleb128', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 1): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 2): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 3): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 4): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 5): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 6): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 1): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 2): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 3): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 4): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 5): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._scan_cap_calls', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_x86_64.py', '_build_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/codegen_x86_64.py', 'generate_x86_64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/codegen_x86_64.py', 'generate_x86_64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
         ('axiomc/data/axiom_native.c', '<c:ax_compute_node_hash>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
         ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
         ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 1): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
@@ -848,50 +874,157 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/data/axiom_native.c', '<module>', 'REJECTED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
         ('axiomc/data/axiom_native.c', '<module>', 'RUNTIME_CHECKED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
         ('axiomc/data/axiom_native.c', '<module>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
-        ('axiomc/experimental/codegen_aarch64.py', '_build_aarch64_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
-        ('axiomc/experimental/codegen_aarch64.py', 'generate_aarch64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
-        ('axiomc/experimental/codegen_aarch64.py', 'generate_aarch64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
-        ('axiomc/experimental/codegen_gpu.py', 'emit_wgsl_kernel', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/gbnf_gen.py', '_delegate_to_analyzer.filtered', '<UNFOLDED_CLOSED_STRING_EXPR:import:collections.Counter>', 0): 'defense-in-depth marker (R7 layer 4): collections.Counter over constant keys in GBNF analytics; audited: counting only, returns a Counter not a status',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R7 layer 4): closed f-string with call interpolation in the graph commit path; audited: commit diagnostics interpolate computed ids/hashes, construct no tier status',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 1): 'defense-in-depth marker (R7 layer 4): closed f-string with call interpolation in the graph commit path; audited: commit diagnostics interpolate computed ids/hashes, construct no tier status',
-        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
-        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R7 layer 4): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
-        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
-        ('axiomc/ir.py', '_canon_expr', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
-        ('axiomc/ir.py', '_spec_enc', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
-        ('axiomc/ir.py', '_uvar_enc', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
-        ('axiomc/ir.py', 'encode_l0_v3_binary', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
-        ('axiomc/ir.py', 'encode_l0_v3_binary', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
-        ('axiomc/lens.py', 'render_lens', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): lens rendering text assembly from constants; audited: display text built around enum members, constructs no tier status value',
-        ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'defense-in-depth marker (R7 layer 4): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
-        ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 1): 'defense-in-depth marker (R7 layer 4): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
-        ('axiomc/lsp_server.py', 'AxiomLSPServer.serve_stdio', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R7 layer 4): int() numeric conversion of a constant/bound value; audited: numeric parse only',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 1): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 2): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R7 layer 4): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
-        ('axiomc/merkle_cache.py', 'AxiomMerkleCache._read_bytes_nofollow', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
-        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
-        ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R7 layer 4): int() numeric conversion in the multi-theory verifier; audited: numeric operand handling, formal births go through tiers.formal_verdict',
-        ('axiomc/net_swarm.py', '<module>', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.Struct>', 0): 'defense-in-depth marker (R7 layer 4): wire-framing byte construction from constants; audited: network packet assembly, constructs no tier status',
-        ('axiomc/net_swarm.py', '_recv_exact', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): wire-framing byte construction from constants; audited: network packet assembly, constructs no tier status',
-        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/replay.py', 'record_execution', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
-        ('axiomc/replay.py', 'record_execution._append_event', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
-        ('axiomc/replay.py', 'replay_execution', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
-        ('axiomc/replay.py', 'verify_tape_integrity', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
-        ('axiomc/resources.py', 'get_native_compiler_source_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/resources.py', 'get_runtime_header_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'defense-in-depth marker (R7 layer 4): subscript over SMT result/observation structures; audited: reads check outcomes, status births go through tiers.formal_verdict/derived_formal_status',
-        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
-        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
-        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
-        ('axiomc/static_analyzer.py', 'analyze_node_static._join_origin', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
-        ('axiomc/synth.py', 'auto_pin_witness_test', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): pinned-test text assembly via join of constant fragments; audited: test-vector formatting, status births go through derived_formal_status',
-        ('axiomc/telemetry.py', 'format_axiom_telemetry', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry conditional formatting; audited: receipt text selection, constructs no tier status',
+        ('axiomc/experimental/codegen_aarch64.py', '_build_aarch64_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/experimental/codegen_aarch64.py', 'generate_aarch64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/experimental/codegen_aarch64.py', 'generate_aarch64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R8 layer 5): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/experimental/codegen_gpu.py', 'emit_wgsl_kernel', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/gbnf_gen.py', '_delegate_to_analyzer.filtered', '<UNFOLDED_CLOSED_STRING_EXPR:import:collections.Counter>', 0): 'defense-in-depth marker (R8 layer 5): collections.Counter over constant keys in GBNF analytics; audited: counting only, returns a Counter not a status',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', '<FORMAL_CALL:derived_formal_status>', 0): 'derived birth gated by sr.evidence (SMTProofResult from the verifier) in _applied_status',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', '<FORMAL_REF:VerdictStatus.APPLIED_FUZZ_BOUNDED>', 0): "applied-status birth from the verified result's own bounded/runtime status in _applied_status (None now yields neutral APPLIED_VALIDATED)",
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', '<FORMAL_REF:VerdictStatus.APPLIED_PROVED>', 0): "applied-status birth from the verified result's own bounded/runtime status in _applied_status (None now yields neutral APPLIED_VALIDATED)",
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', '<FORMAL_REF:VerdictStatus.APPLIED_RUNTIME_GUARDED>', 0): "applied-status birth from the verified result's own bounded/runtime status in _applied_status (None now yields neutral APPLIED_VALIDATED)",
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R8 layer 5): closed f-string with call interpolation in the graph commit path; audited: commit diagnostics interpolate computed ids/hashes, construct no tier status',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 1): 'defense-in-depth marker (R8 layer 5): closed f-string with call interpolation in the graph commit path; audited: commit diagnostics interpolate computed ids/hashes, construct no tier status',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.OPEN_PROVED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.OPEN_RUNTIME_GUARDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.OPEN_VERIFIED_FUZZ_BOUNDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.OPEN_VERIFIED_MIXED_TIERS>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.OPEN_VERIFIED_RUNTIME_CHECKED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.RUNTIME_GUARDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.VERIFIED_FUZZ_BOUNDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.VERIFIED_MIXED_TIERS>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', '<FORMAL_REF:VerdictStatus.VERIFIED_RUNTIME_CHECKED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_CALL:derived_formal_status>', 0): 'derived birth gated by evidence at this exact upsert point (equiv result evidence / aggregate-validated cone evidences)',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_CALL:derived_formal_status>', 1): 'derived birth gated by evidence at this exact upsert point (equiv result evidence / aggregate-validated cone evidences)',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.APPLIED_FUZZ_BOUNDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.APPLIED_FUZZ_BOUNDED>', 1): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.APPLIED_PROVED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.APPLIED_PROVED>', 1): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.APPLIED_RUNTIME_GUARDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.APPLIED_RUNTIME_GUARDED>', 1): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.APPLIED_VERIFIED_MIXED_TIERS>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.RUNTIME_GUARDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.VERIFIED_FUZZ_BOUNDED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.VERIFIED_MIXED_TIERS>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', '<FORMAL_REF:VerdictStatus.VERIFIED_RUNTIME_CHECKED>', 0): 'translation-map birth/consumption gated by the aggregate_verdict outcome in this function (formal aggregate itself evidence-validated); keys consume, values are the inventoried births at this exact map',
+        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R8 layer 5): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
+        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R8 layer 5): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
+        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
+        ('axiomc/ir.py', '_canon_expr', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', '_spec_enc', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', '_uvar_enc', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', 'encode_l0_v3_binary', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R8 layer 5): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', 'encode_l0_v3_binary', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/lens.py', 'reanchor_lens_edits', '<FORMAL_CALL:derived_formal_status>', 0): 'derived birth gated by smt_res.evidence from verify_node_smt in reanchor_lens_edits',
+        ('axiomc/lens.py', 'reanchor_lens_edits', '<FORMAL_REF:VerdictStatus.REANCHORED_PROVED>', 0): 'derived-status member consumed by derived_formal_status at this exact point (evidence-gated)',
+        ('axiomc/lens.py', 'render_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
+        ('axiomc/lens.py', 'render_lens', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R8 layer 5): lens rendering text assembly from constants; audited: display text built around enum members, constructs no tier status value',
+        ('axiomc/lens.py', 'render_node_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
+        ('axiomc/lens.py', 'render_node_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 1): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
+        ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'defense-in-depth marker (R8 layer 5): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
+        ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 1): 'defense-in-depth marker (R8 layer 5): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
+        ('axiomc/lsp_server.py', 'AxiomLSPServer.serve_stdio', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R8 layer 5): int() numeric conversion of a constant/bound value; audited: numeric parse only',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 1): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 2): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_run', '<FORMAL_REF:VerdictStatus.VERIFIED_RUNTIME_CHECKED>', 0): 'runtime-verified birth gated by observed properties_checked > 0 from an executed run in this tool (Phase 26 semantics)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_run_wasm', '<FORMAL_REF:VerdictStatus.VERIFIED_RUNTIME_CHECKED>', 0): 'runtime-verified birth gated by observed properties_checked > 0 from an executed run in this tool (Phase 26 semantics)',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R8 layer 5): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache._read_bytes_nofollow', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
+        ('axiomc/multi_theory.py', 'verify_systems_qfbv', '<FORMAL_CALL:_mint_evidence>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/multi_theory.py', 'verify_systems_qfbv', '<FORMAL_CALL:formal_verdict>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R8 layer 5): int() numeric conversion in the multi-theory verifier; audited: numeric operand handling, formal births go through tiers.formal_verdict',
+        ('axiomc/multi_theory.py', 'verify_tensor_intervals', '<FORMAL_CALL:_mint_evidence>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/multi_theory.py', 'verify_tensor_intervals', '<FORMAL_CALL:formal_verdict>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/net_swarm.py', '<module>', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.Struct>', 0): 'defense-in-depth marker (R8 layer 5): wire-framing byte construction from constants; audited: network packet assembly, constructs no tier status',
+        ('axiomc/net_swarm.py', '_recv_exact', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): wire-framing byte construction from constants; audited: network packet assembly, constructs no tier status',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', '<FORMAL_CALL:derived_formal_status>', 0): 'derived publish birth gated by require_smt_evidence over every formal capsule result in publish',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', '<FORMAL_CALL:require_smt_evidence>', 0): 'evidence validation over all formal capsule results in publish, immediately before the derived PUBLISHED_SMT_PROVED birth',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', '<FORMAL_REF:VerdictStatus.PUBLISHED_FUZZ_BOUNDED>', 0): 'publish birth gated by the assurance-kind set of all capsule metas in publish (formal branch separately evidence-derived)',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', '<FORMAL_REF:VerdictStatus.PUBLISHED_MIXED_TIERS>', 0): 'publish birth gated by the assurance-kind set of all capsule metas in publish (formal branch separately evidence-derived)',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', '<FORMAL_REF:VerdictStatus.PUBLISHED_RUNTIME_GUARDED>', 0): 'publish birth gated by the assurance-kind set of all capsule metas in publish (formal branch separately evidence-derived)',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', '<FORMAL_REF:VerdictStatus.PUBLISHED_SMT_PROVED>', 0): 'publish birth gated by the assurance-kind set of all capsule metas in publish (formal branch separately evidence-derived)',
+        ('axiomc/replay.py', 'record_execution', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/replay.py', 'record_execution._append_event', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/replay.py', 'replay_execution', '<FORMAL_REF:VerdictStatus.VERIFIED_DETERMINISTIC>', 0): 'deterministic-execution birth in replay record_execution (direct deterministic re-execution observed)',
+        ('axiomc/replay.py', 'replay_execution', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/replay.py', 'verify_tape_integrity', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R8 layer 5): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/resources.py', 'get_native_compiler_source_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/resources.py', 'get_runtime_header_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'defense-in-depth marker (R8 layer 5): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'error-message interpolation in _execute_qfbv_capsule safety text; describes a missing proof, is not a status-value emission',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', '<FORMAL_REF:VerdictStatus.PROVED>', 1): 'error-message interpolation in _execute_qfbv_capsule safety text; describes a missing proof, is not a status-value emission',
+        ('axiomc/smt_verifier.py', '_run_fuzz_tier_verification', '<FORMAL_REF:VerdictStatus.FUZZ_BOUNDED_5K_OK>', 0): 'fuzz-execution birth — bounded samples executed in _run_fuzz_tier_verification before this return',
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', '<FORMAL_CALL:derived_formal_status>', 0): "aggregate birth — aggregate_verdict validates statuses, assurance kinds, properties and (formal branch) every result's SmtEvidence before emitting at this exact point",
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', '<FORMAL_CALL:require_smt_evidence>', 0): "aggregate birth — aggregate_verdict validates statuses, assurance kinds, properties and (formal branch) every result's SmtEvidence before emitting at this exact point",
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', '<FORMAL_REF:VerdictStatus.PROVED>', 0): "aggregate birth — aggregate_verdict validates statuses, assurance kinds, properties and (formal branch) every result's SmtEvidence before emitting at this exact point",
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', '<FORMAL_REF:VerdictStatus.RUNTIME_GUARDED>', 0): "aggregate birth — aggregate_verdict validates statuses, assurance kinds, properties and (formal branch) every result's SmtEvidence before emitting at this exact point",
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', '<FORMAL_REF:VerdictStatus.VERIFIED_FUZZ_BOUNDED>', 0): "aggregate birth — aggregate_verdict validates statuses, assurance kinds, properties and (formal branch) every result's SmtEvidence before emitting at this exact point",
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', '<FORMAL_REF:VerdictStatus.VERIFIED_MIXED_TIERS>', 0): "aggregate birth — aggregate_verdict validates statuses, assurance kinds, properties and (formal branch) every result's SmtEvidence before emitting at this exact point",
+        ('axiomc/smt_verifier.py', 'aggregate_verdict', '<FORMAL_REF:VerdictStatus.VERIFIED_RUNTIME_CHECKED>', 0): "aggregate birth — aggregate_verdict validates statuses, assurance kinds, properties and (formal branch) every result's SmtEvidence before emitting at this exact point",
+        ('axiomc/smt_verifier.py', 'verify_equivalence', '<FORMAL_CALL:_mint_evidence>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/smt_verifier.py', 'verify_equivalence', '<FORMAL_CALL:formal_equiv_verdict>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/smt_verifier.py', 'verify_equivalence', '<FORMAL_REF:VerdictStatus.EQUIV_FUZZ_BOUNDED>', 0): 'fuzz-equivalence execution birth in verify_equivalence (bounded sampling executed before this return)',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', '<FORMAL_CALL:_mint_evidence>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', '<FORMAL_CALL:formal_verdict>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', '<FORMAL_REF:VerdictStatus.RUNTIME_CHECKED_ONLY>', 0): 'runtime-dispatch birth — runtime tier path in verify_node_smt (explicitly non-SMT; properties_checked stays 0 until an observed run)',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'defense-in-depth marker (R8 layer 5): subscript over SMT result/observation structures; audited: reads check outcomes, status births go through tiers.formal_verdict/derived_formal_status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R8 layer 5): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static._join_origin', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/swarm.py', 'format_swarm_receipt', '<FORMAL_REF:VerdictStatus.CONVERGED_VERIFIED>', 0): 'receipt publication gated by the architect aggregate (architect_proved) and attempt statuses in format_swarm_receipt',
+        ('axiomc/swarm.py', 'format_swarm_receipt', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'receipt publication gated by the architect aggregate (architect_proved) and attempt statuses in format_swarm_receipt',
+        ('axiomc/synth.py', 'auto_pin_witness_test', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): pinned-test text assembly via join of constant fragments; audited: test-vector formatting, status births go through derived_formal_status',
+        ('axiomc/synth.py', 'synthesize_program_cegis', '<FORMAL_CALL:derived_formal_status>', 0): 'derived birth gated by SMTProofResult.evidence minted in verify_node_smt, consumed at this exact point',
+        ('axiomc/synth.py', 'synthesize_program_cegis', '<FORMAL_CALL:derived_formal_status>', 1): 'derived birth gated by SMTProofResult.evidence minted in verify_node_smt, consumed at this exact point',
+        ('axiomc/synth.py', 'synthesize_program_cegis', '<FORMAL_REF:VerdictStatus.SYNTHESIZED_PROVED>', 0): 'derived-status member consumed by derived_formal_status at this exact point (evidence-gated); synth.py synthesize_program_cegis',
+        ('axiomc/synth.py', 'synthesize_program_cegis', '<FORMAL_REF:VerdictStatus.SYNTHESIZED_PROVED>', 1): 'derived-status member consumed by derived_formal_status at this exact point (evidence-gated); synth.py synthesize_program_cegis',
+        ('axiomc/synth.py', 'synthesize_program_cegis', '<FORMAL_REF:VerdictStatus.SYNTHESIZED_STATIC_ONLY>', 0): 'static-only birth in synthesize_program_cegis — explicitly non-formal label emitted only on the not-PROVED branch',
+        ('axiomc/telemetry.py', 'format_axiom_telemetry', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): telemetry conditional formatting; audited: receipt text selection, constructs no tier status',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.APPLIED_FUZZ_BOUNDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.APPLIED_PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.APPLIED_PROVED>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.APPLIED_RUNTIME_CHECKED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.APPLIED_RUNTIME_GUARDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.APPLIED_VERIFIED_MIXED_TIERS>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.CONVERGED_VERIFIED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.EQUIV_FUZZ_BOUNDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.EQUIV_PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.EQUIV_PROVED>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.FUZZ_BOUNDED_5K_OK>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.FUZZ_BOUNDED_5K_OK>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.OPEN_PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.OPEN_PROVED>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.OPEN_RUNTIME_GUARDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.OPEN_VERIFIED_FUZZ_BOUNDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.OPEN_VERIFIED_MIXED_TIERS>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.OPEN_VERIFIED_RUNTIME_CHECKED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PROVED>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PROVED>', 2): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PUBLISHED_FUZZ_BOUNDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PUBLISHED_MIXED_TIERS>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PUBLISHED_RUNTIME_CHECKED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PUBLISHED_RUNTIME_GUARDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PUBLISHED_SMT_PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.PUBLISHED_SMT_PROVED>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.REANCHORED_PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.REANCHORED_PROVED>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.RUNTIME_CHECKED_ONLY>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.RUNTIME_CHECKED_ONLY>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.RUNTIME_GUARDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.SYNTHESIZED_PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.SYNTHESIZED_PROVED>', 1): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.SYNTHESIZED_STATIC_ONLY>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.VERIFIED_DETERMINISTIC>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.VERIFIED_FUZZ_BOUNDED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.VERIFIED_MIXED_TIERS>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', '<module>', '<FORMAL_REF:VerdictStatus.VERIFIED_RUNTIME_CHECKED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
         ('axiomc/tiers.py', 'AssuranceKind', 'bounded_sampling', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
         ('axiomc/tiers.py', 'AssuranceKind', 'formal', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
         ('axiomc/tiers.py', 'AssuranceKind', 'mixed', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
@@ -940,8 +1073,13 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/tiers.py', 'VerdictStatus', 'VERIFIED_FUZZ_BOUNDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
         ('axiomc/tiers.py', 'VerdictStatus', 'VERIFIED_MIXED_TIERS', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
         ('axiomc/tiers.py', 'VerdictStatus', 'VERIFIED_RUNTIME_CHECKED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
-        ('axiomc/wasm_vm.py', 'AxiomWasmVM.invoke', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): wasm interpreter conditional operand formatting; audited: execution dispatch text, constructs no tier status',
-        ('axiomc/wasm_vm.py', 'AxiomWasmVM.invoke', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 1): 'defense-in-depth marker (R7 layer 4): wasm interpreter conditional operand formatting; audited: execution dispatch text, constructs no tier status',
+        ('axiomc/tiers.py', 'derived_formal_status', '<FORMAL_CALL:require_smt_evidence>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', 'formal_equiv_verdict', '<FORMAL_CALL:require_smt_evidence>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', 'formal_equiv_verdict', '<FORMAL_REF:VerdictStatus.EQUIV_PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', 'formal_verdict', '<FORMAL_CALL:require_smt_evidence>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/tiers.py', 'formal_verdict', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'central definition/birth point in axiomc/tiers.py — factory, closed-set definition or mint-capability internals (single typed center)',
+        ('axiomc/wasm_vm.py', 'AxiomWasmVM.invoke', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R8 layer 5): wasm interpreter conditional operand formatting; audited: execution dispatch text, constructs no tier status',
+        ('axiomc/wasm_vm.py', 'AxiomWasmVM.invoke', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 1): 'defense-in-depth marker (R8 layer 5): wasm interpreter conditional operand formatting; audited: execution dispatch text, constructs no tier status',
         ('native/axiom_native.c', '<c:ax_compute_node_hash>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
         ('native/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
         ('native/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 1): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
@@ -1004,6 +1142,29 @@ class TestPhase26TierFidelity(unittest.TestCase):
         found4 = self._collect_proved_sites(tmp_root)
         self.assertTrue(any(s[0] == "axiomc/experimental/newmod.py" for s in found4),
                         "new-file literal not detected")
+
+        # R8 (BF26-R7-02): formal member/call emission outside the named
+        # allowlist — new module returning the enum member directly, a
+        # fabricated formal_verdict(attest...) call, and a fresh formal
+        # reference injected inside an already-allowlisted function all
+        # register unexpected sites.
+        with open(os.path.join(tmp_root, "axiomc", "rogue_new.py"), "w", encoding="utf-8") as fh:
+            fh.write("from axiomc.tiers import VerdictStatus\n\n\ndef rogue():\n    return VerdictStatus.PROVED\n")
+        with open(os.path.join(tmp_root, "axiomc", "rogue_call.py"), "w", encoding="utf-8") as fh:
+            fh.write("from axiomc.tiers import derived_formal_status, VerdictStatus\n\n\ndef rogue2():\n    return derived_formal_status(VerdictStatus.APPLIED_PROVED, 'PROVED')\n")
+        with open(os.path.join(tmp_root, "axiomc", "synth.py"), encoding="utf-8") as fh:
+            _s2 = fh.read()
+        with open(os.path.join(tmp_root, "axiomc", "synth.py"), "w", encoding="utf-8") as fh:
+            fh.write(_s2.replace(marker, marker + "    _rogue_ref = VerdictStatus.SYNTHESIZED_PROVED\n", 1))
+        found5 = self._collect_proved_sites(tmp_root)
+        unexpected5 = found5 - set(self._EXPECTED_PROVED_SITES)
+        self.assertTrue(any(s[0] == "axiomc/rogue_new.py" and s[2] == "<FORMAL_REF:VerdictStatus.PROVED>" for s in unexpected5),
+                        "rogue module formal member return not detected")
+        self.assertTrue(any(s[0] == "axiomc/rogue_call.py" and s[2] == "<FORMAL_CALL:derived_formal_status>" for s in unexpected5),
+                        "rogue derived_formal_status call not detected")
+        self.assertTrue(any(s[0] == "axiomc/synth.py" and s[1] == "synthesize_program_cegis"
+                            and s[2] == "<FORMAL_REF:VerdictStatus.SYNTHESIZED_PROVED>" for s in unexpected5),
+                        "formal reference injected into allowlisted function not detected")
 
     def test_sweep_dynamic_forms_detected(self):
         # BF26-R2-01 + BF26-R4-01 + BF26-R5-LUNA-01/02 + BF26-R5-PEER-01 +
@@ -1322,21 +1483,82 @@ def via_bytes_translate():
             f"same-function concat injection not detected: {sorted(unexpected)[:5]}")
 
     def test_central_factory_gates_formal_births(self):
-        # R7 center: formal births require executed-SMT evidence; derived
-        # formal statuses require a formal basis. No evidence, no PROVED.
-        from axiomc.tiers import (ACCEPTED_VERDICTS as _CENTER_ACCEPTED,
-                                  VerdictStatus as _VS, attest_smt_proof,
-                                  derived_formal_status, formal_verdict)
+        # R8 proveniência (BF26-R7-01): fabrication via every PUBLIC path
+        # is REJECTED. There is no public mint; SmtEvidence cannot be
+        # constructed directly; formal factories and derived births take
+        # minted evidence only — never a bare enum, string, bool, count
+        # or engine label. Deliberate in-process forgery that reads the
+        # private token (object.__new__ + token theft, pickle,
+        # monkeypatch) is the declared residual of the registered
+        # threat model and is not what this test claims to stop; the
+        # token-missing forged instance below still fails closed.
+        import axiomc.tiers as _tiers
         import axiomc.smt_verifier as _sv
-        self.assertIs(_sv.ACCEPTED_VERDICTS, _CENTER_ACCEPTED)
+        self.assertIs(_sv.ACCEPTED_VERDICTS, _tiers.ACCEPTED_VERDICTS)
+        self.assertFalse(hasattr(_tiers, "attest_smt_proof"),
+                         "public mint attest_smt_proof must not exist")
+        self.assertNotIn("attest_smt_proof", getattr(_tiers, "__all__", []))
         with self.assertRaises(TypeError):
-            formal_verdict(None)
-        with self.assertRaises(ValueError):
-            formal_verdict(attest_smt_proof("z3", 0))
-        self.assertEqual(formal_verdict(attest_smt_proof("z3", 1)), _VS.PROVED)
-        with self.assertRaises(ValueError):
-            derived_formal_status(_VS.APPLIED_PROVED, _VS.FUZZ_BOUNDED_5K_OK)
-        self.assertEqual(derived_formal_status(_VS.APPLIED_PROVED, _VS.PROVED), _VS.APPLIED_PROVED)
+            _tiers.SmtEvidence("no-solver", 9)
+        with self.assertRaises(TypeError):
+            _tiers.SmtEvidence(engine="x", obligations=1, _token=object())
+        _forged = object.__new__(_tiers.SmtEvidence)
+        object.__setattr__(_forged, "engine", "x")
+        object.__setattr__(_forged, "obligations", 9)
+        for _bad in (None, "PROVED", _tiers.VerdictStatus.PROVED, 1, True, _forged):
+            with self.assertRaises((TypeError, ValueError)):
+                _tiers.formal_verdict(_bad)
+            with self.assertRaises((TypeError, ValueError)):
+                _tiers.formal_equiv_verdict(_bad)
+        for _bad_base in ("PROVED", _tiers.VerdictStatus.PROVED, True, 3, "z3", None, _forged):
+            with self.assertRaises((TypeError, ValueError)):
+                _tiers.derived_formal_status(_tiers.VerdictStatus.APPLIED_PROVED, _bad_base)
+        # Positive provenance only through a real solver execution:
+        from axiomc.lexer_parser import parse_l1 as _parse_l1
+        from axiomc.smt_verifier import verify_node_smt as _verify_node_smt
+        _prog = _parse_l1(SMT_OK)
+        _res = _verify_node_smt(_prog.nodes[0], types_by_name={t.name: t for t in _prog.types})
+        self.assertEqual(_res.status, _tiers.VerdictStatus.PROVED)
+        _ev = _tiers.require_smt_evidence(_res.evidence)
+        self.assertEqual(_tiers.formal_verdict(_ev), _tiers.VerdictStatus.PROVED)
+        self.assertEqual(
+            _tiers.derived_formal_status(_tiers.VerdictStatus.APPLIED_PROVED, _ev),
+            _tiers.VerdictStatus.APPLIED_PROVED)
+
+    def test_applied_status_none_is_neutral(self):
+        # BF26-R7-03: absence of a verification result is neutral, never
+        # the maximal formal claim. Helper + consumer path observed.
+        from axiomc.tiers import VerdictStatus as _VS
+        from axiomc.graph_workspace import AxiomGraphWorkspace as _WS
+        self.assertEqual(_WS._applied_status(None), _VS.APPLIED_VALIDATED)
+        self.assertNotEqual(_WS._applied_status(None), _VS.APPLIED_PROVED)
+        # Consumer: upserting a non-node declaration (no SMT proof of its
+        # own) publishes the neutral status, and a runtime node re-upsert
+        # never surfaces APPLIED_PROVED through the helper fallback.
+        _mgr_path = os.path.join(self.tmp, "ws_applied")
+        os.makedirs(_mgr_path, exist_ok=True)
+        _ws = _WS("ws_applied_test", policy=None)
+        _load = _ws.load_program(RUNTIME_OK)
+        self.assertNotEqual(_load.get("status"), _VS.APPLIED_PROVED)
+        self.assertNotEqual(_load.get("status"), _VS.OPEN_PROVED)
+
+    def test_gbnf_tier_rule_matches_center(self):
+        # BF26-R7-04: the GBNF tier production has a single generated
+        # definition from DeclaredTier; both static grammar files and
+        # the parser vocabulary must equal it exactly.
+        from axiomc.gbnf_gen import tier_rule as _tier_rule
+        from axiomc.tiers import DeclaredTier as _DT
+        from axiomc.lexer_parser import VALID_TIERS as _VT
+        from axiomc.ir import _L0V2_TIERS as _L0T
+        _expected = _tier_rule()
+        for _rel in ("spec/axiom0_v0.1.gbnf", "axiomc/data/axiom0_v0.1.gbnf"):
+            with open(os.path.join(REPO_ROOT, _rel), encoding="utf-8") as _fh:
+                _lines = [ln.rstrip("\n") for ln in _fh if ln.startswith("tier ::=")]
+            self.assertEqual(_lines, [_expected], _rel)
+        self.assertEqual(set(_VT), set(_DT))
+        self.assertEqual(set(_L0T), set(_DT))
+        self.assertEqual([str(_t) for _t in _DT],
+                         ["SMT_PROVED", "FUZZ_BOUNDED", "FUZZ_100K", "RUNTIME_CHECKED"])
 
 
     def test_phase5_nested_docs_build_not_excluded(self):
@@ -1739,11 +1961,15 @@ def via_bytes_translate():
         from types import SimpleNamespace
         orig_verify = mcp_mod.verify_program_smt
         orig_export = smt_mod.export_smtlib2
+        from axiomc.lexer_parser import parse_l1 as _pl1_exp
+        from axiomc.smt_verifier import verify_node_smt as _vns_exp
+        _prog_exp = _pl1_exp(SMT_OK)
+        _real_ev = _vns_exp(_prog_exp.nodes[0], types_by_name={t.name: t for t in _prog_exp.types}).evidence
         fake = SimpleNamespace(status="PROVED", node_name="#s", node_hash="#h3_x",
                                proof_tier="SMT_PROVED", engine="Z3-QF_BV",
                                obligations_checked=1, tests_passed=0, delta_report=None,
                                properties_checked=1, properties_instrumented=1,
-                               samples_checked=0, smtlib2_script="")
+                               samples_checked=0, smtlib2_script="", evidence=_real_ev)
         mcp_mod.verify_program_smt = lambda prog: [fake]
         smt_mod.export_smtlib2 = lambda *a, **k: ""
         try:

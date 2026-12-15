@@ -385,8 +385,8 @@ class AxiomGraphWorkspace:
 
     @staticmethod
     def _applied_status(sr) -> str:
-        if sr is None: return VerdictStatus.APPLIED_PROVED
-        if sr.status == VerdictStatus.PROVED: return derived_formal_status(VerdictStatus.APPLIED_PROVED, sr.status)
+        if sr is None: return VerdictStatus.APPLIED_VALIDATED
+        if sr.status == VerdictStatus.PROVED: return derived_formal_status(VerdictStatus.APPLIED_PROVED, getattr(sr, "evidence", None))
         if sr.status == VerdictStatus.FUZZ_BOUNDED_5K_OK: return VerdictStatus.APPLIED_FUZZ_BOUNDED
         return VerdictStatus.APPLIED_RUNTIME_GUARDED
 
@@ -408,7 +408,7 @@ class AxiomGraphWorkspace:
         ok, err, rev_list = self._verify_node_set(list(self.nodes.keys()))
         dt = (time.perf_counter() - t0) * 1000.0
         _records = self._assurance_records()
-        _agg, _agg_kind = aggregate_verdict(_records) if ok else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.MIXED)
+        _agg, _agg_kind = aggregate_verdict([self._proof_cache[nm][2] for nm in sorted(self.nodes) if nm in self._proof_cache]) if ok else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.MIXED)
         _open_map = {
             VerdictStatus.PROVED: VerdictStatus.OPEN_PROVED,
             VerdictStatus.VERIFIED_FUZZ_BOUNDED: VerdictStatus.OPEN_VERIFIED_FUZZ_BOUNDED,
@@ -517,7 +517,7 @@ class AxiomGraphWorkspace:
                 dt = (time.perf_counter() - t0) * 1000.0
                 return GraphUpsertResult("REJECTED_ROLLED_BACK", self.workspace_id, name, kind, impact.change_kind, "", [], len(self.nodes), len(self.nodes), round(dt, 4), er.delta_report)
             dt = (time.perf_counter() - t0) * 1000.0
-            return GraphUpsertResult(VerdictStatus.APPLIED_PROVED if er.status == VerdictStatus.EQUIV_PROVED else VerdictStatus.APPLIED_FUZZ_BOUNDED, self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4),
+            return GraphUpsertResult(derived_formal_status(VerdictStatus.APPLIED_PROVED, er.evidence) if er.status == VerdictStatus.EQUIV_PROVED else VerdictStatus.APPLIED_FUZZ_BOUNDED, self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4),
                                      assurance_kind=AssuranceKind.FORMAL if er.status == VerdictStatus.EQUIV_PROVED else AssuranceKind.BOUNDED_SAMPLING, properties_checked=getattr(er, "properties_checked", 0))
 
         ok, err, reverified = self._verify_node_set(impact.nodes_to_reverify)
@@ -546,9 +546,12 @@ class AxiomGraphWorkspace:
         else:
             _cone = [self._proof_cache[n][2] for n in dict.fromkeys([name] + list(reverified)) if n in self._proof_cache]
             _agg_u, _up_kind = aggregate_verdict(_cone) if _cone else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.FORMAL)
-            _up_status = {VerdictStatus.PROVED: VerdictStatus.APPLIED_PROVED, VerdictStatus.VERIFIED_FUZZ_BOUNDED: VerdictStatus.APPLIED_FUZZ_BOUNDED,
-                          VerdictStatus.RUNTIME_GUARDED: VerdictStatus.APPLIED_RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED: VerdictStatus.APPLIED_RUNTIME_GUARDED,
-                          VerdictStatus.VERIFIED_MIXED_TIERS: VerdictStatus.APPLIED_VERIFIED_MIXED_TIERS}.get(_agg_u, self._applied_status(_sr_up))
+            if _agg_u == VerdictStatus.PROVED:
+                _up_status = derived_formal_status(VerdictStatus.APPLIED_PROVED, _cone[0].evidence)
+            else:
+                _up_status = {VerdictStatus.VERIFIED_FUZZ_BOUNDED: VerdictStatus.APPLIED_FUZZ_BOUNDED,
+                              VerdictStatus.RUNTIME_GUARDED: VerdictStatus.APPLIED_RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED: VerdictStatus.APPLIED_RUNTIME_GUARDED,
+                              VerdictStatus.VERIFIED_MIXED_TIERS: VerdictStatus.APPLIED_VERIFIED_MIXED_TIERS}.get(_agg_u, self._applied_status(_sr_up))
         return GraphUpsertResult(
             status=_up_status,
             workspace_id=self.workspace_id, target=name, kind=kind, change_kind=impact.change_kind,
@@ -605,7 +608,7 @@ class AxiomGraphWorkspace:
             os.replace(tmp_l0, out_l0_path)
 
         _records = self._assurance_records()
-        _agg_c, _agg_kind_c = aggregate_verdict(_records)
+        _agg_c, _agg_kind_c = aggregate_verdict([self._proof_cache[nm][2] for nm in sorted(self.nodes) if nm in self._proof_cache])
         return GraphCommitResult(
             status="COMMITTED",
             workspace_id=self.workspace_id,

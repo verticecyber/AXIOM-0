@@ -186,7 +186,7 @@ def synthesize_program_cegis(src_or_ast, node_name: Optional[str] = None, max_ro
         _sr_nc = verify_node_smt(node, profile=prog.profile)
         if _sr_nc.status == VerdictStatus.PROVED:
             rec_nc = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: ALREADY_CONCRETE\nTARGET: @node {node.name} ({h})"
-            return SynthResult(derived_formal_status(VerdictStatus.SYNTHESIZED_PROVED, _sr_nc.status), node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc)
+            return SynthResult(derived_formal_status(VerdictStatus.SYNTHESIZED_PROVED, _sr_nc.evidence), node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc)
         rec_nc = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: SYNTHESIZED_STATIC_ONLY\nTARGET: @node {node.name} ({h})\nNOTE: static analysis passed; no SMT proof obtained (verdict {_sr_nc.status})"
         return SynthResult(VerdictStatus.SYNTHESIZED_STATIC_ONLY, node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc,
                            f"Static-only synthesis: SMT verdict {_sr_nc.status} (not a proof)")
@@ -237,14 +237,15 @@ def synthesize_program_cegis(src_or_ast, node_name: Optional[str] = None, max_ro
             mh = compute_node_merkle_hash(cand_node)
             dt = (time.perf_counter() - t0) * 1000.0
             bind_s = ", ".join(f"{k}={v}" for k, v in cand.items())
+            _synth_status = derived_formal_status(VerdictStatus.SYNTHESIZED_PROVED, smt_res.evidence)
             rec = (
-                f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     {VerdictStatus.SYNTHESIZED_PROVED} ✓\n"
+                f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     {_synth_status} ✓\n"
                 f"TARGET:     @node {node.name} ({mh})\n"
                 f"BINDINGS:   [{bind_s}]\n"
                 f"CEGIS_LOOP: {rnd} round(s), {dt:.3f} ms\n"
                 f"ENGINE:     {smt_res.engine}"
             )
-            return SynthResult(derived_formal_status(VerdictStatus.SYNTHESIZED_PROVED, smt_res.status), node.name, cand, rnd, dt, out_prog, emit_l1(out_prog), mh, rec)
+            return SynthResult(_synth_status, node.name, cand, rnd, dt, out_prog, emit_l1(out_prog), mh, rec)
         m_w = re.search(r"WITNESS:\s*(\{[^}]+\})", smt_res.delta_report or "")
         if m_w:
             try:

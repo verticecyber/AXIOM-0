@@ -401,3 +401,58 @@ grupos originais, reexecute:
    (centralização tipada), `READY_FOR_REAUDIT`,
    `CLOSED_VERIFIED` vedado, Fase 27 PLANNED; confira a mensagem
    do commit R7 contra o diff.
+
+## Adendo — rodada corretiva 8 (sobre `9ccd3c1`, proveniência)
+
+Os pareceres da reauditoria dupla sobre a R7 estão arquivados como
+`AX-PHASE26-REAUDIT_9CCD3C1.md` (Luna) e `VEREDITO_F26_PEER_R7.md`
+(peer Muse). Ambos REPROVARAM: a centralização de vocabulário é
+real, a proveniência era fachada. Modelo de ameaça registrado —
+**não reabra**: Python in-process não tem fronteira contra código
+hostil no mesmo processo; forja deliberada in-process (pickle,
+`object.__new__` com acesso ao token, monkeypatch) é resíduo
+declarado. O que reprova é caminho **público** que emita formal
+sem solver. Antes dos grupos originais, reexecute:
+
+1. **Fabricação via API pública reprova:** `attest_smt_proof` não
+   existe mais (nem em `__all__`); `SmtEvidence(...)` direto,
+   `formal_verdict`/`formal_equiv_verdict` com
+   `None`/`"PROVED"`/enum/bool/int/instância forjada sem token, e
+   `derived_formal_status(membro, base)` com string `"PROVED"`,
+   `VerdictStatus.PROVED`, bool, contagem ou engine devem levantar
+   — cada contraprova travada em
+   `test_central_factory_gates_formal_births` esperando **falha**
+   (teste que aceita o caminho fabricado como sucesso não conta).
+2. **Sweep de nascimentos formais:** módulo novo retornando
+   `VerdictStatus.PROVED` ou chamando
+   `formal_verdict`/`derived_formal_status` — e mutação de emissão
+   **dentro** de função já allowlistada — geram sítio inesperado
+   (`<FORMAL_REF:...>`/`<FORMAL_CALL:...>`, contraprovas em
+   `test_sweep_counterproof_injected_emissions_fail`).
+   Comparações com membros formais seguem permitidas e não são
+   sítios; cada ponto allowlistado declara arquivo, função, forma
+   AST, status produzido, evidência autorizante e justificativa no
+   inventário — allowlist por arquivo/função inteira não vale.
+3. **Inventário completo:** confira no relatório R8 a tabela de
+   status formais/derivados × produtores/superfícies (API Python,
+   CLI, MCP, graph, Registry, Lens, synth, swarm, native) contra
+   o código; nenhum produtor coberto só por allowlist ampla.
+4. **Graph:** `_applied_status(None)` é neutro
+   (`APPLIED_VALIDATED`) e o caminho consumidor do helper foi
+   observado (`test_applied_status_none_is_neutral`); o `.get`
+   eager do cone foi corrigido.
+5. **GBNF:** `gbnf_gen.tier_rule()` gera a produção `tier` de
+   `DeclaredTier`; igualdade travada contra os dois arquivos
+   estáticos e o vocabulário do parser
+   (`test_gbnf_tier_rule_matches_center`). A alegação falsa da R7
+   ("GBNF gerada de tiers.py") está corrigida no relatório R8.
+6. **PoCs por identificador:** o relatório R8 enumera cada PoC das
+   rodadas anteriores pelo identificador do teste, com esperado ×
+   observado; reexecute-os como regressão.
+7. **Ambiente/comandos:** registre comandos, contagens e ambiente
+   (Python/gcc/Node) de cada execução; teste sem Node/compilador
+   é **não executado/skip com motivo** — não transfira verde de
+   outro ambiente. Confira a mensagem do commit R8 contra o diff
+   e o estado público (R7 publicada em `9ccd3c1`, dupla reprovação
+   BF26-R7-01..04, rodada 8, `READY_FOR_REAUDIT`, `CLOSED_VERIFIED`
+   vedado, Fase 27 PLANNED).

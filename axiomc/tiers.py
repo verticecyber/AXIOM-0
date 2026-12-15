@@ -1,21 +1,24 @@
-"""Central tier/status point (Phase 26 corrective round 7).
+"""Central tier/status point (Phase 26 corrective rounds 7-8).
 
 BF26-R6-PEER-01 structural correction: reserved tier tokens and verdict
 statuses are BORN only here, as closed StrEnum vocabularies. Surfaces
 (MCP, registry, graph, LSP, swarm, synth, CLI, native) consume these
 members; no surface assembles a reserved status by string construction.
-The primary formal verdicts additionally require an ``SmtEvidence``
-attestation minted by the verifier internals only after an SMT check
-actually executed (``formal_verdict`` / ``formal_equiv_verdict``), and
-derived formal statuses require a formal basis
-(``derived_formal_status``). Enum members are ``str`` subclass values,
-so wire formats, JSON serialization and equality with plain strings are
-unchanged.
+Provenance (round 8): formal births require ``SmtEvidence`` minted by
+the private capability ``_mint_evidence`` at verifier-internal points
+that just executed a solver check — there is no public mint, direct
+``SmtEvidence`` construction raises, and ``derived_formal_status``
+takes evidence, never a bare enum/string basis. Deliberate in-process
+forgery (pickle, ``object.__new__``, monkeypatch, reading this module's
+privates) is the declared residual of the registered threat model.
+Enum members are ``str`` subclass values, so wire formats, JSON
+serialization and equality with plain strings are unchanged.
 
-C twin: ``AX_TIER_SMT_PROVED`` in ``runtime/axiom_rt.h`` (and its
-``axiomc/data/`` copy) is the native central token definition.
+C twin: ``AX_TIER_*`` / ``AX_STATUS_REJECTED`` macros in
+``axiom_native.c`` (``native/`` and its byte-identical ``axiomc/data/``
+copy) are the native central token definitions.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 
@@ -82,47 +85,123 @@ ACCEPTED_VERDICTS = frozenset({
     VerdictStatus.RUNTIME_CHECKED_ONLY,
 })
 
-_FORMAL_BASES = frozenset({
+FORMAL_CLAIMING_STATUSES = frozenset({
     VerdictStatus.PROVED,
     VerdictStatus.EQUIV_PROVED,
+    VerdictStatus.EQUIV_FUZZ_BOUNDED,
+    VerdictStatus.SYNTHESIZED_PROVED,
+    VerdictStatus.SYNTHESIZED_STATIC_ONLY,
+    VerdictStatus.APPLIED_PROVED,
+    VerdictStatus.APPLIED_FUZZ_BOUNDED,
+    VerdictStatus.APPLIED_RUNTIME_GUARDED,
+    VerdictStatus.APPLIED_RUNTIME_CHECKED,
+    VerdictStatus.APPLIED_VERIFIED_MIXED_TIERS,
+    VerdictStatus.OPEN_PROVED,
+    VerdictStatus.OPEN_VERIFIED_FUZZ_BOUNDED,
+    VerdictStatus.OPEN_VERIFIED_RUNTIME_CHECKED,
+    VerdictStatus.OPEN_RUNTIME_GUARDED,
+    VerdictStatus.OPEN_VERIFIED_MIXED_TIERS,
+    VerdictStatus.REANCHORED_PROVED,
+    VerdictStatus.PUBLISHED_SMT_PROVED,
+    VerdictStatus.PUBLISHED_FUZZ_BOUNDED,
+    VerdictStatus.PUBLISHED_RUNTIME_GUARDED,
+    VerdictStatus.PUBLISHED_RUNTIME_CHECKED,
+    VerdictStatus.PUBLISHED_MIXED_TIERS,
+    VerdictStatus.VERIFIED_FUZZ_BOUNDED,
+    VerdictStatus.VERIFIED_RUNTIME_CHECKED,
+    VerdictStatus.VERIFIED_MIXED_TIERS,
+    VerdictStatus.VERIFIED_DETERMINISTIC,
+    VerdictStatus.RUNTIME_GUARDED,
+    VerdictStatus.FUZZ_BOUNDED_5K_OK,
+    VerdictStatus.RUNTIME_CHECKED_ONLY,
+    VerdictStatus.CONVERGED_VERIFIED,
 })
+
+_DERIVABLE_FORMAL = frozenset({
+    VerdictStatus.PROVED,
+    VerdictStatus.EQUIV_PROVED,
+    VerdictStatus.SYNTHESIZED_PROVED,
+    VerdictStatus.APPLIED_PROVED,
+    VerdictStatus.OPEN_PROVED,
+    VerdictStatus.PUBLISHED_SMT_PROVED,
+    VerdictStatus.REANCHORED_PROVED,
+})
+
+# Private mint capability (R8 proveniência). The token object itself is
+# never exported; only verifier-internal birth points (same package,
+# immediately after executing and validating a solver result) may mint,
+# via _mint_evidence. Threat model (registered decision): hostile
+# in-process code (pickle, object.__new__, monkeypatch, reading this
+# module's privates) is a declared residual — the gate closes every
+# PUBLIC, documented path that emits a formal status without a solver.
+_MINT_TOKEN = object()
 
 
 @dataclass(frozen=True)
 class SmtEvidence:
-    """Attestation that an SMT check executed and discharged. Minted
-    only by ``attest_smt_proof`` at verifier birth sites (solver sat /
-    unsat-as-required), never by surfaces."""
+    """Attestation minted only at verifier birth points after a solver
+    check actually executed. Direct construction by callers raises."""
     engine: str
     obligations: int
+    _token: object = field(default=None, repr=False, compare=False)
+
+    def __post_init__(self):
+        if self._token is not _MINT_TOKEN:
+            raise TypeError(
+                "SmtEvidence is minted only by verifier internals via the "
+                "private mint capability; direct construction is not accepted")
 
 
-def attest_smt_proof(engine: str, obligations: int) -> SmtEvidence:
-    return SmtEvidence(engine=engine, obligations=int(obligations))
+def _mint_evidence(engine: str, obligations: int) -> SmtEvidence:
+    """Private mint capability. Verifier-internal use only, at the exact
+    point that just executed and validated a solver result; not exported
+    in ``__all__`` and inventoried by the sweep at each call site."""
+    return SmtEvidence(engine=engine, obligations=int(obligations), _token=_MINT_TOKEN)
 
 
-def _require_evidence(evidence: SmtEvidence) -> None:
+def require_smt_evidence(evidence: SmtEvidence) -> SmtEvidence:
+    """Validate provenance: isinstance, private mint token, obligations."""
     if not isinstance(evidence, SmtEvidence):
-        raise TypeError("formal verdict requires SmtEvidence from an executed SMT check")
+        raise TypeError("formal status requires SmtEvidence minted by the verifier")
+    if getattr(evidence, "_token", None) is not _MINT_TOKEN:
+        raise TypeError("SmtEvidence was not minted by the verifier (missing mint token)")
     if evidence.obligations <= 0:
-        raise ValueError("formal verdict requires at least one discharged obligation")
+        raise ValueError("formal status requires at least one discharged obligation")
+    return evidence
 
 
 def formal_verdict(evidence: SmtEvidence) -> VerdictStatus:
     """The single birth point of the primary formal verdict."""
-    _require_evidence(evidence)
+    require_smt_evidence(evidence)
     return VerdictStatus.PROVED
 
 
 def formal_equiv_verdict(evidence: SmtEvidence) -> VerdictStatus:
     """The single birth point of the formal equivalence verdict."""
-    _require_evidence(evidence)
+    require_smt_evidence(evidence)
     return VerdictStatus.EQUIV_PROVED
 
 
-def derived_formal_status(member: VerdictStatus, basis: object) -> VerdictStatus:
+def derived_formal_status(member: VerdictStatus, evidence: SmtEvidence) -> VerdictStatus:
     """Birth of a derived formal status (APPLIED_/OPEN_/SYNTHESIZED_/
-    PUBLISHED_SMT_...): requires a formal basis verdict/status."""
-    if VerdictStatus(basis) not in _FORMAL_BASES:
-        raise ValueError(f"derived formal status {member!r} requires a formal basis, got {basis!r}")
-    return member
+    PUBLISHED_SMT_/REANCHORED_...). The basis is SMT EVIDENCE minted by
+    the verifier — never a bare enum member, string, boolean, count or
+    engine label."""
+    if VerdictStatus(member) not in _DERIVABLE_FORMAL:
+        raise ValueError(f"{member!r} is not a derivable formal status")
+    require_smt_evidence(evidence)
+    return VerdictStatus(member)
+
+
+__all__ = [
+    "ACCEPTED_VERDICTS",
+    "AssuranceKind",
+    "DeclaredTier",
+    "FORMAL_CLAIMING_STATUSES",
+    "SmtEvidence",
+    "VerdictStatus",
+    "derived_formal_status",
+    "formal_equiv_verdict",
+    "formal_verdict",
+    "require_smt_evidence",
+]

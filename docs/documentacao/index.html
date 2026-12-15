@@ -3249,6 +3249,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5410,6 +5416,34 @@
   
   
     <li class="md-nav__item">
+      <a href="arquivo/auditoria-fase26/ax-phase26-009-relatorio-corretivo8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 8 — Fase 26 (proveniência SMT; bloqueadores BF26-R7-01/02/03/04)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5502,6 +5536,34 @@
     
   
     Reauditoria adversarial independente — Fase 26, rodada corretiva 5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arquivo/auditoria-fase26/ax-phase26-reaudit-9ccd3c1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parecer adversarial — Fase 26, rodada corretiva 7
   
 
     
@@ -5698,6 +5760,34 @@
     
   
     Veredito peer — Fase 26, rodada corretiva 6 (HEAD 6fb8975)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arquivo/auditoria-fase26/veredito-f26-peer-r7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26, rodada corretiva 7
   
 
     
@@ -6138,7 +6228,7 @@ completo <code>AX-*</code>, indexado e pesquisável. Direção visual do mantene
 minimalista, sóbrio, sério.</p>
 <div class="admonition info">
 <p class="admonition-title">Status honesto, sem maquiagem</p>
-<p>Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R6 publicada em <code>6fb8975</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas, BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01 indireções fora do centro); rodada corretiva 7 em curso (centralização tipada em <code>axiomc/tiers.py</code>); <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação. Ressalvas declaradas: uma falha operacional de
+<p>Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R7 publicada em <code>9ccd3c1</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas, BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01 indireções fora do centro, BF26-R7-01 evidência fabricável, BF26-R7-02 emissão direta de membro sem sítio, BF26-R7-03 <code>_applied_status(None)</code> formal, BF26-R7-04 GBNF duplicado); rodada corretiva 8 em curso (proveniência SMT em <code>axiomc/tiers.py</code>); <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação. Ressalvas declaradas: uma falha operacional de
 latência de cache em WSL <code>/mnt/c</code> (<code>test_phase3</code>, 5,78ms vs teto de
 5,0ms), workflows de CI ainda não ativados no caminho real,
 linhagem dos zips do Drive não verificável a partir do clone e
@@ -6219,7 +6309,7 @@ ataque em runtime ao <code>.cache_secret</code> não executado. Fonte única:
 </ul>
 <p>Cada página declara a fonte no repositório. Nada existe só no site: a
 documentação é gerada dos arquivos do repo por
-<code>scripts/build_documentacao.py</code> (175 páginas). Enquanto os workflows
+<code>scripts/build_documentacao.py</code> (178 páginas). Enquanto os workflows
 de CI não estão ativos, o HTML gerado é commitado em
 <code>docs/documentacao/</code> como fallback do GitHub Pages (branch <code>main</code>,
 pasta <code>/docs</code>); com Actions ativo, o build passa a ser no CI e o HTML

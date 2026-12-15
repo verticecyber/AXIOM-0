@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/">
       
       
-        <link rel="prev" href="../ax-phase26-008-relatorio-corretivo7/">
+        <link rel="prev" href="../ax-phase26-009-relatorio-corretivo8/">
       
       
         <link rel="next" href="../ax-phase26-reaudit-6fb8975/">
@@ -3251,6 +3251,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5409,6 +5415,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-009-relatorio-corretivo8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 8 — Fase 26 (proveniência SMT; bloqueadores BF26-R7-01/02/03/04)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -5654,6 +5688,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ax-phase26-reaudit-9ccd3c1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parecer adversarial — Fase 26, rodada corretiva 7
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ax-phase26-reaudit-9db85df/" class="md-nav__link">
         
   
@@ -5830,6 +5892,34 @@
     
   
     Veredito peer — Fase 26, rodada corretiva 6 (HEAD 6fb8975)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../veredito-f26-peer-r7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26, rodada corretiva 7
   
 
     
@@ -6325,7 +6415,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_2F8B61B.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R6 publicada em <code>6fb8975</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas, BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01 indireções fora do centro); rodada corretiva 7 em curso (centralização tipada em <code>axiomc/tiers.py</code>); <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R7 publicada em <code>9ccd3c1</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas, BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01 indireções fora do centro, BF26-R7-01 evidência fabricável, BF26-R7-02 emissão direta de membro sem sítio, BF26-R7-03 <code>_applied_status(None)</code> formal, BF26-R7-04 GBNF duplicado); rodada corretiva 8 em curso (proveniência SMT em <code>axiomc/tiers.py</code>); <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
 </div>
 <h1 id="reauditoria-adversarial-independente-fase-26-rodada-corretiva-3">Reauditoria adversarial independente — Fase 26, rodada corretiva 3<a class="headerlink" href="#reauditoria-adversarial-independente-fase-26-rodada-corretiva-3" title="Permanent link">&para;</a></h1>
 <p><strong>Parecer: REPROVADO.</strong> A correção R3 para as formas Python constantes foi reproduzida e passou. Um bloqueador novo permanece no sweep: composições estáticas de strings no C e emissores em headers C podem produzir <code>PROVED</code> sem criar sítio no inventário. Isso viola o aceite de varredura completa sob <code>axiomc/**</code>.</p>
@@ -6455,7 +6545,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
         
           
-          <a href="../ax-phase26-008-relatorio-corretivo7/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Relatório corretivo 7 — Fase 26 (centralização tipada; bloqueadores BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01)">
+          <a href="../ax-phase26-009-relatorio-corretivo8/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Relatório corretivo 8 — Fase 26 (proveniência SMT; bloqueadores BF26-R7-01/02/03/04)">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -6465,7 +6555,7 @@
                 Anterior
               </span>
               <div class="md-ellipsis">
-                Relatório corretivo 7 — Fase 26 (centralização tipada; bloqueadores BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01)
+                Relatório corretivo 8 — Fase 26 (proveniência SMT; bloqueadores BF26-R7-01/02/03/04)
               </div>
             </div>
           </a>

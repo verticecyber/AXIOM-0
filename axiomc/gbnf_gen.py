@@ -20,9 +20,19 @@ from .ast_nodes import (
 )
 
 from .policy import program_requires_policy
+from .tiers import DeclaredTier
 from .static_analyzer import analyze_program_static, compute_taint_summaries, origin_of_type as _origin_of_type, synthesize_filled_hole_node
 
 RE_IDENT_OR_REG = re.compile(r"%[0-9A-Za-z_]+|[A-Za-z_][A-Za-z0-9_]*")
+
+
+def tier_rule() -> str:
+    """Single generated definition of the GBNF tier production, derived
+    from the central DeclaredTier enum in declaration order. The static
+    grammar files (spec/axiom0_v0.1.gbnf, axiomc/data/axiom0_v0.1.gbnf)
+    are checked-in artifacts whose tier line must equal this generation
+    (locked by the Phase 26 equality test; divergence fails the gate)."""
+    return "tier ::= " + " | ".join(f'"{_t.value}"' for _t in DeclaredTier)
 
 
 def _gbnf_alt(items: List[str]) -> str:

@@ -7,7 +7,7 @@ import itertools, math, random, re, time
 from typing import Any, Dict, List, Optional, Set, Tuple
 import sympy as sp
 import z3
-from .tiers import ACCEPTED_VERDICTS, AssuranceKind, DeclaredTier, VerdictStatus, attest_smt_proof, derived_formal_status, formal_equiv_verdict, formal_verdict
+from .tiers import ACCEPTED_VERDICTS, AssuranceKind, DeclaredTier, SmtEvidence, VerdictStatus, _mint_evidence, derived_formal_status, formal_equiv_verdict, formal_verdict, require_smt_evidence
 from .ast_nodes import (
     EquivDecl, FillDecl, HoleDecl, NodeDecl, ProgramAST, TypeDecl,
     effective_domain, is_decimal_type, is_systems_type, is_tensor_type,
@@ -74,7 +74,13 @@ def aggregate_verdict(results) -> Tuple[str, str]:
     kinds = {_kind(r) for r in results}
     if kinds == {AssuranceKind.FORMAL}:
         if results and all(_st(r) == VerdictStatus.PROVED for r in results):
-            return derived_formal_status(VerdictStatus.PROVED, _st(results[0])), AssuranceKind.FORMAL
+            _evs = [(r.get("evidence") if isinstance(r, dict) else getattr(r, "evidence", None)) for r in results]
+            try:
+                for _ev in _evs:
+                    require_smt_evidence(_ev)
+            except (TypeError, ValueError):
+                return VerdictStatus.PARTIAL_REJECTED, AssuranceKind.MIXED
+            return derived_formal_status(VerdictStatus.PROVED, _evs[0]), AssuranceKind.FORMAL
         return VerdictStatus.PARTIAL_REJECTED, AssuranceKind.MIXED
     if kinds == {AssuranceKind.BOUNDED_SAMPLING}:
         return VerdictStatus.VERIFIED_FUZZ_BOUNDED, AssuranceKind.BOUNDED_SAMPLING
@@ -92,12 +98,14 @@ class SMTProofResult:
     delta_report: Optional[str] = None; smtlib2_script: str = ""
     proof_tier: str = DeclaredTier.SMT_PROVED; tests_passed: int = 0
     properties_checked: int = 0; properties_instrumented: int = 0; samples_checked: int = 0
+    evidence: Optional[SmtEvidence] = None
 
 @dataclass
 class EquivProofResult:
     node_a: str; node_b: str; status: str; engine: str
     witness: Optional[Dict[str, Any]] = None; delta_report: Optional[str] = None
     samples_checked: int = 0; properties_checked: int = 0
+    evidence: Optional[SmtEvidence] = None
 
 def _strip_outer_parens(expr: str) -> str:
     cleaned = expr.strip()
@@ -1344,13 +1352,13 @@ def verify_node_smt(node, holes_by_name=None, types_by_name=None, nodes_by_name=
     if not node.spec.post and not (out_bt in type_map and type_map[out_bt].rules):
         return SMTProofResult(node.name, node_hash, engine_name, VerdictStatus.REJECTED, 0, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED ({engine_name})\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition", "", proof_tier=node.proof_tier)
     if theory == "QF_BV_SYSTEMS":
-        st, obs, delta, smt2 = verify_systems_qfbv(node, type_map, target_kind=target_kind)
+        st, obs, delta, smt2, _ev = verify_systems_qfbv(node, type_map, target_kind=target_kind)
         _nprops = (len(node.spec.post) + len(node.spec.inv) + (len(type_map[out_bt].rules) if out_bt in type_map else 0)) if st == VerdictStatus.PROVED else 0
-        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier=DeclaredTier.SMT_PROVED, tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops)
+        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier=DeclaredTier.SMT_PROVED, tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops, evidence=_ev)
     if theory == "INTERVAL_FP":
-        st, obs, delta, smt2 = verify_tensor_intervals(node, type_map, target_kind=target_kind)
+        st, obs, delta, smt2, _ev = verify_tensor_intervals(node, type_map, target_kind=target_kind)
         _nprops = len(node.spec.post) if st == VerdictStatus.PROVED else 0
-        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier=DeclaredTier.SMT_PROVED, tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops)
+        return SMTProofResult(node.name, node_hash, engine_name, st, obs, delta, smt2, proof_tier=DeclaredTier.SMT_PROVED, tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops, evidence=_ev)
     dec_scale = get_node_decimal_scale(node) if theory == "QF_BV_DECIMAL" else 0
     def prep(e: str) -> str: return rewrite_decimal_literals_to_scaled_ints(e, dec_scale) if dec_scale > 0 else e
     int_vars = [pname for pname, ptype in node.inputs if _is_int_like_type(ptype, type_map)]
@@ -1389,7 +1397,8 @@ def verify_node_smt(node, holes_by_name=None, types_by_name=None, nodes_by_name=
                     wit, model = hit; actual_val = _bv_as_signed_int(model, ret_bv); cw = {k: wit[k] for k in int_vars if k in wit}
                     return SMTProofResult(node.name, node_hash, engine_name, VerdictStatus.REJECTED, prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    SMT_SPEC_CHECK ({engine_name})\nVIOLATED: {ck}[{ic}] -> ({rc.strip()})\nWITNESS:  {cw}\nACTUAL:   OUT = {actual_val}\nFAULT_SLICE: {compute_fault_slice(node)}\nPINNED_TEST: {auto_pin_witness_test(node, cw, actual_val)}\nREPAIR_HOLE:\n  ?hole #patch_{node.name.lstrip('#')}_{ic}\n    IN:   [{', '.join(f'{k}: {t}' for k, t in node.inputs if _is_int_like_type(t, type_map))}]\n    OUT:  {node.out_type}\n    MUST: {rc.strip()}", export_smtlib2(node, type_map, prover.last_solver), proof_tier=DeclaredTier.SMT_PROVED)
         _nprops = len(node.spec.post) + (0 if inv_consumed else len(node.spec.inv)) + (len(type_map[out_bt].rules) if out_bt in type_map else 0)
-        return SMTProofResult(node.name, node_hash, engine_name, formal_verdict(attest_smt_proof(engine_name, _nprops)), prover.obligations, None, export_smtlib2(node, type_map, prover.last_solver), proof_tier=DeclaredTier.SMT_PROVED, tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops)
+        _ev = _mint_evidence(engine_name, _nprops)
+        return SMTProofResult(node.name, node_hash, engine_name, formal_verdict(_ev), prover.obligations, None, export_smtlib2(node, type_map, prover.last_solver), proof_tier=DeclaredTier.SMT_PROVED, tests_passed=len(node.spec.tests), properties_checked=_nprops, properties_instrumented=_nprops, evidence=_ev)
     except SMTTimeoutError as tout:
         return SMTProofResult(node.name, node_hash, engine_name, VerdictStatus.UNKNOWN_TIMEOUT, prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT\nSTAGE:    SMT_TIMEOUT_FAIL_CLOSED ({engine_name})\nVIOLATED: {tout}", export_smtlib2(node, type_map, prover.last_solver), proof_tier=DeclaredTier.SMT_PROVED)
     except (SMTUnknownError, Exception) as unk:
@@ -1440,7 +1449,8 @@ def verify_equivalence(prog: ProgramAST, name_a: str, name_b: str) -> EquivProof
                 if hit is not None:
                     wit, m = hit; cw = {k: wit[k] for k in iva if k in wit}
                     return EquivProofResult(name_a, name_b, "NOT_EQUIVALENT", engine, cw, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    EQUIV_SMT_CHECK ({engine})\nWITNESS:  {cw}\nACTUAL:   {name_a}={_bv_as_signed_int(m, out_a)} != {name_b}={_bv_as_signed_int(m, out_b)}")
-        return EquivProofResult(name_a, name_b, formal_equiv_verdict(attest_smt_proof(engine, len(exits_a) * len(exits_b))), engine, properties_checked=len(output_property_clauses(na, type_map)))
+        _ev = _mint_evidence(engine, len(exits_a) * len(exits_b))
+        return EquivProofResult(name_a, name_b, formal_equiv_verdict(_ev), engine, properties_checked=len(output_property_clauses(na, type_map)), evidence=_ev)
     except SMTTimeoutError as tout: return EquivProofResult(name_a, name_b, VerdictStatus.UNKNOWN_TIMEOUT, engine, None, f"EQUIV_TIMEOUT_FAIL_CLOSED: {tout}")
     except (SMTUnknownError, Exception) as unk: return EquivProofResult(name_a, name_b, VerdictStatus.REJECTED, engine, None, f"EQUIV_UNKNOWN_FAIL_CLOSED: {unk}")
 
