@@ -345,3 +345,59 @@ reexecute:
 7. **Ambiente:** reporte Node/mkdocs presentes ou ausentes e skips
    com IDs e contagens brutas; sem mkdocs o gate de docs deve
    **falhar**, não pular.
+
+## Adendo — rodada corretiva 7 (sobre `6fb8975`, centralização tipada)
+
+Os pareceres da reauditoria dupla sobre a R6 estão arquivados como
+`AX-PHASE26-REAUDIT_6FB8975.md` (Luna) e `VEREDITO_F26_PEER_R6.md`
+(peer Muse). Ambos REPROVARAM pela mesma razão estrutural: a
+proibição da opção (a) só cobria folhas fechadas em posição
+conhecida com nome reconhecido — qualquer indireção escapava.
+Não se pede mais uma forma no sweep; pede-se o centro. Antes dos
+grupos originais, reexecute:
+
+1. **Centro único:** `axiomc/tiers.py` é o único ponto de nascimento
+   dos valores reservados (enums fechados + `SmtEvidence` +
+   `formal_verdict`/`formal_equiv_verdict`/`derived_formal_status`).
+   Confira por busca lexical independente: **zero** literais de
+   valor reservado (valor inteiro) fora do centro em `axiomc/**`
+   (Python) e no C nativo fora dos macros centrais
+   `AX_TIER_*`/`AX_STATUS_REJECTED` (duas cópias idênticas de
+   `axiom_native.c`); confira que MCP/registry/graph/LSP/swarm/
+   synth/CLI consomem membros do enum (inclusive `ACCEPTED_VERDICTS`
+   importado do centro) e que `formal_verdict(None)`/sem obrigações
+   levanta.
+2. **PoCs das seis rodadas como regressão nomeada:** a suíte F26
+   trava todas as formas históricas (literais/concat/fragmentos,
+   folding R3–R5, stringificação/include R5, comprehension
+   multi-gerador + `__import__` em variável + `exec` constante +
+   `getattr` concatenado + `map/filter/lambda` + `bytes.translate`
+   R6, macros C function-like/variádica e `#/**/x` R6) executadas/
+   compiladas imprimindo `PROVED` e exigindo sítio fora do centro.
+   Forma nova que emita `PROVED` fora do centro reprova a rodada —
+   e a resposta não pode ser "adicionamos a forma ao sweep": se
+   emite, o centro vazou (literal/construção banida/produção fora
+   do centro) e a correção é no centro. A camada de proibição
+   fechada-constante é declarada defesa secundária para
+   arquivos-rogue, **não** o mecanismo de completude; confronte
+   essa declaração com o código do coletor.
+3. **Construções banidas nomeadas:** `exec`/`eval`/`compile`/
+   `__import__` builtin, `getattr` dinâmico sobre módulo,
+   stringificação C (comentários normalizados) e invocações de
+   macro function-like/variádica cuja substituição emite valor
+   reservado devem gerar sítio em qualquer posição sob `axiomc/**`.
+4. **UCN:** o probe `\u0050` foi removido (UCN de caractere básico
+   é inválido em C11; gcc 13 rejeita, gcc 15 aceita por
+   permissividade) — gate não pode depender disso. Confira a
+   justificativa e reporte **seu** ambiente (gcc/Node/Python) com
+   cada número; verde aqui não é verde aí.
+5. **Não reabrir:** lock `--require-hashes`, docs byte a byte,
+   PLAN §11, `STATUS_LINE` (agora enumera também BF26-R6-*),
+   gate de docs fail-closed sem mkdocs, resíduos declarados
+   nomeados (relatório R7) — reexecute apenas para confirmar.
+6. **Estado público:** README/REMEDIATION/PLAN/GOV/site devem dizer
+   correção R6 publicada em `6fb8975`, dupla reprovação
+   (BF26-R6-LUNA-01/02/03, BF26-R6-PEER-01), rodada corretiva 7
+   (centralização tipada), `READY_FOR_REAUDIT`,
+   `CLOSED_VERIFIED` vedado, Fase 27 PLANNED; confira a mensagem
+   do commit R7 contra o diff.

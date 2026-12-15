@@ -7,6 +7,7 @@ import hashlib
 import json
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from .tiers import VerdictStatus
 from .ast_nodes import ProgramAST
 from .codegen_c import _c_ident
 from .codegen_wasm import generate_wasm_module
@@ -516,7 +517,7 @@ def replay_execution(
         f"OUTCOME:     {t_name}(val={tape.expected_outcome['val']}, err={e_name})"
     )
     return ReplayVerificationReport(
-        status="VERIFIED_DETERMINISTIC",
+        status=VerdictStatus.VERIFIED_DETERMINISTIC,
         node_name=tape.node_name,
         node_merkle_hash=tape.node_merkle_hash,
         tape_merkle_root=tape.tape_merkle_root,

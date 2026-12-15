@@ -3255,6 +3255,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5388,6 +5394,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-008-relatorio-corretivo7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 7 — Fase 26 (centralização tipada; bloqueadores BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5396,6 +5430,34 @@
     
   
     Reauditoria adversarial independente — Fase 26, rodada corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-6fb8975/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial independente — Fase 26, rodada corretiva 6
   
 
     
@@ -5620,6 +5682,34 @@
     
   
     Veredito peer — Fase 26, rodada corretiva 5 (HEAD 8d73bd7)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/veredito-f26-peer-r6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26, rodada corretiva 6 (HEAD 6fb8975)
   
 
     
@@ -6024,7 +6114,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: plano · Fonte no repositório: <code>docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R5 publicada em <code>8d73bd7</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas); rodada corretiva 6 em curso; <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R6 publicada em <code>6fb8975</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas, BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01 indireções fora do centro); rodada corretiva 7 em curso (centralização tipada em <code>axiomc/tiers.py</code>); <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
 </div>
 <!-- Exported from Google Drive: AX-PLAN-001 | Plano Mestre End-to-End (Roadmap Ate Deploy Open-Source GitHub) | modified 2026-12-13T18:40:21.730Z | text export, formatting simplified -->
 
@@ -6586,7 +6676,7 @@
 <td>Fase 26</td>
 <td>AX-TIER-FIDELITY</td>
 <td>F-01, F-03, N-01, N-02, N-03, N-04 + F-02 (guard mínimo, conclusão na 27) + varredura PROVED</td>
-<td>Fidelidade de tier em <strong>todas</strong> as superfícies: varredura completa em <code>axiomc/</code> por status com <code>PROVED</code> (incl. <code>synth.py</code>, <code>swarm.py</code>, <code>net_swarm.py</code>, <code>lens.py</code>, CLI), MCP (check/build/graph_commit), graph, registry (<code>publish_status</code> qualificado, compatível), LSP e equivalência; agregado honesto, <code>UNKNOWN_TIMEOUT</code> inconclusivo, <code>proofs</code> só com obrigação SMT provada, <code>properties_checked</code> <strong>definido nesta fase</strong>. Guard mínimo <code>NO_OUTPUT_PROPERTY</code> entra nesta fase (sem janela de publicação de fuzz vazio). <strong>[Status: READY_FOR_REAUDIT — correção R5 publicada em 8d73bd7; re-auditorias duplas REPROVADAS (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas); rodada corretiva 6 em andamento, CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores.]</strong></td>
+<td>Fidelidade de tier em <strong>todas</strong> as superfícies: varredura completa em <code>axiomc/</code> por status com <code>PROVED</code> (incl. <code>synth.py</code>, <code>swarm.py</code>, <code>net_swarm.py</code>, <code>lens.py</code>, CLI), MCP (check/build/graph_commit), graph, registry (<code>publish_status</code> qualificado, compatível), LSP e equivalência; agregado honesto, <code>UNKNOWN_TIMEOUT</code> inconclusivo, <code>proofs</code> só com obrigação SMT provada, <code>properties_checked</code> <strong>definido nesta fase</strong>. Guard mínimo <code>NO_OUTPUT_PROPERTY</code> entra nesta fase (sem janela de publicação de fuzz vazio). <strong>[Status: READY_FOR_REAUDIT — correção R6 publicada em 6fb8975; re-auditorias duplas REPROVADAS (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas, BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01 indireções fora do centro + probe UCN não portável); rodada corretiva 7 em andamento (centralização tipada em <code>axiomc/tiers.py</code>), CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores.]</strong></td>
 </tr>
 <tr>
 <td>Fase 27</td>

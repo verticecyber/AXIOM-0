@@ -1,6 +1,7 @@
 """Unified CLI (`axiom` / `axiomc` v0.11.0 — Merkle Registry, Distributed Swarm & Deterministic Replay)."""
 import argparse, json, os, subprocess, sys, tempfile
 from typing import List, Optional
+from .tiers import VerdictStatus
 from . import __version__
 from .codegen_c import _c_ident, generate_c11_module
 from .experimental.codegen_gpu import emit_cuda_kernel, emit_wgsl_kernel
@@ -52,23 +53,23 @@ def check_source(src: str, as_json: bool = False, registry_dir: Optional[str] = 
     try:
         prog = _load_program(src, registry_dir=registry_dir)
     except (SyntaxErrorAxiom, RegistryError) as exc:
-        print(json.dumps({"status": "REJECTED", "stage": "LL1_SYNTAX", "error": str(exc)}, indent=2) if as_json else str(exc))
+        print(json.dumps({"status": VerdictStatus.REJECTED, "stage": "LL1_SYNTAX", "error": str(exc)}, indent=2) if as_json else str(exc))
         return 1
     if policy_path and policy is None:
         try:
             policy = load_policy_file(policy_path, allow_unsigned_policy=allow_unsigned_policy,
                                       trusted_keys_path=trusted_keys_path)
         except (PolicyError, OSError) as exc:
-            print(json.dumps({"status": "REJECTED", "stage": "POLICY_LOAD", "error": str(exc)}, indent=2) if as_json else f"POLICY REJECTED: {exc}")
+            print(json.dumps({"status": VerdictStatus.REJECTED, "stage": "POLICY_LOAD", "error": str(exc)}, indent=2) if as_json else f"POLICY REJECTED: {exc}")
             return 1
     if require_policy and policy is None and program_requires_policy(prog):
         msg = "Architect policy required (--policy policy.axpolicy.json): program declares @cap/GATE declassification"
-        print(json.dumps({"status": "REJECTED", "stage": "POLICY_REQUIRED", "error": msg}, indent=2) if as_json else f"REJECTED: {msg}")
+        print(json.dumps({"status": VerdictStatus.REJECTED, "stage": "POLICY_REQUIRED", "error": msg}, indent=2) if as_json else f"REJECTED: {msg}")
         return 1
     audit_log = []
     st_errs = analyze_program_static(prog, policy=policy, audit_log=audit_log)
     if st_errs:
-        print(json.dumps({"status": "REJECTED", "stage": "STATIC_BOUNDARY", "deltas": st_errs}, indent=2) if as_json else "\n".join(st_errs))
+        print(json.dumps({"status": VerdictStatus.REJECTED, "stage": "STATIC_BOUNDARY", "deltas": st_errs}, indent=2) if as_json else "\n".join(st_errs))
         return 1
     results, jrecs = verify_program_smt(prog), []
     for res in results:
@@ -78,9 +79,9 @@ def check_source(src: str, as_json: bool = False, registry_dir: Optional[str] = 
         if not as_json:
             print(f"{res.status} ✓  {res.node_name} ({res.node_hash}) [{res.proof_tier}/{res.engine}, {res.obligations_checked} obligations, {res.tests_passed} TESTs]")
     _agg_status, _agg_kind = aggregate_verdict(results)
-    if _agg_status in ("PARTIAL_REJECTED", "INCONCLUSIVE_PARTIAL"):
+    if _agg_status in (VerdictStatus.PARTIAL_REJECTED, VerdictStatus.INCONCLUSIVE_PARTIAL):
         _offender = next((r for r in results if not is_accepted_verdict(r.status)), results[0])
-        print(json.dumps({"status": _agg_status, "stage": "BATCH_PARTIAL_REJECTED" if _agg_status == "PARTIAL_REJECTED" else "BATCH_INCONCLUSIVE_PARTIAL", "target": _offender.node_name, "hash": _offender.node_hash, "delta": _offender.delta_report, "capsules": jrecs}, indent=2) if as_json else (_offender.delta_report or _agg_status))
+        print(json.dumps({"status": _agg_status, "stage": "BATCH_PARTIAL_REJECTED" if _agg_status == VerdictStatus.PARTIAL_REJECTED else "BATCH_INCONCLUSIVE_PARTIAL", "target": _offender.node_name, "hash": _offender.node_hash, "delta": _offender.delta_report, "capsules": jrecs}, indent=2) if as_json else (_offender.delta_report or _agg_status))
         return 1
     if as_json:
         print(json.dumps({"status": _agg_status, "verification_status": _agg_status, "assurance_kind": _agg_kind, "capsules": jrecs, "declassify_audit": audit_log}, indent=2))
@@ -212,7 +213,7 @@ def main(argv=None) -> int:
                 sys.stdout.write(generate_scoped_gbnf(prog, target_name=args.target,
                                                       policy=_cli_policy(args)))
             except ValueError as exc:
-                print(json.dumps({"status": "REJECTED", "stage": "POLICY_REQUIRED",
+                print(json.dumps({"status": VerdictStatus.REJECTED, "stage": "POLICY_REQUIRED",
                                   "error": str(exc)}, indent=2))
                 return 1
         else:
@@ -242,7 +243,7 @@ def main(argv=None) -> int:
             if args.action == "publish":
                 with open(args.target, "r", encoding="utf-8") as _pf: src_p = _pf.read()
                 pmeta, cmetas = reg.publish(src_p)
-                out_d = {"status": "PUBLISHED", "package_id": pmeta.package_id, "capsules": [c.merkle_hash for c in cmetas]}
+                out_d = {"status": VerdictStatus.PUBLISHED, "package_id": pmeta.package_id, "capsules": [c.merkle_hash for c in cmetas]}
                 print(json.dumps(out_d, indent=2) if args.json else f"PUBLISHED ✓  {pmeta.package_id} | capsules={out_d['capsules']}")
                 return 0
             elif args.action == "resolve":
@@ -287,7 +288,7 @@ def main(argv=None) -> int:
         _st = analyze_program_static(parse_l1(src), policy=_cli_policy(args))
         if _st: print("\n".join(_st)); return 1
         er = verify_equivalence(parse_l1(src), args.node_a, args.node_b)
-        if er.status in ("EQUIV_PROVED", "EQUIV_FUZZ_BOUNDED"): print(f"{er.status} ✓  {er.node_a} === {er.node_b} [{er.engine}] samples={er.samples_checked}"); return 0
+        if er.status in (VerdictStatus.EQUIV_PROVED, VerdictStatus.EQUIV_FUZZ_BOUNDED): print(f"{er.status} ✓  {er.node_a} === {er.node_b} [{er.engine}] samples={er.samples_checked}"); return 0
         print(er.delta_report or f"NOT_EQUIVALENT: {er.witness}"); return 1
     elif args.cmd == "smt2":
         _st = analyze_program_static(parse_l1(src), policy=_cli_policy(args))
@@ -298,7 +299,7 @@ def main(argv=None) -> int:
     elif args.cmd == "synth":
         sr = synthesize_program_cegis(src, node_name=args.node, policy=_cli_policy(args))
         print(sr.synthesized_l1 if (args.emit_l1 and sr.synthesized_l1) else sr.receipt_text)
-        return 0 if sr.status == "SYNTHESIZED_PROVED" else 1
+        return 0 if sr.status == VerdictStatus.SYNTHESIZED_PROVED else 1
     elif args.cmd == "step-check":
         sc = check_partial_step(src, candidate_line=args.line, node_name=args.node, policy=_cli_policy(args))
         if args.json:
@@ -308,8 +309,8 @@ def main(argv=None) -> int:
         return 0 if sc.status == "STEP_OK" else 1
     elif args.cmd == "graph":
         ws = AxiomGraphWorkspace("cli_ws", policy=_cli_policy(args)); _load = ws.load_program(src)
-        if _load.get("status") == "OPEN_WITH_ERRORS":
-            print(_load.get("error") or "OPEN_WITH_ERRORS"); return 1
+        if _load.get("status") == VerdictStatus.OPEN_WITH_ERRORS:
+            print(_load.get("error") or VerdictStatus.OPEN_WITH_ERRORS); return 1
         if args.action == "impact":
             imp = ws.compute_impact(args.arg)
             if args.json:

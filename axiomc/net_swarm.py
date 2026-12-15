@@ -22,6 +22,7 @@ import threading
 import time
 from typing import Callable, Dict, List, Optional, Tuple
 
+from .tiers import AssuranceKind, VerdictStatus
 from .ast_nodes import FillDecl, ProgramAST
 from .gbnf_gen import generate_scoped_gbnf
 from .ir import compute_fill_merkle_hash, compute_node_merkle_hash
@@ -471,7 +472,7 @@ class AxiomDistributedSwarmClient:
             if not is_accepted_verdict(res.status):
                 raise ValueError(f"Architect Blueprint SMT Failure:\n{res.delta_report}")
         from .smt_verifier import aggregate_verdict as _agg_arch_net
-        _arch_status, _arch_kind = _agg_arch_net(_arch_results) if _arch_results else ("PARTIAL_REJECTED", "formal")
+        _arch_status, _arch_kind = _agg_arch_net(_arch_results) if _arch_results else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.FORMAL)
 
         open_holes = [h for h in base_prog.holes if h.name not in already_filled]
         resolutions: Dict[str, HoleResolutionResult] = {}
@@ -541,7 +542,7 @@ class AxiomDistributedSwarmClient:
                             f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   ?hole {h.name}\n"
                             f"STAGE:    UCAN_MACAROON_CRYPTO_CHECK\nVIOLATED: {uexc}"
                         )
-                        res_rec.attempts.append(HoleAttemptRecord(attempt, agent_id, "REJECTED", "UCAN_MACAROON_CRYPTO_CHECK", dt, delta_fb))
+                        res_rec.attempts.append(HoleAttemptRecord(attempt, agent_id, VerdictStatus.REJECTED, "UCAN_MACAROON_CRYPTO_CHECK", dt, delta_fb))
                         sock.sendall(encode_axiom_msg(MSG_DELTA_REJECT, {"hole_name": h.name, "delta": delta_fb}, stream_id=attempt))
                         self.wire_frames_sent += 1
                         continue
@@ -551,7 +552,7 @@ class AxiomDistributedSwarmClient:
                     if syn_delta is not None or cand_fill is None:
                         dt = (time.perf_counter() - t_att) * 1000.0
                         delta_fb = syn_delta
-                        res_rec.attempts.append(HoleAttemptRecord(attempt, agent_id, "REJECTED", "LL1_SYNTAX_CHECK", dt, syn_delta))
+                        res_rec.attempts.append(HoleAttemptRecord(attempt, agent_id, VerdictStatus.REJECTED, "LL1_SYNTAX_CHECK", dt, syn_delta))
                         sock.sendall(encode_axiom_msg(MSG_DELTA_REJECT, {"hole_name": h.name, "delta": delta_fb}, stream_id=attempt))
                         self.wire_frames_sent += 1
                         continue
@@ -562,7 +563,7 @@ class AxiomDistributedSwarmClient:
                         dt = (time.perf_counter() - t_att) * 1000.0
                         self.ucan_attacks_blocked += 1
                         delta_fb = ucan_delta
-                        res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, "REJECTED", "UCAN_CAPABILITY_ATTENUATION_CHECK", dt, ucan_delta))
+                        res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, VerdictStatus.REJECTED, "UCAN_CAPABILITY_ATTENUATION_CHECK", dt, ucan_delta))
                         sock.sendall(encode_axiom_msg(MSG_DELTA_REJECT, {"hole_name": h.name, "delta": delta_fb}, stream_id=attempt))
                         self.wire_frames_sent += 1
                         continue
@@ -587,7 +588,7 @@ class AxiomDistributedSwarmClient:
                             if ln.startswith("STAGE:"):
                                 stg = ln.split(":", 1)[1].strip(); break
                         delta_fb = joined
-                        res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, "REJECTED", stg, dt, joined))
+                        res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, VerdictStatus.REJECTED, stg, dt, joined))
                         sock.sendall(encode_axiom_msg(MSG_DELTA_REJECT, {"hole_name": h.name, "delta": delta_fb}, stream_id=attempt))
                         self.wire_frames_sent += 1
                         continue
@@ -601,7 +602,7 @@ class AxiomDistributedSwarmClient:
                     dt = (time.perf_counter() - t_att) * 1000.0
                     if not is_accepted_verdict(smt_fill.status):
                         delta_fb = smt_fill.delta_report or "SMT Proof Failed"
-                        res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, "REJECTED", "SMT_SPEC_CHECK", dt, delta_fb))
+                        res_rec.attempts.append(HoleAttemptRecord(attempt, cand_fill.agent_meta, VerdictStatus.REJECTED, "SMT_SPEC_CHECK", dt, delta_fb))
                         sock.sendall(encode_axiom_msg(MSG_DELTA_REJECT, {"hole_name": h.name, "delta": delta_fb}, stream_id=attempt))
                         self.wire_frames_sent += 1
                         continue
@@ -631,7 +632,7 @@ class AxiomDistributedSwarmClient:
         initial_rejections, auto_repairs, all_ok = 0, 0, True
         for h in open_holes:
             r = resolutions[h.name]
-            rej_cnt = sum(1 for a in r.attempts if a.status == "REJECTED")
+            rej_cnt = sum(1 for a in r.attempts if a.status == VerdictStatus.REJECTED)
             initial_rejections += rej_cnt
             if r.resolved and r.accepted_fill is not None:
                 merged.fills.append(r.accepted_fill)
@@ -647,7 +648,7 @@ class AxiomDistributedSwarmClient:
         total_ms = (time.perf_counter() - t_start) * 1000.0
         resolved_cnt = len(already_filled) + sum(1 for r in resolutions.values() if r.resolved)
         report = SwarmExecutionReport(
-            architect_proved=(_arch_status == "PROVED"),
+            architect_proved=(_arch_status == VerdictStatus.PROVED),
             all_holes_resolved=all_ok,
             total_ms=total_ms,
             holes_total=len(base_prog.holes),

@@ -30,6 +30,7 @@ from typing import Dict, List, Optional, Tuple
 import urllib.error
 import urllib.request
 
+from .tiers import AssuranceKind, VerdictStatus, DeclaredTier
 from .ast_nodes import CapDecl, NodeDecl, ProgramAST, TypeDecl
 from .ir import _REF_TOKEN_RE, _node_ref_names, compute_node_merkle_hash, compute_program_hashes_v3, decode_l0_binary, encode_l0_v3_binary
 from .lexer_parser import parse_l1
@@ -293,7 +294,7 @@ class AxiomMerkleRegistry:
                 out_type=node.out_type,
                 caps=list(node.caps),
                 proof_tier=node.proof_tier,
-                smt_engine=engines_by_node.get(node.name, "SMT_PROVED"),
+                smt_engine=engines_by_node.get(node.name, DeclaredTier.SMT_PROVED),
                 l0_sha256=cap_sha,
                 package_id=pkg_id,
                 assurance_kind=assurance_kind_for_result(res_by_node[node.name]) if node.name in res_by_node else "",
@@ -308,14 +309,14 @@ class AxiomMerkleRegistry:
         # tier-qualified primary signal for new consumers. No run is
         # observed at publish time, so runtime capsules are GUARDED.
         _kinds = {c.assurance_kind for c in cap_metas if c.assurance_kind}
-        if _kinds == {"formal"}:
-            _pub_status, _pub_kind = "PUBLISHED_SMT_PROVED", "formal"
-        elif _kinds == {"bounded_sampling"}:
-            _pub_status, _pub_kind = "PUBLISHED_FUZZ_BOUNDED", "bounded_sampling"
-        elif _kinds == {"runtime_check"}:
-            _pub_status, _pub_kind = "PUBLISHED_RUNTIME_GUARDED", "runtime_check"
+        if _kinds == {AssuranceKind.FORMAL}:
+            _pub_status, _pub_kind = VerdictStatus.PUBLISHED_SMT_PROVED, AssuranceKind.FORMAL
+        elif _kinds == {AssuranceKind.BOUNDED_SAMPLING}:
+            _pub_status, _pub_kind = VerdictStatus.PUBLISHED_FUZZ_BOUNDED, AssuranceKind.BOUNDED_SAMPLING
+        elif _kinds == {AssuranceKind.RUNTIME_CHECK}:
+            _pub_status, _pub_kind = VerdictStatus.PUBLISHED_RUNTIME_GUARDED, AssuranceKind.RUNTIME_CHECK
         else:
-            _pub_status, _pub_kind = "PUBLISHED_MIXED_TIERS", "mixed"
+            _pub_status, _pub_kind = VerdictStatus.PUBLISHED_MIXED_TIERS, AssuranceKind.MIXED
         pkg_meta = PublishedPackageMeta(
             package_id=pkg_id,
             profile=prog.profile,
@@ -664,12 +665,12 @@ class AxiomRegistryHTTPServer:
                 try:
                     pmeta, cmetas = reg.ingest_verified_l0_bytes(body)
                     self._send_json(200, {
-                        "status": "PUBLISHED",
+                        "status": VerdictStatus.PUBLISHED,
                         "package": asdict(pmeta),
                         "capsules": [asdict(c) for c in cmetas],
                     })
                 except RegistryError as exc:
-                    self._send_json(422, {"status": "REJECTED", "error": str(exc)})
+                    self._send_json(422, {"status": VerdictStatus.REJECTED, "error": str(exc)})
 
         self._httpd = ThreadingHTTPServer((host, port), _Handler)
         self._thread: Optional[threading.Thread] = None

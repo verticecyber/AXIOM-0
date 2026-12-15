@@ -10,6 +10,7 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from .tiers import AssuranceKind, VerdictStatus, derived_formal_status
 from .ast_nodes import (
     CapDecl, EquivDecl, ExternDecl, FillDecl, HoleDecl, InferDecl,
     NodeDecl, ProgramAST, TypeDecl,
@@ -384,10 +385,10 @@ class AxiomGraphWorkspace:
 
     @staticmethod
     def _applied_status(sr) -> str:
-        if sr is None: return "APPLIED_PROVED"
-        if sr.status == "PROVED": return "APPLIED_PROVED"
-        if sr.status == "FUZZ_BOUNDED_5K_OK": return "APPLIED_FUZZ_BOUNDED"
-        return "APPLIED_RUNTIME_GUARDED"
+        if sr is None: return VerdictStatus.APPLIED_PROVED
+        if sr.status == VerdictStatus.PROVED: return derived_formal_status(VerdictStatus.APPLIED_PROVED, sr.status)
+        if sr.status == VerdictStatus.FUZZ_BOUNDED_5K_OK: return VerdictStatus.APPLIED_FUZZ_BOUNDED
+        return VerdictStatus.APPLIED_RUNTIME_GUARDED
 
     def load_program(self, src_or_ast) -> Dict[str, Any]:
         t0 = time.perf_counter()
@@ -407,17 +408,17 @@ class AxiomGraphWorkspace:
         ok, err, rev_list = self._verify_node_set(list(self.nodes.keys()))
         dt = (time.perf_counter() - t0) * 1000.0
         _records = self._assurance_records()
-        _agg, _agg_kind = aggregate_verdict(_records) if ok else ("PARTIAL_REJECTED", "mixed")
+        _agg, _agg_kind = aggregate_verdict(_records) if ok else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.MIXED)
         _open_map = {
-            "PROVED": "OPEN_PROVED",
-            "VERIFIED_FUZZ_BOUNDED": "OPEN_VERIFIED_FUZZ_BOUNDED",
-            "RUNTIME_GUARDED": "OPEN_RUNTIME_GUARDED",
-            "VERIFIED_RUNTIME_CHECKED": "OPEN_VERIFIED_RUNTIME_CHECKED",
-            "VERIFIED_MIXED_TIERS": "OPEN_VERIFIED_MIXED_TIERS",
+            VerdictStatus.PROVED: VerdictStatus.OPEN_PROVED,
+            VerdictStatus.VERIFIED_FUZZ_BOUNDED: VerdictStatus.OPEN_VERIFIED_FUZZ_BOUNDED,
+            VerdictStatus.RUNTIME_GUARDED: VerdictStatus.OPEN_RUNTIME_GUARDED,
+            VerdictStatus.VERIFIED_RUNTIME_CHECKED: VerdictStatus.OPEN_VERIFIED_RUNTIME_CHECKED,
+            VerdictStatus.VERIFIED_MIXED_TIERS: VerdictStatus.OPEN_VERIFIED_MIXED_TIERS,
         }
         return {
-            "status": _open_map.get(_agg, "OPEN_WITH_ERRORS") if ok else "OPEN_WITH_ERRORS",
-            "aggregate_status": _agg if ok else "PARTIAL_REJECTED",
+            "status": _open_map.get(_agg, VerdictStatus.OPEN_WITH_ERRORS) if ok else VerdictStatus.OPEN_WITH_ERRORS,
+            "aggregate_status": _agg if ok else VerdictStatus.PARTIAL_REJECTED,
             "assurance_kind": _agg_kind,
             "assurances_present": sorted({r["assurance_kind"] for r in _records}),
             "nodes": _records,
@@ -511,13 +512,13 @@ class AxiomGraphWorkspace:
 
         if kind == "@equiv":
             er = verify_equivalence(self.to_program_ast(), obj.node_a, obj.node_b)
-            if er.status not in ("EQUIV_PROVED", "EQUIV_FUZZ_BOUNDED"):
+            if er.status not in (VerdictStatus.EQUIV_PROVED, VerdictStatus.EQUIV_FUZZ_BOUNDED):
                 if transactional: _rollback()
                 dt = (time.perf_counter() - t0) * 1000.0
                 return GraphUpsertResult("REJECTED_ROLLED_BACK", self.workspace_id, name, kind, impact.change_kind, "", [], len(self.nodes), len(self.nodes), round(dt, 4), er.delta_report)
             dt = (time.perf_counter() - t0) * 1000.0
-            return GraphUpsertResult("APPLIED_PROVED" if er.status == "EQUIV_PROVED" else "APPLIED_FUZZ_BOUNDED", self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4),
-                                     assurance_kind="formal" if er.status == "EQUIV_PROVED" else "bounded_sampling", properties_checked=getattr(er, "properties_checked", 0))
+            return GraphUpsertResult(VerdictStatus.APPLIED_PROVED if er.status == VerdictStatus.EQUIV_PROVED else VerdictStatus.APPLIED_FUZZ_BOUNDED, self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4),
+                                     assurance_kind=AssuranceKind.FORMAL if er.status == VerdictStatus.EQUIV_PROVED else AssuranceKind.BOUNDED_SAMPLING, properties_checked=getattr(er, "properties_checked", 0))
 
         ok, err, reverified = self._verify_node_set(impact.nodes_to_reverify)
         if not ok:
@@ -540,14 +541,14 @@ class AxiomGraphWorkspace:
         # guarantee. APPLIED_PROVED requires the full freshly verified
         # cone (target + reverified dependents) to be SMT PROVED.
         if kind != "@node":
-            _up_status, _up_kind = "APPLIED_VALIDATED", ""
+            _up_status, _up_kind = VerdictStatus.APPLIED_VALIDATED, ""
             _sr_up = None
         else:
             _cone = [self._proof_cache[n][2] for n in dict.fromkeys([name] + list(reverified)) if n in self._proof_cache]
-            _agg_u, _up_kind = aggregate_verdict(_cone) if _cone else ("PARTIAL_REJECTED", "formal")
-            _up_status = {"PROVED": "APPLIED_PROVED", "VERIFIED_FUZZ_BOUNDED": "APPLIED_FUZZ_BOUNDED",
-                          "RUNTIME_GUARDED": "APPLIED_RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED": "APPLIED_RUNTIME_GUARDED",
-                          "VERIFIED_MIXED_TIERS": "APPLIED_VERIFIED_MIXED_TIERS"}.get(_agg_u, self._applied_status(_sr_up))
+            _agg_u, _up_kind = aggregate_verdict(_cone) if _cone else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.FORMAL)
+            _up_status = {VerdictStatus.PROVED: VerdictStatus.APPLIED_PROVED, VerdictStatus.VERIFIED_FUZZ_BOUNDED: VerdictStatus.APPLIED_FUZZ_BOUNDED,
+                          VerdictStatus.RUNTIME_GUARDED: VerdictStatus.APPLIED_RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED: VerdictStatus.APPLIED_RUNTIME_GUARDED,
+                          VerdictStatus.VERIFIED_MIXED_TIERS: VerdictStatus.APPLIED_VERIFIED_MIXED_TIERS}.get(_agg_u, self._applied_status(_sr_up))
         return GraphUpsertResult(
             status=_up_status,
             workspace_id=self.workspace_id, target=name, kind=kind, change_kind=impact.change_kind,
@@ -584,7 +585,7 @@ class AxiomGraphWorkspace:
         if dirty:
             ok, err, _ = self._verify_node_set(dirty)
             if not ok:
-                return GraphCommitResult("REJECTED_UNPROVED", self.workspace_id, self.compute_graph_merkle_root(), len(self.nodes), 0, error=err)
+                return GraphCommitResult(VerdictStatus.REJECTED_UNPROVED, self.workspace_id, self.compute_graph_merkle_root(), len(self.nodes), 0, error=err)
 
         prog = self.to_program_ast()
         l1_txt = emit_l1(prog)
@@ -634,7 +635,7 @@ class GraphWorkspaceManager:
         if source and source.strip():
             return ws.load_program(source)
         return {
-            "status": "OPEN_EMPTY",
+            "status": VerdictStatus.OPEN_EMPTY,
             "workspace_id": wid,
             "profile": profile,
             "counts": {"types": 0, "caps": 0, "externs": 0, "infers": 0, "holes": 0, "nodes": 0},

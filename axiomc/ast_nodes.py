@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 import re
 from typing import Any, Dict, List, Optional, Tuple
+from .tiers import DeclaredTier
 
 SYSTEMS_TYPES = {"UInt8", "UInt32", "UInt64", "Bytes"}
 TENSOR_TYPES = {"Float32", "Float64"}
@@ -187,7 +188,7 @@ class NodeDecl:
     out_type: str = ""
     caps: List[str] = field(default_factory=list)
     budget: Dict[str, str] = field(default_factory=dict)
-    proof_tier: str = "SMT_PROVED"
+    proof_tier: str = DeclaredTier.SMT_PROVED
     domain: Optional[str] = None
     spec: SpecBlock = field(default_factory=SpecBlock)
     body: List[Instruction] = field(default_factory=list)
@@ -214,7 +215,7 @@ class HoleDecl:
     out_type: str = ""
     caps: List[str] = field(default_factory=list)
     budget: Dict[str, str] = field(default_factory=dict)
-    proof_tier: str = "SMT_PROVED"
+    proof_tier: str = DeclaredTier.SMT_PROVED
     domain: Optional[str] = None
     spec: SpecBlock = field(default_factory=SpecBlock)
     span: SourceSpan = field(default_factory=lambda: SourceSpan(1, 1))

@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import sympy as sp
 import z3
 
+from .tiers import VerdictStatus, derived_formal_status
 from .ast_nodes import Instruction, NodeDecl, ProgramAST
 from .ir import compute_node_merkle_hash, emit_l1
 from .lexer_parser import parse_l1
@@ -82,7 +83,7 @@ def _substitute_qconsts_node(node: NodeDecl, bindings: Dict[str, int]) -> NodeDe
 
 @dataclass
 class SynthResult:
-    status: str  # "SYNTHESIZED_PROVED" | "UNSAT_NO_SOLUTION"
+    status: str  # VerdictStatus.SYNTHESIZED_PROVED | VerdictStatus.UNSAT_NO_SOLUTION
     node_name: str
     bindings: Dict[str, int]
     cegis_rounds: int
@@ -183,11 +184,11 @@ def synthesize_program_cegis(src_or_ast, node_name: Optional[str] = None, max_ro
         # Phase 26: ALREADY_CONCRETE with only static analysis behind it is
         # NOT a proof. SYNTHESIZED_PROVED requires the SMT verdict PROVED.
         _sr_nc = verify_node_smt(node, profile=prog.profile)
-        if _sr_nc.status == "PROVED":
+        if _sr_nc.status == VerdictStatus.PROVED:
             rec_nc = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: ALREADY_CONCRETE\nTARGET: @node {node.name} ({h})"
-            return SynthResult("SYNTHESIZED_PROVED", node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc)
+            return SynthResult(derived_formal_status(VerdictStatus.SYNTHESIZED_PROVED, _sr_nc.status), node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc)
         rec_nc = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: SYNTHESIZED_STATIC_ONLY\nTARGET: @node {node.name} ({h})\nNOTE: static analysis passed; no SMT proof obtained (verdict {_sr_nc.status})"
-        return SynthResult("SYNTHESIZED_STATIC_ONLY", node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc,
+        return SynthResult(VerdictStatus.SYNTHESIZED_STATIC_ONLY, node.name, {}, 0, dt, prog, emit_l1(prog), h, rec_nc,
                            f"Static-only synthesis: SMT verdict {_sr_nc.status} (not a proof)")
 
     ret_expr, hole_syms, _ = _build_symbolic_output_with_holes(node, holes)
@@ -227,23 +228,23 @@ def synthesize_program_cegis(src_or_ast, node_name: Optional[str] = None, max_ro
         if cand is None:
             dt = (time.perf_counter() - t0) * 1000.0
             rec_u = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: UNSAT_NO_SOLUTION\nTARGET: @node {node.name}\nROUNDS: {rnd}\nELAPSED_MS: {dt:.3f}"
-            return SynthResult("UNSAT_NO_SOLUTION", node.name, {}, rnd, dt, None, "", "", rec_u, "No integer assignment for ?c_* holes satisfies SPEC + TEST vectors")
+            return SynthResult(VerdictStatus.UNSAT_NO_SOLUTION, node.name, {}, rnd, dt, None, "", "", rec_u, "No integer assignment for ?c_* holes satisfies SPEC + TEST vectors")
         cand_node = _substitute_qconsts_node(node, cand)
         smt_res = verify_node_smt(cand_node, holes_by_name=hole_map, types_by_name=type_map, nodes_by_name=node_map, fills_by_name=fill_map, profile=prog.profile)
-        if smt_res.status == "PROVED":
+        if smt_res.status == VerdictStatus.PROVED:
             out_prog = copy.deepcopy(prog)
             out_prog.nodes[tn_idx] = cand_node
             mh = compute_node_merkle_hash(cand_node)
             dt = (time.perf_counter() - t0) * 1000.0
             bind_s = ", ".join(f"{k}={v}" for k, v in cand.items())
             rec = (
-                f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\n"
+                f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     {VerdictStatus.SYNTHESIZED_PROVED} ✓\n"
                 f"TARGET:     @node {node.name} ({mh})\n"
                 f"BINDINGS:   [{bind_s}]\n"
                 f"CEGIS_LOOP: {rnd} round(s), {dt:.3f} ms\n"
                 f"ENGINE:     {smt_res.engine}"
             )
-            return SynthResult("SYNTHESIZED_PROVED", node.name, cand, rnd, dt, out_prog, emit_l1(out_prog), mh, rec)
+            return SynthResult(derived_formal_status(VerdictStatus.SYNTHESIZED_PROVED, smt_res.status), node.name, cand, rnd, dt, out_prog, emit_l1(out_prog), mh, rec)
         m_w = re.search(r"WITNESS:\s*(\{[^}]+\})", smt_res.delta_report or "")
         if m_w:
             try:
@@ -257,4 +258,4 @@ def synthesize_program_cegis(src_or_ast, node_name: Optional[str] = None, max_ro
 
     dt = (time.perf_counter() - t0) * 1000.0
     rec_f = f"!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS: UNSAT_NO_SOLUTION\nTARGET: @node {node.name}"
-    return SynthResult("UNSAT_NO_SOLUTION", node.name, {}, max_rounds, dt, None, "", "", rec_f, "CEGIS did not converge within max_rounds")
+    return SynthResult(VerdictStatus.UNSAT_NO_SOLUTION, node.name, {}, max_rounds, dt, None, "", "", rec_f, "CEGIS did not converge within max_rounds")

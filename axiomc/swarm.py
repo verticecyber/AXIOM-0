@@ -4,6 +4,7 @@ import copy, json, os, threading, time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 import urllib.request
+from .tiers import AssuranceKind, VerdictStatus
 from .ast_nodes import FillDecl, HoleDecl, ProgramAST
 from .ir import compute_node_merkle_hash
 from .lexer_parser import SyntaxErrorAxiom, parse_l1, validate_wellformed_ast
@@ -102,7 +103,7 @@ class SwarmOrchestrator:
                 _arch_results.append(r)
                 if not is_accepted_verdict(r.status): raise ValueError(f"Architect Blueprint SMT Failure:\n{r.delta_report}")
         from .smt_verifier import aggregate_verdict as _agg_arch
-        _arch_status, _arch_kind = _agg_arch(_arch_results) if _arch_results else ("PARTIAL_REJECTED", "formal")
+        _arch_status, _arch_kind = _agg_arch(_arch_results) if _arch_results else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.FORMAL)
         unresolved = [h for h in base_prog.holes if h.name not in already_filled]
 
         def _solve_one(hole: HoleDecl) -> HoleResolutionResult:
@@ -112,24 +113,24 @@ class SwarmOrchestrator:
                 ta = time.perf_counter()
                 fl, syn_d = _parse_single_fill(worker.synthesize_fill(hole, slice_l1, delta_fb, att), hole.name)
                 if syn_d or fl is None:
-                    rec.attempts.append(HoleAttemptRecord(att, worker.agent_id, "REJECTED", "LL1_SYNTAX_CHECK", (time.perf_counter() - ta) * 1000.0, syn_d)); delta_fb = syn_d; continue
+                    rec.attempts.append(HoleAttemptRecord(att, worker.agent_id, VerdictStatus.REJECTED, "LL1_SYNTAX_CHECK", (time.perf_counter() - ta) * 1000.0, syn_d)); delta_fb = syn_d; continue
                 synth = synthesize_filled_hole_node(hole, fl)
                 try:
                     validate_wellformed_ast(ProgramAST(base_prog.version, base_prog.profile, types=base_prog.types, caps=base_prog.caps, externs=base_prog.externs, infers=base_prog.infers, holes=[h2 for h2 in base_prog.holes if h2.name != hole.name], nodes=[synth]))
                 except SyntaxErrorAxiom as wf_exc:
                     wf_d = f'!AXIOM-DELTA v0.1\nSTATUS: REJECTED\nTARGET: ?hole {hole.name}\nSTAGE: LL1_SYNTAX_CHECK\nVIOLATED: {wf_exc}'
-                    rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, 'REJECTED', 'LL1_SYNTAX_CHECK', (time.perf_counter() - ta) * 1000.0, wf_d)); delta_fb = wf_d; continue
+                    rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, VerdictStatus.REJECTED, 'LL1_SYNTAX_CHECK', (time.perf_counter() - ta) * 1000.0, wf_d)); delta_fb = wf_d; continue
                 _rt,_ht,_rm,_hm = compute_taint_summaries(base_prog, policy=self.policy)
                 st_errs = analyze_node_static(synth, cap_map, infer_map, hole_map, already_filled, {t.name: t for t in base_prog.types}, {n.name: n for n in base_prog.nodes}, target_kind=f"@fill({fl.agent_meta})", policy=self.policy, return_taint=_rt, hole_taint=_ht, return_meta=_rm, hole_meta=_hm)
                 if st_errs:
                     je = "\n".join(st_errs)
                     stg = next((ln.split(":", 1)[1].strip() for ln in je.splitlines() if ln.startswith("STAGE:")), "CAPABILITY_OR_TAINT_CHECK")
-                    rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, "REJECTED", stg, (time.perf_counter() - ta) * 1000.0, je)); delta_fb = je; continue
+                    rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, VerdictStatus.REJECTED, stg, (time.perf_counter() - ta) * 1000.0, je)); delta_fb = je; continue
                 with self._verifier_lock:
                     sr = verify_node_smt(synth, holes_by_name=hole_map, types_by_name={t.name: t for t in base_prog.types}, nodes_by_name={n.name: n for n in base_prog.nodes}, fills_by_name=already_filled, target_kind=f"@fill({fl.agent_meta})")
                 dt = (time.perf_counter() - ta) * 1000.0
                 if not is_accepted_verdict(sr.status):
-                    rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, "REJECTED", "SMT_SPEC_CHECK", dt, sr.delta_report)); delta_fb = sr.delta_report; continue
+                    rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, VerdictStatus.REJECTED, "SMT_SPEC_CHECK", dt, sr.delta_report)); delta_fb = sr.delta_report; continue
                 mh = compute_node_merkle_hash(synth)
                 rec.attempts.append(HoleAttemptRecord(att, fl.agent_meta, sr.status, "ALL_GATES_PASSED", dt, None, mh))
                 rec.resolved, rec.accepted_fill, rec.merkle_hash = True, fl, mh
@@ -143,13 +144,13 @@ class SwarmOrchestrator:
                 for hn, fut in futs.items(): resolutions[hn] = fut.result()
         merged, init_rej, auto_rep, all_ok = copy.deepcopy(base_prog), 0, 0, True
         for h in unresolved:
-            r = resolutions[h.name]; rc = sum(1 for a in r.attempts if a.status == "REJECTED"); init_rej += rc
+            r = resolutions[h.name]; rc = sum(1 for a in r.attempts if a.status == VerdictStatus.REJECTED); init_rej += rc
             if r.resolved and r.accepted_fill:
                 merged.fills.append(r.accepted_fill)
                 if rc > 0: auto_rep += 1
             else: all_ok = False
         art = self.cache.build_verified(merged, policy=self.policy) if (all_ok and compile_native) else None
-        rep = SwarmExecutionReport(_arch_status == "PROVED", all_ok, (time.perf_counter() - t_start) * 1000.0, len(base_prog.holes), len(already_filled) + sum(1 for r in resolutions.values() if r.resolved), init_rej, auto_rep, resolutions, merged if all_ok else None, art,
+        rep = SwarmExecutionReport(_arch_status == VerdictStatus.PROVED, all_ok, (time.perf_counter() - t_start) * 1000.0, len(base_prog.holes), len(already_filled) + sum(1 for r in resolutions.values() if r.resolved), init_rej, auto_rep, resolutions, merged if all_ok else None, art,
                                    architect_status=_arch_status, architect_assurance=_arch_kind)
         rep.receipt_text = format_swarm_receipt(rep)
         return rep
@@ -158,8 +159,8 @@ class SwarmOrchestrator:
 def format_swarm_receipt(rep: SwarmExecutionReport) -> str:
     lines = [
         "!AXIOM-SWARM-RECEIPT v0.1",
-        f"STATUS: {'CONVERGED_VERIFIED' if (rep.all_holes_resolved and rep.architect_proved and all(a.status == 'PROVED' for r in rep.resolutions.values() for a in r.attempts if a.status != 'REJECTED')) else ('CONVERGED' if rep.all_holes_resolved else 'INCOMPLETE_REJECTED')}",
-        ("ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓" if rep.architect_proved
+        f"STATUS: {VerdictStatus.CONVERGED_VERIFIED if (rep.all_holes_resolved and rep.architect_proved and all(a.status == VerdictStatus.PROVED for r in rep.resolutions.values() for a in r.attempts if a.status != VerdictStatus.REJECTED)) else ('CONVERGED' if rep.all_holes_resolved else 'INCOMPLETE_REJECTED')}",
+        (f"ARCHITECT_SPEC: {VerdictStatus.PROVED}_MODULAR_ASSUME_GUARANTEE ✓" if rep.architect_proved
          else f"ARCHITECT_SPEC: {getattr(rep, 'architect_status', '') or 'UNVERIFIED'} (assurance={getattr(rep, 'architect_assurance', '') or 'unknown'}; modular guarantee not SMT-proven)"),
         f"HOLES_RESOLVED: {rep.holes_resolved} / {rep.holes_total}",
         f"ZERO_TRUST_BLOCKS: {rep.initial_rejections_caught} unsafe/buggy @fills blocked",

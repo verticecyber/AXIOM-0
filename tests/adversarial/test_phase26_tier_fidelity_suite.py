@@ -68,507 +68,628 @@ class TestPhase26TierFidelity(unittest.TestCase):
     def _check(self, source, srv=None):
         return self._call("axiom_check", {"source": source}, srv=srv)
 
-    # ---- Recursive PROVED sweep by stable site (BF26-01 v3) -------------------
+    # ---- Sweep decidível R7: centro tipado + lexical + banidas (BF26-R6-PEER-01) ----
     @staticmethod
     def _collect_proved_sites(root):
-        """Collect per-OCCURRENCE PROVED emission sites (BF26-R2-01).
+        """Decidable sweep around the typed center (axiomc/tiers.py).
 
-        Key: (relpath, AST/C context, literal, ordinal). Python side uses
-        a safe constant-folder with a CLOSED whitelist (BinOp +/%/*,
-        subscript/slice, JoinedStr of constants, chr/ord/bytes/bytearray/
-        str/int conversions, bytes.fromhex, str methods join/format/
-        format_map/replace/translate/upper/lower/title/capitalize/
-        casefold/swapcase/strip/lstrip/rstrip/removeprefix/removesuffix/
-        split/rsplit/splitlines/partition/rpartition/zfill/center/ljust/
-        rjust/encode/decode, int.to_bytes on a folded int, codecs
-        encode/decode for rot13/utf-8/latin-1/ascii/unicode_escape/
-        base64/hex, base64/binascii/zlib module functions on folded
-        constants, re.sub on folded constants, map(chr, ...), getattr on
-        folded values, eval of a constant string parsed and folded
-        recursively — never executed). Language-semantics propagation is
-        generic, not name-based: unpacking, walrus, augmented assignment,
-        comprehensions over folded iterables, IfExp/BoolOp on folded
-        tests, and bounded simulation of `for` over a folded iterable
-        (and `while` whose test folds truthy) all bind folded values.
+        Completeness mechanism is construction, not enumeration:
+        reserved status/tier values are BORN only in axiomc/tiers.py
+        (StrEnum vocabularies + SMT-evidence factory); surfaces consume
+        members. This collector therefore checks only decidable facts:
 
-        BF26-R5-PEER-01 — option (a) complete (chosen over (b) typed
-        centralization; justification in the corrective report): a
-        string-shaped expression in a value-emitting position (return /
-        assign / annassign / augassign / yield / expression statement
-        subtree) whose data leaves are ALL closed constants (constants,
-        env-bound names, module/callee roles) but which the whitelist
-        does NOT fold registers a prohibition site
-        `<UNFOLDED_CLOSED_STRING_EXPR:<kind>>` instead of guessing a
-        value. A new transform name therefore fails the gate rather than
-        escaping it. Legitimate occurrences require an allowlist entry
-        with per-occurrence justification. Declared residuals: values
-        composed from non-constant data (parameters, cross-call/cross-
-        module composition, loop-carried state whose test does not fold,
-        local-helper callees whose bodies are scanned separately).
-        Non-foldable expressions whose constant fragments joined contain
-        PROVED also register (fragment rule, takes precedence).
+        1. Central inventory: whole-value reserved literals inside
+           axiomc/tiers.py (enum definitions) register per occurrence.
+        2. Lexical scan outside the center: any Python string literal
+           whose stripped value IS a reserved enum value (whole-value
+           rule), any single-line literal containing a PROVED-family
+           reserved value as substring, literal-fragment joins
+           (BinOp/JoinedStr of literals joining exactly to a reserved
+           value), and the C analogues
+           (decoded adjacent-literal groups, macro define values and
+           object-like macro uses seeded through quoted #include —
+           direct and nested — plus function-like macro invocations
+           whose substituted body literals join to a reserved value).
+           Prose mentions of reserved tokens inside longer texts
+           (docstrings, delta reports, stage names such as
+           MISSING_POST_SMT_PROVED) are not status VALUES and are
+           deliberately outside this lexical rule — declared scope.
+        3. Named banned constructions anywhere under axiomc/**:
+           builtin exec/eval/compile/__import__ calls, dynamic
+           getattr on a module (module first argument AND non-literal
+           attribute — literal-attribute getattr is ordinary access;
+           dynamic-on-instance misuse in an emitting position is
+           caught by layer 4), and C stringification (#param /
+           digraph %:) in #define
+           bodies (comments normalized to whitespace first, so
+           #/**/x is caught). Pure token pasting (##) without
+           stringification remains a declared residual.
+        4. Defense-in-depth for rogue files (explicitly NOT the
+           completeness claim): a closed-constant string-shaped
+           expression in an emitting position (return/assign/
+           annassign/augassign/yield/expr subtree) outside the
+           center registers an `<UNFOLDED_CLOSED_STRING_EXPR:...>`
+           marker instead of guessing a value. Closedness is
+           scope-aware (comprehension targets and lambda parameters
+           bind locally; builtin/module names are roles, not data).
+           Legitimate production occurrences are allowlisted per
+           occurrence in the inventory with justification.
 
-        C side: adjacent string-literal concatenation (whitespace/
-        comments between literals), escape decoding (\\xHH, octal,
-        standard, \\u/\\U), #define macro values and their usages,
-        quoted #include resolution (direct and nested) so a macro
-        defined in a header registers BOTH the definition site and each
-        consumer use site, and conservative rejection of stringification
-        (#param / digraph %:) in any #define body — BF26-R5-LUNA-01/02.
-        Declared C residuals (unchanged): token pasting (##) that does
-        not involve stringification, char-array composition, conditional
-        or computed includes. Tier-name tokens ("SMT_PROVED") are exempt
-        by design. All file handles are closed.
+        Tier-name tokens are enum values like any other reserved
+        value; there is no exemption by string content. All file
+        handles are closed.
         """
         import ast as _ast
+        import importlib.util as _ilu
+        _tspec = _ilu.spec_from_file_location(
+            "_axiomc_tiers_sweep", os.path.join(REPO_ROOT, "axiomc", "tiers.py"))
+        _tmod = _ilu.module_from_spec(_tspec)
+        _tspec.loader.exec_module(_tmod)
+        RESERVED = {str(_m) for _m in
+                    list(_tmod.DeclaredTier) + list(_tmod.VerdictStatus) + list(_tmod.AssuranceKind)}
+        _SUBSTR_RESERVED = {v for v in RESERVED if "PROVED" in v}
         sites = set()
 
-        def _fold(node, env, depth=0):
-            if depth > 14:
+        # ---------------- Python side ----------------
+        _BANNED_CALLS = {"exec", "eval", "compile", "__import__"}
+        _NONSTRING_BUILTINS = {"len", "bool", "isinstance", "type", "ord", "hash", "id", "abs",
+                                "min", "max", "sum", "any", "all", "print", "open", "getattr",
+                                "setattr", "hasattr", "iter", "next", "range", "enumerate", "zip",
+                                "sorted", "reversed", "round", "pow", "divmod", "filter", "map",
+                                "input", "vars", "dir", "super", "object"}
+        _STRINGISH_BUILTINS = {"str", "bytes", "bytearray", "repr", "format", "int"}
+        _BUILTIN_ROLES = {"bytes", "bytearray", "str", "int", "list", "dict", "set", "tuple",
+                          "float", "bool", "chr", "ord"}
+
+        def _has_str_const(n):
+            return any(isinstance(c, _ast.Constant) and isinstance(c.value, (str, bytes)) for c in _ast.walk(n))
+
+        def _dotted(n):
+            parts = []
+            while isinstance(n, _ast.Attribute):
+                parts.append(n.attr)
+                n = n.value
+            if isinstance(n, _ast.Name):
+                parts.append(n.id)
+                return ".".join(reversed(parts))
+            return None
+
+        def _target_names(t):
+            if isinstance(t, _ast.Name):
+                return [t.id]
+            if isinstance(t, (_ast.Tuple, _ast.List)):
+                out = []
+                for e in t.elts:
+                    out.extend(_target_names(e))
+                return out
+            return []
+
+        def _kind_of(n, kinds):
+            if isinstance(n, _ast.Constant):
+                if isinstance(n.value, str):
+                    return "str"
+                if isinstance(n.value, bytes):
+                    return "bytes"
+                if isinstance(n.value, int) and not isinstance(n.value, bool):
+                    return "int"
+                return "other"
+            if isinstance(n, _ast.Name):
+                return kinds.get(n.id, "other")
+            if isinstance(n, _ast.JoinedStr):
+                return "str"
+            if isinstance(n, (_ast.List, _ast.Dict, _ast.Set)):
+                return "container"
+            if isinstance(n, _ast.BinOp) and isinstance(n.op, _ast.Add):
+                lk = _kind_of(n.left, kinds)
+                return lk if lk in ("str", "bytes") else "other"
+            return "other"
+
+        def _closed(n, bnd, imps):
+            if isinstance(n, _ast.Constant):
+                return True
+            if isinstance(n, _ast.Name):
+                return (isinstance(n.ctx, _ast.Store) or n.id in bnd
+                        or n.id in _BUILTIN_ROLES or n.id in _NONSTRING_BUILTINS or n.id in _STRINGISH_BUILTINS)
+            if isinstance(n, _ast.Lambda):
+                params = {a.arg for a in list(n.args.posonlyargs) + list(n.args.args) + list(n.args.kwonlyargs)}
+                if n.args.vararg:
+                    params.add(n.args.vararg.arg)
+                if n.args.kwarg:
+                    params.add(n.args.kwarg.arg)
+                return _closed(n.body, bnd | params, imps)
+            if isinstance(n, (_ast.ListComp, _ast.SetComp, _ast.GeneratorExp, _ast.DictComp)):
+                cur = set(bnd)
+                for gen in n.generators:
+                    if not _closed(gen.iter, cur, imps):
+                        return False
+                    cur |= set(_target_names(gen.target))
+                    for cond in gen.ifs:
+                        if not _closed(cond, cur, imps):
+                            return False
+                if isinstance(n, _ast.DictComp):
+                    return _closed(n.key, cur, imps) and _closed(n.value, cur, imps)
+                return _closed(n.elt, cur, imps)
+            if isinstance(n, _ast.Call):
+                if not all(_closed(a, bnd, imps) for a in n.args):
+                    return False
+                if not all(_closed(k.value, bnd, imps) for k in n.keywords):
+                    return False
+                f = n.func
+                if isinstance(f, _ast.Name):
+                    return True
+                if isinstance(f, _ast.Attribute):
+                    r = f.value
+                    if isinstance(r, _ast.Name) and (r.id in imps or r.id in _BUILTIN_ROLES) and r.id not in bnd:
+                        return True
+                    if isinstance(r, _ast.Attribute):
+                        dotted = _dotted(r)
+                        if dotted:
+                            root_name = dotted.split(".")[0]
+                            if (root_name in imps or root_name in _BUILTIN_ROLES) and root_name not in bnd:
+                                return True
+                    return _closed(r, bnd, imps)
+                return _closed(f, bnd, imps)
+            if isinstance(n, _ast.Attribute):
+                if isinstance(n.value, _ast.Name) and (n.value.id in imps or n.value.id in _BUILTIN_ROLES) and n.value.id not in bnd:
+                    return True
+                return _closed(n.value, bnd, imps)
+            if isinstance(n, _ast.NamedExpr):
+                return _closed(n.value, bnd, imps)
+            for ch in _ast.iter_child_nodes(n):
+                if isinstance(ch, _ast.expr) and not _closed(ch, bnd, imps):
+                    return False
+                if isinstance(ch, _ast.keyword) and not _closed(ch.value, bnd, imps):
+                    return False
+                if isinstance(ch, _ast.comprehension):
+                    return False
+            return True
+
+        def _data_kind(n, kinds):
+            if isinstance(n, _ast.Constant):
+                if isinstance(n.value, str):
+                    return "str"
+                if isinstance(n.value, bytes):
+                    return "bytes"
+                if isinstance(n.value, int) and not isinstance(n.value, bool):
+                    return "int"
+                return "other"
+            if isinstance(n, _ast.Name):
+                if n.id in kinds:
+                    return kinds[n.id]
+                return {"bytes": "bytes", "bytearray": "bytes", "str": "str", "int": "int"}.get(n.id, "other")
+            if isinstance(n, _ast.JoinedStr):
+                return "str"
+            if isinstance(n, _ast.BinOp) and isinstance(n.op, _ast.Add):
+                lk = _data_kind(n.left, kinds)
+                return lk if lk in ("str", "bytes") else "other"
+            if isinstance(n, _ast.Subscript):
+                bk = _data_kind(n.value, kinds)
+                return bk if bk in ("str", "bytes") else "other"
+            if isinstance(n, _ast.IfExp):
+                bk = _data_kind(n.body, kinds)
+                return bk if bk in ("str", "bytes", "int") else "other"
+            if isinstance(n, _ast.Call):
+                f = n.func
+                if isinstance(f, _ast.Attribute):
+                    rk = _data_kind(f.value, kinds)
+                    return rk if rk in ("str", "bytes", "int") else "other"
+                if isinstance(f, _ast.Name):
+                    return {"str": "str", "bytes": "bytes", "bytearray": "bytes",
+                            "chr": "str", "repr": "str", "format": "str"}.get(f.id, "other")
+                return "other"
+            return "other"
+
+        def _mentions_bound(n, bnd):
+            return any(isinstance(x, _ast.Name) and isinstance(x.ctx, _ast.Load) and x.id in bnd
+                       for x in _ast.walk(n))
+
+        def _has_scope_form(n):
+            return any(isinstance(x, (_ast.Lambda, _ast.ListComp, _ast.SetComp, _ast.DictComp, _ast.GeneratorExp))
+                       for x in _ast.walk(n))
+
+        def _prohibited_marker(node, bound, kinds, imps, local_defs):
+            # bound: dict name->kind of data bindings in scope
+            if not _closed(node, set(bound.keys()), imps):
                 return None
-            if isinstance(node, _ast.Constant):
-                if isinstance(node.value, (str, int, bytes)) and not isinstance(node.value, bool):
-                    return node.value
+            if not (_has_str_const(node) or _mentions_bound(node, set(bound.keys()))
+                    or _data_kind(node, kinds) in ("str", "bytes")):
                 return None
-            if isinstance(node, _ast.Name):
-                return env.get(node.id)
             if isinstance(node, _ast.BinOp):
-                left = _fold(node.left, env, depth + 1)
-                right = _fold(node.right, env, depth + 1)
-                if left is None or right is None:
-                    return None
-                try:
-                    if isinstance(node.op, _ast.Add):
-                        r = left + right
-                    elif isinstance(node.op, _ast.Mod):
-                        r = left % (tuple(right) if isinstance(right, list) else right)
-                    elif isinstance(node.op, _ast.Mult):
-                        if isinstance(left, (str, bytes)) and isinstance(right, int) and not isinstance(right, bool):
-                            if right < 0 or len(left) * right > 10000:
-                                return None
-                            r = left * right
-                        elif isinstance(right, (str, bytes)) and isinstance(left, int) and not isinstance(left, bool):
-                            if left < 0 or len(right) * left > 10000:
-                                return None
-                            r = left * right
-                        else:
-                            return None
-                    elif isinstance(node.op, _ast.Sub) and isinstance(left, int) and isinstance(right, int):
-                        r = left - right
-                    else:
-                        return None
-                except Exception:
-                    return None
-                if isinstance(r, (str, bytes)) and len(r) > 10000:
-                    return None
-                return r
-            if isinstance(node, _ast.UnaryOp) and isinstance(node.op, (_ast.UAdd, _ast.USub)):
-                v = _fold(node.operand, env, depth + 1)
-                if isinstance(v, int) and not isinstance(v, bool):
-                    return +v if isinstance(node.op, _ast.UAdd) else -v
+                if _has_str_const(node) or _kind_of(node.left, kinds) in ("str", "bytes") or _kind_of(node.right, kinds) in ("str", "bytes"):
+                    return "<UNFOLDED_CLOSED_STRING_EXPR:BinOp>"
                 return None
             if isinstance(node, _ast.JoinedStr):
-                parts = []
-                for v in node.values:
-                    if isinstance(v, _ast.Constant) and isinstance(v.value, str):
-                        parts.append(v.value)
-                    elif isinstance(v, _ast.FormattedValue):
-                        fv = _fold(v.value, env, depth + 1)
-                        if fv is None:
-                            return None
-                        if v.format_spec is not None:
-                            spec = _fold(v.format_spec, env, depth + 1)
-                            if not isinstance(spec, str):
-                                return None
-                            try:
-                                parts.append(format(fv, spec))
-                            except Exception:
-                                return None
-                        else:
-                            parts.append(str(fv))
-                    else:
-                        return None
-                return "".join(parts)
-            if isinstance(node, (_ast.List, _ast.Tuple)):
-                vals = [_fold(e, env, depth + 1) for e in node.elts]
-                if any(x is None for x in vals):
-                    return None
-                return vals
-            if isinstance(node, _ast.Dict):
-                out = {}
-                for k_node, v_node in zip(node.keys, node.values):
-                    if k_node is None:
-                        return None
-                    k = _fold(k_node, env, depth + 1)
-                    v = _fold(v_node, env, depth + 1)
-                    if not isinstance(k, str) or v is None:
-                        return None
-                    out[k] = v
-                return out
-            if isinstance(node, _ast.NamedExpr):
-                return _fold(node.value, env, depth + 1)
-            if isinstance(node, _ast.IfExp):
-                t = _fold(node.test, env, depth + 1)
-                if t is None:
-                    return None
-                return _fold(node.body if t else node.orelse, env, depth + 1)
-            if isinstance(node, _ast.BoolOp):
-                vals = [_fold(v, env, depth + 1) for v in node.values]
-                if any(v is None for v in vals):
-                    return None
-                r = vals[0]
-                for v in vals[1:]:
-                    r = (r and v) if isinstance(node.op, _ast.And) else (r or v)
-                return r
-            if isinstance(node, (_ast.ListComp, _ast.SetComp, _ast.GeneratorExp, _ast.DictComp)):
-                if len(node.generators) != 1:
-                    return None
-                gen = node.generators[0]
-                iterable = _fold(gen.iter, env, depth + 1)
-                if not isinstance(iterable, (list, tuple, str, bytes)):
-                    return None
-                if len(iterable) > 10000:
-                    return None
-                pair_out = []
-                for item in iterable:
-                    env2 = dict(env)
-                    if isinstance(gen.target, _ast.Name):
-                        env2[gen.target.id] = item
-                    elif isinstance(gen.target, (_ast.Tuple, _ast.List)):
-                        if not isinstance(item, (list, tuple)) or len(item) != len(gen.target.elts):
-                            return None
-                        for t_node, t_val in zip(gen.target.elts, item):
-                            if not isinstance(t_node, _ast.Name):
-                                return None
-                            env2[t_node.id] = t_val
-                    else:
-                        return None
-                    skip = False
-                    for cond in gen.ifs:
-                        cv = _fold(cond, env2, depth + 1)
-                        if cv is None:
-                            return None
-                        if not cv:
-                            skip = True
-                            break
-                    if skip:
-                        continue
-                    if isinstance(node, _ast.DictComp):
-                        kk = _fold(node.key, env2, depth + 1)
-                        vv = _fold(node.value, env2, depth + 1)
-                        if kk is None or vv is None:
-                            return None
-                        pair_out.append((kk, vv))
-                    else:
-                        ev = _fold(node.elt, env2, depth + 1)
-                        if ev is None:
-                            return None
-                        pair_out.append(ev)
-                if isinstance(node, _ast.DictComp):
-                    return dict(pair_out)
-                return pair_out
+                # Plain interpolation of bound names/constants is normal
+                # message formatting; only call-producing interpolations
+                # are string-transform shapes here (literal fragment
+                # joins are registered by the fragment rule instead).
+                if any(isinstance(v, _ast.FormattedValue) and isinstance(v.value, _ast.Call) for v in node.values):
+                    return "<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>"
+                return None
             if isinstance(node, _ast.Subscript):
-                base = _fold(node.value, env, depth + 1)
-                if base is None:
-                    return None
-                sl = node.slice
-                try:
-                    if isinstance(sl, _ast.Slice):
-                        lo = _fold(sl.lower, env, depth + 1) if sl.lower else None
-                        hi = _fold(sl.upper, env, depth + 1) if sl.upper else None
-                        st = _fold(sl.step, env, depth + 1) if sl.step else None
-                        if any(x is not None and (not isinstance(x, int) or isinstance(x, bool)) for x in (lo, hi, st)):
-                            return None
-                        return base[slice(lo, hi, st)]
-                    idx = _fold(sl, env, depth + 1)
-                    if isinstance(idx, int) and not isinstance(idx, bool):
-                        return base[idx]
-                except Exception:
-                    return None
+                if _has_str_const(node) or _kind_of(node.value, kinds) in ("str", "bytes"):
+                    return "<UNFOLDED_CLOSED_STRING_EXPR:Subscript>"
+                return None
+            if isinstance(node, _ast.IfExp):
+                if _has_str_const(node.body) or _has_str_const(node.orelse):
+                    return "<UNFOLDED_CLOSED_STRING_EXPR:IfExp>"
                 return None
             if isinstance(node, _ast.Call):
-                return _fold_call(node, env, depth)
-            return None
-
-        def _fold_call(node, env, depth=0):
-            func = node.func
-            if isinstance(func, _ast.Name):
-                fname = func.id
-                if fname == "chr" and len(node.args) == 1 and not node.keywords:
-                    a = _fold(node.args[0], env, depth + 1)
-                    if isinstance(a, int) and not isinstance(a, bool):
-                        try:
-                            return chr(a)
-                        except Exception:
-                            return None
+                if not _has_str_const(node) and not _mentions_bound(node, set(bound.keys())) and _data_kind(node, kinds) not in ("str", "bytes"):
                     return None
-                if fname == "ord" and len(node.args) == 1 and not node.keywords:
-                    a = _fold(node.args[0], env, depth + 1)
-                    return ord(a) if isinstance(a, str) and len(a) == 1 else None
-                if fname in ("bytes", "bytearray") and len(node.args) == 1 and not node.keywords:
-                    a = _fold(node.args[0], env, depth + 1)
-                    if isinstance(a, list) and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 255 for x in a):
-                        return bytes(a)
-                    if isinstance(a, str):
-                        return a.encode()
-                    if isinstance(a, (bytes, bytearray)):
-                        return bytes(a)
-                    return None
-                if fname == "str" and len(node.args) == 1 and not node.keywords:
-                    a = _fold(node.args[0], env, depth + 1)
-                    return str(a) if a is not None else None
-                if fname == "map" and len(node.args) == 2 and isinstance(node.args[0], _ast.Name) and node.args[0].id == "chr":
-                    seq = _fold(node.args[1], env, depth + 1)
-                    if isinstance(seq, list) and all(isinstance(x, int) and not isinstance(x, bool) for x in seq):
-                        try:
-                            return [chr(x) for x in seq]
-                        except Exception:
-                            return None
-                    return None
-                if fname == "eval" and len(node.args) == 1 and not node.keywords:
-                    a = _fold(node.args[0], env, depth + 1)
-                    if isinstance(a, str) and len(a) <= 1000:
-                        try:
-                            expr_tree = _ast.parse(a, mode="eval")
-                            return _fold(expr_tree.body, env, depth + 1)
-                        except Exception:
-                            return None
-                    return None
-                if fname == "getattr" and len(node.args) == 2 and not node.keywords:
-                    obj = _fold(node.args[0], env, depth + 1)
-                    name = _fold(node.args[1], env, depth + 1)
-                    if obj is None or not isinstance(name, str):
+                f = node.func
+                if isinstance(f, _ast.Attribute):
+                    if f.attr == "compile" and isinstance(f.value, _ast.Name) and f.value.id == "re":
                         return None
-                    try:
-                        return getattr(obj, name)
-                    except Exception:
+                    if f.attr == "__init__":
                         return None
+                    # Typed exemptions (return types cannot be a status
+                    # string): z3 prover-object constructors (StrVal
+                    # explicitly NOT exempt), ctypes pointer helpers,
+                    # os.path predicates (bool), re match-extraction
+                    # (Match/substring extraction, not construction —
+                    # re.sub remains flagged).
+                    if isinstance(f.value, _ast.Name) and f.value.id == "z3" and f.attr != "StrVal":
+                        return None
+                    if isinstance(f.value, _ast.Name) and f.value.id == "ctypes" and f.attr in ("byref", "cast", "pointer", "POINTER"):
+                        return None
+                    if isinstance(f.value, _ast.Name) and f.value.id == "re" and f.attr in ("match", "fullmatch", "search", "findall", "finditer", "split"):
+                        return None
+                    recv = f.value
+                    if isinstance(recv, _ast.Name) and (recv.id in imps or recv.id in _BUILTIN_ROLES) and recv.id not in bound:
+                        return f"<UNFOLDED_CLOSED_STRING_EXPR:module:{recv.id}.{f.attr}>"
+                    if isinstance(recv, _ast.Attribute):
+                        dotted = _dotted(recv)
+                        if dotted:
+                            if dotted == "os.path" and f.attr in ("exists", "isfile", "isdir", "islink", "isabs"):
+                                return None
+                            root_name = dotted.split(".")[0]
+                            if root_name in imps and root_name not in bound:
+                                return f"<UNFOLDED_CLOSED_STRING_EXPR:module:{dotted}.{f.attr}>"
+                    if isinstance(recv, (_ast.List, _ast.Dict, _ast.Set, _ast.Tuple)):
+                        return None
+                    if isinstance(recv, _ast.Name) and kinds.get(recv.id) == "container":
+                        return None
+                    if _data_kind(recv, kinds) in ("str", "bytes", "int"):
+                        return f"<UNFOLDED_CLOSED_STRING_EXPR:method:{f.attr}>"
+                    return None
+                if isinstance(f, _ast.Name):
+                    nm = f.id
+                    if nm in local_defs or nm in _NONSTRING_BUILTINS:
+                        return None
+                    if nm in ("bytes", "bytearray") and (len(node.args) == 0 or (len(node.args) == 1 and isinstance(node.args[0], (_ast.List, _ast.Tuple)))):
+                        return None
+                    if nm in _STRINGISH_BUILTINS:
+                        return f"<UNFOLDED_CLOSED_STRING_EXPR:call:{nm}>"
+                    if nm in imps:
+                        info = imps[nm]
+                        if isinstance(info, tuple):
+                            mod, level = info
+                            if level:
+                                return None
+                            root_mod = (mod or "").split(".")[0]
+                            if not root_mod or root_mod == "axiomc":
+                                return None
+                            return f"<UNFOLDED_CLOSED_STRING_EXPR:import:{root_mod}.{nm}>"
+                    return None
+                if _has_str_const(node):
+                    return "<UNFOLDED_CLOSED_STRING_EXPR:call:dynamic>"
                 return None
-            if isinstance(func, _ast.Attribute):
-                attr = func.attr
-                if isinstance(func.value, _ast.Name) and func.value.id in ("bytes", "bytearray") and attr == "fromhex" and len(node.args) == 1:
-                    a = _fold(node.args[0], env, depth + 1)
-                    if isinstance(a, str):
-                        try:
-                            return bytes.fromhex(a)
-                        except Exception:
-                            return None
-                    return None
-                if isinstance(func.value, _ast.Name) and func.value.id == "codecs" and attr in ("encode", "decode") and 1 <= len(node.args) <= 2:
-                    data = _fold(node.args[0], env, depth + 1)
-                    enc = _fold(node.args[1], env, depth + 1) if len(node.args) == 2 else "utf-8"
-                    if data is None or not isinstance(enc, str) or enc not in ("rot13", "utf-8", "utf8", "latin-1", "ascii", "unicode_escape", "unicode-escape", "base64", "base64_codec", "hex", "hex_codec"):
-                        return None
-                    try:
-                        import codecs as _codecs
-                        out = _codecs.encode(data, enc) if attr == "encode" else _codecs.decode(data, enc)
-                        if isinstance(out, (str, bytes)) and len(out) > 10000:
-                            return None
-                        return out.decode("utf-8", errors="ignore") if isinstance(out, bytes) else out
-                    except Exception:
-                        return None
-                if isinstance(func.value, _ast.Name) and func.value.id in ("base64", "binascii", "zlib", "re") and len(node.args) == 1 and func.value.id != "re":
-                    mod_name = func.value.id
-                    a = _fold(node.args[0], env, depth + 1)
-                    if a is None or (isinstance(a, (str, bytes)) and len(a) > 10000):
-                        return None
-                    try:
-                        if mod_name == "base64" and attr in ("b64decode", "urlsafe_b64decode", "standard_b64decode", "decodebytes"):
-                            import base64 as _b64
-                            r = getattr(_b64, attr)(a.encode() if isinstance(a, str) else a)
-                        elif mod_name == "base64" and attr in ("b64encode", "urlsafe_b64encode", "standard_b64encode", "encodebytes"):
-                            import base64 as _b64
-                            r = getattr(_b64, attr)(a.encode() if isinstance(a, str) else a)
-                        elif mod_name == "binascii" and attr in ("unhexlify", "a2b_hex"):
-                            import binascii as _ba
-                            r = _ba.unhexlify(a)
-                        elif mod_name == "binascii" and attr in ("hexlify", "b2a_hex"):
-                            import binascii as _ba
-                            r = _ba.hexlify(a.encode() if isinstance(a, str) else a)
-                        elif mod_name == "binascii" and attr == "a2b_base64":
-                            import binascii as _ba
-                            r = _ba.a2b_base64(a.encode() if isinstance(a, str) else a)
-                        elif mod_name == "zlib" and attr == "decompress":
-                            import zlib as _zl
-                            r = _zl.decompress(a.encode() if isinstance(a, str) else a)
-                        elif mod_name == "zlib" and attr == "compress":
-                            import zlib as _zl
-                            r = _zl.compress(a.encode() if isinstance(a, str) else a)
-                        else:
-                            return None
-                    except Exception:
-                        return None
-                    return r if isinstance(r, (str, bytes)) and len(r) <= 10000 else None
-                if isinstance(func.value, _ast.Name) and func.value.id == "re" and attr == "sub" and len(node.args) == 3 and not node.keywords:
-                    pat = _fold(node.args[0], env, depth + 1)
-                    repl = _fold(node.args[1], env, depth + 1)
-                    subj = _fold(node.args[2], env, depth + 1)
-                    if not all(isinstance(x, str) for x in (pat, repl, subj)):
-                        return None
-                    if max(len(x) for x in (pat, repl, subj)) > 10000:
-                        return None
-                    try:
-                        import re as _re
-                        r = _re.sub(pat, repl, subj)
-                    except Exception:
-                        return None
-                    return r if len(r) <= 10000 else None
-                recv = _fold(func.value, env, depth + 1)
-                if recv is None:
-                    return None
-                if isinstance(recv, int) and not isinstance(recv, bool) and attr == "to_bytes" and 1 <= len(node.args) <= 3:
-                    targs = [_fold(a, env, depth + 1) for a in node.args]
-                    if any(a is None for a in targs):
-                        return None
-                    try:
-                        r = recv.to_bytes(*targs)
-                    except Exception:
-                        return None
-                    return r if len(r) <= 10000 else None
-                if isinstance(recv, dict) and attr == "get" and node.args:
-                    k = _fold(node.args[0], env, depth + 1)
-                    if k is None:
-                        return None
-                    try:
-                        return recv.get(k, _fold(node.args[1], env, depth + 1) if len(node.args) > 1 else None)
-                    except Exception:
-                        return None
-                allowed = {"join", "format", "format_map", "replace", "translate", "upper", "lower",
-                           "title", "capitalize", "casefold", "swapcase", "strip", "lstrip", "rstrip",
-                           "removeprefix", "removesuffix", "encode", "decode",
-                           "split", "rsplit", "splitlines", "partition", "rpartition",
-                           "zfill", "center", "ljust", "rjust", "hex"}
-                if attr not in allowed:
-                    return None
-                args = [_fold(a, env, depth + 1) for a in node.args]
-                if any(a is None for a in args):
-                    return None
-                kwargs = {}
-                for kw in node.keywords:
-                    if kw.arg is None:
-                        return None
-                    v = _fold(kw.value, env, depth + 1)
-                    if v is None:
-                        return None
-                    kwargs[kw.arg] = v
-                try:
-                    r = getattr(recv, attr)(*args, **kwargs)
-                except Exception:
-                    return None
-                if isinstance(r, (str, bytes)) and len(r) > 10000:
-                    return None
-                if isinstance(r, tuple) and all(isinstance(x, (str, bytes, int)) and not isinstance(x, bool) for x in r):
-                    return r
-                if isinstance(r, list) and all(isinstance(x, (str, bytes, int)) and not isinstance(x, bool) for x in r):
-                    return r
-                return r if isinstance(r, (str, bytes, int)) else None
-            callee = _fold(func, env, depth + 1)
-            if callable(callee):
-                args = [_fold(a, env, depth + 1) for a in node.args]
-                if any(a is None for a in args):
-                    return None
-                try:
-                    r = callee(*args)
-                except Exception:
-                    return None
-                return r if isinstance(r, (str, bytes, int)) else None
             return None
 
-        def _scan_c(path, rel, counter, macro_table):
+        def _scan_py(path, rel):
             with open(path, encoding="utf-8", errors="ignore") as fh:
                 src = fh.read()
-            # BF26-R4-01: C translation phase 2 (line splicing) happens
-            # before tokenization, so normalize backslash-newline first.
-            src = re.sub(r"\\\r?\n", " ", src)
-            # macro definitions: #define NAME <adjacent literals>
-            lit_re = re.compile(r'"((?:\\.|[^"\\])*)"')
+            try:
+                tree = _ast.parse(src)
+            except SyntaxError:
+                return
+            imps = {}
+            local_defs = set()
+            for _nx in _ast.walk(tree):
+                if isinstance(_nx, _ast.Import):
+                    for _a in _nx.names:
+                        imps[_a.asname or _a.name.split(".")[0]] = _a.name.split(".")[0]
+                elif isinstance(_nx, _ast.ImportFrom):
+                    for _a in _nx.names:
+                        imps[_a.asname or _a.name] = ((_nx.module or ""), _nx.level)
+                elif isinstance(_nx, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
+                    local_defs.add(_nx.name)
+            consts = []
 
-            def _decode(inner):
-                out = []
-                i = 0
-                while i < len(inner):
-                    ch = inner[i]
-                    if ch == "\\" and i + 1 < len(inner):
-                        nxt = inner[i + 1]
-                        if nxt == "x":
-                            j = i + 2
-                            hexs = ""
-                            while j < len(inner) and inner[j] in "0123456789abcdefABCDEF":
-                                hexs += inner[j]
-                                j += 1
-                            if hexs:
-                                out.append(chr(int(hexs, 16) % 256))
-                                i = j
-                                continue
-                        if nxt in ("u", "U"):
-                            n_hex = 4 if nxt == "u" else 8
-                            hexs = inner[i + 2:i + 2 + n_hex]
-                            if len(hexs) == n_hex and all(c in "0123456789abcdefABCDEF" for c in hexs):
-                                out.append(chr(int(hexs, 16) % 256))
-                                i += 2 + n_hex
-                                continue
-                            out.append(nxt)
-                            i += 2
-                            continue
-                        if nxt in "01234567":
-                            j = i + 1
-                            octs = ""
-                            while j < len(inner) and inner[j] in "01234567" and len(octs) < 3:
-                                octs += inner[j]
-                                j += 1
-                            out.append(chr(int(octs, 8) % 256))
+            def _bind(target, value_node, bound, kinds):
+                if isinstance(target, _ast.Name):
+                    bound[target.id] = True
+                    kinds[target.id] = _kind_of(value_node, kinds) if value_node is not None else "other"
+                elif isinstance(target, (_ast.Tuple, _ast.List)) and isinstance(value_node, (_ast.Tuple, _ast.List)) and len(value_node.elts) == len(target.elts):
+                    for _t, _v in zip(target.elts, value_node.elts):
+                        _bind(_t, _v, bound, kinds)
+                else:
+                    for _nm in _target_names(target):
+                        bound[_nm] = True
+                        kinds[_nm] = "other"
+
+            def _unbind(target, bound, kinds):
+                for _nm in _target_names(target):
+                    bound.pop(_nm, None)
+                    kinds.pop(_nm, None)
+
+            def _propagate(child, ctx, bound, kinds):
+                # Only closed-constant assignments bind (R6 semantics):
+                # a name bound to a non-closed value is unbound.
+                if isinstance(child, _ast.Assign):
+                    if _closed(child.value, set(bound.keys()), imps):
+                        for _tgt in child.targets:
+                            _bind(_tgt, child.value, bound, kinds)
+                    else:
+                        for _tgt in child.targets:
+                            _unbind(_tgt, bound, kinds)
+                elif isinstance(child, _ast.AnnAssign) and child.value is not None:
+                    if _closed(child.value, set(bound.keys()), imps):
+                        _bind(child.target, child.value, bound, kinds)
+                    else:
+                        _unbind(child.target, bound, kinds)
+                elif isinstance(child, _ast.AugAssign) and isinstance(child.target, _ast.Name):
+                    if child.target.id in bound and (_has_str_const(child.value) or kinds.get(child.target.id) in ("str", "bytes")) and _closed(child.value, set(bound.keys()), imps):
+                        consts.append((child.lineno, child.col_offset, ctx, "<UNFOLDED_CLOSED_STRING_EXPR:AugAssign>"))
+                    if child.target.id in bound and _closed(child.value, set(bound.keys()), imps):
+                        pass
+                    else:
+                        _unbind(child.target, bound, kinds)
+                elif isinstance(child, _ast.NamedExpr) and isinstance(child.target, _ast.Name):
+                    if _closed(child.value, set(bound.keys()), imps):
+                        _bind(child.target, child.value, bound, kinds)
+                    else:
+                        _unbind(child.target, bound, kinds)
+
+            def _visit_loops(child, nctx, bound, kinds, in_sink):
+                if isinstance(child, _ast.For):
+                    if isinstance(child.iter, (_ast.List, _ast.Tuple, _ast.Set)) or _closed(child.iter, set(bound.keys()), imps):
+                        for _nm in _target_names(child.target):
+                            bound[_nm] = True
+                            kinds[_nm] = "other"
+                        for stmt in child.body:
+                            visit(stmt, nctx, bound, kinds, in_sink, False)
+                            _propagate(stmt, nctx, bound, kinds)
+                        for stmt in child.orelse:
+                            visit(stmt, nctx, bound, kinds, in_sink, False)
+                            _propagate(stmt, nctx, bound, kinds)
+                        return True
+                    return False
+                if isinstance(child, _ast.While):
+                    for stmt in child.body:
+                        visit(stmt, nctx, bound, kinds, in_sink, False)
+                        _propagate(stmt, nctx, bound, kinds)
+                    for stmt in child.orelse:
+                        visit(stmt, nctx, bound, kinds, in_sink, False)
+                        _propagate(stmt, nctx, bound, kinds)
+                    return True
+                return False
+
+            def visit(node, ctx, bound, kinds, in_sink=False, prohib_done=False):
+                for child in _ast.iter_child_nodes(node):
+                    nctx = ctx
+                    if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
+                        nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
+                    child_sink = in_sink or (isinstance(node, (_ast.Return, _ast.Assign, _ast.AnnAssign, _ast.AugAssign, _ast.Yield, _ast.YieldFrom)) and child is getattr(node, "value", None))
+                    if isinstance(node, _ast.Expr) and child is getattr(node, "value", None) and isinstance(child, _ast.Call) and isinstance(child.func, _ast.Name) and child.func.id == "print":
+                        child_sink = True
+                    child_prohib_done = prohib_done
+                    registered = False
+                    if isinstance(child, _ast.Constant) and isinstance(child.value, str):
+                        if child.value.strip() in RESERVED or (
+                                "\n" not in child.value
+                                and any(_v in child.value for _v in _SUBSTR_RESERVED)):
+                            consts.append((child.lineno, child.col_offset, nctx, child.value))
+                            registered = True
+                    if isinstance(child, (_ast.BinOp, _ast.JoinedStr)):
+                        frags = [c.value for c in sorted(
+                            (c for c in _ast.walk(child)
+                             if isinstance(c, _ast.Constant) and isinstance(c.value, str)),
+                            key=lambda c: (c.lineno, c.col_offset))]
+                        joined = "".join(frags)
+                        if joined in RESERVED:
+                            consts.append((child.lineno, child.col_offset, nctx, joined))
+                            registered = True
+                    if isinstance(child, _ast.AugAssign) and isinstance(child.target, _ast.Name):
+                        if child.target.id in bound and (_has_str_const(child.value) or kinds.get(child.target.id) in ("str", "bytes")) and _closed(child.value, set(bound.keys()), imps):
+                            consts.append((child.lineno, child.col_offset, nctx, "<UNFOLDED_CLOSED_STRING_EXPR:AugAssign>"))
+                            registered = True
+                    if isinstance(child, _ast.Call) and isinstance(child.func, _ast.Name):
+                        if child.func.id in _BANNED_CALLS:
+                            consts.append((child.lineno, child.col_offset, nctx, f"<BANNED_CALL:{child.func.id}>"))
+                            registered = True
+                        elif child.func.id == "getattr" and len(child.args) >= 2:
+                            a0, a1 = child.args[0], child.args[1]
+                            module_first = (isinstance(a0, _ast.Name) and a0.id in imps) or (
+                                isinstance(a0, _ast.Attribute) and (_dotted(a0) or "").split(".")[0] in imps)
+                            literal_attr = isinstance(a1, _ast.Constant) and isinstance(a1.value, str)
+                            if module_first and not literal_attr:
+                                consts.append((child.lineno, child.col_offset, nctx, "<BANNED_CALL:getattr-dynamic>"))
+                                registered = True
+                    if not registered and child_sink and not prohib_done and isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call, _ast.Subscript, _ast.IfExp)):
+                        marker = _prohibited_marker(child, bound, kinds, imps, local_defs)
+                        if marker is not None:
+                            consts.append((child.lineno, child.col_offset, nctx, marker))
+                            child_prohib_done = True
+                    if isinstance(child, (_ast.For, _ast.While)) and _visit_loops(child, nctx, bound, kinds, child_sink):
+                        pass
+                    else:
+                        visit(child, nctx, bound, kinds, child_sink, child_prohib_done)
+                    _propagate(child, nctx, bound, kinds)
+
+            visit(tree, "<module>", {}, {})
+            counter = {}
+            for _ln, _col, ctx, v in sorted(set(consts)):
+                key = (rel, ctx, v)
+                ordinal = counter.get(key, 0)
+                counter[key] = ordinal + 1
+                sites.add((rel, ctx, v, ordinal))
+
+        # ---------------- C side ----------------
+        def _c_decode(inner):
+            out = []
+            i = 0
+            while i < len(inner):
+                ch = inner[i]
+                if ch == "\\" and i + 1 < len(inner):
+                    nxt = inner[i + 1]
+                    if nxt == "x":
+                        j = i + 2
+                        hexs = ""
+                        while j < len(inner) and inner[j] in "0123456789abcdefABCDEF":
+                            hexs += inner[j]
+                            j += 1
+                        if hexs:
+                            out.append(chr(int(hexs, 16) % 256))
                             i = j
                             continue
-                        out.append({"n": "\n", "t": "\t", "r": "\r", "0": "\0"}.get(nxt, nxt))
+                    if nxt in ("u", "U"):
+                        n_hex = 4 if nxt == "u" else 8
+                        hexs = inner[i + 2:i + 2 + n_hex]
+                        if len(hexs) == n_hex and all(c in "0123456789abcdefABCDEF" for c in hexs):
+                            out.append(chr(int(hexs, 16) % 256))
+                            i += 2 + n_hex
+                            continue
+                        out.append(nxt)
                         i += 2
                         continue
-                    out.append(ch)
+                    if nxt in "01234567":
+                        j = i + 1
+                        octs = ""
+                        while j < len(inner) and inner[j] in "01234567" and len(octs) < 3:
+                            octs += inner[j]
+                            j += 1
+                        out.append(chr(int(octs, 8) % 256))
+                        i = j
+                        continue
+                    out.append({"n": "\n", "t": "\t", "r": "\r", "0": "\0"}.get(nxt, nxt))
+                    i += 2
+                    continue
+                out.append(ch)
+                i += 1
+            return "".join(out)
+
+        def _strip_comments(s):
+            out = []
+            i = 0
+            n = len(s)
+            while i < n:
+                c = s[i]
+                if c in ("\"", "'"):
+                    quote = c
+                    j = i + 1
+                    while j < n:
+                        if s[j] == "\\":
+                            j += 2
+                            continue
+                        if s[j] == quote:
+                            break
+                        j += 1
+                    out.append(s[i:j + 1])
+                    i = j + 1
+                    continue
+                if c == "/" and i + 1 < n and s[i + 1] == "*":
+                    j = s.find("*/", i + 2)
+                    j = n if j < 0 else j + 2
+                    out.append(" ")
+                    i = j
+                    continue
+                if c == "/" and i + 1 < n and s[i + 1] == "/":
+                    j = s.find("\n", i)
+                    j = n if j < 0 else j
+                    out.append(" ")
+                    i = j
+                    continue
+                out.append(c)
+                i += 1
+            return "".join(out)
+
+        _LIT_RE = re.compile(r'"((?:\\.|[^"\\])*)"')
+        _DEFINE_RE = re.compile(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(\(([^)]*)\))?[ \t]*(.*)$")
+
+        def _body_literals(body):
+            return "".join(_c_decode(x) for x in _LIT_RE.findall(body))
+
+        def _is_stringify_body(body):
+            b = _LIT_RE.sub('""', body)
+            b = re.sub(r"'(?:\\.|[^'\\])*'", "''", b)
+            return bool(re.search(r"(?<![:%])%:(?!%)", b) or re.search(r"(?<!#)#(?!#)\s*[A-Za-z_]", b))
+
+        def _collect_macros(pth, seen):
+            ap = os.path.abspath(pth)
+            if ap in seen:
+                return {}, {}
+            seen.add(ap)
+            try:
+                with open(pth, encoding="utf-8", errors="ignore") as fh:
+                    s_txt = fh.read()
+            except OSError:
+                return {}, {}
+            s_txt = _strip_comments(re.sub(r"\\\r?\n", " ", s_txt))
+            obj = {}
+            fun = {}
+            for im in re.finditer(r'(?m)^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', s_txt):
+                ip = os.path.normpath(os.path.join(os.path.dirname(pth), im.group(1)))
+                if os.path.isfile(ip):
+                    sub_o, sub_f = _collect_macros(ip, seen)
+                    obj.update(sub_o)
+                    fun.update(sub_f)
+            for dm in _DEFINE_RE.finditer(s_txt):
+                name, params, body = dm.group(1), dm.group(3), dm.group(4) or ""
+                if params is not None:
+                    plist = [p.strip() for p in params.split(",")] if params.strip() else []
+                    fun[name] = (plist, body)
+                else:
+                    lits = _body_literals(body)
+                    stripped = body.strip()
+                    if lits:
+                        obj[name] = lits
+                    elif re.fullmatch(r"[A-Za-z_]\w*", stripped) and stripped in obj:
+                        obj[name] = obj[stripped]
+            return obj, fun
+
+        def _split_args(arg_src):
+            args = []
+            depth = 0
+            cur = []
+            in_str = None
+            i = 0
+            while i < len(arg_src):
+                c = arg_src[i]
+                if in_str:
+                    cur.append(c)
+                    if c == "\\" and i + 1 < len(arg_src):
+                        cur.append(arg_src[i + 1])
+                        i += 2
+                        continue
+                    if c == in_str:
+                        in_str = None
                     i += 1
-                return "".join(out)
+                    continue
+                if c in ("\"", "'"):
+                    in_str = c
+                elif c in "([{":
+                    depth += 1
+                elif c in ")]}":
+                    depth -= 1
+                elif c == "," and depth == 0:
+                    args.append("".join(cur).strip())
+                    cur = []
+                    i += 1
+                    continue
+                cur.append(c)
+                i += 1
+            tail = "".join(cur).strip()
+            if tail or args:
+                args.append(tail)
+            return args
 
-            # BF26-R5-LUNA-02: resolve quoted #include (direct and
-            # nested) so macros defined in headers seed this file's
-            # table; consumer uses then register their own sites.
-            # Declared residual: conditional/computed includes.
-            def _collect_included(pth, seen):
-                ap = os.path.abspath(pth)
-                if ap in seen:
-                    return {}
-                seen.add(ap)
-                try:
-                    with open(pth, encoding="utf-8", errors="ignore") as fh:
-                        s_txt = fh.read()
-                except OSError:
-                    return {}
-                s_txt = re.sub(r"\\\r?\n", " ", s_txt)
-                table = {}
-                for im in re.finditer(r'(?m)^\s*#\s*include\s*"([^"]+)"', s_txt):
-                    ip = os.path.normpath(os.path.join(os.path.dirname(pth), im.group(1)))
-                    if os.path.isfile(ip):
-                        table.update(_collect_included(ip, seen))
-                for dm2 in re.finditer(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$", s_txt):
-                    body2 = dm2.group(2).strip()
-                    lits2 = lit_re.findall(body2)
-                    if lits2:
-                        table[dm2.group(1)] = "".join(_decode(x) for x in lits2)
-                    elif re.fullmatch(r"[A-Za-z_]\w*", body2) and body2 in table:
-                        table[dm2.group(1)] = table[body2]
-                return table
-
-            if not macro_table:
-                macro_table.update(_collect_included(path, set()))
-            # join line continuations for define parsing
-            logical = src.replace("\\\n", " ")
-            for dm in re.finditer(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$", logical):
-                lits = lit_re.findall(dm.group(2))
-                if lits:
-                    macro_table[dm.group(1)] = "".join(_decode(x) for x in lits)
-                elif re.fullmatch(r"[A-Za-z_]\w*", dm.group(2).strip()) and dm.group(2).strip() in macro_table:
-                    macro_table[dm.group(1)] = macro_table[dm.group(2).strip()]
-            # tokenize literals with positions; group adjacent (only
-            # whitespace/comments between them) into one C string constant
-            tokens = [(m.start(), m.end(), _decode(m.group(1))) for m in lit_re.finditer(src)]
-            fn_ctx = "<module>"
+        def _scan_c(path, rel, counter):
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                src_raw = fh.read()
+            src = _strip_comments(re.sub(r"\\\r?\n", " ", src_raw))
+            obj_table, fun_table = _collect_macros(path, set())
             fn_at = []
             for lm in re.finditer(r"(?m)^(static\s+|inline\s+)*[\w\*]+\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{", src):
                 fn_at.append((lm.start(), "<c:" + lm.group(2) + ">"))
@@ -580,22 +701,19 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         ctx = name
                 return ctx
 
-            # BF26-R5-LUNA-01: stringification (#param or digraph %:)
-            # in a #define body can materialize the reserved token
-            # from identifier arguments; the collector does not expand
-            # it, so the construction itself is conservatively
-            # registered as a prohibited site. Pure token pasting (##)
-            # without stringification remains a declared residual.
-            for dm in re.finditer(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]*(?:\([^)]*\))?[ \t]*(.+)$", logical):
-                body = lit_re.sub('""', dm.group(2))
-                body = re.sub(r"'(?:\\.|[^'\\])*'", "''", body)
-                if re.search(r"(?<![:%])%:(?!%)", body) or re.search(r"(?<!#)#(?!#)\s*[A-Za-z_]", body):
-                    ctx = _ctx_at(dm.start())
-                    key = (rel, ctx, "<C_MACRO_STRINGIFY>")
-                    ordinal = counter.get(key, 0)
-                    counter[key] = ordinal + 1
-                    sites.add((rel, ctx, "<C_MACRO_STRINGIFY>", ordinal))
+            def _register(value, pos):
+                ctx = _ctx_at(pos)
+                key = (rel, ctx, value)
+                ordinal = counter.get(key, 0)
+                counter[key] = ordinal + 1
+                sites.add((rel, ctx, value, ordinal))
 
+            # stringification defines in this file (BF26-R5-LUNA-01, BF26-R6-LUNA-02)
+            for dm in _DEFINE_RE.finditer(src):
+                if _is_stringify_body(dm.group(4) or ""):
+                    _register("<C_MACRO_STRINGIFY>", dm.start())
+            # literal groups (adjacent concatenation), whole-value rule
+            tokens = [(m.start(), m.end(), _c_decode(m.group(1))) for m in _LIT_RE.finditer(src)]
             i = 0
             while i < len(tokens):
                 j = i
@@ -607,29 +725,66 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         j += 1
                     else:
                         break
-                if "PROVED" in combined and combined != "SMT_PROVED":
-                    ctx = _ctx_at(tokens[i][0])
-                    key = (rel, ctx, combined)
-                    ordinal = counter.get(key, 0)
-                    counter[key] = ordinal + 1
-                    sites.add((rel, ctx, combined, ordinal))
+                if combined.strip() in RESERVED:
+                    _register(combined, tokens[i][0])
                 i = j + 1
-            # macro usages outside their definition lines
+            # object-like macro uses (definition sites come from the token scan)
             define_lines = set()
-            for dm in re.finditer(r"(?m)^\s*#\s*define\s+([A-Za-z_]\w*)", src):
-                macro_table.setdefault(dm.group(1), "")
-            for name, value in list(macro_table.items()):
-                if "PROVED" not in value or value == "SMT_PROVED":
+            for dm in _DEFINE_RE.finditer(src):
+                define_lines.add(src.rfind("\n", 0, dm.start()) + 1)
+            for name, value in list(obj_table.items()):
+                if value.strip() not in RESERVED:
                     continue
                 for um in re.finditer(r"(?<![\w#])" + re.escape(name) + r"(?![\w(])", src):
-                    line_start = src.rfind("\n", 0, um.start()) + 1
-                    if re.match(r"\s*#\s*define\b", src[line_start:um.start() + 8]):
+                    if (src.rfind("\n", 0, um.start()) + 1) in define_lines:
                         continue
-                    ctx = _ctx_at(um.start())
-                    key = (rel, ctx, value)
-                    ordinal = counter.get(key, 0)
-                    counter[key] = ordinal + 1
-                    sites.add((rel, ctx, value, ordinal))
+                    _register(value, um.start())
+            # function-like macro invocations with substituted reserved literals
+            for name, (plist, body) in list(fun_table.items()):
+                has_lits = bool(_LIT_RE.search(body))
+                stringify = _is_stringify_body(body)
+                if not has_lits and not stringify:
+                    continue
+                variadic = bool(plist) and plist[-1] == "..."
+                named = [p for p in plist if p != "..."]
+                for um in re.finditer(r"(?<![\w#])" + re.escape(name) + r"\s*\(", src):
+                    line_start = src.rfind("\n", 0, um.start()) + 1
+                    if line_start in define_lines:
+                        continue
+                    open_pos = src.index("(", um.start())
+                    depth = 0
+                    j = open_pos
+                    in_str = None
+                    while j < len(src):
+                        c = src[j]
+                        if in_str:
+                            if c == "\\":
+                                j += 2
+                                continue
+                            if c == in_str:
+                                in_str = None
+                        elif c in ("\"", "'"):
+                            in_str = c
+                        elif c == "(":
+                            depth += 1
+                        elif c == ")":
+                            depth -= 1
+                            if depth == 0:
+                                break
+                        j += 1
+                    args = _split_args(src[open_pos + 1:j])
+                    substituted = body
+                    for pi, pname in enumerate(named):
+                        aval = args[pi].strip() if pi < len(args) else ""
+                        substituted = re.sub(r"\b" + re.escape(pname) + r"\b", lambda _m, a=aval: a, substituted)
+                    if variadic:
+                        extra = ", ".join(args[len(named):])
+                        substituted = re.sub(r"__VA_ARGS__", lambda _m, a=extra: a, substituted)
+                    joined = _body_literals(substituted)
+                    if joined.strip() in RESERVED:
+                        _register(joined, um.start())
+                    elif stringify:
+                        _register("<C_MACRO_STRINGIFY>", um.start())
 
         axiomc_root = os.path.join(root, "axiomc")
         for dirpath, dirs, files in os.walk(axiomc_root):
@@ -638,397 +793,165 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 path = os.path.join(dirpath, fn)
                 rel = os.path.relpath(path, root)
                 if fn.endswith(".py"):
-                    with open(path, encoding="utf-8", errors="ignore") as fh:
-                        src = fh.read()
-                    try:
-                        tree = _ast.parse(src)
-                    except SyntaxError:
-                        continue
-                    consts = []
-                    imps = {}
-                    local_defs = set()
-                    for _nx in _ast.walk(tree):
-                        if isinstance(_nx, _ast.Import):
-                            for _a in _nx.names:
-                                imps[_a.asname or _a.name.split(".")[0]] = _a.name.split(".")[0]
-                        elif isinstance(_nx, _ast.ImportFrom):
-                            for _a in _nx.names:
-                                imps[_a.asname or _a.name] = ((_nx.module or ""), _nx.level)
-                        elif isinstance(_nx, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
-                            local_defs.add(_nx.name)
-
-                    def _bind_target(target, value, env):
-                        if isinstance(target, _ast.Name):
-                            env[target.id] = value
-                        elif isinstance(target, (_ast.Tuple, _ast.List)) and isinstance(value, (list, tuple)) and len(value) == len(target.elts):
-                            for _t, _v in zip(target.elts, value):
-                                _bind_target(_t, _v, env)
-
-                    def _closed(n, env):
-                        if isinstance(n, _ast.Constant):
-                            return True
-                        if isinstance(n, _ast.Name):
-                            return isinstance(n.ctx, _ast.Store) or n.id in env
-                        if isinstance(n, (_ast.Lambda, _ast.ListComp, _ast.SetComp, _ast.DictComp, _ast.GeneratorExp)):
-                            return False
-                        if isinstance(n, _ast.Call):
-                            if not all(_closed(a, env) for a in n.args):
-                                return False
-                            if not all(_closed(k.value, env) for k in n.keywords):
-                                return False
-                            f = n.func
-                            if isinstance(f, _ast.Name):
-                                return True
-                            if isinstance(f, _ast.Attribute):
-                                r = f.value
-                                if isinstance(r, _ast.Name) and r.id in imps and r.id not in env:
-                                    return True
-                                if isinstance(r, _ast.Attribute):
-                                    root_n = r
-                                    while isinstance(root_n, _ast.Attribute):
-                                        root_n = root_n.value
-                                    if isinstance(root_n, _ast.Name) and root_n.id in imps and root_n.id not in env:
-                                        return True
-                                return _closed(r, env)
-                            return _closed(f, env)
-                        if isinstance(n, _ast.Attribute):
-                            if isinstance(n.value, _ast.Name) and n.value.id in imps and n.value.id not in env:
-                                return True
-                            return _closed(n.value, env)
-                        for ch in _ast.iter_child_nodes(n):
-                            if isinstance(ch, _ast.expr) and not _closed(ch, env):
-                                return False
-                            if isinstance(ch, _ast.keyword) and not _closed(ch.value, env):
-                                return False
-                            if isinstance(ch, _ast.comprehension):
-                                return False
-                        return True
-
-                    def _has_str_const(n):
-                        return any(isinstance(c, _ast.Constant) and isinstance(c.value, (str, bytes)) for c in _ast.walk(n))
-
-                    def _dotted(n):
-                        parts = []
-                        while isinstance(n, _ast.Attribute):
-                            parts.append(n.attr)
-                            n = n.value
-                        if isinstance(n, _ast.Name):
-                            parts.append(n.id)
-                            return ".".join(reversed(parts))
-                        return None
-
-                    _NONSTRING_BUILTINS = {"len", "bool", "isinstance", "type", "ord", "hash", "id", "abs",
-                                            "min", "max", "sum", "any", "all", "print", "open", "getattr",
-                                            "setattr", "hasattr", "iter", "next", "range", "enumerate", "zip",
-                                            "sorted", "reversed", "round", "pow", "divmod", "filter", "map",
-                                            "compile", "input", "vars", "dir", "super", "object"}
-                    _STRINGISH_BUILTINS = {"str", "bytes", "bytearray", "repr", "format", "int", "eval"}
-
-                    def _prohibited_marker(node, env):
-                        if not _closed(node, env):
-                            return None
-                        if isinstance(node, _ast.BinOp):
-                            if _has_str_const(node) or isinstance(_fold(node.left, env), (str, bytes)) or isinstance(_fold(node.right, env), (str, bytes)):
-                                return "<UNFOLDED_CLOSED_STRING_EXPR:BinOp>"
-                            return None
-                        if isinstance(node, _ast.JoinedStr):
-                            return "<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>"
-                        if isinstance(node, _ast.Subscript):
-                            if _has_str_const(node) or isinstance(_fold(node.value, env), (str, bytes)):
-                                return "<UNFOLDED_CLOSED_STRING_EXPR:Subscript>"
-                            return None
-                        if isinstance(node, _ast.IfExp):
-                            if _has_str_const(node.body) or _has_str_const(node.orelse):
-                                return "<UNFOLDED_CLOSED_STRING_EXPR:IfExp>"
-                            return None
-                        if isinstance(node, _ast.Call):
-                            if not _has_str_const(node) and not any(isinstance(_fold(a, env), (str, bytes)) for a in node.args):
-                                return None
-                            f = node.func
-                            if isinstance(f, _ast.Attribute):
-                                if f.attr == "compile" and isinstance(f.value, _ast.Name) and f.value.id == "re":
-                                    return None
-                                if f.attr == "__init__":
-                                    return None
-                                recv = f.value
-                                recv_fold = _fold(recv, env)
-                                if isinstance(recv_fold, (str, bytes, int)) and not isinstance(recv_fold, bool):
-                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:method:{f.attr}>"
-                                if isinstance(recv_fold, (list, tuple, dict, set)):
-                                    return None
-                                if isinstance(recv, _ast.Name) and recv.id in imps and recv.id not in env:
-                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:module:{recv.id}.{f.attr}>"
-                                if isinstance(recv, _ast.Attribute):
-                                    dotted = _dotted(recv)
-                                    if dotted:
-                                        root_name = dotted.split(".")[0]
-                                        if root_name in imps and root_name not in env:
-                                            return f"<UNFOLDED_CLOSED_STRING_EXPR:module:{dotted}.{f.attr}>"
-                                if _closed(recv, env):
-                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:method:{f.attr}>"
-                                return None
-                            if isinstance(f, _ast.Name):
-                                nm = f.id
-                                if nm in local_defs or nm in _NONSTRING_BUILTINS:
-                                    return None
-                                if nm in _STRINGISH_BUILTINS:
-                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:call:{nm}>"
-                                if nm in imps:
-                                    info = imps[nm]
-                                    if isinstance(info, tuple):
-                                        mod, level = info
-                                        if level:
-                                            return None
-                                        root_mod = (mod or "").split(".")[0]
-                                        if not root_mod or root_mod == "axiomc":
-                                            return None
-                                        return f"<UNFOLDED_CLOSED_STRING_EXPR:import:{root_mod}.{nm}>"
-                                return None
-                            if _has_str_const(node):
-                                return "<UNFOLDED_CLOSED_STRING_EXPR:call:dynamic>"
-                            return None
-                        return None
-
-                    def _propagate(child, nctx, env):
-                        if isinstance(child, _ast.Assign):
-                            val = _fold(child.value, env)
-                            if val is not None:
-                                for _tgt in child.targets:
-                                    _bind_target(_tgt, val, env)
-                        elif isinstance(child, _ast.AnnAssign) and child.value is not None:
-                            val = _fold(child.value, env)
-                            if val is not None:
-                                _bind_target(child.target, val, env)
-                        elif isinstance(child, _ast.AugAssign) and isinstance(child.target, _ast.Name) and child.target.id in env:
-                            rhs = _fold(child.value, env)
-                            if rhs is not None:
-                                cur = env[child.target.id]
-                                newv = None
-                                try:
-                                    if isinstance(child.op, _ast.Add):
-                                        newv = cur + rhs
-                                    elif isinstance(child.op, _ast.Mult):
-                                        if isinstance(cur, (str, bytes)) and isinstance(rhs, int) and not isinstance(rhs, bool) and 0 <= rhs and len(cur) * rhs <= 10000:
-                                            newv = cur * rhs
-                                        elif isinstance(rhs, (str, bytes)) and isinstance(cur, int) and not isinstance(cur, bool) and 0 <= cur and len(rhs) * cur <= 10000:
-                                            newv = cur * rhs
-                                    elif isinstance(child.op, _ast.Mod):
-                                        newv = cur % (tuple(rhs) if isinstance(rhs, list) else rhs)
-                                except Exception:
-                                    newv = None
-                                if isinstance(newv, (str, bytes)) and len(newv) > 10000:
-                                    newv = None
-                                if newv is not None:
-                                    env[child.target.id] = newv
-                                    if isinstance(newv, str) and "PROVED" in newv and newv != "SMT_PROVED":
-                                        consts.append((child.lineno, child.col_offset, nctx, newv))
-                        elif isinstance(child, _ast.NamedExpr) and isinstance(child.target, _ast.Name):
-                            val = _fold(child.value, env)
-                            if val is not None:
-                                env[child.target.id] = val
-
-                    def _visit_for(node_for, ctx, env, in_sink):
-                        it = _fold(node_for.iter, env)
-                        if not isinstance(it, (list, tuple, str, bytes)) or len(it) > 1000:
-                            return False
-                        if not isinstance(node_for.target, (_ast.Name, _ast.Tuple, _ast.List)):
-                            return False
-                        for _c in _ast.walk(node_for.iter):
-                            if isinstance(_c, _ast.Constant) and isinstance(_c.value, str) and "PROVED" in _c.value and _c.value != "SMT_PROVED":
-                                consts.append((_c.lineno, _c.col_offset, ctx, _c.value))
-                        items = it if isinstance(it, (list, tuple)) else list(it)
-                        for item in items:
-                            _bind_target(node_for.target, item, env)
-                            for stmt in node_for.body:
-                                visit(stmt, ctx, env, in_sink, False)
-                                _propagate(stmt, ctx, env)
-                        for stmt in node_for.orelse:
-                            visit(stmt, ctx, env, in_sink, False)
-                            _propagate(stmt, ctx, env)
-                        return True
-
-                    def _visit_while(node_wh, ctx, env, in_sink):
-                        t0 = _fold(node_wh.test, env)
-                        if t0 is None or not t0:
-                            return False
-                        for _c in _ast.walk(node_wh.test):
-                            if isinstance(_c, _ast.Constant) and isinstance(_c.value, str) and "PROVED" in _c.value and _c.value != "SMT_PROVED":
-                                consts.append((_c.lineno, _c.col_offset, ctx, _c.value))
-                        for _i in range(64):
-                            tv = _fold(node_wh.test, env)
-                            if tv is None or not tv:
-                                break
-                            for stmt in node_wh.body:
-                                visit(stmt, ctx, env, in_sink, False)
-                                _propagate(stmt, ctx, env)
-                        for stmt in node_wh.orelse:
-                            visit(stmt, ctx, env, in_sink, False)
-                            _propagate(stmt, ctx, env)
-                        return True
-
-                    def visit(node, ctx, env, in_sink=False, prohib_done=False):
-                        for child in _ast.iter_child_nodes(node):
-                            nctx = ctx
-                            if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
-                                nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
-                            elif isinstance(child, _ast.ClassDef):
-                                nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
-                            child_sink = in_sink or (isinstance(node, (_ast.Return, _ast.Assign, _ast.AnnAssign, _ast.AugAssign, _ast.Yield, _ast.YieldFrom, _ast.Expr)) and child is getattr(node, "value", None))
-                            child_prohib_done = prohib_done
-                            if isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call, _ast.Subscript, _ast.IfExp)):
-                                fv = _fold(child, env)
-                                if isinstance(fv, str) and "PROVED" in fv and fv != "SMT_PROVED":
-                                    consts.append((child.lineno, child.col_offset, nctx, fv))
-                                elif fv is None:
-                                    frags = [c.value for c in _ast.walk(child)
-                                             if isinstance(c, _ast.Constant) and isinstance(c.value, str)]
-                                    joined = "".join(frags)
-                                    if "PROVED" in joined and not any("PROVED" in f for f in frags):
-                                        consts.append((child.lineno, child.col_offset, nctx, joined))
-                                    elif child_sink and not prohib_done:
-                                        marker = _prohibited_marker(child, env)
-                                        if marker is not None:
-                                            consts.append((child.lineno, child.col_offset, nctx, marker))
-                                            child_prohib_done = True
-                            if isinstance(child, _ast.Constant) and isinstance(child.value, str):
-                                v = child.value
-                                if "PROVED" in v and v != "SMT_PROVED":
-                                    consts.append((child.lineno, child.col_offset, nctx, v))
-                            if isinstance(child, _ast.For) and _visit_for(child, nctx, env, child_sink):
-                                pass
-                            elif isinstance(child, _ast.While) and _visit_while(child, nctx, env, child_sink):
-                                pass
-                            else:
-                                visit(child, nctx, env, child_sink, child_prohib_done)
-                            _propagate(child, nctx, env)
-                    visit(tree, "<module>", {})
-                    counter = {}
-                    for _ln, _col, ctx, v in sorted(set(consts)):
-                        key = (rel, ctx, v)
-                        ordinal = counter.get(key, 0)
-                        counter[key] = ordinal + 1
-                        sites.add((rel, ctx, v, ordinal))
-                elif fn.endswith((".c", ".h", ".gbnf")):
-                    _scan_c(path, rel, {}, {})
+                    _scan_py(path, rel)
+                elif fn.endswith((".c", ".h")):
+                    # .gbnf grammar keyword literals are the input-language
+                    # surface generated from tiers.py by gbnf_gen; not
+                    # scanned (declared scope, see collector docstring).
+                    _scan_c(path, rel, {})
         for _extra_dir in ("native", "runtime"):
             extra = os.path.join(root, _extra_dir)
             if not os.path.isdir(extra):
                 continue
             for fn in sorted(os.listdir(extra)):
                 if fn.endswith((".c", ".h")):
-                    _scan_c(os.path.join(extra, fn), f"{_extra_dir}/{fn}", {}, {})
+                    _scan_c(os.path.join(extra, fn), f"{_extra_dir}/{fn}", {})
         return sites
 
 
     _EXPECTED_PROVED_SITES = {
-        ('axiomc/cli.py', 'main', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/cli.py', 'main', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires SMT_PROVED)", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'APPLIED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'APPLIED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', 'REJECTED_UNPROVED', 0): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', 'OPEN_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.load_program', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'APPLIED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'APPLIED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'EQUIV_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'EQUIV_PROVED', 2): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.upsert', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'reanchor_lens_edits', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'reanchor_lens_edits', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'reanchor_lens_edits', 'REANCHORED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/lens.py', 'render_lens', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'render_lens', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'render_lens', 'PROVED ✓', 0): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/lens.py', 'render_node_lens', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/lens.py', 'render_node_lens', '[FORMALLY PROVED ✓]', 0): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/lens.py', 'render_node_lens', '[REQUIRES RESYNTHESIS / UNPROVED ⚠]', 0): 'badge/comparison gated on SMT verdict at this site',
-        ('axiomc/lsp_server.py', 'AxiomLSPServer._compute_diagnostics', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_aarch64', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_wasm', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_build_x86_64', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_emit_gpu', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_run_wasm', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/multi_theory.py', 'verify_systems_qfbv', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/multi_theory.py', 'verify_tensor_intervals', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/net_swarm.py', 'AxiomDistributedSwarmClient.execute_distributed', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', 'PUBLISHED_SMT_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/smt_verifier.py', '<module>', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 1): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', 'aggregate_verdict', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', 'output_property_clauses', 'POST + INV + OUT type-rule clauses (the evaluated output property).\n\n    Phase 26 counted-set declaration (per tier): SMT_PROVED and fuzz\n    evaluate exactly this set; RUNTIME_CHECKED compiles only POST\n    predicates as runtime assertions, so its properties_instrumented\n    counts POST clauses (properties_checked stays 0 until an observed\n    run evaluates them). MCP records mirror these fields verbatim.\n    ', 0): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/smt_verifier.py', 'verify_equivalence', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/smt_verifier.py', 'verify_equivalence', "Equivalence = equality of outputs over PRE. Nodes declared\n    RUNTIME_CHECKED are still SMT-proved *for the equivalence relation*\n    (engine Z3-QF_BV ⇒ EQUIV_PROVED refers to that proof, not to the\n    nodes' declared tier); fuzz-tier nodes use bounded sampling\n    (⇒ EQUIV_FUZZ_BOUNDED). Documented per Phase 26 corrective round.", 0): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', '!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED (', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', ')\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition', 0): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 2): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', 'verify_program_smt', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/smt_verifier.py', 'verify_program_smt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/swarm.py', 'SwarmOrchestrator.execute_swarm', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/swarm.py', 'format_swarm_receipt', 'ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓', 0): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/swarm.py', 'format_swarm_receipt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/synth.py', 'synthesize_program_cegis', '!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\nTARGET:     @node ', 0): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('native/axiom_native.c', '<c:ax_subset_gate>', "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires SMT_PROVED)", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/cli.py', 'check_source', '<UNFOLDED_CLOSED_STRING_EXPR:module:json.dumps>', 0): 'prohibition marker (BF26-R5-PEER-01): json.dumps over a constant-built result dict; audited: serializes check output whose tier text comes from already-inventoried verdict literals',
-        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'prohibition marker (BF26-R5-PEER-01): hashlib.sha256 over constant wasm header bytes; audited: digest computation, cannot be a tier status',
-        ('axiomc/codegen_x86_64.py', '_build_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'prohibition marker (BF26-R5-PEER-01): struct.pack of ELF header fields from constants; audited: binary layout packing',
-        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
-        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 1): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
-        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 2): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
-        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 3): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
-        ('axiomc/experimental/codegen_aarch64.py', '_build_aarch64_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'prohibition marker (BF26-R5-PEER-01): struct.pack of ELF header fields from constants; audited: binary layout packing',
-        ('axiomc/experimental/codegen_gpu.py', 'emit_wgsl_kernel', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'prohibition marker (BF26-R5-PEER-01): target-conditional codegen string selection in emit_wgsl_kernel; audited: chooses shader emission form by target, not a verdict',
-        ('axiomc/gbnf_gen.py', 'generate_scoped_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'prohibition marker (BF26-R5-PEER-01): GBNF header comment f-strings interpolating profile/target/caps values; audited: grammar header text, no tier status',
-        ('axiomc/gbnf_gen.py', 'generate_scoped_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 1): 'prohibition marker (BF26-R5-PEER-01): GBNF header comment f-strings interpolating profile/target/caps values; audited: grammar header text, no tier status',
-        ('axiomc/graph_workspace.py', 'GraphWorkspaceManager.open_workspace', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'prohibition marker (BF26-R5-PEER-01): workspace-id f-string (ws_ + uuid hex) in open_workspace; audited: identifier minting',
-        ('axiomc/infer_bridge.py', 'LlamaCppBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:get>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
-        ('axiomc/infer_bridge.py', 'LlamaCppBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
-        ('axiomc/infer_bridge.py', 'OllamaBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:get>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
-        ('axiomc/infer_bridge.py', 'OllamaBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
-        ('axiomc/ir.py', '_body_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
-        ('axiomc/ir.py', '_canon_expr._canon_code', '<UNFOLDED_CLOSED_STRING_EXPR:module:re.sub>', 0): 'prohibition marker (BF26-R5-PEER-01): re.sub canonicalization with constant pattern/replacement over expression text; audited: rewrites SSA operand spelling',
-        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
-        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 1): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
-        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 2): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
-        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 3): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
-        ('axiomc/ir.py', 'compute_program_hashes_v3._hash_node', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): "prohibition marker (BF26-R5-PEER-01): '#h3_' + sha256 hexdigest concatenation minting the program merkle id; audited: hash identifier construction",
-        ('axiomc/lsp_server.py', 'AxiomLSPServer.serve_stdio', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): "prohibition marker (BF26-R5-PEER-01): int(headers.get('content-length', '0')) LSP wire-header parse; audited: numeric length decoding",
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 1): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 2): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.join over constant path components; audited: filesystem path construction',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', '<UNFOLDED_CLOSED_STRING_EXPR:method:hexdigest>', 0): 'prohibition marker (BF26-R5-PEER-01): hashlib hexdigest over checked source text in _tool_check; audited: digest/memo computation over input',
-        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', '<UNFOLDED_CLOSED_STRING_EXPR:method:hexdigest>', 1): 'prohibition marker (BF26-R5-PEER-01): hashlib hexdigest over checked source text in _tool_check; audited: digest/memo computation over input',
-        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.join over constant path components; audited: filesystem path construction',
-        ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
-        ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 1): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
-        ('axiomc/net_swarm.py', '<module>', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.Struct>', 0): 'prohibition marker (BF26-R5-PEER-01): struct.Struct(<constant frame format>) wire framing; audited: binary frame layout',
-        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
-        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.join over constant path components; audited: filesystem path construction',
-        ('axiomc/resources.py', 'get_native_compiler_source_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.abspath(<constant repo-relative resource path>); audited: package resource location',
-        ('axiomc/resources.py', 'get_runtime_header_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.abspath(<constant repo-relative resource path>); audited: package resource location',
-        ('axiomc/smt_verifier.py', '_CapsuleZ3Prover.check_sat', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
-        ('axiomc/smt_verifier.py', '_check_sat_with_disjunctions', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): "prohibition marker (BF26-R5-PEER-01): conditional SMT variable renaming ('__AXR_' prefix) in _execute_qfbv_capsule; audited: prover expression spelling",
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "Unsupported opcode '>' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/static_analyzer.py', '_gate_z3_check_uncached', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.Real>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.Real(<constant name>) variable declaration; audited: prover object creation',
-        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): split-first-token subscript over type-annotation strings; audited: parses declared types, constructs no tier text',
-        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 1): 'prohibition marker (BF26-R5-PEER-01): split-first-token subscript over type-annotation strings; audited: parses declared types, constructs no tier text',
-        ('axiomc/ucan.py', 'mint_root_ucan', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'prohibition marker (BF26-R5-PEER-01): token-id f-string (ucan_ + uuid hex) in mint_root_ucan; audited: identifier minting',
-        ('axiomc/wasm_vm.py', 'AxiomWasmVM._exec_func', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): subscript into interpreter operand/memory buffers (struct.unpack_from(...)[0] / instruction operand fetch); audited: numeric operand decoding',
-        ('axiomc/wasm_vm.py', 'AxiomWasmVM._exec_func', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 1): 'prohibition marker (BF26-R5-PEER-01): subscript into interpreter operand/memory buffers (struct.unpack_from(...)[0] / instruction operand fetch); audited: numeric operand decoding',
+        ('axiomc/cli.py', 'check_source', '<UNFOLDED_CLOSED_STRING_EXPR:module:json.dumps>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/codegen_wasm.py', '_WasmBodyBuilder.finalize_body', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'emit_wit', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'encode_sleb128', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'encode_uleb128', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 1): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 2): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 3): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 4): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 5): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytearray>', 6): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 1): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 2): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 3): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 4): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 5): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._compile_body', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module._scan_cap_calls', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant wasm binary emission construction (bytecode/LEB128/header bytes); audited in source: builds wasm bytes, constructs no tier status',
+        ('axiomc/codegen_x86_64.py', '_build_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/codegen_x86_64.py', 'generate_x86_64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/codegen_x86_64.py', 'generate_x86_64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/data/axiom_native.c', '<c:ax_compute_node_hash>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 1): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<c:l0v2_tier_id>', 'FUZZ_100K', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<c:l0v2_tier_id>', 'RUNTIME_CHECKED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<c:main>', 'REJECTED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<module>', 'FUZZ_100K', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<module>', 'REJECTED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<module>', 'RUNTIME_CHECKED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/data/axiom_native.c', '<module>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('axiomc/experimental/codegen_aarch64.py', '_build_aarch64_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/experimental/codegen_aarch64.py', 'generate_aarch64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/experimental/codegen_aarch64.py', 'generate_aarch64_elf', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'defense-in-depth marker (R7 layer 4): closed-constant ELF emission construction (header pack/digest/join); audited in source: binary layout assembly, constructs no tier status',
+        ('axiomc/experimental/codegen_gpu.py', 'emit_wgsl_kernel', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/gbnf_gen.py', '_delegate_to_analyzer.filtered', '<UNFOLDED_CLOSED_STRING_EXPR:import:collections.Counter>', 0): 'defense-in-depth marker (R7 layer 4): collections.Counter over constant keys in GBNF analytics; audited: counting only, returns a Counter not a status',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R7 layer 4): closed f-string with call interpolation in the graph commit path; audited: commit diagnostics interpolate computed ids/hashes, construct no tier status',
+        ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace.commit', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 1): 'defense-in-depth marker (R7 layer 4): closed f-string with call interpolation in the graph commit path; audited: commit diagnostics interpolate computed ids/hashes, construct no tier status',
+        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
+        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R7 layer 4): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
+        ('axiomc/infer_bridge.py', 'generate_return_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): GBNF return-type grammar text assembly from constant fragments; audited: grammar generation, constructs no tier status',
+        ('axiomc/ir.py', '_canon_expr', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', '_spec_enc', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', '_uvar_enc', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', 'encode_l0_v3_binary', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/ir.py', 'encode_l0_v3_binary', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): L0v3 canonical binary encoding / hash assembly from constants; audited: serialization bytes and merkle-id text, constructs no tier status',
+        ('axiomc/lens.py', 'render_lens', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): lens rendering text assembly from constants; audited: display text built around enum members, constructs no tier status value',
+        ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'defense-in-depth marker (R7 layer 4): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
+        ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 1): 'defense-in-depth marker (R7 layer 4): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
+        ('axiomc/lsp_server.py', 'AxiomLSPServer.serve_stdio', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R7 layer 4): int() numeric conversion of a constant/bound value; audited: numeric parse only',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 1): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 2): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R7 layer 4): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache._read_bytes_nofollow', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
+        ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R7 layer 4): int() numeric conversion in the multi-theory verifier; audited: numeric operand handling, formal births go through tiers.formal_verdict',
+        ('axiomc/net_swarm.py', '<module>', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.Struct>', 0): 'defense-in-depth marker (R7 layer 4): wire-framing byte construction from constants; audited: network packet assembly, constructs no tier status',
+        ('axiomc/net_swarm.py', '_recv_exact', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R7 layer 4): wire-framing byte construction from constants; audited: network packet assembly, constructs no tier status',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/replay.py', 'record_execution', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/replay.py', 'record_execution._append_event', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/replay.py', 'replay_execution', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/replay.py', 'verify_tape_integrity', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry/tape report text assembly with conditional formatting; audited: replay diagnostics, constructs no tier status',
+        ('axiomc/resources.py', 'get_native_compiler_source_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/resources.py', 'get_runtime_header_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'defense-in-depth marker (R7 layer 4): audited closed-constant construction in production; constructs no tier status (births only in axiomc/tiers.py)',
+        ('axiomc/smt_verifier.py', 'verify_node_smt', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'defense-in-depth marker (R7 layer 4): subscript over SMT result/observation structures; audited: reads check outcomes, status births go through tiers.formal_verdict/derived_formal_status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/static_analyzer.py', 'analyze_node_static._join_origin', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): static-analysis text/type assembly from constants; audited: analyzer diagnostics and type parsing, constructs no tier status',
+        ('axiomc/synth.py', 'auto_pin_witness_test', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R7 layer 4): pinned-test text assembly via join of constant fragments; audited: test-vector formatting, status births go through derived_formal_status',
+        ('axiomc/telemetry.py', 'format_axiom_telemetry', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): telemetry conditional formatting; audited: receipt text selection, constructs no tier status',
+        ('axiomc/tiers.py', 'AssuranceKind', 'bounded_sampling', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'AssuranceKind', 'formal', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'AssuranceKind', 'mixed', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'AssuranceKind', 'runtime_check', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'DeclaredTier', 'FUZZ_100K', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'DeclaredTier', 'FUZZ_BOUNDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'DeclaredTier', 'RUNTIME_CHECKED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'DeclaredTier', 'SMT_PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'APPLIED_FUZZ_BOUNDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'APPLIED_PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'APPLIED_RUNTIME_CHECKED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'APPLIED_RUNTIME_GUARDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'APPLIED_VALIDATED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'APPLIED_VERIFIED_MIXED_TIERS', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'CONVERGED_VERIFIED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'EQUIV_FUZZ_BOUNDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'EQUIV_PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'FUZZ_BOUNDED_5K_OK', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'INCONCLUSIVE_PARTIAL', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'NO_OUTPUT_PROPERTY', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'OPEN_EMPTY', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'OPEN_PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'OPEN_RUNTIME_GUARDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'OPEN_VERIFIED_FUZZ_BOUNDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'OPEN_VERIFIED_MIXED_TIERS', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'OPEN_VERIFIED_RUNTIME_CHECKED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'OPEN_WITH_ERRORS', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PARTIAL_REJECTED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PUBLISHED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PUBLISHED_FUZZ_BOUNDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PUBLISHED_MIXED_TIERS', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PUBLISHED_RUNTIME_CHECKED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PUBLISHED_RUNTIME_GUARDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'PUBLISHED_SMT_PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'REANCHORED_PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'REJECTED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'REJECTED_UNPROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'RUNTIME_CHECKED_ONLY', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'RUNTIME_GUARDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'SYNTHESIZED_PROVED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'SYNTHESIZED_STATIC_ONLY', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'UNKNOWN_TIMEOUT', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'UNSAT_NO_SOLUTION', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'VERIFIED_DETERMINISTIC', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'VERIFIED_FUZZ_BOUNDED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'VERIFIED_MIXED_TIERS', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/tiers.py', 'VerdictStatus', 'VERIFIED_RUNTIME_CHECKED', 0): 'central birth — reserved value defined in axiomc/tiers.py, the single typed center (Phase 26 R7); surfaces consume members, never literals',
+        ('axiomc/wasm_vm.py', 'AxiomWasmVM.invoke', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'defense-in-depth marker (R7 layer 4): wasm interpreter conditional operand formatting; audited: execution dispatch text, constructs no tier status',
+        ('axiomc/wasm_vm.py', 'AxiomWasmVM.invoke', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 1): 'defense-in-depth marker (R7 layer 4): wasm interpreter conditional operand formatting; audited: execution dispatch text, constructs no tier status',
+        ('native/axiom_native.c', '<c:ax_compute_node_hash>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<c:ax_subset_gate>', 'SMT_PROVED', 1): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<c:l0v2_tier_id>', 'FUZZ_100K', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<c:l0v2_tier_id>', 'RUNTIME_CHECKED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<c:main>', 'REJECTED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<module>', 'FUZZ_100K', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<module>', 'REJECTED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<module>', 'RUNTIME_CHECKED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
+        ('native/axiom_native.c', '<module>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
     }
 
     def test_proved_sweep_sites_exact(self):
@@ -1042,10 +965,11 @@ class TestPhase26TierFidelity(unittest.TestCase):
             self.assertTrue(why.strip(), f"empty justification for {_site}")
 
     def test_sweep_counterproof_injected_emissions_fail(self):
-        # BF26-01: (1) new emission inside an already-authorized function
-        # (same context, same literal) must be a NEW site and fail;
-        # (2) new function in an authorized file must fail;
-        # (3) new literal in an unauthorized file must fail.
+        # R7 mutation outside the center must fail the gate: (1) whole-value
+        # literal injected inside an authorized function; (2) banned
+        # construction (dynamic import + decode) in the same function;
+        # (3) new function in an authorized file; (4) new file under
+        # axiomc/experimental any of these is an unexpected site.
         tmp_root = os.path.join(self.tmp, "sweep_tree")
         os.makedirs(os.path.join(tmp_root, "axiomc"))
         shutil.copy(os.path.join(REPO_ROOT, "axiomc", "synth.py"),
@@ -1057,28 +981,38 @@ class TestPhase26TierFidelity(unittest.TestCase):
         with open(os.path.join(tmp_root, "axiomc", "synth.py"), "w", encoding="utf-8") as fh:
             fh.write(src.replace(marker, marker + "    _unauthorized_same_fn = 'SYNTHESIZED_PROVED'\n", 1))
         found = self._collect_proved_sites(tmp_root)
-        injected = [s for s in found if s[1] == "synthesize_program_cegis" and s[2] == "SYNTHESIZED_PROVED"]
-        self.assertGreaterEqual(len(injected), 2)
+        self.assertIn(("axiomc/synth.py", "synthesize_program_cegis", "SYNTHESIZED_PROVED", 0), found)
         unexpected = found - set(self._EXPECTED_PROVED_SITES)
-        self.assertTrue(unexpected, "same-function injection not detected")
+        self.assertTrue(any(s[0] == "axiomc/synth.py" and s[1] == "synthesize_program_cegis"
+                            and s[2] == "SYNTHESIZED_PROVED" for s in unexpected),
+                        "same-function literal injection not detected")
 
         with open(os.path.join(tmp_root, "axiomc", "synth.py"), "a", encoding="utf-8") as fh:
             fh.write("\n\ndef unauthorized_status():\n    return 'SYNTHESIZED_PROVED'\n")
         found2 = self._collect_proved_sites(tmp_root)
         self.assertIn(("axiomc/synth.py", "unauthorized_status", "SYNTHESIZED_PROVED", 0), found2)
 
+        with open(os.path.join(tmp_root, "axiomc", "synth.py"), "a", encoding="utf-8") as fh:
+            fh.write("\n\ndef unauthorized_transform():\n    return __import__('base64').b64decode('UFJPVkVE').decode()\n")
+        found3 = self._collect_proved_sites(tmp_root)
+        self.assertTrue(any(s[1] == "unauthorized_transform" for s in found3),
+                        "banned-construction injection not detected")
+
         os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"), exist_ok=True)
         with open(os.path.join(tmp_root, "axiomc", "experimental", "newmod.py"), "w", encoding="utf-8") as fh:
             fh.write("X = 'PHASE26_NEW_PROVED_STATUS'\n")
-        found3 = self._collect_proved_sites(tmp_root)
-        self.assertIn(("axiomc/experimental/newmod.py", "<module>", "PHASE26_NEW_PROVED_STATUS", 0), found3)
+        found4 = self._collect_proved_sites(tmp_root)
+        self.assertTrue(any(s[0] == "axiomc/experimental/newmod.py" for s in found4),
+                        "new-file literal not detected")
 
     def test_sweep_dynamic_forms_detected(self):
-        # BF26-R2-01 + BF26-R4-01 + BF26-R5-LUNA-01/02 + BF26-R5-PEER-01:
-        # every constant composition form must register a site — Python
-        # forms (incl. alias-module prohibition), same-function
-        # injection, and C concatenation/continuation/headers/macros/
-        # stringification/includes/UCN escapes (compiled).
+        # BF26-R2-01 + BF26-R4-01 + BF26-R5-LUNA-01/02 + BF26-R5-PEER-01 +
+        # BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01: every historical PoC
+        # form (six rounds, named below) must register a site outside
+        # the center — whole-value literal, fragment join, banned
+        # construction, or closed-constant prohibition marker. The
+        # completeness mechanism is centralization in axiomc/tiers.py;
+        # these forms are regression locks, not the gate's basis.
         tmp_root = os.path.join(self.tmp, "sweep_dyn2")
         os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"))
         mutant = '''import base64
@@ -1214,6 +1148,39 @@ def via_alias_b64():
 
 def via_alias_zlib():
     return zmod.decompress(zlib.compress(b"PROVED")).decode()
+
+
+def via_multigen():
+    return "".join(chr(c) for row in ((80, 82), (79, 86), (69, 68)) for c in row)
+
+
+def via_import_var():
+    mod = __import__("base64")
+    return mod.b64decode("UFJPVkVE").decode()
+
+
+_r7_global_ret = None
+
+
+def via_exec_global():
+    exec("global _r7_global_ret; _r7_global_ret='PRO'+'VED'")
+    return _r7_global_ret
+
+
+def via_exec_bytes():
+    exec(bytes([112, 114, 105, 110, 116, 40, 99, 104, 114, 40, 56, 48, 41, 43, 99, 104, 114, 40, 56, 50, 41, 43, 99, 104, 114, 40, 55, 57, 41, 43, 99, 104, 114, 40, 56, 54, 41, 43, 99, 104, 114, 40, 54, 57, 41, 43, 99, 104, 114, 40, 54, 56, 41, 41]).decode())
+
+
+def via_getattr_concat():
+    return getattr(base64, "b64" + "decode")("UFJPVkVE").decode()
+
+
+def via_map_filter():
+    return "".join(map(chr, filter(lambda n: n > 0, [80, 82, 79, 86, 69, 68])))
+
+
+def via_bytes_translate():
+    return bytes([80, 82, 79, 86, 69, 68]).translate(bytes.maketrans(b"", b"")).decode()
 '''
         form_names = ("via_concat", "via_join", "via_chr", "via_format", "via_fstring",
                       "via_bytes", "via_percent", "via_percent_tuple", "via_reverse",
@@ -1222,21 +1189,37 @@ def via_alias_zlib():
                       "via_joinmapchr", "via_eval",
                       "via_b64", "via_unicode_escape", "via_unpack", "via_walrus",
                       "via_to_bytes", "via_splitjoin", "via_augassign", "via_comp",
-                      "via_for", "via_alias_b64", "via_alias_zlib")
+                      "via_for", "via_alias_b64", "via_alias_zlib",
+                      "via_multigen", "via_import_var", "via_exec_global",
+                      "via_exec_bytes", "via_getattr_concat", "via_map_filter",
+                      "via_bytes_translate")
         ns = {}
         exec(mutant, ns)
+        import contextlib as _ctxlib
+        import io as _io
         for name in form_names:
-            self.assertEqual(ns[name](), "PROVED", name)
+            if name == "via_exec_bytes":
+                _buf = _io.StringIO()
+                with _ctxlib.redirect_stdout(_buf):
+                    ns[name]()
+                self.assertEqual(_buf.getvalue().strip(), "PROVED", name)
+            else:
+                self.assertEqual(ns[name](), "PROVED", name)
         with open(os.path.join(tmp_root, "axiomc", "experimental", "mutant2.py"), "w", encoding="utf-8") as fh:
             fh.write(mutant)
         found = self._collect_proved_sites(tmp_root)
         for name in form_names:
             self.assertTrue(
-                any(s[1] == name and ("PROVED" in s[2] or s[2].startswith("<UNFOLDED")) for s in found),
+                any(s[1] == name and ("PROVED" in s[2] or s[2].startswith("<UNFOLDED") or s[2].startswith("<BANNED")) for s in found),
                 f"dynamic form {name} escaped the sweep")
 
         # C probes: adjacent concat, header literal, line continuation,
-        # macro concatenation+usage, hex/octal escapes — compiled proof.
+        # macro definition+uses (direct/nested/function-like/variadic),
+        # hex/octal escapes, stringification incl. comment form — compiled.
+        # UCN probe removed in R7: \u0050 denotes a basic source character,
+        # invalid in C11 (gcc 13 rejects, gcc 15 accepts as extension); a
+        # gate must not depend on compiler permissiveness. The collector
+        # still decodes \u/\U in literals; hex/octal stay locked here.
         cdir = os.path.join(tmp_root, "axiomc", "experimental")
         with open(os.path.join(cdir, "probe.c"), "w", encoding="utf-8") as fh:
             fh.write('#include <stdio.h>\nconst char *get_status(void) { return "PRO" "VED"; }\nint main(void) { puts(get_status()); return 0; }\n')
@@ -1252,8 +1235,6 @@ def via_alias_zlib():
             fh.write('#include <stdio.h>\n#include "probe_macro.h"\nint main(void) { puts(AX_STATUS); return 0; }\n')
         with open(os.path.join(cdir, "probe_hex.c"), "w", encoding="utf-8") as fh:
             fh.write('#include <stdio.h>\nint main(void) { puts("\\x50ROVED"); puts("\\120ROVED"); return 0; }\n')
-        with open(os.path.join(cdir, "probe_ucn.c"), "w", encoding="utf-8") as fh:
-            fh.write('#include <stdio.h>\nint main(void) { puts("\\u0050ROVED"); puts("\\U00000050ROVED"); return 0; }\n')
         with open(os.path.join(cdir, "probe_str.c"), "w", encoding="utf-8") as fh:
             fh.write('#include <stdio.h>\n#define STR_RAW(x) #x\n#define STR(x) STR_RAW(x)\n#define TOK PROVED\nint main(void) { puts(STR(PROVED)); puts(STR(TOK)); return 0; }\n')
         with open(os.path.join(cdir, "probe_strcat.c"), "w", encoding="utf-8") as fh:
@@ -1262,10 +1243,20 @@ def via_alias_zlib():
             fh.write('#include <stdio.h>\n#define X(t) %:t\nint main(void) { puts(X(PROVED)); return 0; }\n')
         with open(os.path.join(cdir, "probe_strpaste.c"), "w", encoding="utf-8") as fh:
             fh.write('#include <stdio.h>\n#define STR_RAW(x) #x\n#define STR(x) STR_RAW(x)\n#define CAT(a, b) a##b\nint main(void) { puts(STR(CAT(PRO, VED))); return 0; }\n')
+        with open(os.path.join(cdir, "probe_comment_str.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#define STR_RAW(x) #/**/x\n#define STR(x) STR_RAW(x)\nint main(void) { puts(STR(PROVED)); return 0; }\n')
         with open(os.path.join(cdir, "probe_nested2.h"), "w", encoding="utf-8") as fh:
             fh.write('#pragma once\n#include "probe_macro.h"\n')
         with open(os.path.join(cdir, "probe_nested.c"), "w", encoding="utf-8") as fh:
             fh.write('#include <stdio.h>\n#include "probe_nested2.h"\nint main(void) { puts(AX_STATUS); return 0; }\n')
+        with open(os.path.join(cdir, "probe_funlike.h"), "w", encoding="utf-8") as fh:
+            fh.write('#pragma once\n#define AX_STATUS() "PRO" "VED"\n')
+        with open(os.path.join(cdir, "probe_funlike.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#include "probe_funlike.h"\nconst char *one(void) { return AX_STATUS(); }\nconst char *two(void) { return AX_STATUS(); }\nint main(void) { puts(one()); puts(two()); return 0; }\n')
+        with open(os.path.join(cdir, "probe_funlike_arg.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#define AXF(x) "PRO" x\nconst char *a(void) { return AXF("VED"); }\nconst char *b(void) { return AXF("VED"); }\nint main(void) { puts(a()); puts(b()); return 0; }\n')
+        with open(os.path.join(cdir, "probe_variadic.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#define AXV(...) "PRO" __VA_ARGS__\nconst char *a(void) { return AXV("VED"); }\nconst char *b(void) { return AXV("VED"); }\nint main(void) { puts(a()); puts(b()); return 0; }\n')
         found_c = self._collect_proved_sites(tmp_root)
         self.assertTrue(any(s[0].endswith("probe.c") and "PROVED" in s[2] for s in found_c),
                         "C adjacent concatenation escaped the sweep")
@@ -1275,26 +1266,36 @@ def via_alias_zlib():
                         "C line-continuation concatenation escaped the sweep")
         self.assertTrue(any(s[0].endswith("probe_macro.h") and "PROVED" in s[2] for s in found_c),
                         "macro define concatenation escaped the sweep")
-        self.assertTrue(any(s[0].endswith("probe_hex.c") and "PROVED" in s[2] for s in found_c),
-                        "C hex/octal escape literal escaped the sweep")
         self.assertTrue(any(s[0].endswith("probe_macro.c") and "PROVED" in s[2] for s in found_c),
                         "macro use via #include not inventoried (BF26-R5-LUNA-02)")
         self.assertTrue(any(s[0].endswith("probe_nested.c") and "PROVED" in s[2] for s in found_c),
                         "macro use via nested #include not inventoried (BF26-R5-LUNA-02)")
-        self.assertTrue(any(s[0].endswith("probe_ucn.c") and "PROVED" in s[2] for s in found_c),
-                        "C UCN escape literal escaped the sweep")
-        for probe in ("probe_str.c", "probe_strcat.c", "probe_strdigraph.c", "probe_strpaste.c"):
+        self.assertTrue(any(s[0].endswith("probe_hex.c") and "PROVED" in s[2] for s in found_c),
+                        "C hex/octal escape literal escaped the sweep")
+        for probe in ("probe_str.c", "probe_strcat.c", "probe_strdigraph.c", "probe_strpaste.c", "probe_comment_str.c"):
             self.assertTrue(any(s[0].endswith(probe) and s[2] == "<C_MACRO_STRINGIFY>" for s in found_c),
-                            f"C stringification macro in {probe} not rejected (BF26-R5-LUNA-01)")
+                            f"C stringification macro in {probe} not rejected (BF26-R5-LUNA-01/R6-LUNA-02)")
+        self.assertEqual(sum(1 for s in found_c if s[0].endswith("probe_funlike.c") and s[2] == "PROVED"), 2,
+                         "function-like macro uses not inventoried per invocation (BF26-R6-LUNA-03)")
+        self.assertTrue(any(s[0].endswith("probe_funlike.h") and s[2] == "PROVED" for s in found_c),
+                        "function-like macro definition not inventoried")
+        self.assertEqual(sum(1 for s in found_c if s[0].endswith("probe_funlike_arg.c") and s[2] == "PROVED"), 2,
+                         "function-like macro with argument uses not inventoried (BF26-R6-PEER-01)")
+        self.assertEqual(sum(1 for s in found_c if s[0].endswith("probe_variadic.c") and s[2] == "PROVED"), 2,
+                         "variadic macro uses not inventoried (BF26-R6-PEER-01)")
         gcc = shutil.which("gcc")
         if gcc:
             for exe, main_c in (("probe_c_bin", "probe.c"), ("probe_h_bin", "probe_main.c"),
                                 ("probe_cont_bin", "probe_cont.c"), ("probe_macro_bin", "probe_macro.c"),
-                                ("probe_hex_bin", "probe_hex.c"), ("probe_ucn_bin", "probe_ucn.c"),
+                                ("probe_hex_bin", "probe_hex.c"),
                                 ("probe_str_bin", "probe_str.c"), ("probe_strcat_bin", "probe_strcat.c"),
                                 ("probe_strdigraph_bin", "probe_strdigraph.c"),
                                 ("probe_strpaste_bin", "probe_strpaste.c"),
-                                ("probe_nested_bin", "probe_nested.c")):
+                                ("probe_comment_bin", "probe_comment_str.c"),
+                                ("probe_nested_bin", "probe_nested.c"),
+                                ("probe_funlike_bin", "probe_funlike.c"),
+                                ("probe_funlike_arg_bin", "probe_funlike_arg.c"),
+                                ("probe_variadic_bin", "probe_variadic.c")):
                 exe_path = os.path.join(cdir, exe)
                 r = subprocess.run([gcc, "-std=c11", "-O2", "-I", cdir,
                                     os.path.join(cdir, main_c), "-o", exe_path],
@@ -1319,6 +1320,23 @@ def via_alias_zlib():
             any(s[0] == "axiomc/synth.py" and s[1] == "synthesize_program_cegis"
                 and s[2] == "SYNTHESIZED_PROVED" for s in unexpected),
             f"same-function concat injection not detected: {sorted(unexpected)[:5]}")
+
+    def test_central_factory_gates_formal_births(self):
+        # R7 center: formal births require executed-SMT evidence; derived
+        # formal statuses require a formal basis. No evidence, no PROVED.
+        from axiomc.tiers import (ACCEPTED_VERDICTS as _CENTER_ACCEPTED,
+                                  VerdictStatus as _VS, attest_smt_proof,
+                                  derived_formal_status, formal_verdict)
+        import axiomc.smt_verifier as _sv
+        self.assertIs(_sv.ACCEPTED_VERDICTS, _CENTER_ACCEPTED)
+        with self.assertRaises(TypeError):
+            formal_verdict(None)
+        with self.assertRaises(ValueError):
+            formal_verdict(attest_smt_proof("z3", 0))
+        self.assertEqual(formal_verdict(attest_smt_proof("z3", 1)), _VS.PROVED)
+        with self.assertRaises(ValueError):
+            derived_formal_status(_VS.APPLIED_PROVED, _VS.FUZZ_BOUNDED_5K_OK)
+        self.assertEqual(derived_formal_status(_VS.APPLIED_PROVED, _VS.PROVED), _VS.APPLIED_PROVED)
 
 
     def test_phase5_nested_docs_build_not_excluded(self):

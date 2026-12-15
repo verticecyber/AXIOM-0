@@ -1,5 +1,6 @@
 """AI-Native Hardware Telemetry Receipt & Zero-Overhead !AXIOM-TRAP-TRACE v0.1 (v1.2.0)."""
 import ctypes, struct
+from .tiers import VerdictStatus
 
 def pack_f64_bits(val: float) -> int:
     return struct.unpack("<q", struct.pack("<d", float(val)))[0]
@@ -52,7 +53,7 @@ C_CAP_FN = ctypes.CFUNCTYPE(ctypes.c_int64, ctypes.c_int32, ctypes.c_int32, ctyp
 C_EXTERN_FN = ctypes.CFUNCTYPE(ctypes.c_int64, ctypes.c_int32, ctypes.c_int64, ctypes.c_int64, ctypes.c_int64, ctypes.POINTER(ctypes.c_int32))
 C_EXTERN_STRUCT_FN = ctypes.CFUNCTYPE(ctypes.c_int64, ctypes.c_int32, ctypes.c_char_p, ctypes.c_int64, ctypes.c_int64, ctypes.POINTER(CAxStructOut), ctypes.POINTER(ctypes.c_int32))
 
-TAG_NAMES = {0: "OK", 1: "ERR", 2: "REJECTED", 3: "ESCALATED"}
+TAG_NAMES = {0: "OK", 1: "ERR", 2: VerdictStatus.REJECTED, 3: "ESCALATED"}
 ERR_NAMES = {
     0: "NONE", 1001: "GUARD_FAILED", 1002: "GATE_LOW_CONFIDENCE", 1003: "GATE_VERIFY_FAILED",
     1004: "MEM_BUDGET_EXCEEDED", 1005: "ARITH_OVERFLOW", 1006: "DIV_BY_ZERO",

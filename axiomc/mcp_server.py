@@ -29,6 +29,7 @@ import sys
 import time
 from typing import Any, BinaryIO, Dict, List, Optional, Tuple
 
+from .tiers import VerdictStatus
 from . import __version__
 from .experimental.codegen_gpu import emit_cuda_kernel, emit_wgsl_kernel
 from .codegen_wasm import generate_wasm_module
@@ -184,7 +185,7 @@ class AxiomMCPServer:
     def _reject_authority_args(self, args):
         bad = [k for k in self._AUTHORITY_ARGS if k in (args or {})]
         if bad:
-            return {"status": "REJECTED", "stage": "AUTHORITY_FROM_CALLER",
+            return {"status": VerdictStatus.REJECTED, "stage": "AUTHORITY_FROM_CALLER",
                     "error": f"Authority argument(s) {bad} forbidden in MCP tool calls; policy/trusted keys come from operator server config only",
                     "cache_hit": False}
         return None
@@ -207,12 +208,12 @@ class AxiomMCPServer:
         try:
             prog = parse_l1(src)
         except SyntaxErrorAxiom as exc:
-            return {"status": "REJECTED", "stage": "LL1_SYNTAX", "error": str(exc), "cache_hit": False}
+            return {"status": VerdictStatus.REJECTED, "stage": "LL1_SYNTAX", "error": str(exc), "cache_hit": False}
         policy = self.policy
         audit_log = []
         st_errs = analyze_program_static(prog, policy=policy, audit_log=audit_log)
         if st_errs:
-            return {"status": "REJECTED", "stage": "STATIC_BOUNDARY", "deltas": st_errs, "cache_hit": False}
+            return {"status": VerdictStatus.REJECTED, "stage": "STATIC_BOUNDARY", "deltas": st_errs, "cache_hit": False}
 
         smt_results = verify_program_smt(prog)
         records = []
@@ -226,11 +227,11 @@ class AxiomMCPServer:
                 "obligations": r.obligations_checked, "tests_passed": r.tests_passed,
             })
         _agg_status, _agg_kind = aggregate_verdict(smt_results)
-        if _agg_status in ("PARTIAL_REJECTED", "INCONCLUSIVE_PARTIAL"):
+        if _agg_status in (VerdictStatus.PARTIAL_REJECTED, VerdictStatus.INCONCLUSIVE_PARTIAL):
             _offender = next((r for r in smt_results if not is_accepted_verdict(r.status)), smt_results[0])
             return {
                 "status": _agg_status,
-                "stage": "BATCH_PARTIAL_REJECTED" if _agg_status == "PARTIAL_REJECTED" else "BATCH_INCONCLUSIVE_PARTIAL",
+                "stage": "BATCH_PARTIAL_REJECTED" if _agg_status == VerdictStatus.PARTIAL_REJECTED else "BATCH_INCONCLUSIVE_PARTIAL",
                 "target": _offender.node_name, "hash": _offender.node_hash, "delta": _offender.delta_report,
                 "assurance_kind": _agg_kind, "capsules": records, "cache_hit": False,
             }
@@ -239,14 +240,14 @@ class AxiomMCPServer:
         _type_map = {t.name: t for t in prog.types}
         for r in smt_results:
             _script = r.smtlib2_script or ""
-            if r.status == "PROVED" and not _script:
+            if r.status == VerdictStatus.PROVED and not _script:
                 try:
                     from .smt_verifier import export_smtlib2 as _exp_smt2
                     _node_r = next(n for n in prog.nodes if n.name == r.node_name)
                     _script = _exp_smt2(_node_r, _type_map)
                 except Exception:
                     _script = ""
-            if r.status == "PROVED" and "(assert" in _script:
+            if r.status == VerdictStatus.PROVED and "(assert" in _script:
                 _proofs.append({"target": r.node_name, "smt2_sha256": hashlib.sha256(_script.encode("utf-8")).hexdigest(), "smt2": _script})
             elif _script:
                 _artifacts.append({"target": r.node_name, "kind": "obligation_script_unproved", "proved": False,
@@ -275,8 +276,8 @@ class AxiomMCPServer:
         _vagg, _vkind = aggregate_verdict(_vres)
         _tgt = args.get("node") or (_prog_run.nodes[0].name if _prog_run.nodes else "")
         _post_n = len(next((n.spec.post for n in _prog_run.nodes if n.name == _tgt), []))
-        _evaluated = _post_n if (int(res.tag) == 0 and _vagg == "RUNTIME_GUARDED") else 0
-        _vstatus = "VERIFIED_RUNTIME_CHECKED" if (_vagg == "RUNTIME_GUARDED" and _evaluated > 0) else _vagg
+        _evaluated = _post_n if (int(res.tag) == 0 and _vagg == VerdictStatus.RUNTIME_GUARDED) else 0
+        _vstatus = VerdictStatus.VERIFIED_RUNTIME_CHECKED if (_vagg == VerdictStatus.RUNTIME_GUARDED and _evaluated > 0) else _vagg
         return {
             "tag": int(res.tag), "err_code": int(res.err_code), "val": int(res.val),
             "cache_hit": art.cache_hit, "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 4),
@@ -323,7 +324,7 @@ class AxiomMCPServer:
         if to_layer == "l0v3":
             blob = encode_l0_v3_binary(prog)
             return {"l0v3_bytes": len(blob), "magic": "AX0\x03", "sha256": blob[8:40].hex()}
-        return {"status": "REJECTED", "error": f"Unsupported transcode target '{to_layer}' (L2 retired in Phase 18; legacy l0v2 rejected in Phase 21, use l0v3)"}
+        return {"status": VerdictStatus.REJECTED, "error": f"Unsupported transcode target '{to_layer}' (L2 retired in Phase 18; legacy l0v2 rejected in Phase 21, use l0v3)"}
 
     def _tool_scoped_gbnf(self, args: Dict[str, Any]) -> Dict[str, Any]:
         # Phase 20 r4: operator policy is forwarded (r3 ressalva: it was
@@ -336,13 +337,13 @@ class AxiomMCPServer:
                                         defined_regs=args.get("defined_regs"),
                                         policy=self.policy)
         except ValueError as exc:
-            return {"status": "REJECTED", "stage": "POLICY_REQUIRED", "error": str(exc)}
+            return {"status": VerdictStatus.REJECTED, "stage": "POLICY_REQUIRED", "error": str(exc)}
         return {"gbnf": gbnf}
 
 
     def _tool_build_wasm(self, args: Dict[str, Any]) -> Dict[str, Any]:
         chk = self._tool_check({"source": args["source"]})
-        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
+        if chk.get("status") not in (VerdictStatus.PROVED, VerdictStatus.VERIFIED_FUZZ_BOUNDED, VerdictStatus.RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED, VerdictStatus.VERIFIED_MIXED_TIERS):
             return chk
         wart = generate_wasm_module(parse_l1(args["source"]))
         return {
@@ -359,7 +360,7 @@ class AxiomMCPServer:
 
     def _tool_run_wasm(self, args: Dict[str, Any]) -> Dict[str, Any]:
         chk = self._tool_check({"source": args["source"]})
-        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
+        if chk.get("status") not in (VerdictStatus.PROVED, VerdictStatus.VERIFIED_FUZZ_BOUNDED, VerdictStatus.RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED, VerdictStatus.VERIFIED_MIXED_TIERS):
             return chk
         prog = parse_l1(args["source"])
         wart = generate_wasm_module(prog)
@@ -369,12 +370,12 @@ class AxiomMCPServer:
         _tgt_rw = args.get("node") or (_prog_rw.nodes[0].name if _prog_rw.nodes else "")
         _post_rw = len(next((n.spec.post for n in _prog_rw.nodes if n.name == _tgt_rw), []))
         _run_vstatus = chk.get("status")
-        if _run_vstatus == "RUNTIME_GUARDED" and int(wres.tag) == 0 and _post_rw > 0:
-            _run_vstatus = "VERIFIED_RUNTIME_CHECKED"
+        if _run_vstatus == VerdictStatus.RUNTIME_GUARDED and int(wres.tag) == 0 and _post_rw > 0:
+            _run_vstatus = VerdictStatus.VERIFIED_RUNTIME_CHECKED
         return {
-            "status": "OK" if wres.tag == 0 else "REJECTED",
+            "status": "OK" if wres.tag == 0 else VerdictStatus.REJECTED,
             "verification_status": _run_vstatus, "assurance_kind": chk.get("assurance_kind"),
-            "properties_checked": _post_rw if _run_vstatus == "VERIFIED_RUNTIME_CHECKED" else 0,
+            "properties_checked": _post_rw if _run_vstatus == VerdictStatus.VERIFIED_RUNTIME_CHECKED else 0,
             "properties_instrumented": _post_rw,
             "tag": wres.tag, "err_code": wres.err_code, "val": wres.val,
             "wasm_ops": wres.instructions_executed,
@@ -383,12 +384,12 @@ class AxiomMCPServer:
 
     def _tool_pkg_publish(self, args: Dict[str, Any]) -> Dict[str, Any]:
         if getattr(self, "_current_role", "architect") != "architect":
-            return {"status": "REJECTED", "stage": "ROLE_AUTHORIZATION", "error": "axiom_pkg_publish requires architect role"}
+            return {"status": VerdictStatus.REJECTED, "stage": "ROLE_AUTHORIZATION", "error": "axiom_pkg_publish requires architect role"}
         reg = AxiomMerkleRegistry(args.get("registry_dir"), policy=self.policy)
         try:
             pmeta, cmetas = reg.publish(args["source"])
             return {
-                "status": "PUBLISHED",
+                "status": VerdictStatus.PUBLISHED,
                 "publish_status": getattr(pmeta, "publish_status", ""),
                 "assurance_kind": getattr(pmeta, "assurance_kind", ""),
                 "package_id": pmeta.package_id,
@@ -396,7 +397,7 @@ class AxiomMCPServer:
                 "capsules": [c.merkle_hash for c in cmetas],
             }
         except RegistryError as exc:
-            return {"status": "REJECTED", "error": str(exc)}
+            return {"status": VerdictStatus.REJECTED, "error": str(exc)}
 
     def _tool_replay_verify(self, args: Dict[str, Any]) -> Dict[str, Any]:
         try:
@@ -414,13 +415,13 @@ class AxiomMCPServer:
                 "receipt": rrep.receipt_text,
             }
         except (ReplayError, json.JSONDecodeError, KeyError) as exc:
-            return {"status": "REJECTED", "error": str(exc)}
+            return {"status": VerdictStatus.REJECTED, "error": str(exc)}
 
     def _tool_build_aarch64(self, args: Dict[str, Any]) -> Dict[str, Any]:
         if not args.get("experimental_ack", False):
             return {"status": "REJECTED_EXPERIMENTAL_GATE", "experimental": True, "error": "aarch64 is an unverified experimental prototype in 0.9.0-alpha; pass experimental_ack=true."}
         chk = self._tool_check({"source": args["source"]})
-        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
+        if chk.get("status") not in (VerdictStatus.PROVED, VerdictStatus.VERIFIED_FUZZ_BOUNDED, VerdictStatus.RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED, VerdictStatus.VERIFIED_MIXED_TIERS):
             return chk
         aart = generate_aarch64_elf(parse_l1(args["source"]))
         return {
@@ -434,7 +435,7 @@ class AxiomMCPServer:
 
     def _tool_build_x86_64(self, args: Dict[str, Any]) -> Dict[str, Any]:
         chk = self._tool_check({"source": args["source"]})
-        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
+        if chk.get("status") not in (VerdictStatus.PROVED, VerdictStatus.VERIFIED_FUZZ_BOUNDED, VerdictStatus.RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED, VerdictStatus.VERIFIED_MIXED_TIERS):
             return chk
         xart = generate_x86_64_elf(parse_l1(args["source"]))
         return {
@@ -457,7 +458,7 @@ class AxiomMCPServer:
                 workspace_id=args.get("workspace_id"),
             )
         except ValueError as exc:
-            return {"status": "REJECTED", "stage": "WORKSPACE_EXISTS", "error": str(exc), "workspace_id": args.get("workspace_id")}
+            return {"status": VerdictStatus.REJECTED, "stage": "WORKSPACE_EXISTS", "error": str(exc), "workspace_id": args.get("workspace_id")}
 
     def _tool_graph_upsert(self, args: Dict[str, Any]) -> Dict[str, Any]:
         ws = self.graphs.get(args["workspace_id"])
@@ -469,7 +470,7 @@ class AxiomMCPServer:
                 _kind, _nm, _obj = ws._parse_single_declaration(args["declaration_l1"])
                 _imp = ws.compute_impact(_nm, args["declaration_l1"])
                 if _imp.change_kind == "CONTRACT_CHANGE":
-                    return {"status": "REJECTED", "stage": "ROLE_AUTHORIZATION", "workspace_id": args["workspace_id"], "target": _nm, "kind": _kind, "change_kind": _imp.change_kind, "error": "CONTRACT_CHANGE upsert requires architect role"}
+                    return {"status": VerdictStatus.REJECTED, "stage": "ROLE_AUTHORIZATION", "workspace_id": args["workspace_id"], "target": _nm, "kind": _kind, "change_kind": _imp.change_kind, "error": "CONTRACT_CHANGE upsert requires architect role"}
             except Exception:
                 pass  # let upsert itself produce the authoritative rejection
         r = ws.upsert(args["declaration_l1"], transactional=True)
@@ -495,7 +496,7 @@ class AxiomMCPServer:
             _ax = self._confined_path(args.get("out_ax_path"))
             _l0 = self._confined_path(args.get("out_l0_path"))
         except ValueError as exc:
-            return {"status": "REJECTED", "stage": "SANDBOX_ESCAPE", "workspace_id": args["workspace_id"], "error": str(exc)}
+            return {"status": VerdictStatus.REJECTED, "stage": "SANDBOX_ESCAPE", "workspace_id": args["workspace_id"], "error": str(exc)}
         cr = ws.commit(out_ax_path=_ax, out_l0_path=_l0)
         return {
             "status": cr.status, "workspace_id": cr.workspace_id,
@@ -538,14 +539,14 @@ class AxiomMCPServer:
         target = args.get("infer_name")
         decl = next((d for d in prog.infers if (target is None or d.name == target)), None)
         if decl is None:
-            return {"status": "REJECTED", "error": f"No @infer declaration found for '{target}'"}
+            return {"status": VerdictStatus.REJECTED, "error": f"No @infer declaration found for '{target}'"}
         return {"status": "OK", "infer_name": decl.name, "out_type": decl.out_type, "gbnf": generate_return_gbnf(decl, tmap)}
 
     def _tool_emit_gpu(self, args: Dict[str, Any]) -> Dict[str, Any]:
         if not args.get("experimental_ack", False):
             return {"status": "REJECTED_EXPERIMENTAL_GATE", "experimental": True, "error": "wgsl/cuda are unverified experimental prototypes in 0.9.0-alpha; pass experimental_ack=true."}
         chk = self._tool_check({"source": args["source"]})
-        if chk.get("status") not in ("PROVED", "VERIFIED_FUZZ_BOUNDED", "RUNTIME_GUARDED", "VERIFIED_RUNTIME_CHECKED", "VERIFIED_MIXED_TIERS"):
+        if chk.get("status") not in (VerdictStatus.PROVED, VerdictStatus.VERIFIED_FUZZ_BOUNDED, VerdictStatus.RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED, VerdictStatus.VERIFIED_MIXED_TIERS):
             return chk
         tgt = args.get("target", "wgsl")
         gart = emit_wgsl_kernel(parse_l1(args["source"])) if tgt == "wgsl" else emit_cuda_kernel(parse_l1(args["source"]))
@@ -628,7 +629,7 @@ class AxiomMCPServer:
                 result = {
                     "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
                     "structuredContent": payload,
-                    "isError": str(payload.get("status", "")).startswith(("REJECTED", "PARTIAL_REJECTED", "INCONCLUSIVE_PARTIAL", "PRUNE_", "UNKNOWN_TIMEOUT")),
+                    "isError": str(payload.get("status", "")).startswith((VerdictStatus.REJECTED, VerdictStatus.PARTIAL_REJECTED, VerdictStatus.INCONCLUSIVE_PARTIAL, "PRUNE_", VerdictStatus.UNKNOWN_TIMEOUT)),
                 }
             else:
                 return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: '{method}'"}}

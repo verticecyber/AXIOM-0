@@ -2,6 +2,7 @@
 import copy, re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
+from .tiers import VerdictStatus
 from .ast_nodes import HoleDecl, NodeDecl, ProgramAST, SpecBlock
 from .codegen_c import compute_ssa_last_uses
 from .ir import compute_node_merkle_hash
@@ -33,8 +34,8 @@ def _format_budget_inline(budget: Dict[str, str]) -> str:
 
 def render_node_lens(node: NodeDecl, holes_by_name: Optional[Dict[str, HoleDecl]] = None, contracts_only: bool = False, verify_badge: Optional[bool] = None) -> str:
     node_hash = compute_node_merkle_hash(node)
-    is_proved = (verify_node_smt(node, holes_by_name=holes_by_name).status == "PROVED") if verify_badge is None else verify_badge
-    badge = "[FORMALLY PROVED ✓]" if is_proved else "[REQUIRES RESYNTHESIS / UNPROVED ⚠]"
+    is_proved = (verify_node_smt(node, holes_by_name=holes_by_name).status == VerdictStatus.PROVED) if verify_badge is None else verify_badge
+    badge = f"[FORMALLY {VerdictStatus.PROVED} ✓]" if is_proved else f"[REQUIRES RESYNTHESIS / UN{VerdictStatus.PROVED} ⚠]"
     params = ", ".join(f"{k}: {v}" for k, v in node.inputs)
     lines = [
         f"// Canonical L0 Merkle ID: {node_hash}",
@@ -105,7 +106,7 @@ def render_lens(prog: ProgramAST, contracts_only: bool = False, policy=None) -> 
             fl = fill_map[h.name]
             synth = synthesize_filled_hole_node(h, fl)
             h_res = verify_node_smt(synth, holes_by_name=hole_map)
-            status = f"[FILLED BY {fl.agent_meta} | {compute_node_merkle_hash(synth)} | {'PROVED ✓' if h_res.status == 'PROVED' and _static_ok else 'REJECTED ⚠'}]"
+            status = f"[FILLED BY {fl.agent_meta} | {compute_node_merkle_hash(synth)} | {(VerdictStatus.PROVED + ' ✓') if h_res.status == VerdictStatus.PROVED and _static_ok else 'REJECTED ⚠'}]"
         else:
             status = "[OPEN ?HOLE — AWAITING SWARM WORKER]"
         out.append(f"hole {h.name.lstrip('#')}({params}) -> {h.out_type} {status}")
@@ -113,7 +114,7 @@ def render_lens(prog: ProgramAST, contracts_only: bool = False, policy=None) -> 
         for post in h.spec.post: out.append(f"  ensure {post}")
         out.append("")
     for n in prog.nodes:
-        out.append(render_node_lens(n, holes_by_name=hole_map, contracts_only=contracts_only, verify_badge=(_static_ok and verify_node_smt(n, holes_by_name=hole_map).status == 'PROVED')))
+        out.append(render_node_lens(n, holes_by_name=hole_map, contracts_only=contracts_only, verify_badge=(_static_ok and verify_node_smt(n, holes_by_name=hole_map).status == VerdictStatus.PROVED)))
         out.append("")
     return "\n".join(out).strip() + "\n"
 
@@ -166,10 +167,10 @@ def reanchor_lens_edits(prog: ProgramAST, edited_lens_text: str, policy=None) ->
             new_node.budget = parsed_budgets[new_node.name]; spec_changed = True
         new_hash = compute_node_merkle_hash(new_node)
         smt_res = verify_node_smt(new_node, holes_by_name=hole_map)
-        if not spec_changed and smt_res.status == "PROVED":
+        if not spec_changed and smt_res.status == VerdictStatus.PROVED:
             report.capsules.append(CapsuleReanchorStatus(new_node.name, old_hash, new_hash, False, "UNCHANGED"))
-        elif smt_res.status == "PROVED":
-            report.capsules.append(CapsuleReanchorStatus(new_node.name, old_hash, new_hash, True, "REANCHORED_PROVED"))
+        elif smt_res.status == VerdictStatus.PROVED:
+            report.capsules.append(CapsuleReanchorStatus(new_node.name, old_hash, new_hash, True, VerdictStatus.REANCHORED_PROVED))
         else:
             params_l1 = ", ".join(f"{k}: {v}" for k, v in new_node.inputs)
             hole_lines = [

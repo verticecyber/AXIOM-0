@@ -17,6 +17,12 @@
 #include <time.h>
 
 #define AX_VERSION "0.9.0-alpha"
+/* Central tier tokens (Phase 26 R7): single native definitions, mirror
+ * DeclaredTier/VerdictStatus in axiomc/tiers.py. */
+#define AX_TIER_SMT_PROVED "SMT_PROVED"
+#define AX_TIER_FUZZ_100K "FUZZ_100K"
+#define AX_TIER_RUNTIME_CHECKED "RUNTIME_CHECKED"
+#define AX_STATUS_REJECTED "REJECTED"
 #define MAX_NODES  16
 #define MAX_PARAMS 8
 #define MAX_INSTRS 128
@@ -458,7 +464,7 @@ static void ax_compute_node_hash(ax_node_t* n) {
         bfirst = false;
     }
 
-    const char* tier_s = n->tier[0] ? n->tier : "SMT_PROVED";
+    const char* tier_s = n->tier[0] ? n->tier : AX_TIER_SMT_PROVED;
     off += snprintf(payload + off, sizeof(payload) - (size_t)off, "|DOMAIN:%s|TIER:%s|PRE:", n->domain, tier_s);
     for (int i = 0; i < n->n_pre; ++i) {
         char cb[MAX_EXPR]; ax_canon_str(n, n->pre[i], cb, sizeof(cb));
@@ -2305,8 +2311,8 @@ static uint8_t l0v2_prof_id(const char* p) {
     return 0;
 }
 static uint8_t l0v2_tier_id(const char* t) {
-    if (strcmp(t, "FUZZ_100K") == 0) return 1;
-    if (strcmp(t, "RUNTIME_CHECKED") == 0) return 2;
+    if (strcmp(t, AX_TIER_FUZZ_100K) == 0) return 1;
+    if (strcmp(t, AX_TIER_RUNTIME_CHECKED) == 0) return 2;
     return 0;
 }
 static bool ax_emit_l0_v3(const ax_prog_t* prog, const char* out_path, size_t* out_bytes) {
@@ -2448,8 +2454,8 @@ static bool ax_subset_gate(const ax_prog_t* prog, bool for_check, char* err_buf,
             snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: @cap authority on @node %s outside native subset", n->name);
             return false;
         }
-        if (for_check && n->tier[0] && strcmp(n->tier, "SMT_PROVED") != 0) {
-            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires SMT_PROVED)", n->tier, n->name);
+        if (for_check && n->tier[0] && strcmp(n->tier, AX_TIER_SMT_PROVED) != 0) {
+            snprintf(err_buf, err_sz, "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires " AX_TIER_SMT_PROVED ")", n->tier, n->name);
             return false;
         }
         if (n->n_params > 6) {
@@ -2612,7 +2618,7 @@ int main(int argc, char** argv) {
         uint64_t t0 = ax_now_ns();
         int64_t val = ax_eval_node(prog, 0, iargs, na, &fuel, &err, 0);
         uint64_t dt = ax_now_ns() - t0;
-        const char* tag = (err == 0) ? "OK" : ((err == 1001) ? "REJECTED" : "ERR");
+        const char* tag = (err == 0) ? "OK" : ((err == 1001) ? AX_STATUS_REJECTED : "ERR");
         printf("!AXIOM-TELEMETRY v0.1 [NATIVE_AUTONOMOUS]\n");
         printf("TARGET:      @node %s (%s)\n", prog->nodes[0].name, prog->nodes[0].merkle_hash);
         printf("OUTCOME:     %s(val=%" PRId64 ", err=%d)\n", tag, val, err);

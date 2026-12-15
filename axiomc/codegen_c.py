@@ -1,6 +1,7 @@
 """C11 / SIMD Zero-GC Native Code Generator for AXIOM-0 v0.9.0 (Multi-Theory Numeric & Fuel-Bounded Loops)."""
 import ast, re
 from typing import Dict, List, Optional
+from .tiers import DeclaredTier
 from .ast_nodes import (
     Instruction, ProgramAST, TypeDecl,
     effective_domain, is_decimal_type, is_systems_type, is_tensor_type,
@@ -233,7 +234,7 @@ def generate_c11_module(prog: ProgramAST, runtime_header: str = "runtime/axiom_r
             for _hv in reg_c.values(): lines.append(f"    (void){_hv};")
             lines.extend(_emit_body_instructions(
                 fl.body, fl.ret_expr, reg_c, reg_types, infer_ids, extern_ids, op_ids, type_map, node_map, infer_out_types,
-                h_decl.spec.post if h_decl.proof_tier == "RUNTIME_CHECKED" else [], force_cow,
+                h_decl.spec.post if h_decl.proof_tier == DeclaredTier.RUNTIME_CHECKED else [], force_cow,
                 profile=prog.profile, self_name=h_name, out_type=h_decl.out_type, dec_scale=0,
             ))
             lines.extend(["}", ""])
@@ -267,7 +268,7 @@ def generate_c11_module(prog: ProgramAST, runtime_header: str = "runtime/axiom_r
             lines.append(f"    if (AX_UNLIKELY(!ax_utf8_validate({sp_c}_s.ptr, {sp_c}_s.len))) {{ return ax_err(AX_TAG_REJECTED, AX_ERR_INVALID_UTF8, 0); }}")
         _body_lines = _emit_body_instructions(
             node.body, node.ret_expr, reg_c, reg_types, infer_ids, extern_ids, op_ids, type_map, node_map, infer_out_types,
-            list(node.spec.post) if node.proof_tier == "RUNTIME_CHECKED" else [], force_cow,
+            list(node.spec.post) if node.proof_tier == DeclaredTier.RUNTIME_CHECKED else [], force_cow,
             profile=node_eff_prof, self_name=node.name, out_type=node.out_type, dec_scale=dec_scale,
         )
         if _has_spawns:

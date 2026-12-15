@@ -16,6 +16,7 @@ import re
 import struct
 from typing import Dict, List, Optional, Tuple
 
+from .tiers import DeclaredTier
 from .ast_nodes import (
     ExternDecl, HoleDecl, Instruction, NodeDecl, ProgramAST, TypeDecl,
     effective_domain, is_decimal_type, is_systems_type, is_tensor_type,
@@ -1903,7 +1904,7 @@ def generate_wasm_module(prog: ProgramAST) -> WasmBuildArtifact:
         fl = fill_map[h.name]
         cb, wl = _compile_body(
             h.inputs, fl.body, fl.ret_expr, h.caps,
-            list(h.spec.post) if h.proof_tier == "RUNTIME_CHECKED" else [],
+            list(h.spec.post) if h.proof_tier == DeclaredTier.RUNTIME_CHECKED else [],
             is_entry=False,
             self_name=h.name,
             out_type=h.out_type,
@@ -1916,7 +1917,7 @@ def generate_wasm_module(prog: ProgramAST) -> WasmBuildArtifact:
     for n in prog.nodes:
         cb, wl = _compile_body(
             n.inputs, n.body, n.ret_expr, n.caps,
-            list(n.spec.post) if n.proof_tier == "RUNTIME_CHECKED" else [],
+            list(n.spec.post) if n.proof_tier == DeclaredTier.RUNTIME_CHECKED else [],
             is_entry=True,
             self_name=n.name,
             out_type=n.out_type,

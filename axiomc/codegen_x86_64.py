@@ -14,6 +14,7 @@ import re
 import struct
 from typing import Dict, List, Optional, Tuple
 
+from .tiers import DeclaredTier
 from .ast_nodes import (
     Instruction, NodeDecl, ProgramAST,
     is_systems_type, parse_loop_args, parse_steps_budget, systems_bitwidth,
@@ -926,7 +927,7 @@ def _compile_node_x86_64(
             a.mov_r64_imm64(1, out_mask); a.and_r64_r64(0, 1)
 
     a.label(lbl_ok)
-    if node.proof_tier == "RUNTIME_CHECKED" and node.spec.post:
+    if node.proof_tier == DeclaredTier.RUNTIME_CHECKED and node.spec.post:
         a.mov_rbp_disp_r64(ret_slot, 0)
         for raw_post in node.spec.post:
             out_v, prop = "OUT", raw_post.strip()

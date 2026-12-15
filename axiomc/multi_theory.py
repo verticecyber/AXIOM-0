@@ -8,6 +8,7 @@ from decimal import Decimal as PyDecimal, ROUND_DOWN
 import math, re, time
 from typing import Any, Dict, List, Optional, Tuple
 import z3
+from .tiers import VerdictStatus, attest_smt_proof, formal_verdict
 from .ast_nodes import (
     NodeDecl, TypeDecl, is_decimal_type, is_systems_type, is_tensor_type,
     parse_decimal_scale, parse_loop_args, parse_steps_budget, systems_bitwidth,
@@ -99,19 +100,19 @@ def verify_systems_qfbv(node: NodeDecl, type_map: Dict[str, TypeDecl], target_ki
     try:
         for pre in all_pre: pre_conds.append(_z3_eval_unsigned_bv_bool(pre, env, default_w))
     except Exception as exc:
-        return "REJECTED", 0, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_PRE_PARSE\nVIOLATED: {exc}", export_qfbv_smtlib2(node, default_w)
+        return VerdictStatus.REJECTED, 0, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_PRE_PARSE\nVIOLATED: {exc}", export_qfbv_smtlib2(node, default_w)
     def _check_qfbv(hyps, extra):
         elapsed = int((time.perf_counter() - t0) * 1000.0)
-        if elapsed >= Z3_CAPSULE_TIMEOUT_MS: return "UNKNOWN_TIMEOUT", None, z3.SolverFor("QF_BV")
+        if elapsed >= Z3_CAPSULE_TIMEOUT_MS: return VerdictStatus.UNKNOWN_TIMEOUT, None, z3.SolverFor("QF_BV")
         s = z3.SolverFor("QF_BV"); s.set("timeout", min(Z3_OBLIGATION_TIMEOUT_MS, max(1, Z3_CAPSULE_TIMEOUT_MS - elapsed)))
         for h in hyps: s.add(h)
         s.add(extra); res = s.check()
         if res == z3.unsat: return "UNSAT", None, s
         if res == z3.sat: m = s.model(); return "SAT", {pn: int(m.eval(env[pn], model_completion=True).as_long()) for pn in var_widths}, s
-        return "UNKNOWN_TIMEOUT", None, s
+        return VerdictStatus.UNKNOWN_TIMEOUT, None, s
     obligations = 1; st_pre, _, s_pre = _check_qfbv(pre_conds, z3.BoolVal(True))
-    if st_pre == "UNKNOWN_TIMEOUT": return "UNKNOWN_TIMEOUT", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, s_pre)
-    if st_pre == "UNSAT": return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", export_qfbv_smtlib2(node, default_w, s_pre)
+    if st_pre == VerdictStatus.UNKNOWN_TIMEOUT: return VerdictStatus.UNKNOWN_TIMEOUT, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, s_pre)
+    if st_pre == "UNSAT": return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", export_qfbv_smtlib2(node, default_w, s_pre)
     path_conds = list(pre_conds); last_solver = s_pre
     try:
         for ins in node.body:
@@ -128,16 +129,16 @@ def verify_systems_qfbv(node: NodeDecl, type_map: Dict[str, TypeDecl], target_ki
                 a_bv = _z3_eval_unsigned_bv_expr(ps[0], env, out_w); b_bv = _z3_eval_unsigned_bv_expr(ps[1], env, a_bv.size())
                 w = max(a_bv.size(), b_bv.size()); la, rb = _uext_to(a_bv, w), _uext_to(b_bv, w); obligations += 1
                 st_d, wit_d, last_solver = _check_qfbv(path_conds, rb == z3.BitVecVal(0, w))
-                if st_d == "UNKNOWN_TIMEOUT": return "UNKNOWN_TIMEOUT", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
-                if st_d == "SAT": return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_TOTAL_DIV_CHECK\nWITNESS:  {wit_d}", export_qfbv_smtlib2(node, default_w, last_solver)
+                if st_d == VerdictStatus.UNKNOWN_TIMEOUT: return VerdictStatus.UNKNOWN_TIMEOUT, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
+                if st_d == "SAT": return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_TOTAL_DIV_CHECK\nWITNESS:  {wit_d}", export_qfbv_smtlib2(node, default_w, last_solver)
                 env[ins.reg] = z3.UDiv(la, rb)
             elif op == "BNOT": env[ins.reg] = ~_z3_eval_unsigned_bv_expr(args.strip("[]").strip(), env, out_w)
             elif op in ("SHL", "SHR"):
                 ps = [p.strip() for p in args.strip("[]").split(",")]
                 a_bv = _z3_eval_unsigned_bv_expr(ps[0], env, out_w); bw = a_bv.size(); k_al = _uext_to(_z3_eval_unsigned_bv_expr(ps[1], env, bw), bw); obligations += 1
                 st_sh, wit_sh, last_solver = _check_qfbv(path_conds, z3.UGE(k_al, z3.BitVecVal(bw, bw)))
-                if st_sh == "UNKNOWN_TIMEOUT": return "UNKNOWN_TIMEOUT", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
-                if st_sh == "SAT": return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_SHIFT_CHECK\nWITNESS:  {wit_sh}", export_qfbv_smtlib2(node, default_w, last_solver)
+                if st_sh == VerdictStatus.UNKNOWN_TIMEOUT: return VerdictStatus.UNKNOWN_TIMEOUT, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
+                if st_sh == "SAT": return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_SHIFT_CHECK\nWITNESS:  {wit_sh}", export_qfbv_smtlib2(node, default_w, last_solver)
                 env[ins.reg] = (a_bv << k_al) if op == "SHL" else z3.LShR(a_bv, k_al)
             elif op in ("EQ", "LT", "GT"):
                 ps = [p.strip() for p in args.strip("[]").split(",")]
@@ -153,16 +154,16 @@ def verify_systems_qfbv(node: NodeDecl, type_map: Dict[str, TypeDecl], target_ki
                 else: raise ValueError(f"Unbounded Bytes PROJECT '{args}'")
             else: raise ValueError(f"Unsupported opcode '{op}' in @systems QF_BV")
     except Exception as exc:
-        return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_FAIL_CLOSED\nVIOLATED: {exc}", export_qfbv_smtlib2(node, default_w, last_solver)
+        return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_FAIL_CLOSED\nVIOLATED: {exc}", export_qfbv_smtlib2(node, default_w, last_solver)
     rk = node.ret_expr.strip(); m_ret = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", rk)
     # Post-cycle audit AX-A-002: at least one feasible normal exit is
     # required before PROVED (single-path executor: PRE + GUARD conds).
     if rk.startswith(("Err(", "Rejected(", "Escalated(")):
-        return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED (Z3-QF_BV)\nVIOLATED: RET is Err/Rejected/Escalated - no normal exit exists", export_qfbv_smtlib2(node, default_w, last_solver)
+        return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED (Z3-QF_BV)\nVIOLATED: RET is Err/Rejected/Escalated - no normal exit exists", export_qfbv_smtlib2(node, default_w, last_solver)
     obligations += 1
     st_f, _wit_f, last_solver = _check_qfbv(path_conds, z3.BoolVal(True))
-    if st_f == "UNKNOWN_TIMEOUT": return "UNKNOWN_TIMEOUT", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
-    if st_f == "UNSAT": return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED (Z3-QF_BV)\nVIOLATED: PRE/GUARD path conditions are unsatisfiable - no feasible normal exit", export_qfbv_smtlib2(node, default_w, last_solver)
+    if st_f == VerdictStatus.UNKNOWN_TIMEOUT: return VerdictStatus.UNKNOWN_TIMEOUT, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
+    if st_f == "UNSAT": return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED (Z3-QF_BV)\nVIOLATED: PRE/GUARD path conditions are unsatisfiable - no feasible normal exit", export_qfbv_smtlib2(node, default_w, last_solver)
     ret_bv = _uext_to(_z3_eval_unsigned_bv_expr(m_ret.group(1).strip() if m_ret else rk, env, out_w), out_w)
     all_posts = [("POST", i, p) for i, p in enumerate(node.spec.post)] + [("INV", i, p) for i, p in enumerate(node.spec.inv)]
     out_bt = node.out_type.split("<", 1)[0].strip()
@@ -175,10 +176,10 @@ def verify_systems_qfbv(node: NodeDecl, type_map: Dict[str, TypeDecl], target_ki
             prop_s = rh.strip()
         obligations += 1
         st_p, wit_p, last_solver = _check_qfbv(path_conds, z3.Not(_z3_eval_unsigned_bv_bool(prop_s, {**env, "OUT": ret_bv, out_v: ret_bv}, out_w)))
-        if st_p == "UNKNOWN_TIMEOUT": return "UNKNOWN_TIMEOUT", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
+        if st_p == VerdictStatus.UNKNOWN_TIMEOUT: return VerdictStatus.UNKNOWN_TIMEOUT, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
         if st_p == "SAT" and wit_p is not None:
-            return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_CHECK (Z3-QF_BV)\nVIOLATED: {ck}[{ic}] -> ({post})\nWITNESS:  {wit_p}", export_qfbv_smtlib2(node, default_w, last_solver)
-    return "PROVED", obligations, None, export_qfbv_smtlib2(node, default_w, last_solver)
+            return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_CHECK (Z3-QF_BV)\nVIOLATED: {ck}[{ic}] -> ({post})\nWITNESS:  {wit_p}", export_qfbv_smtlib2(node, default_w, last_solver)
+    return formal_verdict(attest_smt_proof("z3-qfbv", obligations)), obligations, None, export_qfbv_smtlib2(node, default_w, last_solver)
 
 @dataclass(frozen=True)
 class Interval:
@@ -236,7 +237,7 @@ def _eval_concrete_float(node: NodeDecl, vals: Dict[str, float]) -> Tuple[str, f
                 pi = _parse_simple_ineq(atom)
                 if pi:
                     lv, rv = ev_f(pi[0]), ev_f(pi[2])
-                    if not ((lv <= rv) if pi[1] == "<=" else (lv >= rv) if pi[1] == ">=" else (lv < rv) if pi[1] == "<" else (lv > rv) if pi[1] == ">" else (lv == rv) if pi[1] == "==" else (lv != rv)): return ("REJECTED", 0.0)
+                    if not ((lv <= rv) if pi[1] == "<=" else (lv >= rv) if pi[1] == ">=" else (lv < rv) if pi[1] == "<" else (lv > rv) if pi[1] == ">" else (lv == rv) if pi[1] == "==" else (lv != rv)): return (VerdictStatus.REJECTED, 0.0)
             env[ins.reg] = 1.0
         elif op in ("CONST", "VAL"): env[ins.reg] = ev_f(args)
         elif op in ("FADD", "FSUB", "FMUL", "FDIV"):
@@ -300,18 +301,18 @@ def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], targe
                 else: return None
         return b
     t_pre = tighten(box, node.spec.pre, chk_v=True)
-    if t_pre is None: return "REJECTED", 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", export_tensor_smtlib2(node, box)
+    if t_pre is None: return VerdictStatus.REJECTED, 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", export_tensor_smtlib2(node, box)
     box = t_pre
-    if any(iv.lo > iv.hi for iv in box.values()) or strict_viol[0]: return "REJECTED", 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", export_tensor_smtlib2(node, box)
+    if any(iv.lo > iv.hi for iv in box.values()) or strict_viol[0]: return VerdictStatus.REJECTED, 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", export_tensor_smtlib2(node, box)
     for ins in node.body:
         if ins.op == "GUARD":
             tb = tighten(box, [ins.args.split("ELSE", 1)[0].strip()])
             if tb is not None: box = tb
     if any(iv.lo > iv.hi for iv in box.values()):
-        return "REJECTED", 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED\nVIOLATED: PRE/GUARD interval box is empty - no feasible normal exit", export_tensor_smtlib2(node, box)
+        return VerdictStatus.REJECTED, 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PATH_REJECTED\nVIOLATED: PRE/GUARD interval box is empty - no feasible normal exit", export_tensor_smtlib2(node, box)
     smt2 = export_tensor_smtlib2(node, box)
     for vn, iv in box.items():
-        if not iv.is_finite(): return "REJECTED", 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_FINITENESS_CHECK\nVIOLATED: Unbounded float '{vn}'", smt2
+        if not iv.is_finite(): return VerdictStatus.REJECTED, 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_FINITENESS_CHECK\nVIOLATED: Unbounded float '{vn}'", smt2
     def eval_box(sub_box):
         env = dict(sub_box)
         for ins in node.body:
@@ -353,17 +354,17 @@ def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], targe
         o_iv, err = eval_box(bx)
         if err is not None:
             wit = {k: (0.0 if v.lo <= 0.0 <= v.hi else round(0.5 * (v.lo + v.hi), 6)) for k, v in bx.items()}
-            return "REJECTED", 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SAFETY_CHECK\nVIOLATED: {err}\nWITNESS:  {wit}", smt2
+            return VerdictStatus.REJECTED, 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SAFETY_CHECK\nVIOLATED: {err}\nWITNESS:  {wit}", smt2
         out_lo, out_hi = min(out_lo, o_iv.lo), max(out_hi, o_iv.hi)
     obligations = 1
     for ic, post in enumerate(node.spec.post):
-        if "OR" in post or "NOT" in post: return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2
+        if "OR" in post or "NOT" in post: return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2
         for atom in _split_and(post):
             pi = _parse_simple_ineq(atom)
-            if pi is None or pi[0] != "OUT": return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2
+            if pi is None or pi[0] != "OUT": return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2
             obligations += 1; _, op, rhs = pi; bound = float(rhs)
             holds = (out_lo >= bound) if op == ">=" else (out_lo > bound) if op == ">" else (out_hi <= bound) if op == "<=" else (out_hi < bound) if op == "<" else (out_lo == bound and out_hi == bound) if op == "==" else (out_hi < bound or out_lo > bound)
-            if not holds: return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SPEC_CHECK\nVIOLATED: POST[{ic}] -> ({atom})\nWITNESS:  { {k: v.lo for k, v in box.items()} }", smt2
+            if not holds: return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SPEC_CHECK\nVIOLATED: POST[{ic}] -> ({atom})\nWITNESS:  { {k: v.lo for k, v in box.items()} }", smt2
     _post_lines = []
     for _post in node.spec.post:
         for _atom in _split_and(_post):
@@ -375,4 +376,4 @@ def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], targe
                         _v = float(_pi[2]); _post_lines.append(f"(assert ({_sym} OUT {_v!r}))")
                     except ValueError:
                         pass
-    return "PROVED", obligations, None, export_tensor_smtlib2(node, box, _post_lines or None)
+    return formal_verdict(attest_smt_proof("z3-tensor-interval", obligations)), obligations, None, export_tensor_smtlib2(node, box, _post_lines or None)

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
+from .tiers import DeclaredTier
 from .ast_nodes import (
     CapDecl, EquivDecl, ExternDecl, FillDecl, HoleDecl, ImportDecl, InferDecl, Instruction,
     NodeDecl, ProgramAST, SourceSpan, SpecBlock, TestVector, TypeDecl,
@@ -13,7 +14,7 @@ from .safe_expr import (
 )
 
 VALID_PROFILES = {"@core", "@edge", "@stochastic", "@verified", "@systems", "@tensor", "@finance", "@async", "@multitheory"}
-VALID_TIERS = {"SMT_PROVED", "FUZZ_BOUNDED", "FUZZ_100K", "RUNTIME_CHECKED"}
+VALID_TIERS = {DeclaredTier.SMT_PROVED, DeclaredTier.FUZZ_BOUNDED, DeclaredTier.FUZZ_100K, DeclaredTier.RUNTIME_CHECKED}
 
 CORE_OPCODES = {
     "CONST", "VAL", "CONSTRUCT", "PROJECT", "UPDATE_LINEAR",
@@ -502,7 +503,7 @@ class AxiomLL1Parser:
             if tier not in VALID_TIERS:
                 raise SyntaxErrorAxiom(f"Invalid TIER '{tier}'", t.line, t.col)
             return tier
-        return "SMT_PROVED"
+        return DeclaredTier.SMT_PROVED
 
     def _parse_node(self) -> NodeDecl:
         tok = self.expect_lead("@node")

@@ -1,6 +1,7 @@
 """Real-Time Language Server Protocol (LSP) Server for AXIOM-0 (`axiom lsp`)."""
 import json, sys
 from typing import Any, BinaryIO, Dict, List, Optional
+from .tiers import VerdictStatus
 from . import __version__
 from .ir import compute_node_merkle_hash
 from .lexer_parser import SyntaxErrorAxiom, parse_l1
@@ -31,7 +32,7 @@ class AxiomLSPServer:
             line0 = next((max(0, nd.span.line - 1) for nd in prog.nodes if nd.name == sr.node_name), 0)
             if not is_accepted_verdict(sr.status):
                 diags.append({"range": {"start": {"line": line0, "character": 0}, "end": {"line": line0, "character": 80}}, "severity": 1, "source": "axiom-smt", "message": sr.delta_report or f"SMT Proof Failed for {sr.node_name}"})
-            elif sr.status != "PROVED":
+            elif sr.status != VerdictStatus.PROVED:
                 diags.append({"range": {"start": {"line": line0, "character": 0}, "end": {"line": line0, "character": 80}}, "severity": 3, "source": "axiom-tier",
                               "message": f"Weak tier {sr.proof_tier}: verdict {sr.status} ({assurance_kind_for_result(sr)}); properties_checked={sr.properties_checked} properties_instrumented={sr.properties_instrumented} samples_checked={sr.samples_checked} — not an SMT proof"})
         return diags
