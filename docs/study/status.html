@@ -4,35 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status — AXIOM-0</title>
-<meta name="description" content="Study manual for AXIOM-0. Research preview v0.9.0-alpha.">
+<meta name="description" content="Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.">
+<link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/study/status.html">
+<meta property="og:title" content="Status — AXIOM-0">
+<meta property="og:description" content="Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.">
+<meta property="og:url" content="https://verticecyber.github.io/AXIOM-0/study/status.html">
+<meta property="og:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Status — AXIOM-0">
+<meta name="twitter:description" content="Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.">
+<meta name="twitter:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
-<link rel="stylesheet" href="../study/site.css">
+<link rel="stylesheet" href="../study/site.css?v=44f0bcfdf8">
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <button class="menu" type="button" data-open aria-label="Open contents">Menu</button>
+    <button class="menu" type="button" data-open aria-label="Open contents" aria-expanded="false" aria-controls="manual-drawer">Menu</button>
     <a class="word" href="../index.html">AXIOM-0</a>
     <span class="slash">/</span>
     <a class="crumb" href="overview.html">Manual</a>
     <div class="grow">
       <span class="mag" aria-hidden="true">/</span>
-      <input class="search" data-search type="search" placeholder="Search the manual" aria-label="Search the manual">
-      <ul class="hits" data-hits hidden></ul>
+      <input class="search" data-search type="search" placeholder="Search the manual" aria-label="Search the manual" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="manual-hits">
+      <ul class="hits" id="manual-hits" data-hits role="listbox" hidden></ul>
     </div>
   </div>
 </header>
-<div class="drawer" data-drawer>
+<noscript>
+  <nav class="noscript-nav" aria-label="Manual"><a href="overview.html">What AXIOM-0 is</a><a href="status.html">Status</a><a href="quickstart.html">Quickstart</a><a href="capsule.html">Anatomy of a capsule</a><a href="contracts.html">Contracts</a><a href="proof.html">What PROVED means</a><a href="taint.html">Taint</a><a href="effects.html">Capabilities</a><a href="abstention.html">Abstention</a><a href="backends.html">Backends</a><a href="agents.html">Agents</a><a href="governance.html">How a phase closes</a><a href="limits.html">Limits of 0.9.x</a></nav>
+</noscript>
+<div class="drawer" id="manual-drawer" data-drawer role="dialog" aria-modal="true" aria-label="Contents">
   <nav>
     <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
-    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="on" href="status.html" aria-current="page">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p>
+    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="on" href="status.html" aria-current="page">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p>
   </nav>
 </div>
 <div class="layout">
-  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="on" href="status.html" aria-current="page">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="documentacao/">Full archive</a></p></aside>
-  <article class="article">
+  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="on" href="status.html" aria-current="page">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p></aside>
+  <main class="article" id="content">
     <p class="kicker">Start</p>
     <div class="meta"><span class="seal evidence">Evidence</span><span>3 min</span></div>
     <h1>Status</h1>
@@ -40,15 +56,15 @@
     <p class="source">Source · README.md · REMEDIATION_STATUS_v0.9.0-alpha.md</p>
     <ul class="toc"><li><a href="#read">How to read a claim</a></li></ul>
     <div class="body"><p>An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase <code>READY_FOR_REAUDIT</code>. Only an external re-execution may mark it <code>CLOSED_VERIFIED</code>.</p>
-<div class="table-wrap"><table><thead><tr><th>Phase</th><th>Scope</th><th>State</th></tr></thead><tbody><tr><td>17 · AX-TRUTH</td><td>Quarantine and honest status</td><td>Closed</td></tr><tr><td>18 · AX-PARSE-SAFE</td><td>Parser safety, no silent truncation</td><td>Closed</td></tr><tr><td>19 · AX-SOUND-SMT</td><td>Bit-precise proof, no vacuous PRE</td><td>Closed</td></tr><tr><td>20 · AX-TAINT-CAP</td><td>Taint lattice, GATE, capability policy</td><td>Closed, Round 4</td></tr><tr><td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Closed</td></tr><tr><td>22 · AX-NATIVE-SAFE</td><td>Native compiler memory safety</td><td>Closed, Round 2</td></tr><tr><td>23 · AX-BACKEND-PARITY</td><td>C11, Wasm, x86_64 differentials</td><td>Closed</td></tr><tr><td>24 · AX-PROTO-ZERO-TRUST</td><td>Authenticated inter-agent protocol</td><td>Closed, Round 2</td></tr><tr><td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td>Closed, Round 2 (live runs pending external execution)</td></tr></tbody></table></div>
-<p class="callout warn">Phase 20 was rejected in rounds 1–3 (19, then 25, then 3 bypasses) before Round 4 on commit c89b6b7 was accepted. Phases 21–25 closed by peer re-audit on 2026-12-14 (21: 65d479f; 22: 71eab72 round 2; 23: 3d03410; 24: 794aeed round 2; 25: 8103b9c round 2), completing the 17–25 remediation cycle at 297 tests OK with zero expected failures. Live-LLM runs under AX-EVAL-PROTO-001 remain pending external execution and are fail-closed unavailable until an endpoint exists. Words such as zero-trust and bit-for-bit parity stay revoked until the phase that owns them closes.</p>
+<div class="table-wrap"><table><thead><tr><th>Phase</th><th>Scope</th><th>State</th></tr></thead><tbody><tr><td>17 · AX-TRUTH</td><td>Quarantine and honest status</td><td>Closed</td></tr><tr><td>18 · AX-PARSE-SAFE</td><td>Parser safety, no silent truncation</td><td>Closed</td></tr><tr><td>19 · AX-SOUND-SMT</td><td>Bit-precise proof, no vacuous PRE</td><td>Closed</td></tr><tr><td>20 · AX-TAINT-CAP</td><td>Taint lattice, GATE, capability policy</td><td>Closed, Round 4</td></tr><tr><td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Closed</td></tr><tr><td>22 · AX-NATIVE-SAFE</td><td>Native compiler memory safety</td><td>Closed, Round 2</td></tr><tr><td>23 · AX-BACKEND-PARITY</td><td>C11, Wasm, x86_64 differentials</td><td>Closed</td></tr><tr><td>24 · AX-PROTO-ZERO-TRUST</td><td>Authenticated inter-agent protocol</td><td>Closed, Round 2</td></tr><tr><td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td>Closed, Round 2 (live runs pending external execution)</td></tr><tr><td>26 · AX-TIER-FIDELITY</td><td>Tier fidelity across MCP, graph, registry, LSP, equivalence</td><td>READY_FOR_REAUDIT — peer verdict pending</td></tr><tr><td>27 · AX-FUZZ-PROPERTY</td><td>Fuzz requires an output property</td><td>Planned</td></tr><tr><td>28 · AX-FIRST-CONTACT</td><td>Executable quickstart, typed receipts</td><td>Planned</td></tr><tr><td>29 · AX-DIAGNOSTICS</td><td>Localized LSP diagnostics</td><td>Planned</td></tr></tbody></table></div>
+<p class="callout warn">Phases 17–25 are closed. Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14 (21: 65d479f; 22: 71eab72 round 2; 23: 3d03410; 24: 794aeed round 2; 25: 8103b9c round 2). Post-cycle soundness repairs were peer-revalidated on 8382273 and cf26092. Phase 26 (AX-TIER-FIDELITY) was delivered on 2026-12-15 and is READY_FOR_REAUDIT; a peer verdict is still pending. Phases 27–29 are planned. Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.</p>
 <h2 id="read">How to read a claim</h2>
 <ul><li>Normative — the rule the 0.9.0-alpha toolchain is supposed to enforce.</li><li>Evidence — a report of what an auditor actually ran.</li><li>Plan — intention. Not a capability.</li><li>Historical — the quarantined v2.0.0 baseline. Do not treat it as current.</li></ul></div>
     <nav class="pager">
     <a href="overview.html"><small>Previous</small><strong>What AXIOM-0 is</strong></a>
     <a href="quickstart.html"><small>Next</small><strong>Quickstart</strong></a>
   </nav>
-  </article>
+  </main>
 </div>
-<script src="site.js"></script>
+<script src="site.js?v=44f0bcfdf8"></script>
 </body></html>

@@ -1,0 +1,8 @@
+# AXIOM-0
+
+> Capsule language. Research preview v0.9.0-alpha. The browser playground checks shape only and never prints PROVED.
+
+- Study manual: https://verticecyber.github.io/AXIOM-0/study/overview.html
+- Status: https://verticecyber.github.io/AXIOM-0/study/status.html
+- Source: https://github.com/verticecyber/AXIOM-0
+- Archive, in Portuguese (generated 2026-12-13, may lag): https://verticecyber.github.io/AXIOM-0/documentacao/

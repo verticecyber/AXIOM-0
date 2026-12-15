@@ -4,13 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AXIOM-0 — Intent as Contract. Proof as Compiler.</title>
-<meta name="description" content="Study manual for AXIOM-0. Research preview v0.9.0-alpha.">
+<meta name="description" content="AXIOM-0 is a capsule language for the boundary between a model and a host. Contracts first, a verifier second, effects only as named capabilities. Research preview.">
+<link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/">
+<meta property="og:title" content="AXIOM-0 — Intent as Contract. Proof as Compiler.">
+<meta property="og:description" content="AXIOM-0 is a capsule language for the boundary between a model and a host. Contracts first, a verifier second, effects only as named capabilities. Research preview.">
+<meta property="og:url" content="https://verticecyber.github.io/AXIOM-0/">
+<meta property="og:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AXIOM-0 — Intent as Contract. Proof as Compiler.">
+<meta name="twitter:description" content="AXIOM-0 is a capsule language for the boundary between a model and a host. Contracts first, a verifier second, effects only as named capabilities. Research preview.">
+<meta name="twitter:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
-<link rel="stylesheet" href="study/site.css">
+<link rel="stylesheet" href="study/site.css?v=44f0bcfdf8">
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
     <a class="word" href="index.html">AXIOM-0</a>
@@ -20,7 +33,10 @@
     </nav>
   </div>
 </header>
-<main>
+<noscript>
+  <nav class="noscript-nav" aria-label="Manual"><a href="study/overview.html">What AXIOM-0 is</a><a href="study/status.html">Status</a><a href="study/quickstart.html">Quickstart</a><a href="study/capsule.html">Anatomy of a capsule</a><a href="study/contracts.html">Contracts</a><a href="study/proof.html">What PROVED means</a><a href="study/taint.html">Taint</a><a href="study/effects.html">Capabilities</a><a href="study/abstention.html">Abstention</a><a href="study/backends.html">Backends</a><a href="study/agents.html">Agents</a><a href="study/governance.html">How a phase closes</a><a href="study/limits.html">Limits of 0.9.x</a></nav>
+</noscript>
+<main id="content">
   <section class="wrap hero">
     <p class="eyebrow">Research preview · v0.9.0-alpha</p>
     <h1 class="display">Intent as contract.<span>Proof as compiler.</span></h1>
@@ -46,7 +62,7 @@
     <div class="wrap">
       <h2>A capsule, not a proof</h2>
       <p class="lead">Delete the postcondition, or write a precondition that cannot be true. The page will say the shape is broken. It will never print PROVED. That word belongs to <code>axiom check</code>.</p>
-      <div class="box" style="margin-top:1.5rem">
+      <div class="box">
         <div class="box-bar"><span>increment.ax</span><span>STRUCTURE ONLY</span></div>
         <textarea data-src spellcheck="false" aria-label="Capsule source">!AXIOM v0.1 @verified
 @node #increment
@@ -62,7 +78,7 @@
     RET %next</textarea>
         <div class="box-foot">
           <button class="btn solid" type="button" data-check>Check structure</button>
-          <p class="verdict" data-verdict></p>
+          <p class="verdict" data-verdict aria-live="polite"></p>
         </div>
       </div>
     </div>
@@ -70,7 +86,7 @@
 </main>
 <footer class="wrap foot">
   <p>AXIOM-0 · research preview · not a general-purpose language</p>
-  <p><a href="documentacao/">Full archive</a> · <a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a></p>
+  <p><a href="documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a> · <a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a></p>
 </footer>
-<script src="study/site.js"></script>
+<script src="study/site.js?v=44f0bcfdf8"></script>
 </body></html>
