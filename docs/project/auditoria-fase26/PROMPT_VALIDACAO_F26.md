@@ -294,3 +294,54 @@ originais, reexecute:
    F26+F24 sob `-W error::ResourceWarning` sem warnings; confira
    que `test_sweep_dynamic_forms_detected` está definido **uma**
    única vez e cobre translate/macro/hex.
+
+## Adendo — rodada corretiva 6 (sobre `8d73bd7`, pareceres R5 arquivados)
+
+Os pareceres da reauditoria dupla sobre a R5 estão arquivados como
+`AX-PHASE26-REAUDIT_8D73BD7.md` (Luna) e `VEREDITO_F26_PEER_R5.md`
+(peer Muse). Ambos REPROVARAM. Antes dos grupos originais,
+reexecute:
+
+1. **BF26-R5-LUNA-01 (stringificação C):** `#define STR_RAW(x) #x` +
+   `#define STR(x) STR_RAW(x)` com `puts(STR(PROVED))`, indireta via
+   macro (`TOK` expandido antes de STR_RAW), digraph `%:`, com
+   concatenação (`X(PRO) "VED"`) e paste+stringificação
+   (`STR(CAT(PRO,VED))`) — cada probe compilado deve imprimir
+   `PROVED` **e** gerar sítio `<C_MACRO_STRINGIFY>` (rejeição
+   conservadora da construção). Ausência do sítio reprova.
+2. **BF26-R5-LUNA-02 (macro via include):** macro string definida
+   em `.h` usada em `.c` (direto e aninhado `.h→.h→.c`) deve gerar
+   sítio na **definição** e sítio no **uso**; ocorrência nova sem
+   allowlist reprova o gate de varredura.
+3. **BF26-R5-PEER-01 (opção (a) completa declarada):** folding
+   genérico por semântica de linguagem + **proibição provada**
+   (expressão fechada-constante fora da whitelist em posição de
+   emissão registra `<UNFOLDED_CLOSED_STRING_EXPR:...>`). Tente as
+   formas do parecer (`base64.b64decode`, `codecs.decode`
+   `unicode_escape`, unpack, walrus, `int.to_bytes`, split+join,
+   `s += ...`), variantes com alias de módulo (`import base64 as
+   b`) e comprehension/for-acúmulo: cada forma compilada/executada
+   imprimindo `PROVED` deve gerar sítio na sua função (valor
+   dobrado `PROVED` ou marcador de proibição). Forma constante
+   nova que escape reprova a rodada. Resíduos declarados seguem:
+   Python não-constante entre fronteiras/calls, C `##` puro sem
+   stringificação, char-array, includes condicionais/computados —
+   confirme que o resíduo reproduz exatamente o declarado.
+4. **BF26-R5-LUNA-03 (PLAN §11):** confira que o §11 não declara
+   mais a árvore atrasada/fora de exposição; rode o builder oficial
+   para diretório temporário e compare byte a byte com
+   `docs/documentacao/` (gate `test_generated_docs_match_builder_output`
+   deve **executar**, nunca pular: mkdocs está no
+   `requirements.lock` hash-pinned — instale só o lock e confira;
+   confira a mensagem do commit corretivo 6 contra o diff).
+5. **Correções obrigatórias:** `STATUS_LINE` do builder enumera
+   BF26-R4-01 e BF26-R4-02 (banner regenerado); mutações UCN
+   `\u`/`\U` compiladas na definição consolidada; gate de docs sem
+   skip silencioso.
+6. **Estado público:** README/REMEDIATION/PLAN/GOV/site devem dizer
+   correção R5 publicada em `8d73bd7`, dupla reprovação
+   (BF26-R5-LUNA-01/02/03, BF26-R5-PEER-01), rodada corretiva 6,
+   `READY_FOR_REAUDIT`, `CLOSED_VERIFIED` vedado, Fase 27 PLANNED.
+7. **Ambiente:** reporte Node/mkdocs presentes ou ausentes e skips
+   com IDs e contagens brutas; sem mkdocs o gate de docs deve
+   **falhar**, não pular.

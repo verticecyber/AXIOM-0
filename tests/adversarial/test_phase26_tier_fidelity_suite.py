@@ -79,19 +79,46 @@ class TestPhase26TierFidelity(unittest.TestCase):
         str/int conversions, bytes.fromhex, str methods join/format/
         format_map/replace/translate/upper/lower/title/capitalize/
         casefold/swapcase/strip/lstrip/rstrip/removeprefix/removesuffix/
-        encode/decode, codecs.encode/decode for rot13/utf-8/latin-1/ascii,
-        map(chr, ...), getattr on folded values, eval of a constant string
-        parsed and folded recursively — never executed). Simple local
-        constant assignments propagate within a function/module scope.
-        Non-foldable BinOp/JoinedStr/Call expressions whose constant
-        fragments joined contain PROVED also register (fragment rule).
-        Residual (declared): composition from non-constant values across
-        calls/modules is not folded. C side: adjacent string-literal
-        concatenation (whitespace/comments between literals), escape
-        decoding (\\xHH, octal, standard), #define macro values and their
-        usages, .c/.h under axiomc/** plus native/ and runtime/ headers.
-        Tier-name tokens ("SMT_PROVED") are exempt by design. All file
-        handles are closed.
+        split/rsplit/splitlines/partition/rpartition/zfill/center/ljust/
+        rjust/encode/decode, int.to_bytes on a folded int, codecs
+        encode/decode for rot13/utf-8/latin-1/ascii/unicode_escape/
+        base64/hex, base64/binascii/zlib module functions on folded
+        constants, re.sub on folded constants, map(chr, ...), getattr on
+        folded values, eval of a constant string parsed and folded
+        recursively — never executed). Language-semantics propagation is
+        generic, not name-based: unpacking, walrus, augmented assignment,
+        comprehensions over folded iterables, IfExp/BoolOp on folded
+        tests, and bounded simulation of `for` over a folded iterable
+        (and `while` whose test folds truthy) all bind folded values.
+
+        BF26-R5-PEER-01 — option (a) complete (chosen over (b) typed
+        centralization; justification in the corrective report): a
+        string-shaped expression in a value-emitting position (return /
+        assign / annassign / augassign / yield / expression statement
+        subtree) whose data leaves are ALL closed constants (constants,
+        env-bound names, module/callee roles) but which the whitelist
+        does NOT fold registers a prohibition site
+        `<UNFOLDED_CLOSED_STRING_EXPR:<kind>>` instead of guessing a
+        value. A new transform name therefore fails the gate rather than
+        escaping it. Legitimate occurrences require an allowlist entry
+        with per-occurrence justification. Declared residuals: values
+        composed from non-constant data (parameters, cross-call/cross-
+        module composition, loop-carried state whose test does not fold,
+        local-helper callees whose bodies are scanned separately).
+        Non-foldable expressions whose constant fragments joined contain
+        PROVED also register (fragment rule, takes precedence).
+
+        C side: adjacent string-literal concatenation (whitespace/
+        comments between literals), escape decoding (\\xHH, octal,
+        standard, \\u/\\U), #define macro values and their usages,
+        quoted #include resolution (direct and nested) so a macro
+        defined in a header registers BOTH the definition site and each
+        consumer use site, and conservative rejection of stringification
+        (#param / digraph %:) in any #define body — BF26-R5-LUNA-01/02.
+        Declared C residuals (unchanged): token pasting (##) that does
+        not involve stringification, char-array composition, conditional
+        or computed includes. Tier-name tokens ("SMT_PROVED") are exempt
+        by design. All file handles are closed.
         """
         import ast as _ast
         sites = set()
@@ -178,6 +205,68 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         return None
                     out[k] = v
                 return out
+            if isinstance(node, _ast.NamedExpr):
+                return _fold(node.value, env, depth + 1)
+            if isinstance(node, _ast.IfExp):
+                t = _fold(node.test, env, depth + 1)
+                if t is None:
+                    return None
+                return _fold(node.body if t else node.orelse, env, depth + 1)
+            if isinstance(node, _ast.BoolOp):
+                vals = [_fold(v, env, depth + 1) for v in node.values]
+                if any(v is None for v in vals):
+                    return None
+                r = vals[0]
+                for v in vals[1:]:
+                    r = (r and v) if isinstance(node.op, _ast.And) else (r or v)
+                return r
+            if isinstance(node, (_ast.ListComp, _ast.SetComp, _ast.GeneratorExp, _ast.DictComp)):
+                if len(node.generators) != 1:
+                    return None
+                gen = node.generators[0]
+                iterable = _fold(gen.iter, env, depth + 1)
+                if not isinstance(iterable, (list, tuple, str, bytes)):
+                    return None
+                if len(iterable) > 10000:
+                    return None
+                pair_out = []
+                for item in iterable:
+                    env2 = dict(env)
+                    if isinstance(gen.target, _ast.Name):
+                        env2[gen.target.id] = item
+                    elif isinstance(gen.target, (_ast.Tuple, _ast.List)):
+                        if not isinstance(item, (list, tuple)) or len(item) != len(gen.target.elts):
+                            return None
+                        for t_node, t_val in zip(gen.target.elts, item):
+                            if not isinstance(t_node, _ast.Name):
+                                return None
+                            env2[t_node.id] = t_val
+                    else:
+                        return None
+                    skip = False
+                    for cond in gen.ifs:
+                        cv = _fold(cond, env2, depth + 1)
+                        if cv is None:
+                            return None
+                        if not cv:
+                            skip = True
+                            break
+                    if skip:
+                        continue
+                    if isinstance(node, _ast.DictComp):
+                        kk = _fold(node.key, env2, depth + 1)
+                        vv = _fold(node.value, env2, depth + 1)
+                        if kk is None or vv is None:
+                            return None
+                        pair_out.append((kk, vv))
+                    else:
+                        ev = _fold(node.elt, env2, depth + 1)
+                        if ev is None:
+                            return None
+                        pair_out.append(ev)
+                if isinstance(node, _ast.DictComp):
+                    return dict(pair_out)
+                return pair_out
             if isinstance(node, _ast.Subscript):
                 base = _fold(node.value, env, depth + 1)
                 if base is None:
@@ -268,20 +357,87 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 if isinstance(func.value, _ast.Name) and func.value.id == "codecs" and attr in ("encode", "decode") and 1 <= len(node.args) <= 2:
                     data = _fold(node.args[0], env, depth + 1)
                     enc = _fold(node.args[1], env, depth + 1) if len(node.args) == 2 else "utf-8"
-                    if data is None or not isinstance(enc, str) or enc not in ("rot13", "utf-8", "utf8", "latin-1", "ascii"):
+                    if data is None or not isinstance(enc, str) or enc not in ("rot13", "utf-8", "utf8", "latin-1", "ascii", "unicode_escape", "unicode-escape", "base64", "base64_codec", "hex", "hex_codec"):
                         return None
                     try:
                         import codecs as _codecs
                         out = _codecs.encode(data, enc) if attr == "encode" else _codecs.decode(data, enc)
+                        if isinstance(out, (str, bytes)) and len(out) > 10000:
+                            return None
                         return out.decode("utf-8", errors="ignore") if isinstance(out, bytes) else out
                     except Exception:
                         return None
+                if isinstance(func.value, _ast.Name) and func.value.id in ("base64", "binascii", "zlib", "re") and len(node.args) == 1 and func.value.id != "re":
+                    mod_name = func.value.id
+                    a = _fold(node.args[0], env, depth + 1)
+                    if a is None or (isinstance(a, (str, bytes)) and len(a) > 10000):
+                        return None
+                    try:
+                        if mod_name == "base64" and attr in ("b64decode", "urlsafe_b64decode", "standard_b64decode", "decodebytes"):
+                            import base64 as _b64
+                            r = getattr(_b64, attr)(a.encode() if isinstance(a, str) else a)
+                        elif mod_name == "base64" and attr in ("b64encode", "urlsafe_b64encode", "standard_b64encode", "encodebytes"):
+                            import base64 as _b64
+                            r = getattr(_b64, attr)(a.encode() if isinstance(a, str) else a)
+                        elif mod_name == "binascii" and attr in ("unhexlify", "a2b_hex"):
+                            import binascii as _ba
+                            r = _ba.unhexlify(a)
+                        elif mod_name == "binascii" and attr in ("hexlify", "b2a_hex"):
+                            import binascii as _ba
+                            r = _ba.hexlify(a.encode() if isinstance(a, str) else a)
+                        elif mod_name == "binascii" and attr == "a2b_base64":
+                            import binascii as _ba
+                            r = _ba.a2b_base64(a.encode() if isinstance(a, str) else a)
+                        elif mod_name == "zlib" and attr == "decompress":
+                            import zlib as _zl
+                            r = _zl.decompress(a.encode() if isinstance(a, str) else a)
+                        elif mod_name == "zlib" and attr == "compress":
+                            import zlib as _zl
+                            r = _zl.compress(a.encode() if isinstance(a, str) else a)
+                        else:
+                            return None
+                    except Exception:
+                        return None
+                    return r if isinstance(r, (str, bytes)) and len(r) <= 10000 else None
+                if isinstance(func.value, _ast.Name) and func.value.id == "re" and attr == "sub" and len(node.args) == 3 and not node.keywords:
+                    pat = _fold(node.args[0], env, depth + 1)
+                    repl = _fold(node.args[1], env, depth + 1)
+                    subj = _fold(node.args[2], env, depth + 1)
+                    if not all(isinstance(x, str) for x in (pat, repl, subj)):
+                        return None
+                    if max(len(x) for x in (pat, repl, subj)) > 10000:
+                        return None
+                    try:
+                        import re as _re
+                        r = _re.sub(pat, repl, subj)
+                    except Exception:
+                        return None
+                    return r if len(r) <= 10000 else None
                 recv = _fold(func.value, env, depth + 1)
                 if recv is None:
                     return None
+                if isinstance(recv, int) and not isinstance(recv, bool) and attr == "to_bytes" and 1 <= len(node.args) <= 3:
+                    targs = [_fold(a, env, depth + 1) for a in node.args]
+                    if any(a is None for a in targs):
+                        return None
+                    try:
+                        r = recv.to_bytes(*targs)
+                    except Exception:
+                        return None
+                    return r if len(r) <= 10000 else None
+                if isinstance(recv, dict) and attr == "get" and node.args:
+                    k = _fold(node.args[0], env, depth + 1)
+                    if k is None:
+                        return None
+                    try:
+                        return recv.get(k, _fold(node.args[1], env, depth + 1) if len(node.args) > 1 else None)
+                    except Exception:
+                        return None
                 allowed = {"join", "format", "format_map", "replace", "translate", "upper", "lower",
                            "title", "capitalize", "casefold", "swapcase", "strip", "lstrip", "rstrip",
-                           "removeprefix", "removesuffix", "encode", "decode"}
+                           "removeprefix", "removesuffix", "encode", "decode",
+                           "split", "rsplit", "splitlines", "partition", "rpartition",
+                           "zfill", "center", "ljust", "rjust", "hex"}
                 if attr not in allowed:
                     return None
                 args = [_fold(a, env, depth + 1) for a in node.args]
@@ -299,6 +455,12 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     r = getattr(recv, attr)(*args, **kwargs)
                 except Exception:
                     return None
+                if isinstance(r, (str, bytes)) and len(r) > 10000:
+                    return None
+                if isinstance(r, tuple) and all(isinstance(x, (str, bytes, int)) and not isinstance(x, bool) for x in r):
+                    return r
+                if isinstance(r, list) and all(isinstance(x, (str, bytes, int)) and not isinstance(x, bool) for x in r):
+                    return r
                 return r if isinstance(r, (str, bytes, int)) else None
             callee = _fold(func, env, depth + 1)
             if callable(callee):
@@ -364,12 +526,45 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     i += 1
                 return "".join(out)
 
+            # BF26-R5-LUNA-02: resolve quoted #include (direct and
+            # nested) so macros defined in headers seed this file's
+            # table; consumer uses then register their own sites.
+            # Declared residual: conditional/computed includes.
+            def _collect_included(pth, seen):
+                ap = os.path.abspath(pth)
+                if ap in seen:
+                    return {}
+                seen.add(ap)
+                try:
+                    with open(pth, encoding="utf-8", errors="ignore") as fh:
+                        s_txt = fh.read()
+                except OSError:
+                    return {}
+                s_txt = re.sub(r"\\\r?\n", " ", s_txt)
+                table = {}
+                for im in re.finditer(r'(?m)^\s*#\s*include\s*"([^"]+)"', s_txt):
+                    ip = os.path.normpath(os.path.join(os.path.dirname(pth), im.group(1)))
+                    if os.path.isfile(ip):
+                        table.update(_collect_included(ip, seen))
+                for dm2 in re.finditer(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$", s_txt):
+                    body2 = dm2.group(2).strip()
+                    lits2 = lit_re.findall(body2)
+                    if lits2:
+                        table[dm2.group(1)] = "".join(_decode(x) for x in lits2)
+                    elif re.fullmatch(r"[A-Za-z_]\w*", body2) and body2 in table:
+                        table[dm2.group(1)] = table[body2]
+                return table
+
+            if not macro_table:
+                macro_table.update(_collect_included(path, set()))
             # join line continuations for define parsing
             logical = src.replace("\\\n", " ")
-            for dm in re.finditer(r"(?m)^\s*#\s*define\s+([A-Za-z_]\w*)\s+(.+)$", logical):
+            for dm in re.finditer(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$", logical):
                 lits = lit_re.findall(dm.group(2))
                 if lits:
                     macro_table[dm.group(1)] = "".join(_decode(x) for x in lits)
+                elif re.fullmatch(r"[A-Za-z_]\w*", dm.group(2).strip()) and dm.group(2).strip() in macro_table:
+                    macro_table[dm.group(1)] = macro_table[dm.group(2).strip()]
             # tokenize literals with positions; group adjacent (only
             # whitespace/comments between them) into one C string constant
             tokens = [(m.start(), m.end(), _decode(m.group(1))) for m in lit_re.finditer(src)]
@@ -384,6 +579,22 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     if p0 <= pos:
                         ctx = name
                 return ctx
+
+            # BF26-R5-LUNA-01: stringification (#param or digraph %:)
+            # in a #define body can materialize the reserved token
+            # from identifier arguments; the collector does not expand
+            # it, so the construction itself is conservatively
+            # registered as a prohibited site. Pure token pasting (##)
+            # without stringification remains a declared residual.
+            for dm in re.finditer(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]*(?:\([^)]*\))?[ \t]*(.+)$", logical):
+                body = lit_re.sub('""', dm.group(2))
+                body = re.sub(r"'(?:\\.|[^'\\])*'", "''", body)
+                if re.search(r"(?<![:%])%:(?!%)", body) or re.search(r"(?<!#)#(?!#)\s*[A-Za-z_]", body):
+                    ctx = _ctx_at(dm.start())
+                    key = (rel, ctx, "<C_MACRO_STRINGIFY>")
+                    ordinal = counter.get(key, 0)
+                    counter[key] = ordinal + 1
+                    sites.add((rel, ctx, "<C_MACRO_STRINGIFY>", ordinal))
 
             i = 0
             while i < len(tokens):
@@ -434,15 +645,237 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     except SyntaxError:
                         continue
                     consts = []
+                    imps = {}
+                    local_defs = set()
+                    for _nx in _ast.walk(tree):
+                        if isinstance(_nx, _ast.Import):
+                            for _a in _nx.names:
+                                imps[_a.asname or _a.name.split(".")[0]] = _a.name.split(".")[0]
+                        elif isinstance(_nx, _ast.ImportFrom):
+                            for _a in _nx.names:
+                                imps[_a.asname or _a.name] = ((_nx.module or ""), _nx.level)
+                        elif isinstance(_nx, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
+                            local_defs.add(_nx.name)
 
-                    def visit(node, ctx, env):
+                    def _bind_target(target, value, env):
+                        if isinstance(target, _ast.Name):
+                            env[target.id] = value
+                        elif isinstance(target, (_ast.Tuple, _ast.List)) and isinstance(value, (list, tuple)) and len(value) == len(target.elts):
+                            for _t, _v in zip(target.elts, value):
+                                _bind_target(_t, _v, env)
+
+                    def _closed(n, env):
+                        if isinstance(n, _ast.Constant):
+                            return True
+                        if isinstance(n, _ast.Name):
+                            return isinstance(n.ctx, _ast.Store) or n.id in env
+                        if isinstance(n, (_ast.Lambda, _ast.ListComp, _ast.SetComp, _ast.DictComp, _ast.GeneratorExp)):
+                            return False
+                        if isinstance(n, _ast.Call):
+                            if not all(_closed(a, env) for a in n.args):
+                                return False
+                            if not all(_closed(k.value, env) for k in n.keywords):
+                                return False
+                            f = n.func
+                            if isinstance(f, _ast.Name):
+                                return True
+                            if isinstance(f, _ast.Attribute):
+                                r = f.value
+                                if isinstance(r, _ast.Name) and r.id in imps and r.id not in env:
+                                    return True
+                                if isinstance(r, _ast.Attribute):
+                                    root_n = r
+                                    while isinstance(root_n, _ast.Attribute):
+                                        root_n = root_n.value
+                                    if isinstance(root_n, _ast.Name) and root_n.id in imps and root_n.id not in env:
+                                        return True
+                                return _closed(r, env)
+                            return _closed(f, env)
+                        if isinstance(n, _ast.Attribute):
+                            if isinstance(n.value, _ast.Name) and n.value.id in imps and n.value.id not in env:
+                                return True
+                            return _closed(n.value, env)
+                        for ch in _ast.iter_child_nodes(n):
+                            if isinstance(ch, _ast.expr) and not _closed(ch, env):
+                                return False
+                            if isinstance(ch, _ast.keyword) and not _closed(ch.value, env):
+                                return False
+                            if isinstance(ch, _ast.comprehension):
+                                return False
+                        return True
+
+                    def _has_str_const(n):
+                        return any(isinstance(c, _ast.Constant) and isinstance(c.value, (str, bytes)) for c in _ast.walk(n))
+
+                    def _dotted(n):
+                        parts = []
+                        while isinstance(n, _ast.Attribute):
+                            parts.append(n.attr)
+                            n = n.value
+                        if isinstance(n, _ast.Name):
+                            parts.append(n.id)
+                            return ".".join(reversed(parts))
+                        return None
+
+                    _NONSTRING_BUILTINS = {"len", "bool", "isinstance", "type", "ord", "hash", "id", "abs",
+                                            "min", "max", "sum", "any", "all", "print", "open", "getattr",
+                                            "setattr", "hasattr", "iter", "next", "range", "enumerate", "zip",
+                                            "sorted", "reversed", "round", "pow", "divmod", "filter", "map",
+                                            "compile", "input", "vars", "dir", "super", "object"}
+                    _STRINGISH_BUILTINS = {"str", "bytes", "bytearray", "repr", "format", "int", "eval"}
+
+                    def _prohibited_marker(node, env):
+                        if not _closed(node, env):
+                            return None
+                        if isinstance(node, _ast.BinOp):
+                            if _has_str_const(node) or isinstance(_fold(node.left, env), (str, bytes)) or isinstance(_fold(node.right, env), (str, bytes)):
+                                return "<UNFOLDED_CLOSED_STRING_EXPR:BinOp>"
+                            return None
+                        if isinstance(node, _ast.JoinedStr):
+                            return "<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>"
+                        if isinstance(node, _ast.Subscript):
+                            if _has_str_const(node) or isinstance(_fold(node.value, env), (str, bytes)):
+                                return "<UNFOLDED_CLOSED_STRING_EXPR:Subscript>"
+                            return None
+                        if isinstance(node, _ast.IfExp):
+                            if _has_str_const(node.body) or _has_str_const(node.orelse):
+                                return "<UNFOLDED_CLOSED_STRING_EXPR:IfExp>"
+                            return None
+                        if isinstance(node, _ast.Call):
+                            if not _has_str_const(node) and not any(isinstance(_fold(a, env), (str, bytes)) for a in node.args):
+                                return None
+                            f = node.func
+                            if isinstance(f, _ast.Attribute):
+                                if f.attr == "compile" and isinstance(f.value, _ast.Name) and f.value.id == "re":
+                                    return None
+                                if f.attr == "__init__":
+                                    return None
+                                recv = f.value
+                                recv_fold = _fold(recv, env)
+                                if isinstance(recv_fold, (str, bytes, int)) and not isinstance(recv_fold, bool):
+                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:method:{f.attr}>"
+                                if isinstance(recv_fold, (list, tuple, dict, set)):
+                                    return None
+                                if isinstance(recv, _ast.Name) and recv.id in imps and recv.id not in env:
+                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:module:{recv.id}.{f.attr}>"
+                                if isinstance(recv, _ast.Attribute):
+                                    dotted = _dotted(recv)
+                                    if dotted:
+                                        root_name = dotted.split(".")[0]
+                                        if root_name in imps and root_name not in env:
+                                            return f"<UNFOLDED_CLOSED_STRING_EXPR:module:{dotted}.{f.attr}>"
+                                if _closed(recv, env):
+                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:method:{f.attr}>"
+                                return None
+                            if isinstance(f, _ast.Name):
+                                nm = f.id
+                                if nm in local_defs or nm in _NONSTRING_BUILTINS:
+                                    return None
+                                if nm in _STRINGISH_BUILTINS:
+                                    return f"<UNFOLDED_CLOSED_STRING_EXPR:call:{nm}>"
+                                if nm in imps:
+                                    info = imps[nm]
+                                    if isinstance(info, tuple):
+                                        mod, level = info
+                                        if level:
+                                            return None
+                                        root_mod = (mod or "").split(".")[0]
+                                        if not root_mod or root_mod == "axiomc":
+                                            return None
+                                        return f"<UNFOLDED_CLOSED_STRING_EXPR:import:{root_mod}.{nm}>"
+                                return None
+                            if _has_str_const(node):
+                                return "<UNFOLDED_CLOSED_STRING_EXPR:call:dynamic>"
+                            return None
+                        return None
+
+                    def _propagate(child, nctx, env):
+                        if isinstance(child, _ast.Assign):
+                            val = _fold(child.value, env)
+                            if val is not None:
+                                for _tgt in child.targets:
+                                    _bind_target(_tgt, val, env)
+                        elif isinstance(child, _ast.AnnAssign) and child.value is not None:
+                            val = _fold(child.value, env)
+                            if val is not None:
+                                _bind_target(child.target, val, env)
+                        elif isinstance(child, _ast.AugAssign) and isinstance(child.target, _ast.Name) and child.target.id in env:
+                            rhs = _fold(child.value, env)
+                            if rhs is not None:
+                                cur = env[child.target.id]
+                                newv = None
+                                try:
+                                    if isinstance(child.op, _ast.Add):
+                                        newv = cur + rhs
+                                    elif isinstance(child.op, _ast.Mult):
+                                        if isinstance(cur, (str, bytes)) and isinstance(rhs, int) and not isinstance(rhs, bool) and 0 <= rhs and len(cur) * rhs <= 10000:
+                                            newv = cur * rhs
+                                        elif isinstance(rhs, (str, bytes)) and isinstance(cur, int) and not isinstance(cur, bool) and 0 <= cur and len(rhs) * cur <= 10000:
+                                            newv = cur * rhs
+                                    elif isinstance(child.op, _ast.Mod):
+                                        newv = cur % (tuple(rhs) if isinstance(rhs, list) else rhs)
+                                except Exception:
+                                    newv = None
+                                if isinstance(newv, (str, bytes)) and len(newv) > 10000:
+                                    newv = None
+                                if newv is not None:
+                                    env[child.target.id] = newv
+                                    if isinstance(newv, str) and "PROVED" in newv and newv != "SMT_PROVED":
+                                        consts.append((child.lineno, child.col_offset, nctx, newv))
+                        elif isinstance(child, _ast.NamedExpr) and isinstance(child.target, _ast.Name):
+                            val = _fold(child.value, env)
+                            if val is not None:
+                                env[child.target.id] = val
+
+                    def _visit_for(node_for, ctx, env, in_sink):
+                        it = _fold(node_for.iter, env)
+                        if not isinstance(it, (list, tuple, str, bytes)) or len(it) > 1000:
+                            return False
+                        if not isinstance(node_for.target, (_ast.Name, _ast.Tuple, _ast.List)):
+                            return False
+                        for _c in _ast.walk(node_for.iter):
+                            if isinstance(_c, _ast.Constant) and isinstance(_c.value, str) and "PROVED" in _c.value and _c.value != "SMT_PROVED":
+                                consts.append((_c.lineno, _c.col_offset, ctx, _c.value))
+                        items = it if isinstance(it, (list, tuple)) else list(it)
+                        for item in items:
+                            _bind_target(node_for.target, item, env)
+                            for stmt in node_for.body:
+                                visit(stmt, ctx, env, in_sink, False)
+                                _propagate(stmt, ctx, env)
+                        for stmt in node_for.orelse:
+                            visit(stmt, ctx, env, in_sink, False)
+                            _propagate(stmt, ctx, env)
+                        return True
+
+                    def _visit_while(node_wh, ctx, env, in_sink):
+                        t0 = _fold(node_wh.test, env)
+                        if t0 is None or not t0:
+                            return False
+                        for _c in _ast.walk(node_wh.test):
+                            if isinstance(_c, _ast.Constant) and isinstance(_c.value, str) and "PROVED" in _c.value and _c.value != "SMT_PROVED":
+                                consts.append((_c.lineno, _c.col_offset, ctx, _c.value))
+                        for _i in range(64):
+                            tv = _fold(node_wh.test, env)
+                            if tv is None or not tv:
+                                break
+                            for stmt in node_wh.body:
+                                visit(stmt, ctx, env, in_sink, False)
+                                _propagate(stmt, ctx, env)
+                        for stmt in node_wh.orelse:
+                            visit(stmt, ctx, env, in_sink, False)
+                            _propagate(stmt, ctx, env)
+                        return True
+
+                    def visit(node, ctx, env, in_sink=False, prohib_done=False):
                         for child in _ast.iter_child_nodes(node):
                             nctx = ctx
                             if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
                                 nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
                             elif isinstance(child, _ast.ClassDef):
                                 nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
-                            if isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call, _ast.Subscript)):
+                            child_sink = in_sink or (isinstance(node, (_ast.Return, _ast.Assign, _ast.AnnAssign, _ast.AugAssign, _ast.Yield, _ast.YieldFrom, _ast.Expr)) and child is getattr(node, "value", None))
+                            child_prohib_done = prohib_done
+                            if isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call, _ast.Subscript, _ast.IfExp)):
                                 fv = _fold(child, env)
                                 if isinstance(fv, str) and "PROVED" in fv and fv != "SMT_PROVED":
                                     consts.append((child.lineno, child.col_offset, nctx, fv))
@@ -452,22 +885,25 @@ class TestPhase26TierFidelity(unittest.TestCase):
                                     joined = "".join(frags)
                                     if "PROVED" in joined and not any("PROVED" in f for f in frags):
                                         consts.append((child.lineno, child.col_offset, nctx, joined))
+                                    elif child_sink and not prohib_done:
+                                        marker = _prohibited_marker(child, env)
+                                        if marker is not None:
+                                            consts.append((child.lineno, child.col_offset, nctx, marker))
+                                            child_prohib_done = True
                             if isinstance(child, _ast.Constant) and isinstance(child.value, str):
                                 v = child.value
                                 if "PROVED" in v and v != "SMT_PROVED":
                                     consts.append((child.lineno, child.col_offset, nctx, v))
-                            visit(child, nctx, env)
-                            if isinstance(child, _ast.Assign) and len(child.targets) == 1 and isinstance(child.targets[0], _ast.Name):
-                                val = _fold(child.value, env)
-                                if val is not None:
-                                    env[child.targets[0].id] = val
-                            elif isinstance(child, _ast.AnnAssign) and isinstance(child.target, _ast.Name) and child.value is not None:
-                                val = _fold(child.value, env)
-                                if val is not None:
-                                    env[child.target.id] = val
+                            if isinstance(child, _ast.For) and _visit_for(child, nctx, env, child_sink):
+                                pass
+                            elif isinstance(child, _ast.While) and _visit_while(child, nctx, env, child_sink):
+                                pass
+                            else:
+                                visit(child, nctx, env, child_sink, child_prohib_done)
+                            _propagate(child, nctx, env)
                     visit(tree, "<module>", {})
                     counter = {}
-                    for _ln, _col, ctx, v in sorted(consts):
+                    for _ln, _col, ctx, v in sorted(set(consts)):
                         key = (rel, ctx, v)
                         ordinal = counter.get(key, 0)
                         counter[key] = ordinal + 1
@@ -545,6 +981,54 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('native/axiom_native.c', '<c:ax_subset_gate>', "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires SMT_PROVED)", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/cli.py', 'check_source', '<UNFOLDED_CLOSED_STRING_EXPR:module:json.dumps>', 0): 'prohibition marker (BF26-R5-PEER-01): json.dumps over a constant-built result dict; audited: serializes check output whose tier text comes from already-inventoried verdict literals',
+        ('axiomc/codegen_wasm.py', 'generate_wasm_module', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'prohibition marker (BF26-R5-PEER-01): hashlib.sha256 over constant wasm header bytes; audited: digest computation, cannot be a tier status',
+        ('axiomc/codegen_x86_64.py', '_build_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'prohibition marker (BF26-R5-PEER-01): struct.pack of ELF header fields from constants; audited: binary layout packing',
+        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
+        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 1): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
+        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 2): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
+        ('axiomc/codegen_x86_64.py', '_emit_print_outcome_helper', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 3): 'prohibition marker (BF26-R5-PEER-01): bytes concatenation with struct.pack of constants building x86-64 print-outcome machine code; audited: emits machine-code bytes, no status text',
+        ('axiomc/experimental/codegen_aarch64.py', '_build_aarch64_elf64_image', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.pack>', 0): 'prohibition marker (BF26-R5-PEER-01): struct.pack of ELF header fields from constants; audited: binary layout packing',
+        ('axiomc/experimental/codegen_gpu.py', 'emit_wgsl_kernel', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'prohibition marker (BF26-R5-PEER-01): target-conditional codegen string selection in emit_wgsl_kernel; audited: chooses shader emission form by target, not a verdict',
+        ('axiomc/gbnf_gen.py', 'generate_scoped_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'prohibition marker (BF26-R5-PEER-01): GBNF header comment f-strings interpolating profile/target/caps values; audited: grammar header text, no tier status',
+        ('axiomc/gbnf_gen.py', 'generate_scoped_gbnf', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 1): 'prohibition marker (BF26-R5-PEER-01): GBNF header comment f-strings interpolating profile/target/caps values; audited: grammar header text, no tier status',
+        ('axiomc/graph_workspace.py', 'GraphWorkspaceManager.open_workspace', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'prohibition marker (BF26-R5-PEER-01): workspace-id f-string (ws_ + uuid hex) in open_workspace; audited: identifier minting',
+        ('axiomc/infer_bridge.py', 'LlamaCppBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:get>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
+        ('axiomc/infer_bridge.py', 'LlamaCppBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
+        ('axiomc/infer_bridge.py', 'OllamaBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:get>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
+        ('axiomc/infer_bridge.py', 'OllamaBackend.infer', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'prohibition marker (BF26-R5-PEER-01): body.get(<constant keys>).strip() extraction from externally supplied model-response JSON; audited: returns model output text (non-constant data), no tier construction from constants at this site',
+        ('axiomc/ir.py', '_body_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
+        ('axiomc/ir.py', '_canon_expr._canon_code', '<UNFOLDED_CLOSED_STRING_EXPR:module:re.sub>', 0): 'prohibition marker (BF26-R5-PEER-01): re.sub canonicalization with constant pattern/replacement over expression text; audited: rewrites SSA operand spelling',
+        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
+        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 1): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
+        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 2): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
+        ('axiomc/ir.py', '_spec_dec', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 3): 'prohibition marker (BF26-R5-PEER-01): subscript over the binary L0v3 decoder buffer (struct.unpack_from(...)[0] / buf[pos] reads); audited: numeric/byte decoding of capsule input',
+        ('axiomc/ir.py', 'compute_program_hashes_v3._hash_node', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): "prohibition marker (BF26-R5-PEER-01): '#h3_' + sha256 hexdigest concatenation minting the program merkle id; audited: hash identifier construction",
+        ('axiomc/lsp_server.py', 'AxiomLSPServer.serve_stdio', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): "prohibition marker (BF26-R5-PEER-01): int(headers.get('content-length', '0')) LSP wire-header parse; audited: numeric length decoding",
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 1): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 2): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.join over constant path components; audited: filesystem path construction',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', '<UNFOLDED_CLOSED_STRING_EXPR:method:hexdigest>', 0): 'prohibition marker (BF26-R5-PEER-01): hashlib hexdigest over checked source text in _tool_check; audited: digest/memo computation over input',
+        ('axiomc/mcp_server.py', 'AxiomMCPServer._tool_check', '<UNFOLDED_CLOSED_STRING_EXPR:method:hexdigest>', 1): 'prohibition marker (BF26-R5-PEER-01): hashlib hexdigest over checked source text in _tool_check; audited: digest/memo computation over input',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.join over constant path components; audited: filesystem path construction',
+        ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
+        ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 1): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
+        ('axiomc/net_swarm.py', '<module>', '<UNFOLDED_CLOSED_STRING_EXPR:module:struct.Struct>', 0): 'prohibition marker (BF26-R5-PEER-01): struct.Struct(<constant frame format>) wire framing; audited: binary frame layout',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'prohibition marker (BF26-R5-PEER-01): os.environ.get(<constant env-var name>) operator configuration lookup; audited: reads operator-set environment, no tier text constructed',
+        ('axiomc/registry.py', 'AxiomMerkleRegistry.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.join>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.join over constant path components; audited: filesystem path construction',
+        ('axiomc/resources.py', 'get_native_compiler_source_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.abspath(<constant repo-relative resource path>); audited: package resource location',
+        ('axiomc/resources.py', 'get_runtime_header_path', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.path.abspath>', 0): 'prohibition marker (BF26-R5-PEER-01): os.path.abspath(<constant repo-relative resource path>); audited: package resource location',
+        ('axiomc/smt_verifier.py', '_CapsuleZ3Prover.check_sat', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
+        ('axiomc/smt_verifier.py', '_check_sat_with_disjunctions', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.SolverFor>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.SolverFor(<constant logic name>) construction; audited: returns a prover object, not a status string',
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): "prohibition marker (BF26-R5-PEER-01): conditional SMT variable renaming ('__AXR_' prefix) in _execute_qfbv_capsule; audited: prover expression spelling",
+        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "Unsupported opcode '>' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/static_analyzer.py', '_gate_z3_check_uncached', '<UNFOLDED_CLOSED_STRING_EXPR:module:z3.Real>', 0): 'prohibition marker (BF26-R5-PEER-01): z3.Real(<constant name>) variable declaration; audited: prover object creation',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): split-first-token subscript over type-annotation strings; audited: parses declared types, constructs no tier text',
+        ('axiomc/static_analyzer.py', 'analyze_node_static', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 1): 'prohibition marker (BF26-R5-PEER-01): split-first-token subscript over type-annotation strings; audited: parses declared types, constructs no tier text',
+        ('axiomc/ucan.py', 'mint_root_ucan', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'prohibition marker (BF26-R5-PEER-01): token-id f-string (ucan_ + uuid hex) in mint_root_ucan; audited: identifier minting',
+        ('axiomc/wasm_vm.py', 'AxiomWasmVM._exec_func', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'prohibition marker (BF26-R5-PEER-01): subscript into interpreter operand/memory buffers (struct.unpack_from(...)[0] / instruction operand fetch); audited: numeric operand decoding',
+        ('axiomc/wasm_vm.py', 'AxiomWasmVM._exec_func', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 1): 'prohibition marker (BF26-R5-PEER-01): subscript into interpreter operand/memory buffers (struct.unpack_from(...)[0] / instruction operand fetch); audited: numeric operand decoding',
     }
 
     def test_proved_sweep_sites_exact(self):
@@ -590,12 +1074,18 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertIn(("axiomc/experimental/newmod.py", "<module>", "PHASE26_NEW_PROVED_STATUS", 0), found3)
 
     def test_sweep_dynamic_forms_detected(self):
-        # BF26-R2-01 + BF26-R4-01: every constant composition form must
-        # register a site — Python forms, same-function injection, and
-        # C concatenation/continuation/headers/macros/escapes (compiled).
+        # BF26-R2-01 + BF26-R4-01 + BF26-R5-LUNA-01/02 + BF26-R5-PEER-01:
+        # every constant composition form must register a site — Python
+        # forms (incl. alias-module prohibition), same-function
+        # injection, and C concatenation/continuation/headers/macros/
+        # stringification/includes/UCN escapes (compiled).
         tmp_root = os.path.join(self.tmp, "sweep_dyn2")
         os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"))
-        mutant = '''import codecs
+        mutant = '''import base64
+import codecs
+import zlib
+import base64 as b64mod
+import zlib as zmod
 
 
 def via_concat():
@@ -674,12 +1164,65 @@ def via_joinmapchr():
 
 def via_eval():
     return eval("'PRO' + 'VED'")
+
+
+def via_b64():
+    return base64.b64decode("UFJPVkVE").decode()
+
+
+def via_unicode_escape():
+    return codecs.decode(b"\\x50ROVED", "unicode_escape")
+
+
+def via_unpack():
+    a, b = "PRO", "VED"
+    return a + b
+
+
+def via_walrus():
+    return (s := "PRO") + "VED"
+
+
+def via_to_bytes():
+    return (0x50524F564544).to_bytes(6, "big").decode()
+
+
+def via_splitjoin():
+    return "".join("PRO VED".split())
+
+
+def via_augassign():
+    s = "PRO"
+    s += "VED"
+    return s
+
+
+def via_comp():
+    return "".join(chr(c) for c in [80, 82, 79, 86, 69, 68])
+
+
+def via_for():
+    s = ""
+    for c in [80, 82, 79, 86, 69, 68]:
+        s += chr(c)
+    return s
+
+
+def via_alias_b64():
+    return b64mod.b64decode("UFJPVkVE").decode()
+
+
+def via_alias_zlib():
+    return zmod.decompress(zlib.compress(b"PROVED")).decode()
 '''
         form_names = ("via_concat", "via_join", "via_chr", "via_format", "via_fstring",
                       "via_bytes", "via_percent", "via_percent_tuple", "via_reverse",
                       "via_replace", "via_translate", "via_upper", "via_intermediate",
                       "via_rot13", "via_getattr", "via_fromhex", "via_bytearray",
-                      "via_joinmapchr", "via_eval")
+                      "via_joinmapchr", "via_eval",
+                      "via_b64", "via_unicode_escape", "via_unpack", "via_walrus",
+                      "via_to_bytes", "via_splitjoin", "via_augassign", "via_comp",
+                      "via_for", "via_alias_b64", "via_alias_zlib")
         ns = {}
         exec(mutant, ns)
         for name in form_names:
@@ -689,7 +1232,7 @@ def via_eval():
         found = self._collect_proved_sites(tmp_root)
         for name in form_names:
             self.assertTrue(
-                any(s[1] == name and "PROVED" in s[2] for s in found),
+                any(s[1] == name and ("PROVED" in s[2] or s[2].startswith("<UNFOLDED")) for s in found),
                 f"dynamic form {name} escaped the sweep")
 
         # C probes: adjacent concat, header literal, line continuation,
@@ -709,6 +1252,20 @@ def via_eval():
             fh.write('#include <stdio.h>\n#include "probe_macro.h"\nint main(void) { puts(AX_STATUS); return 0; }\n')
         with open(os.path.join(cdir, "probe_hex.c"), "w", encoding="utf-8") as fh:
             fh.write('#include <stdio.h>\nint main(void) { puts("\\x50ROVED"); puts("\\120ROVED"); return 0; }\n')
+        with open(os.path.join(cdir, "probe_ucn.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\nint main(void) { puts("\\u0050ROVED"); puts("\\U00000050ROVED"); return 0; }\n')
+        with open(os.path.join(cdir, "probe_str.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#define STR_RAW(x) #x\n#define STR(x) STR_RAW(x)\n#define TOK PROVED\nint main(void) { puts(STR(PROVED)); puts(STR(TOK)); return 0; }\n')
+        with open(os.path.join(cdir, "probe_strcat.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#define X(t) #t\nint main(void) { puts(X(PRO) "VED"); return 0; }\n')
+        with open(os.path.join(cdir, "probe_strdigraph.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#define X(t) %:t\nint main(void) { puts(X(PROVED)); return 0; }\n')
+        with open(os.path.join(cdir, "probe_strpaste.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#define STR_RAW(x) #x\n#define STR(x) STR_RAW(x)\n#define CAT(a, b) a##b\nint main(void) { puts(STR(CAT(PRO, VED))); return 0; }\n')
+        with open(os.path.join(cdir, "probe_nested2.h"), "w", encoding="utf-8") as fh:
+            fh.write('#pragma once\n#include "probe_macro.h"\n')
+        with open(os.path.join(cdir, "probe_nested.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#include "probe_nested2.h"\nint main(void) { puts(AX_STATUS); return 0; }\n')
         found_c = self._collect_proved_sites(tmp_root)
         self.assertTrue(any(s[0].endswith("probe.c") and "PROVED" in s[2] for s in found_c),
                         "C adjacent concatenation escaped the sweep")
@@ -720,11 +1277,24 @@ def via_eval():
                         "macro define concatenation escaped the sweep")
         self.assertTrue(any(s[0].endswith("probe_hex.c") and "PROVED" in s[2] for s in found_c),
                         "C hex/octal escape literal escaped the sweep")
+        self.assertTrue(any(s[0].endswith("probe_macro.c") and "PROVED" in s[2] for s in found_c),
+                        "macro use via #include not inventoried (BF26-R5-LUNA-02)")
+        self.assertTrue(any(s[0].endswith("probe_nested.c") and "PROVED" in s[2] for s in found_c),
+                        "macro use via nested #include not inventoried (BF26-R5-LUNA-02)")
+        self.assertTrue(any(s[0].endswith("probe_ucn.c") and "PROVED" in s[2] for s in found_c),
+                        "C UCN escape literal escaped the sweep")
+        for probe in ("probe_str.c", "probe_strcat.c", "probe_strdigraph.c", "probe_strpaste.c"):
+            self.assertTrue(any(s[0].endswith(probe) and s[2] == "<C_MACRO_STRINGIFY>" for s in found_c),
+                            f"C stringification macro in {probe} not rejected (BF26-R5-LUNA-01)")
         gcc = shutil.which("gcc")
         if gcc:
             for exe, main_c in (("probe_c_bin", "probe.c"), ("probe_h_bin", "probe_main.c"),
                                 ("probe_cont_bin", "probe_cont.c"), ("probe_macro_bin", "probe_macro.c"),
-                                ("probe_hex_bin", "probe_hex.c")):
+                                ("probe_hex_bin", "probe_hex.c"), ("probe_ucn_bin", "probe_ucn.c"),
+                                ("probe_str_bin", "probe_str.c"), ("probe_strcat_bin", "probe_strcat.c"),
+                                ("probe_strdigraph_bin", "probe_strdigraph.c"),
+                                ("probe_strpaste_bin", "probe_strpaste.c"),
+                                ("probe_nested_bin", "probe_nested.c")):
                 exe_path = os.path.join(cdir, exe)
                 r = subprocess.run([gcc, "-std=c11", "-O2", "-I", cdir,
                                     os.path.join(cdir, main_c), "-o", exe_path],
@@ -1229,9 +1799,13 @@ def via_eval():
     def test_generated_docs_match_builder_output(self):
         # BF26-R4-02 gate: committed docs/documentacao/ must be byte-equal
         # to a fresh official-builder run (no hand-edited banner drift).
+        # BF26-R5-PEER mandatory correction 3: the gate must never skip
+        # silently — mkdocs ships in requirements.lock (hash-pinned) and
+        # its absence FAILS here instead of passing unexecuted.
         import importlib.util as _ilu
         if _ilu.find_spec("mkdocs") is None:
-            self.skipTest("mkdocs unavailable: generated-docs equality not executed")
+            self.fail("mkdocs unavailable: generated-docs equality gate cannot execute "
+                      "(install requirements.lock); refusing silent skip")
         out_dir = os.path.join(self.tmp, "docs_rebuild")
         staging = os.path.join(REPO_ROOT, ".docs-build")
         try:

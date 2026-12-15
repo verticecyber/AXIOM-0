@@ -3239,6 +3239,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5344,6 +5350,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ax-phase26-007-relatorio-corretivo6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 6 — Fase 26 (bloqueadores BF26-R5-LUNA-01/02/03 + BF26-R5-PEER-01)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5380,6 +5414,34 @@
     
   
     Reauditoria adversarial independente — Fase 26, rodada corretiva 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-reaudit-8d73bd7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial independente — Fase 26, rodada corretiva 5
   
 
     
@@ -5642,6 +5704,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-6-sobre-8d73bd7-pareceres-r5-arquivados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 6 (sobre 8d73bd7, pareceres R5 arquivados)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5666,6 +5739,34 @@
     
   
     Veredito peer — Fase 26 rodada corretiva 2 (R3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../veredito-f26-peer-r5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26, rodada corretiva 5 (HEAD 8d73bd7)
   
 
     
@@ -6147,6 +6248,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-6-sobre-8d73bd7-pareceres-r5-arquivados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 6 (sobre 8d73bd7, pareceres R5 arquivados)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6177,7 +6289,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R4 publicada em <code>7812593</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C); rodada corretiva 5 em curso; <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre <code>c89b6b7</code>, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 <code>READY_FOR_REAUDIT</code> — correção R5 publicada em <code>8d73bd7</code>; re-auditorias duplas reprovadas (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas); rodada corretiva 6 em curso; <code>CLOSED_VERIFIED</code> vedado; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed <code>unavailable</code> até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
 </div>
 <h1 id="prompt-re-auditoria-externa-da-fase-26-ax-tier-fidelity">Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)<a class="headerlink" href="#prompt-re-auditoria-externa-da-fase-26-ax-tier-fidelity" title="Permanent link">&para;</a></h1>
 <p>Copie tudo abaixo do divisor para o modelo validador. Ele não deve
@@ -6455,6 +6567,56 @@ originais, reexecute:</p>
    F26+F24 sob <code>-W error::ResourceWarning</code> sem warnings; confira
    que <code>test_sweep_dynamic_forms_detected</code> está definido <strong>uma</strong>
    única vez e cobre translate/macro/hex.</li>
+</ol>
+<h2 id="adendo-rodada-corretiva-6-sobre-8d73bd7-pareceres-r5-arquivados">Adendo — rodada corretiva 6 (sobre <code>8d73bd7</code>, pareceres R5 arquivados)<a class="headerlink" href="#adendo-rodada-corretiva-6-sobre-8d73bd7-pareceres-r5-arquivados" title="Permanent link">&para;</a></h2>
+<p>Os pareceres da reauditoria dupla sobre a R5 estão arquivados como
+<code>AX-PHASE26-REAUDIT_8D73BD7.md</code> (Luna) e <code>VEREDITO_F26_PEER_R5.md</code>
+(peer Muse). Ambos REPROVARAM. Antes dos grupos originais,
+reexecute:</p>
+<ol>
+<li><strong>BF26-R5-LUNA-01 (stringificação C):</strong> <code>#define STR_RAW(x) #x</code> +
+   <code>#define STR(x) STR_RAW(x)</code> com <code>puts(STR(PROVED))</code>, indireta via
+   macro (<code>TOK</code> expandido antes de STR_RAW), digraph <code>%:</code>, com
+   concatenação (<code>X(PRO) "VED"</code>) e paste+stringificação
+   (<code>STR(CAT(PRO,VED))</code>) — cada probe compilado deve imprimir
+   <code>PROVED</code> <strong>e</strong> gerar sítio <code>&lt;C_MACRO_STRINGIFY&gt;</code> (rejeição
+   conservadora da construção). Ausência do sítio reprova.</li>
+<li><strong>BF26-R5-LUNA-02 (macro via include):</strong> macro string definida
+   em <code>.h</code> usada em <code>.c</code> (direto e aninhado <code>.h→.h→.c</code>) deve gerar
+   sítio na <strong>definição</strong> e sítio no <strong>uso</strong>; ocorrência nova sem
+   allowlist reprova o gate de varredura.</li>
+<li><strong>BF26-R5-PEER-01 (opção (a) completa declarada):</strong> folding
+   genérico por semântica de linguagem + <strong>proibição provada</strong>
+   (expressão fechada-constante fora da whitelist em posição de
+   emissão registra <code>&lt;UNFOLDED_CLOSED_STRING_EXPR:...&gt;</code>). Tente as
+   formas do parecer (<code>base64.b64decode</code>, <code>codecs.decode</code>
+   <code>unicode_escape</code>, unpack, walrus, <code>int.to_bytes</code>, split+join,
+   <code>s += ...</code>), variantes com alias de módulo (<code>import base64 as
+   b</code>) e comprehension/for-acúmulo: cada forma compilada/executada
+   imprimindo <code>PROVED</code> deve gerar sítio na sua função (valor
+   dobrado <code>PROVED</code> ou marcador de proibição). Forma constante
+   nova que escape reprova a rodada. Resíduos declarados seguem:
+   Python não-constante entre fronteiras/calls, C <code>##</code> puro sem
+   stringificação, char-array, includes condicionais/computados —
+   confirme que o resíduo reproduz exatamente o declarado.</li>
+<li><strong>BF26-R5-LUNA-03 (PLAN §11):</strong> confira que o §11 não declara
+   mais a árvore atrasada/fora de exposição; rode o builder oficial
+   para diretório temporário e compare byte a byte com
+   <code>docs/documentacao/</code> (gate <code>test_generated_docs_match_builder_output</code>
+   deve <strong>executar</strong>, nunca pular: mkdocs está no
+   <code>requirements.lock</code> hash-pinned — instale só o lock e confira;
+   confira a mensagem do commit corretivo 6 contra o diff).</li>
+<li><strong>Correções obrigatórias:</strong> <code>STATUS_LINE</code> do builder enumera
+   BF26-R4-01 e BF26-R4-02 (banner regenerado); mutações UCN
+   <code>\u</code>/<code>\U</code> compiladas na definição consolidada; gate de docs sem
+   skip silencioso.</li>
+<li><strong>Estado público:</strong> README/REMEDIATION/PLAN/GOV/site devem dizer
+   correção R5 publicada em <code>8d73bd7</code>, dupla reprovação
+   (BF26-R5-LUNA-01/02/03, BF26-R5-PEER-01), rodada corretiva 6,
+   <code>READY_FOR_REAUDIT</code>, <code>CLOSED_VERIFIED</code> vedado, Fase 27 PLANNED.</li>
+<li><strong>Ambiente:</strong> reporte Node/mkdocs presentes ou ausentes e skips
+   com IDs e contagens brutas; sem mkdocs o gate de docs deve
+   <strong>falhar</strong>, não pular.</li>
 </ol>
 
 

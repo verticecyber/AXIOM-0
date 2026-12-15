@@ -14,8 +14,8 @@ dependencies = ["z3-solver==4.13.4.0", "cryptography==44.0.0", "numpy>=1.22", "s
 
 [project.optional-dependencies]
 smt = ["z3-solver==4.13.4.0", "cryptography==44.0.0"]
-docs = ["mkdocs-material>=9.5.0"]
-dev = ["pytest>=7.0", "z3-solver==4.13.4.0", "cryptography==44.0.0", "mkdocs-material>=9.5.0", "setuptools>=61.0", "wheel"]
+docs = ["mkdocs-material==9.8.2"]
+dev = ["pytest>=7.0", "z3-solver==4.13.4.0", "cryptography==44.0.0", "mkdocs-material==9.8.2", "setuptools>=61.0", "wheel"]
 
 [project.scripts]
 axiom = "axiomc.cli:main"
