@@ -56,7 +56,7 @@ com Node (ambiente do Muse: completa 343 OK 0 skipped).
 
 ```
 Suíte F26:                                      Ran 31 tests OK
-Suíte completa:                                 Ran 343+ tests OK (ver commit)
+Suíte completa:                                 Ran 344 tests OK (skipped=1)
   skip ID (só neste ambiente): test_playground_detector_generic_and_executable (Node ausente)
 F24 sob -W error::ResourceWarning:              Ran 14 tests OK, 0 warnings
 F26 sob -W error::ResourceWarning:              limpa (handles fechados)
