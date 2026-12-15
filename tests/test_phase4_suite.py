@@ -15,7 +15,8 @@ class TestAxiomPhase4(unittest.TestCase):
     def setUp(self):
         self.tmp_dir = tempfile.mkdtemp(prefix="axiom_p4_")
         self.cache = AxiomMerkleCache(cache_dir=self.tmp_dir, **operator_cache_kwargs())
-        self.escrow_src = open("examples/zero_trust_swarm/escrow_architect.ax", encoding="utf-8").read()
+        with open("examples/zero_trust_swarm/escrow_architect.ax", encoding="utf-8") as _fh:
+            self.escrow_src = _fh.read()
     def tearDown(self): shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_01_compositional_architect_proof_before_any_worker_fills(self):
@@ -47,10 +48,12 @@ class TestAxiomPhase4(unittest.TestCase):
     def test_05_unified_cli_standalone_native_elf_binary_and_lens(self):
         rep = SwarmOrchestrator(workers=build_showcase_workers(), max_attempts=3, cache=self.cache, policy=operator_policy()).execute_swarm(self.escrow_src, compile_native=False)
         ax = os.path.join(self.tmp_dir, "escrow_merged.ax"); elf = os.path.join(self.tmp_dir, "escrow_elf")
-        open(ax, "w", encoding="utf-8").write(emit_l1(rep.merged_program))
+        with open(ax, "w", encoding="utf-8") as _fh:
+            _fh.write(emit_l1(rep.merged_program))
         # r2 migration: explicit operator policy + standalone bridges, venv python
         pol = os.path.join(self.tmp_dir, "policy.json")
-        open(pol, "w", encoding="utf-8").write(json.dumps({"version": 1, "caps": {"#EscrowVault": {"allow": ["ReleaseEscrow", "LogAudit"]}}, "gate": {"min_confidence_bps": 9500}}))
+        with open(pol, "w", encoding="utf-8") as _fh:
+            _fh.write(json.dumps({"version": 1, "caps": {"#EscrowVault": {"allow": ["ReleaseEscrow", "LogAudit"]}}, "gate": {"min_confidence_bps": 9500}}))
         self.assertEqual(subprocess.run([sys.executable, "./axiom", "check", ax, "--policy", pol, "--allow-unsigned-policy"], capture_output=True, text=True, check=True).stdout.count("PROVED ✓"), 4)
         self.assertIn("STANDALONE ELF BUILT ✓", subprocess.run([sys.executable, "./axiom", "build", ax, "-o", elf, "--policy", pol, "--allow-unsigned-policy", "--standalone-cap-bridge", "identity", "--standalone-infer-mock"], capture_output=True, text=True, check=True).stdout)
         self.assertIn("OK(val=11850, err=0)", subprocess.run([elf, "12000", "100", "Confirmed"], capture_output=True, text=True, check=True).stdout)

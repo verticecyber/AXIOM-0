@@ -73,35 +73,48 @@ class TestPhase26TierFidelity(unittest.TestCase):
     def _collect_proved_sites(root):
         """Collect per-OCCURRENCE PROVED emission sites (BF26-R2-01).
 
-        Key: (relpath, AST/C context, folded literal, ordinal). Constant
-        folding covers statically evaluable string composition:
-        BinOp +/%, JoinedStr with constant interpolations, chr(),
-        str.join/format/format_map over constants, bytes([...]).decode().
-        Residual (declared): composition involving non-constant values
-        (variables/calls/subscripts) is not folded — except JoinedStr,
-        whose constant fragments are also joined so a PROVED token split
-        around an interpolation still registers. Tier-name tokens
-        ("SMT_PROVED") are exempt by design. Handles always closed.
+        Key: (relpath, AST/C context, literal, ordinal). Python side uses
+        a safe constant-folder with a CLOSED whitelist (BinOp +/%/*,
+        subscript/slice, JoinedStr of constants, chr/ord/bytes/bytearray/
+        str/int conversions, bytes.fromhex, str methods join/format/
+        format_map/replace/translate/upper/lower/title/capitalize/
+        casefold/swapcase/strip/lstrip/rstrip/removeprefix/removesuffix/
+        encode/decode, codecs.encode/decode for rot13/utf-8/latin-1/ascii,
+        map(chr, ...), getattr on folded values, eval of a constant string
+        parsed and folded recursively — never executed). Simple local
+        constant assignments propagate within a function/module scope.
+        Non-foldable BinOp/JoinedStr/Call expressions whose constant
+        fragments joined contain PROVED also register (fragment rule).
+        Residual (declared): composition from non-constant values across
+        calls/modules is not folded. C side: adjacent string-literal
+        concatenation (whitespace/comments between literals), escape
+        decoding (\\xHH, octal, standard), #define macro values and their
+        usages, .c/.h under axiomc/** plus native/ and runtime/ headers.
+        Tier-name tokens ("SMT_PROVED") are exempt by design. All file
+        handles are closed.
         """
         import ast as _ast
         sites = set()
-        pat = re.compile(r'"[^"\n]*PROVED[^"\n]*"|\'[^\'\n]*PROVED[^\'\n]*\'')
 
-        def _fold(node):
+        def _fold(node, env, depth=0):
+            if depth > 14:
+                return None
             if isinstance(node, _ast.Constant):
                 if isinstance(node.value, (str, int, bytes)) and not isinstance(node.value, bool):
                     return node.value
                 return None
+            if isinstance(node, _ast.Name):
+                return env.get(node.id)
             if isinstance(node, _ast.BinOp):
-                left = _fold(node.left)
-                right = _fold(node.right)
+                left = _fold(node.left, env, depth + 1)
+                right = _fold(node.right, env, depth + 1)
                 if left is None or right is None:
                     return None
                 try:
                     if isinstance(node.op, _ast.Add):
                         r = left + right
                     elif isinstance(node.op, _ast.Mod):
-                        r = left % right
+                        r = left % (tuple(right) if isinstance(right, list) else right)
                     elif isinstance(node.op, _ast.Mult):
                         if isinstance(left, (str, bytes)) and isinstance(right, int) and not isinstance(right, bool):
                             if right < 0 or len(left) * right > 10000:
@@ -113,6 +126,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
                             r = left * right
                         else:
                             return None
+                    elif isinstance(node.op, _ast.Sub) and isinstance(left, int) and isinstance(right, int):
+                        r = left - right
                     else:
                         return None
                 except Exception:
@@ -120,17 +135,22 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 if isinstance(r, (str, bytes)) and len(r) > 10000:
                     return None
                 return r
+            if isinstance(node, _ast.UnaryOp) and isinstance(node.op, (_ast.UAdd, _ast.USub)):
+                v = _fold(node.operand, env, depth + 1)
+                if isinstance(v, int) and not isinstance(v, bool):
+                    return +v if isinstance(node.op, _ast.UAdd) else -v
+                return None
             if isinstance(node, _ast.JoinedStr):
                 parts = []
                 for v in node.values:
                     if isinstance(v, _ast.Constant) and isinstance(v.value, str):
                         parts.append(v.value)
                     elif isinstance(v, _ast.FormattedValue):
-                        fv = _fold(v.value)
+                        fv = _fold(v.value, env, depth + 1)
                         if fv is None:
                             return None
                         if v.format_spec is not None:
-                            spec = _fold(v.format_spec)
+                            spec = _fold(v.format_spec, env, depth + 1)
                             if not isinstance(spec, str):
                                 return None
                             try:
@@ -143,8 +163,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         return None
                 return "".join(parts)
             if isinstance(node, (_ast.List, _ast.Tuple)):
-                vals = [_fold(e) for e in node.elts]
-                if any(v is None for v in vals):
+                vals = [_fold(e, env, depth + 1) for e in node.elts]
+                if any(x is None for x in vals):
                     return None
                 return vals
             if isinstance(node, _ast.Dict):
@@ -152,84 +172,240 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 for k_node, v_node in zip(node.keys, node.values):
                     if k_node is None:
                         return None
-                    k = _fold(k_node)
-                    v = _fold(v_node)
+                    k = _fold(k_node, env, depth + 1)
+                    v = _fold(v_node, env, depth + 1)
                     if not isinstance(k, str) or v is None:
                         return None
                     out[k] = v
                 return out
+            if isinstance(node, _ast.Subscript):
+                base = _fold(node.value, env, depth + 1)
+                if base is None:
+                    return None
+                sl = node.slice
+                try:
+                    if isinstance(sl, _ast.Slice):
+                        lo = _fold(sl.lower, env, depth + 1) if sl.lower else None
+                        hi = _fold(sl.upper, env, depth + 1) if sl.upper else None
+                        st = _fold(sl.step, env, depth + 1) if sl.step else None
+                        if any(x is not None and (not isinstance(x, int) or isinstance(x, bool)) for x in (lo, hi, st)):
+                            return None
+                        return base[slice(lo, hi, st)]
+                    idx = _fold(sl, env, depth + 1)
+                    if isinstance(idx, int) and not isinstance(idx, bool):
+                        return base[idx]
+                except Exception:
+                    return None
+                return None
             if isinstance(node, _ast.Call):
-                if isinstance(node.func, _ast.Name) and node.func.id == "chr" and len(node.args) == 1 and not node.keywords:
-                    a = _fold(node.args[0])
+                return _fold_call(node, env, depth)
+            return None
+
+        def _fold_call(node, env, depth=0):
+            func = node.func
+            if isinstance(func, _ast.Name):
+                fname = func.id
+                if fname == "chr" and len(node.args) == 1 and not node.keywords:
+                    a = _fold(node.args[0], env, depth + 1)
                     if isinstance(a, int) and not isinstance(a, bool):
                         try:
                             return chr(a)
                         except Exception:
                             return None
                     return None
-                if isinstance(node.func, _ast.Name) and node.func.id == "bytes" and len(node.args) == 1 and not node.keywords:
-                    a = _fold(node.args[0])
+                if fname == "ord" and len(node.args) == 1 and not node.keywords:
+                    a = _fold(node.args[0], env, depth + 1)
+                    return ord(a) if isinstance(a, str) and len(a) == 1 else None
+                if fname in ("bytes", "bytearray") and len(node.args) == 1 and not node.keywords:
+                    a = _fold(node.args[0], env, depth + 1)
                     if isinstance(a, list) and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 255 for x in a):
                         return bytes(a)
                     if isinstance(a, str):
                         return a.encode()
+                    if isinstance(a, (bytes, bytearray)):
+                        return bytes(a)
                     return None
-                if isinstance(node.func, _ast.Attribute):
-                    attr = node.func.attr
-                    recv = _fold(node.func.value)
-                    if recv is None:
-                        return None
-                    if attr == "join" and isinstance(recv, str) and len(node.args) == 1 and not node.keywords:
-                        seq = _fold(node.args[0])
-                        if isinstance(seq, list) and all(isinstance(x, str) for x in seq):
-                            return recv.join(seq)
-                        return None
-                    if attr == "format" and isinstance(recv, str):
-                        args = [_fold(a) for a in node.args]
-                        kwargs = {kw.arg: _fold(kw.value) for kw in node.keywords if kw.arg}
-                        if len(kwargs) != len(node.keywords) or any(a is None for a in args) or any(v is None for v in kwargs.values()):
-                            return None
+                if fname == "str" and len(node.args) == 1 and not node.keywords:
+                    a = _fold(node.args[0], env, depth + 1)
+                    return str(a) if a is not None else None
+                if fname == "map" and len(node.args) == 2 and isinstance(node.args[0], _ast.Name) and node.args[0].id == "chr":
+                    seq = _fold(node.args[1], env, depth + 1)
+                    if isinstance(seq, list) and all(isinstance(x, int) and not isinstance(x, bool) for x in seq):
                         try:
-                            return recv.format(*args, **kwargs)
+                            return [chr(x) for x in seq]
                         except Exception:
                             return None
-                    if attr == "format_map" and isinstance(recv, str) and len(node.args) == 1:
-                        m = _fold(node.args[0])
-                        if isinstance(m, dict):
-                            try:
-                                return recv.format_map(m)
-                            except Exception:
-                                return None
-                        return None
-                    if attr == "decode" and isinstance(recv, (bytes, bytearray)):
-                        enc = "utf-8"
-                        if node.args:
-                            e = _fold(node.args[0])
-                            if isinstance(e, str):
-                                enc = e
-                            else:
-                                return None
+                    return None
+                if fname == "eval" and len(node.args) == 1 and not node.keywords:
+                    a = _fold(node.args[0], env, depth + 1)
+                    if isinstance(a, str) and len(a) <= 1000:
                         try:
-                            return bytes(recv).decode(enc)
+                            expr_tree = _ast.parse(a, mode="eval")
+                            return _fold(expr_tree.body, env, depth + 1)
                         except Exception:
                             return None
+                    return None
+                if fname == "getattr" and len(node.args) == 2 and not node.keywords:
+                    obj = _fold(node.args[0], env, depth + 1)
+                    name = _fold(node.args[1], env, depth + 1)
+                    if obj is None or not isinstance(name, str):
+                        return None
+                    try:
+                        return getattr(obj, name)
+                    except Exception:
+                        return None
                 return None
+            if isinstance(func, _ast.Attribute):
+                attr = func.attr
+                if isinstance(func.value, _ast.Name) and func.value.id in ("bytes", "bytearray") and attr == "fromhex" and len(node.args) == 1:
+                    a = _fold(node.args[0], env, depth + 1)
+                    if isinstance(a, str):
+                        try:
+                            return bytes.fromhex(a)
+                        except Exception:
+                            return None
+                    return None
+                if isinstance(func.value, _ast.Name) and func.value.id == "codecs" and attr in ("encode", "decode") and 1 <= len(node.args) <= 2:
+                    data = _fold(node.args[0], env, depth + 1)
+                    enc = _fold(node.args[1], env, depth + 1) if len(node.args) == 2 else "utf-8"
+                    if data is None or not isinstance(enc, str) or enc not in ("rot13", "utf-8", "utf8", "latin-1", "ascii"):
+                        return None
+                    try:
+                        import codecs as _codecs
+                        out = _codecs.encode(data, enc) if attr == "encode" else _codecs.decode(data, enc)
+                        return out.decode("utf-8", errors="ignore") if isinstance(out, bytes) else out
+                    except Exception:
+                        return None
+                recv = _fold(func.value, env, depth + 1)
+                if recv is None:
+                    return None
+                allowed = {"join", "format", "format_map", "replace", "translate", "upper", "lower",
+                           "title", "capitalize", "casefold", "swapcase", "strip", "lstrip", "rstrip",
+                           "removeprefix", "removesuffix", "encode", "decode"}
+                if attr not in allowed:
+                    return None
+                args = [_fold(a, env, depth + 1) for a in node.args]
+                if any(a is None for a in args):
+                    return None
+                kwargs = {}
+                for kw in node.keywords:
+                    if kw.arg is None:
+                        return None
+                    v = _fold(kw.value, env, depth + 1)
+                    if v is None:
+                        return None
+                    kwargs[kw.arg] = v
+                try:
+                    r = getattr(recv, attr)(*args, **kwargs)
+                except Exception:
+                    return None
+                return r if isinstance(r, (str, bytes, int)) else None
+            callee = _fold(func, env, depth + 1)
+            if callable(callee):
+                args = [_fold(a, env, depth + 1) for a in node.args]
+                if any(a is None for a in args):
+                    return None
+                try:
+                    r = callee(*args)
+                except Exception:
+                    return None
+                return r if isinstance(r, (str, bytes, int)) else None
             return None
 
-        def _scan_c(path, rel, counter):
-            fn_ctx = "<module>"
+        def _scan_c(path, rel, counter, macro_table):
             with open(path, encoding="utf-8", errors="ignore") as fh:
-                for line in fh:
-                    m = re.match(r"^(?:static\s+|inline\s+)*[\w\*]+\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{", line)
-                    if m:
-                        fn_ctx = "<c:" + m.group(1) + ">"
-                    for mm in pat.finditer(line):
-                        if mm.group(0) in ('"SMT_PROVED"', "'SMT_PROVED'"):
+                src = fh.read()
+            # macro definitions: #define NAME <adjacent literals>
+            lit_re = re.compile(r'"((?:\\.|[^"\\])*)"')
+
+            def _decode(inner):
+                out = []
+                i = 0
+                while i < len(inner):
+                    ch = inner[i]
+                    if ch == "\\" and i + 1 < len(inner):
+                        nxt = inner[i + 1]
+                        if nxt == "x":
+                            j = i + 2
+                            hexs = ""
+                            while j < len(inner) and inner[j] in "0123456789abcdefABCDEF":
+                                hexs += inner[j]
+                                j += 1
+                            if hexs:
+                                out.append(chr(int(hexs, 16) % 256))
+                                i = j
+                                continue
+                        if nxt in "01234567":
+                            j = i + 1
+                            octs = ""
+                            while j < len(inner) and inner[j] in "01234567" and len(octs) < 3:
+                                octs += inner[j]
+                                j += 1
+                            out.append(chr(int(octs, 8) % 256))
+                            i = j
                             continue
-                        key = (rel, fn_ctx, mm.group(0))
-                        ordinal = counter.get(key, 0)
-                        counter[key] = ordinal + 1
-                        sites.add((rel, fn_ctx, mm.group(0), ordinal))
+                        out.append({"n": "\n", "t": "\t", "r": "\r", "0": "\0"}.get(nxt, nxt))
+                        i += 2
+                        continue
+                    out.append(ch)
+                    i += 1
+                return "".join(out)
+
+            # join line continuations for define parsing
+            logical = src.replace("\\\n", " ")
+            for dm in re.finditer(r"(?m)^\s*#\s*define\s+([A-Za-z_]\w*)\s+(.+)$", logical):
+                lits = lit_re.findall(dm.group(2))
+                if lits:
+                    macro_table[dm.group(1)] = "".join(_decode(x) for x in lits)
+            # tokenize literals with positions; group adjacent (only
+            # whitespace/comments between them) into one C string constant
+            tokens = [(m.start(), m.end(), _decode(m.group(1))) for m in lit_re.finditer(src)]
+            fn_ctx = "<module>"
+            fn_at = []
+            for lm in re.finditer(r"(?m)^(static\s+|inline\s+)*[\w\*]+\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{", src):
+                fn_at.append((lm.start(), "<c:" + lm.group(2) + ">"))
+
+            def _ctx_at(pos):
+                ctx = "<module>"
+                for p0, name in fn_at:
+                    if p0 <= pos:
+                        ctx = name
+                return ctx
+
+            i = 0
+            while i < len(tokens):
+                j = i
+                combined = tokens[i][2]
+                while j + 1 < len(tokens):
+                    between = src[tokens[j][1]:tokens[j + 1][0]]
+                    if re.fullmatch(r"(?:\s|//[^\n]*\n|/\*.*?\*/)*", between, re.S):
+                        combined += tokens[j + 1][2]
+                        j += 1
+                    else:
+                        break
+                if "PROVED" in combined and combined != "SMT_PROVED":
+                    ctx = _ctx_at(tokens[i][0])
+                    key = (rel, ctx, combined)
+                    ordinal = counter.get(key, 0)
+                    counter[key] = ordinal + 1
+                    sites.add((rel, ctx, combined, ordinal))
+                i = j + 1
+            # macro usages outside their definition lines
+            define_lines = set()
+            for dm in re.finditer(r"(?m)^\s*#\s*define\s+([A-Za-z_]\w*)", src):
+                macro_table.setdefault(dm.group(1), "")
+            for name, value in list(macro_table.items()):
+                if "PROVED" not in value or value == "SMT_PROVED":
+                    continue
+                for um in re.finditer(r"(?<![\w#])" + re.escape(name) + r"(?![\w(])", src):
+                    line_start = src.rfind("\n", 0, um.start()) + 1
+                    if re.match(r"\s*#\s*define\b", src[line_start:um.start() + 8]):
+                        continue
+                    ctx = _ctx_at(um.start())
+                    key = (rel, ctx, value)
+                    ordinal = counter.get(key, 0)
+                    counter[key] = ordinal + 1
+                    sites.add((rel, ctx, value, ordinal))
 
         axiomc_root = os.path.join(root, "axiomc")
         for dirpath, dirs, files in os.walk(axiomc_root):
@@ -246,47 +422,59 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         continue
                     consts = []
 
-                    def visit(node, ctx):
+                    def visit(node, ctx, env):
                         for child in _ast.iter_child_nodes(node):
                             nctx = ctx
                             if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
                                 nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
                             elif isinstance(child, _ast.ClassDef):
                                 nctx = f"{ctx}.{child.name}" if ctx != "<module>" else child.name
-                            if isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call)):
-                                fv = _fold(child)
+                            if isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call, _ast.Subscript)):
+                                fv = _fold(child, env)
                                 if isinstance(fv, str) and "PROVED" in fv and fv != "SMT_PROVED":
                                     consts.append((child.lineno, child.col_offset, nctx, fv))
-                                elif isinstance(child, _ast.JoinedStr):
-                                    joined = "".join(
-                                        c.value for c in child.values
-                                        if isinstance(c, _ast.Constant) and isinstance(c.value, str))
-                                    if "PROVED" in joined:
+                                elif fv is None:
+                                    frags = [c.value for c in _ast.walk(child)
+                                             if isinstance(c, _ast.Constant) and isinstance(c.value, str)]
+                                    joined = "".join(frags)
+                                    if "PROVED" in joined and not any("PROVED" in f for f in frags):
                                         consts.append((child.lineno, child.col_offset, nctx, joined))
                             if isinstance(child, _ast.Constant) and isinstance(child.value, str):
                                 v = child.value
                                 if "PROVED" in v and v != "SMT_PROVED":
                                     consts.append((child.lineno, child.col_offset, nctx, v))
-                            visit(child, nctx)
-                    visit(tree, "<module>")
+                            visit(child, nctx, env)
+                            if isinstance(child, _ast.Assign) and len(child.targets) == 1 and isinstance(child.targets[0], _ast.Name):
+                                val = _fold(child.value, env)
+                                if val is not None:
+                                    env[child.targets[0].id] = val
+                            elif isinstance(child, _ast.AnnAssign) and isinstance(child.target, _ast.Name) and child.value is not None:
+                                val = _fold(child.value, env)
+                                if val is not None:
+                                    env[child.target.id] = val
+                    visit(tree, "<module>", {})
                     counter = {}
                     for _ln, _col, ctx, v in sorted(consts):
                         key = (rel, ctx, v)
                         ordinal = counter.get(key, 0)
                         counter[key] = ordinal + 1
                         sites.add((rel, ctx, v, ordinal))
-                elif fn.endswith((".c", ".gbnf")):
-                    _scan_c(path, rel, {})
-        native_c = os.path.join(root, "native", "axiom_native.c")
-        if os.path.exists(native_c):
-            _scan_c(native_c, "native/axiom_native.c", {})
+                elif fn.endswith((".c", ".h", ".gbnf")):
+                    _scan_c(path, rel, {}, {})
+        for _extra_dir in ("native", "runtime"):
+            extra = os.path.join(root, _extra_dir)
+            if not os.path.isdir(extra):
+                continue
+            for fn in sorted(os.listdir(extra)):
+                if fn.endswith((".c", ".h")):
+                    _scan_c(os.path.join(extra, fn), f"{_extra_dir}/{fn}", {}, {})
         return sites
 
 
     _EXPECTED_PROVED_SITES = {
         ('axiomc/cli.py', 'main', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/cli.py', 'main', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', '"UNSUPPORTED_IN_NATIVE_SUBSET: proof tier \'%s\' on @node %s outside native subset (check requires SMT_PROVED)"', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('axiomc/data/axiom_native.c', '<c:ax_subset_gate>', "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires SMT_PROVED)", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'APPLIED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'APPLIED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/graph_workspace.py', 'AxiomGraphWorkspace._applied_status', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
@@ -321,18 +509,14 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/net_swarm.py', 'AxiomDistributedSwarmClient.execute_distributed', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/registry.py', 'AxiomMerkleRegistry.publish', 'PUBLISHED_SMT_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/smt_verifier.py', '<module>', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' higher-order callee  is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', ' is not PROVED', 1): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', 'FOLD reducer  is not PROVED', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', '_execute_qfbv_capsule', "Unsupported opcode '' under TIER: SMT_PROVED", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', 'aggregate_verdict', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/smt_verifier.py', 'output_property_clauses', 'POST + INV + OUT type-rule clauses (the evaluated output property).\n\n    Phase 26 counted-set declaration (per tier): SMT_PROVED and fuzz\n    evaluate exactly this set; RUNTIME_CHECKED compiles only POST\n    predicates as runtime assertions, so its properties_instrumented\n    counts POST clauses (properties_checked stays 0 until an observed\n    run evaluates them). MCP records mirror these fields verbatim.\n    ', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/smt_verifier.py', 'verify_equivalence', 'EQUIV_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/smt_verifier.py', 'verify_equivalence', "Equivalence = equality of outputs over PRE. Nodes declared\n    RUNTIME_CHECKED are still SMT-proved *for the equivalence relation*\n    (engine Z3-QF_BV ⇒ EQUIV_PROVED refers to that proof, not to the\n    nodes' declared tier); fuzz-tier nodes use bounded sampling\n    (⇒ EQUIV_FUZZ_BOUNDED). Documented per Phase 26 corrective round.", 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/smt_verifier.py', 'verify_node_smt', '!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED (', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
-        ('axiomc/smt_verifier.py', 'verify_node_smt', '!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_SMT_PROVED ()\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
         ('axiomc/smt_verifier.py', 'verify_node_smt', ')\nVIOLATED: capsule has no POST obligation (and no OUT type rules) - PROVED requires a real postcondition', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/smt_verifier.py', 'verify_node_smt', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
@@ -343,12 +527,11 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/swarm.py', 'format_swarm_receipt', 'ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/swarm.py', 'format_swarm_receipt', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/synth.py', 'synthesize_program_cegis', '!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\nTARGET:     @node ', 0): 'documentation/error text describing the SMT gate (category iii)',
-        ('axiomc/synth.py', 'synthesize_program_cegis', '!AXIOM-SYNTH-RECEIPT v0.1\nSTATUS:     SYNTHESIZED_PROVED ✓\nTARGET:     @node  ()\nBINDINGS:   []\nCEGIS_LOOP:  round(s),  ms\nENGINE:     ', 0): 'documentation/error text describing the SMT gate (category iii)',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 0): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'PROVED', 1): 'SMT verdict literal - emitted/compared only on SMT-checked paths at this site',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 0): 'emitted only when the gating SMT verdict/aggregate is formal',
         ('axiomc/synth.py', 'synthesize_program_cegis', 'SYNTHESIZED_PROVED', 1): 'emitted only when the gating SMT verdict/aggregate is formal',
-        ('native/axiom_native.c', '<c:ax_subset_gate>', '"UNSUPPORTED_IN_NATIVE_SUBSET: proof tier \'%s\' on @node %s outside native subset (check requires SMT_PROVED)"', 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
+        ('native/axiom_native.c', '<c:ax_subset_gate>', "UNSUPPORTED_IN_NATIVE_SUBSET: proof tier '%s' on @node %s outside native subset (check requires SMT_PROVED)", 0): 'error/stage/tier-token text (category ii/iii), not an emitted success status',
     }
 
     def test_proved_sweep_sites_exact(self):
@@ -454,6 +637,65 @@ def via_percent():
             any(s[0] == "axiomc/synth.py" and s[1] == "synthesize_program_cegis"
                 and s[2] == "SYNTHESIZED_PROVED" for s in unexpected),
             f"same-function concat injection not detected: {sorted(unexpected)[:5]}")
+
+    def test_sweep_dynamic_forms_detected(self):
+        # BF26-R2-01 (option a): every constant composition form must
+        # register a site; C adjacent concatenation and .h literals too.
+        tmp_root = os.path.join(self.tmp, "sweep_dyn2")
+        os.makedirs(os.path.join(tmp_root, "axiomc", "experimental"))
+        mutant = (
+            "import codecs\n\n"
+            "def via_percent_tuple():\n    return \"%s%s\" % (\"PRO\", \"VED\")\n\n"
+            "def via_reverse():\n    return \"DEVORP\"[::-1]\n\n"
+            "def via_replace():\n    return \"PXROVED\".replace(\"X\", \"\")\n\n"
+            "def via_upper():\n    return \"proved\".upper()\n\n"
+            "def via_intermediate():\n    _a = \"PRO\"\n    _b = _a + \"VED\"\n    return _b\n\n"
+            "def via_rot13():\n    return codecs.encode(\"CEBIRQ\", \"rot13\")\n\n"
+            "def via_getattr():\n    return getattr(\"proved\", \"upper\")()\n\n"
+            "def via_fromhex():\n    return bytes.fromhex(\"50524f564544\").decode()\n\n"
+            "def via_bytearray():\n    return bytes(bytearray([80, 82, 79, 86, 69, 68])).decode()\n\n"
+            "def via_joinmapchr():\n    return \"\".join(map(chr, [80, 82, 79, 86, 69, 68]))\n\n"
+            "def via_eval():\n    return eval(\"'PRO' + 'VED'\")\n"
+        )
+        ns = {}
+        exec(mutant, ns)
+        for name in ("via_percent_tuple", "via_reverse", "via_replace", "via_upper",
+                     "via_intermediate", "via_rot13", "via_getattr", "via_fromhex",
+                     "via_bytearray", "via_joinmapchr", "via_eval"):
+            self.assertEqual(ns[name](), "PROVED", name)
+        with open(os.path.join(tmp_root, "axiomc", "experimental", "mutant2.py"), "w", encoding="utf-8") as fh:
+            fh.write(mutant)
+        found = self._collect_proved_sites(tmp_root)
+        for name in ("via_percent_tuple", "via_reverse", "via_replace", "via_upper",
+                     "via_intermediate", "via_rot13", "via_getattr", "via_fromhex",
+                     "via_bytearray", "via_joinmapchr", "via_eval"):
+            self.assertTrue(
+                any(s[1] == name and "PROVED" in s[2] for s in found),
+                f"dynamic form {name} escaped the sweep")
+
+        # C: adjacent literal concatenation + header literal, compiled proof
+        csrc = '#include <stdio.h>\nconst char *get_status(void) { return "PRO" "VED"; }\nint main(void) { puts(get_status()); return 0; }\n'
+        with open(os.path.join(tmp_root, "axiomc", "experimental", "probe.c"), "w", encoding="utf-8") as fh:
+            fh.write(csrc)
+        with open(os.path.join(tmp_root, "axiomc", "experimental", "probe.h"), "w", encoding="utf-8") as fh:
+            fh.write('#pragma once\nstatic const char *get_status_h(void) { return "PROVED"; }\n')
+        with open(os.path.join(tmp_root, "axiomc", "experimental", "probe_main.c"), "w", encoding="utf-8") as fh:
+            fh.write('#include <stdio.h>\n#include "probe.h"\nint main(void) { puts(get_status_h()); return 0; }\n')
+        found_c = self._collect_proved_sites(tmp_root)
+        self.assertTrue(any(s[0].endswith("probe.c") and "PROVED" in s[2] for s in found_c),
+                        "C adjacent concatenation escaped the sweep")
+        self.assertTrue(any(s[0].endswith("probe.h") and "PROVED" in s[2] for s in found_c),
+                        "header literal escaped the sweep")
+        gcc = shutil.which("gcc")
+        if gcc:
+            for exe, main_c in (("probe_c_bin", "probe.c"), ("probe_h_bin", "probe_main.c")):
+                exe_path = os.path.join(tmp_root, "axiomc", "experimental", exe)
+                r = subprocess.run([gcc, "-std=c11", "-O2", "-I", os.path.join(tmp_root, "axiomc", "experimental"),
+                                    os.path.join(tmp_root, "axiomc", "experimental", main_c), "-o", exe_path],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                out = subprocess.run([exe_path], capture_output=True, text=True)
+                self.assertEqual(out.stdout.strip(), "PROVED")
 
     def test_phase5_nested_docs_build_not_excluded(self):
         # BF26-02 counterproof: a nested .docs-build must NOT hide markers;

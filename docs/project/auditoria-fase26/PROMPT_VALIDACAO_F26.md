@@ -221,3 +221,35 @@ R1/R2). Antes dos grupos originais, reexecute:
    vedado; Fase 27 PLANNED) e a docs gerada regenerada.
 4. **Ambiente:** reporte Node presente/ausente e contagem de skips
    com IDs; F26 sob `-W error::ResourceWarning` sem warnings.
+
+
+---
+
+## Adendo — rodada corretiva 4 (re-auditorias sobre `2f8b61b` REPROVADAS)
+
+A correção R3 foi reprovada pelos dois validadores por emissores
+dinâmicos de `PROVED` fora do inventário (Muse BF26-R3-01: formas
+constantes Python novas; Luna BF26-R3-02: concatenação C e headers).
+Pareceres integrais em `AX-PHASE26-REAUDIT_2F8B61B.md` (Luna) e
+`VEREDITO_F26_PEER_R3.md` (Muse) nesta pasta. Antes dos grupos
+originais, reexecute:
+
+1. **Formas constantes Python:** crie emissores temporários com
+   `"%s%s" % ("PRO","VED")`, `"DEVORP"[::-1]`, `replace`, `translate`,
+   `"proved".upper()`, variável intermediária constante, rot13,
+   `getattr`, `bytes.fromhex`, `bytearray`, `join(map(chr,...))`,
+   `eval` constante — inclusive uma concatenação dentro de função
+   já inventariada. Cada forma deve gerar sítio inesperado e
+   reprovar o gate; remova e confirme verde. Declare qualquer forma
+   constante que escape (resíduo não-constante está nomeado no
+   relatório corretivo 4).
+2. **C e headers:** compile probes com concatenação adjacente
+   (`"PRO" "VED"`) em `.c` e literal em `.h` chamado por `.c` —
+   ambos devem gerar sítios inesperados; tente também macro
+   `#define` concatenada e escapes hex/octal.
+3. **Estado público:** README/REMEDIATION/PLAN/GOV/site devem dizer
+   correção R3 publicada em `e5b110e`/`2f8b61b`, dupla reprovação
+   (BF26-R2-01/BF26-R3-02), rodada 4 em curso, `READY_FOR_REAUDIT`,
+   `CLOSED_VERIFIED` vedado, Fase 27 PLANNED; docs gerada coerente.
+4. **Ambiente:** reporte Node presente/ausente e skips com IDs;
+   rode F26+F24 sob `-W error::ResourceWarning`.

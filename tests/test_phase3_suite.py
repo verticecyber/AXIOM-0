@@ -142,10 +142,12 @@ class TestAxiomPhase3(unittest.TestCase):
 
     def test_08_cli_build_and_run_telemetry_e2e(self):
         ax = f"{self.tmp_dir}/sample.ax"
-        open(ax, "w", encoding="utf-8").write(HYBRID_PROGRAM)
+        with open(ax, "w", encoding="utf-8") as _fh:
+            _fh.write(HYBRID_PROGRAM)
         # r2 migration: explicit operator policy/handler/mock + venv python
         import json as _json
         pol = f"{self.tmp_dir}/policy.json"
-        open(pol, "w", encoding="utf-8").write(_json.dumps({"version": 1, "caps": {"#Ledger": {"allow": ["CommitPayout"]}}, "gate": {"min_confidence_bps": 9500}}))
+        with open(pol, "w", encoding="utf-8") as _fh:
+            _fh.write(_json.dumps({"version": 1, "caps": {"#Ledger": {"allow": ["CommitPayout"]}}, "gate": {"min_confidence_bps": 9500}}))
         p = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", ax, "--ints", "3000,100,50", "--str", "CLI test", "--policy", pol, "--allow-unsigned-policy", "--cap-handler", "identity", "--allow-mock-infer"], capture_output=True, text=True, check=True)
         self.assertIn("OK(val=2850, err=NONE)", p.stdout)

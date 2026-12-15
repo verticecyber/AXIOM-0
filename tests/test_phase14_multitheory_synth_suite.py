@@ -190,7 +190,8 @@ class TestAxiomPhase14MultiTheorySynth(unittest.TestCase):
     def test_07_cli_synth_and_mcp_16_tools_e2e(self):
         sk_ax = os.path.join(self.tmp_dir, "sketch.ax")
         sketch = "!AXIOM v0.1 @verified\n@node #add_k\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 7\n    TEST: [3] => 10\n  BODY:\n    %0 = ADD [x, ?c_k]\n    RET %0\n"
-        open(sk_ax, "w", encoding="utf-8").write(sketch)
+        with open(sk_ax, "w", encoding="utf-8") as _fh:
+            _fh.write(sketch)
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
         r_cli = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "synth", sk_ax], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
         self.assertIn("SYNTHESIZED_PROVED", r_cli.stdout)

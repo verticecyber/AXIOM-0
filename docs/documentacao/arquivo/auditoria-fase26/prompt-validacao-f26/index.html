@@ -3231,6 +3231,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5280,6 +5284,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../ax-phase26-005-relatorio-corretivo4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório corretivo 4 — Fase 26 (bloqueadores BF26-R2-01 + BF26-R3-02)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reauditoria adversarial independente — Fase 26, rodada corretiva 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ax-phase26-reaudit-9db85df/" class="md-nav__link">
         
   
@@ -5494,6 +5554,17 @@
     <span class="md-ellipsis">
       
         Adendo — rodada corretiva 3 (re-auditorias sobre 9db85df REPROVADAS)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-4-re-auditorias-sobre-2f8b61b-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 4 (re-auditorias sobre 2f8b61b REPROVADAS)
       
     </span>
   </a>
@@ -5983,6 +6054,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-4-re-auditorias-sobre-2f8b61b-reprovadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 4 (re-auditorias sobre 2f8b61b REPROVADAS)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6224,6 +6306,35 @@ R1/R2). Antes dos grupos originais, reexecute:</p>
    vedado; Fase 27 PLANNED) e a docs gerada regenerada.</li>
 <li><strong>Ambiente:</strong> reporte Node presente/ausente e contagem de skips
    com IDs; F26 sob <code>-W error::ResourceWarning</code> sem warnings.</li>
+</ol>
+<hr />
+<h2 id="adendo-rodada-corretiva-4-re-auditorias-sobre-2f8b61b-reprovadas">Adendo — rodada corretiva 4 (re-auditorias sobre <code>2f8b61b</code> REPROVADAS)<a class="headerlink" href="#adendo-rodada-corretiva-4-re-auditorias-sobre-2f8b61b-reprovadas" title="Permanent link">&para;</a></h2>
+<p>A correção R3 foi reprovada pelos dois validadores por emissores
+dinâmicos de <code>PROVED</code> fora do inventário (Muse BF26-R3-01: formas
+constantes Python novas; Luna BF26-R3-02: concatenação C e headers).
+Pareceres integrais em <code>AX-PHASE26-REAUDIT_2F8B61B.md</code> (Luna) e
+<code>VEREDITO_F26_PEER_R3.md</code> (Muse) nesta pasta. Antes dos grupos
+originais, reexecute:</p>
+<ol>
+<li><strong>Formas constantes Python:</strong> crie emissores temporários com
+   <code>"%s%s" % ("PRO","VED")</code>, <code>"DEVORP"[::-1]</code>, <code>replace</code>, <code>translate</code>,
+   <code>"proved".upper()</code>, variável intermediária constante, rot13,
+   <code>getattr</code>, <code>bytes.fromhex</code>, <code>bytearray</code>, <code>join(map(chr,...))</code>,
+   <code>eval</code> constante — inclusive uma concatenação dentro de função
+   já inventariada. Cada forma deve gerar sítio inesperado e
+   reprovar o gate; remova e confirme verde. Declare qualquer forma
+   constante que escape (resíduo não-constante está nomeado no
+   relatório corretivo 4).</li>
+<li><strong>C e headers:</strong> compile probes com concatenação adjacente
+   (<code>"PRO" "VED"</code>) em <code>.c</code> e literal em <code>.h</code> chamado por <code>.c</code> —
+   ambos devem gerar sítios inesperados; tente também macro
+   <code>#define</code> concatenada e escapes hex/octal.</li>
+<li><strong>Estado público:</strong> README/REMEDIATION/PLAN/GOV/site devem dizer
+   correção R3 publicada em <code>e5b110e</code>/<code>2f8b61b</code>, dupla reprovação
+   (BF26-R2-01/BF26-R3-02), rodada 4 em curso, <code>READY_FOR_REAUDIT</code>,
+   <code>CLOSED_VERIFIED</code> vedado, Fase 27 PLANNED; docs gerada coerente.</li>
+<li><strong>Ambiente:</strong> reporte Node presente/ausente e skips com IDs;
+   rode F26+F24 sob <code>-W error::ResourceWarning</code>.</li>
 </ol>
 
 
