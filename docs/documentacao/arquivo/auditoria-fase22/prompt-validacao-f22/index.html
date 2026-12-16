@@ -3269,6 +3269,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5672,6 +5676,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../auditoria-fase26/ax-phase26-014-rodada13-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-014 — Correção adversarial da rodada 13
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5932,6 +5964,34 @@
     
   
     Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase26/veredito-f26-peer-r12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26, rodada corretiva 12
   
 
     
@@ -6539,7 +6599,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase22/PROMPT_VALIDACAO_F22.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 (796c5de) e R10 (cb8f853) foram reprovadas, com achados históricos registrados no README e nos relatórios. R11 publicada em c00490f foi reprovada em BF26-R11-PEER-01: vars(tiers)[VerdictStatus] emitiu PROVED com zero sítios; a forma tiers.<strong>dict</strong> também emitiu PROVED, mas tinha marcador genérico no checkout examinado. Esta publicação contém a correção R12: regra de reflexão em sinks (vars/globals/locals, dicionários de módulos/classes, sys.modules, getattr/aliases, <strong>getattribute</strong>, importlib.import_module e operator.attrgetter), 30 PoCs executáveis; mais 12 bindings executáveis. A primeira passada revelou e corrigiu quatro lacunas: atributo de classe, generator/async-for, AugAssign/container e closure. Três getattr ctypes.CDLL estão allowlistados por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R12 (b96861d) foi reprovada em BF26-R12-PEER-01: dict(inspect.getmembers(tiers)) e <strong>builtins</strong>[getattr] emitiram PROVED com zero sítios. Esta publicação contém a correção R13: acesso reflexivo vira sítio do sweep por padrão em qualquer contexto de expressão (tabelas de membros/namespace, <strong>builtins</strong> dict/módulo, introspecção de frame/função/classe, import dinâmico, builtins reflexivos como valor), 57 PoCs executáveis; adversarial do executor encontrou e corrigiu get_type_hints, weakref.ref, copy.copy e contextos não-sink. Ocorrências benignas exatas allowlistadas por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <h1 id="prompt-re-auditoria-externa-da-fase-22-ax-native-safe">Prompt — Re-auditoria Externa da Fase 22 (AX-NATIVE-SAFE)<a class="headerlink" href="#prompt-re-auditoria-externa-da-fase-22-ax-native-safe" title="Permanent link">&para;</a></h1>
 <p>Copie tudo abaixo do divisor para o modelo validador. Ele não deve
