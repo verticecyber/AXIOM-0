@@ -3283,6 +3283,8 @@
       
         
       
+        
+      
     
     
     
@@ -5612,6 +5614,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-015-rodada14-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-015 — Correção adversarial da rodada 14
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -6444,7 +6474,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: plano · Fonte no repositório: <code>docs/project/00_Governanca_e_Auditoria/AX-ADR-002_Ergonomia_Cognitiva_AI-First_e_Camada_FUBU_v0.10_(Revisao_de_Utilizador_IA___Muse).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R12 (b96861d) foi reprovada em BF26-R12-PEER-01: dict(inspect.getmembers(tiers)) e <strong>builtins</strong>[getattr] emitiram PROVED com zero sítios. Esta publicação contém a correção R13: acesso reflexivo vira sítio do sweep por padrão em qualquer contexto de expressão (tabelas de membros/namespace, <strong>builtins</strong> dict/módulo, introspecção de frame/função/classe, import dinâmico, builtins reflexivos como valor), 57 PoCs executáveis; adversarial do executor encontrou e corrigiu get_type_hints, weakref.ref, copy.copy e contextos não-sink. Ocorrências benignas exatas allowlistadas por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R13 (050a295) foi reprovada em BF26-R13-CONF-01: um match_case.guard executou reflexão e retornou PROVED sem sítio no sweep. Esta publicação contém a correção R14: cada ast.match_case.guard não nulo é passado ao detector estrutural de reflexão; o PoC executável falhava antes e passa depois. Nenhum código de produção mudou. F26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <!-- Exported from Google Drive: AX-ADR-002 | Ergonomia Cognitiva AI-First e Camada FUBU v0.10 (Revisao de Utilizador IA — Muse) | modified 2026-12-13T02:10:45.023Z | text export, formatting simplified -->
 

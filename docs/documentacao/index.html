@@ -3271,6 +3271,8 @@
       
         
       
+        
+      
     
     
     
@@ -5600,6 +5602,34 @@
   
   
     <li class="md-nav__item">
+      <a href="arquivo/auditoria-fase26/ax-phase26-015-rodada14-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-015 — Correção adversarial da rodada 14
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -6468,7 +6498,7 @@ completo <code>AX-*</code>, indexado e pesquisável. Direção visual do mantene
 minimalista, sóbrio, sério.</p>
 <div class="admonition info">
 <p class="admonition-title">Status honesto, sem maquiagem</p>
-<p>Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R12 (b96861d) foi reprovada em BF26-R12-PEER-01: dict(inspect.getmembers(tiers)) e <strong>builtins</strong>[getattr] emitiram PROVED com zero sítios. Esta publicação contém a correção R13: acesso reflexivo vira sítio do sweep por padrão em qualquer contexto de expressão (tabelas de membros/namespace, <strong>builtins</strong> dict/módulo, introspecção de frame/função/classe, import dinâmico, builtins reflexivos como valor), 57 PoCs executáveis; adversarial do executor encontrou e corrigiu get_type_hints, weakref.ref, copy.copy e contextos não-sink. Ocorrências benignas exatas allowlistadas por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint. Ressalvas declaradas: uma falha operacional de
+<p>Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R13 (050a295) foi reprovada em BF26-R13-CONF-01: um match_case.guard executou reflexão e retornou PROVED sem sítio no sweep. Esta publicação contém a correção R14: cada ast.match_case.guard não nulo é passado ao detector estrutural de reflexão; o PoC executável falhava antes e passa depois. Nenhum código de produção mudou. F26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint. Ressalvas declaradas: uma falha operacional de
 latência de cache em WSL <code>/mnt/c</code> (<code>test_phase3</code>, 5,78ms vs teto de
 5,0ms), workflows de CI ainda não ativados no caminho real,
 linhagem dos zips do Drive não verificável a partir do clone e
@@ -6549,7 +6579,7 @@ ataque em runtime ao <code>.cache_secret</code> não executado. Fonte única:
 </ul>
 <p>Cada página declara a fonte no repositório. Nada existe só no site: a
 documentação é gerada dos arquivos do repo por
-<code>scripts/build_documentacao.py</code> (186 páginas). Enquanto os workflows
+<code>scripts/build_documentacao.py</code> (187 páginas). Enquanto os workflows
 de CI não estão ativos, o HTML gerado é commitado em
 <code>docs/documentacao/</code> como fallback do GitHub Pages (branch <code>main</code>,
 pasta <code>/docs</code>); com Actions ativo, o build passa a ser no CI e o HTML

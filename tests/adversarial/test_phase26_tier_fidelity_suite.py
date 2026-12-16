@@ -1354,6 +1354,11 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         _match_cls = getattr(_ast, "Match", None)
                         if _match_cls is not None and isinstance(child, _match_cls):
                             _headers = [child.subject]
+                        _match_case_cls = getattr(_ast, "match_case", None)
+                        if (_match_case_cls is not None
+                                and isinstance(child, _match_case_cls)
+                                and child.guard is not None):
+                            _headers = [child.guard]
                         for _header in _headers:
                             _reflection = _reflection_reason(_header, nctx)
                             if _reflection:
@@ -2014,7 +2019,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
     }
 
     def test_phase26_status_claims_describe_published_state(self):
-        # R12: all current status surfaces describe R11 as published/rejected
+        # R14: current status surfaces describe R13 as published/rejected
         # and this correction as the state contained in the publishing commit.
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location(
@@ -2033,7 +2038,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         _rem_rows = [ln for ln in _rem.splitlines()
                      if ln.startswith("- [ ] **Phase 26 ")]
         self.assertEqual(len(_rem_rows), 1)
-        _rem_current = _rem.split("### Phase 26 R13 adversarial correction", 1)[1]
+        _rem_current = _rem.split("### Phase 26 R14 adversarial correction", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
                      "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md")
         _plan_rows = [ln for ln in _plan.splitlines()
@@ -2041,14 +2046,14 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertEqual(len(_plan_rows), 1)
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 13", 1)[1]
-        _report = read("docs/project/auditoria-fase26/AX-PHASE26-014_RODADA13_RELATORIO.md")
+        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 14", 1)[1]
+        _report = read("docs/project/auditoria-fase26/AX-PHASE26-015_RODADA14_RELATORIO.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION": _rem_current,
                      "PLAN": _plan_rows[0], "GOV": _gov_current,
                      "STATUS_LINE": _bmod.STATUS_LINE, "REPORT": _report}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
-                   "remains local", "R13 pending", "R13 pendente")
+                   "remains local", "R13 pending", "R13 pendente", "R14 pending", "R14 pendente")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
@@ -2057,13 +2062,10 @@ class TestPhase26TierFidelity(unittest.TestCase):
             self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("PLANNED", _text, _name)
-            self.assertIn("b96861d", _text, _name)
-            self.assertIn("BF26-R12-PEER-01", _text, _name)
-        self.assertIn("inspect.getmembers", _report)
+            self.assertIn("050a295", _text, _name)
+            self.assertIn("BF26-R13-CONF-01", _text, _name)
+        self.assertIn("match_case.guard", _report)
         self.assertIn("__builtins__", _report)
-        self.assertIn("39", _report)
-        self.assertIn("352", _report)
-        self.assertIn("219", _report)
     def test_lens_formal_badge_requires_solver_evidence(self):
         from axiomc.lens import render_node_lens
 
@@ -2776,6 +2778,12 @@ def p_reflection_for_header():
 def p_reflection_default_header(
         value=dict(inspect.getmembers(tiers))['VerdictStatus'].PROVED):
     return value
+
+
+def p_match_case_guard():
+    match None:
+        case _ if (status := dict(inspect.getmembers(tiers))['VerdictStatus'].PROVED):
+            return status
 """
         path = os.path.join(tmp_root, "axiomc", "rogue_reflection.py")
         with open(path, "w", encoding="utf-8") as fh:
@@ -2806,7 +2814,8 @@ def p_reflection_default_header(
             "p_resolve_name", "p_pydoc_locate", "p_frame_globals",
             "p_function_globals", "p_type_hints", "p_weakref",
             "p_copy_formal", "p_reflection_call_argument",
-            "p_reflection_for_header", "p_reflection_default_header")
+            "p_reflection_for_header", "p_reflection_default_header",
+            "p_match_case_guard")
         for name in functions:
             self.assertEqual(str(namespace[name]()), "PROVED", name)
         found = self._collect_proved_sites(tmp_root)

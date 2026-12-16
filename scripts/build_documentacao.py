@@ -35,9 +35,8 @@ CONFIG = ROOT / ".docs-build" / "mkdocs.yml"
 
 STATUS_LINE = (
     'Fases 17–25 `CLOSED_VERIFIED` (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). '
-    'Fase 26 READY_FOR_REAUDIT: R12 (b96861d) foi reprovada em BF26-R12-PEER-01: dict(inspect.getmembers(tiers)) e __builtins__[getattr] emitiram PROVED com zero sítios. '
-    'Esta publicação contém a correção R13: acesso reflexivo vira sítio do sweep por padrão em qualquer contexto de expressão (tabelas de membros/namespace, __builtins__ dict/módulo, introspecção de frame/função/classe, import dinâmico, builtins reflexivos como valor), 57 PoCs executáveis; adversarial do executor encontrou e corrigiu get_type_hints, weakref.ref, copy.copy e contextos não-sink. Ocorrências benignas exatas allowlistadas por ocorrência auditada. '
-    'F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.'
+    'Fase 26 READY_FOR_REAUDIT: R13 (050a295) foi reprovada em BF26-R13-CONF-01: um match_case.guard executou reflexão e retornou PROVED sem sítio no sweep. Esta publicação contém a correção R14: cada ast.match_case.guard não nulo é passado ao detector estrutural de reflexão; o PoC executável falhava antes e passa depois. Nenhum código de produção mudou. '
+    'F26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.'
 )
 
 # ---------------------------------------------------------------- selos

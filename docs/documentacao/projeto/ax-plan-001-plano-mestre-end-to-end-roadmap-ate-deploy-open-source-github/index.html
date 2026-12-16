@@ -3283,6 +3283,8 @@
       
         
       
+        
+      
     
     
     
@@ -5612,6 +5614,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-015-rodada14-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-015 — Correção adversarial da rodada 14
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -6444,7 +6474,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: plano · Fonte no repositório: <code>docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R12 (b96861d) foi reprovada em BF26-R12-PEER-01: dict(inspect.getmembers(tiers)) e <strong>builtins</strong>[getattr] emitiram PROVED com zero sítios. Esta publicação contém a correção R13: acesso reflexivo vira sítio do sweep por padrão em qualquer contexto de expressão (tabelas de membros/namespace, <strong>builtins</strong> dict/módulo, introspecção de frame/função/classe, import dinâmico, builtins reflexivos como valor), 57 PoCs executáveis; adversarial do executor encontrou e corrigiu get_type_hints, weakref.ref, copy.copy e contextos não-sink. Ocorrências benignas exatas allowlistadas por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R13 (050a295) foi reprovada em BF26-R13-CONF-01: um match_case.guard executou reflexão e retornou PROVED sem sítio no sweep. Esta publicação contém a correção R14: cada ast.match_case.guard não nulo é passado ao detector estrutural de reflexão; o PoC executável falhava antes e passa depois. Nenhum código de produção mudou. F26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <!-- Exported from Google Drive: AX-PLAN-001 | Plano Mestre End-to-End (Roadmap Ate Deploy Open-Source GitHub) | modified 2026-12-13T18:40:21.730Z | text export, formatting simplified -->
 
@@ -7006,7 +7036,7 @@
 <td>Fase 26</td>
 <td>AX-TIER-FIDELITY</td>
 <td>F-01, F-03, N-01, N-02, N-03, N-04 + F-02 (guard mínimo, conclusão na 27) + varredura PROVED</td>
-<td>Fidelidade de tier em <strong>todas</strong> as superfícies: varredura completa em <code>axiomc/</code> por status com <code>PROVED</code> (incl. <code>synth.py</code>, <code>swarm.py</code>, <code>net_swarm.py</code>, <code>lens.py</code>, CLI), MCP (check/build/graph_commit), graph, registry (<code>publish_status</code> qualificado, compatível), LSP e equivalência; agregado honesto, <code>UNKNOWN_TIMEOUT</code> inconclusivo, <code>proofs</code> só com obrigação SMT provada, <code>properties_checked</code> <strong>definido nesta fase</strong>. Guard mínimo <code>NO_OUTPUT_PROPERTY</code> entra nesta fase (sem janela de publicação de fuzz vazio). <strong>[Status: READY_FOR_REAUDIT — R9 (796c5de) and R10 (cb8f853) were rejected; details and historical findings remain in REMEDIATION_STATUS and the archived reports. R11 was published in c00490f and rejected by peer re-audit (BF26-R11-PEER-01): vars(tiers)['VerdictStatus'].PROVED emitted with zero sweep sites. The peer's tiers.<strong>dict</strong> form also emitted PROVED, but on c00490f it had a generic closed-expression marker; the dedicated reflection marker was absent. R12 adds executable reflection coverage (30 paths) and binding coverage (12 variants); the initial binding pass exposed and fixed class-attribute, generator/async-for, AugAssign, and closure-flow misses. F26 suite: 39 OK; official make test: 352 + 219 OK, zero failures/skips (Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4). This publishing commit contains the R12 correction and report. CLOSED_VERIFIED remains barred pending independent re-audit; Phase 27 remains PLANNED.]</strong> R12 (b96861d) was rejected by peer re-audit for BF26-R12-PEER-01 (inspect.getmembers and <strong>builtins</strong>['getattr'] emitted PROVED with zero sweep sites). This R13 correction makes reflective access a sweep site by default in any expression context, locked by 57 executable reflection counterproofs; executor adversarial found and fixed get_type_hints/weakref.ref/copy.copy and non-sink contexts. F26: 39 OK; make test: 352 + 219 OK, zero failures/skips (Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4). Phase 26 READY_FOR_REAUDIT; CLOSED_VERIFIED barred pending independent re-audit; Phase 27 PLANNED.]**</td>
+<td>Fidelidade de tier em <strong>todas</strong> as superfícies: varredura completa em <code>axiomc/</code> por status com <code>PROVED</code> (incl. <code>synth.py</code>, <code>swarm.py</code>, <code>net_swarm.py</code>, <code>lens.py</code>, CLI), MCP (check/build/graph_commit), graph, registry (<code>publish_status</code> qualificado, compatível), LSP e equivalência; agregado honesto, <code>UNKNOWN_TIMEOUT</code> inconclusivo, <code>proofs</code> só com obrigação SMT provada, <code>properties_checked</code> <strong>definido nesta fase</strong>. Guard mínimo <code>NO_OUTPUT_PROPERTY</code> entra nesta fase (sem janela de publicação de fuzz vazio). <strong>[Status: READY_FOR_REAUDIT — R13 was published in 050a295 and independently rejected for BF26-R13-CONF-01: an executable match_case.guard returned PROVED with zero sweep sites. R14 adds structural handling of every non-null ast.match_case.guard plus an executed regression; the regression failed on R13 and passes after the fix. No production code changed. Independent re-audit remains required before CLOSED_VERIFIED; Phase 27 remains PLANNED.]</strong></td>
 </tr>
 <tr>
 <td>Fase 27</td>

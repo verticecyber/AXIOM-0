@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/">
       
       
-        <link rel="prev" href="../ax-phase26-014-rodada13-relatorio/">
+        <link rel="prev" href="../ax-phase26-015-rodada14-relatorio/">
       
       
         <link rel="next" href="../ax-phase26-reaudit-6fb8975/">
@@ -3273,6 +3273,8 @@
       
         
       
+        
+      
     
     
     
@@ -5599,6 +5601,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase26-015-rodada14-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-015 — Correção adversarial da rodada 14
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -6655,7 +6685,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_2F8B61B.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R12 (b96861d) foi reprovada em BF26-R12-PEER-01: dict(inspect.getmembers(tiers)) e <strong>builtins</strong>[getattr] emitiram PROVED com zero sítios. Esta publicação contém a correção R13: acesso reflexivo vira sítio do sweep por padrão em qualquer contexto de expressão (tabelas de membros/namespace, <strong>builtins</strong> dict/módulo, introspecção de frame/função/classe, import dinâmico, builtins reflexivos como valor), 57 PoCs executáveis; adversarial do executor encontrou e corrigiu get_type_hints, weakref.ref, copy.copy e contextos não-sink. Ocorrências benignas exatas allowlistadas por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R13 (050a295) foi reprovada em BF26-R13-CONF-01: um match_case.guard executou reflexão e retornou PROVED sem sítio no sweep. Esta publicação contém a correção R14: cada ast.match_case.guard não nulo é passado ao detector estrutural de reflexão; o PoC executável falhava antes e passa depois. Nenhum código de produção mudou. F26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <h1 id="reauditoria-adversarial-independente-fase-26-rodada-corretiva-3">Reauditoria adversarial independente — Fase 26, rodada corretiva 3<a class="headerlink" href="#reauditoria-adversarial-independente-fase-26-rodada-corretiva-3" title="Permanent link">&para;</a></h1>
 <p><strong>Parecer: REPROVADO.</strong> A correção R3 para as formas Python constantes foi reproduzida e passou. Um bloqueador novo permanece no sweep: composições estáticas de strings no C e emissores em headers C podem produzir <code>PROVED</code> sem criar sítio no inventário. Isso viola o aceite de varredura completa sob <code>axiomc/**</code>.</p>
@@ -6785,7 +6815,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
         
           
-          <a href="../ax-phase26-014-rodada13-relatorio/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: AX-PHASE26-014 — Correção adversarial da rodada 13">
+          <a href="../ax-phase26-015-rodada14-relatorio/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: AX-PHASE26-015 — Correção adversarial da rodada 14">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -6795,7 +6825,7 @@
                 Anterior
               </span>
               <div class="md-ellipsis">
-                AX-PHASE26-014 — Correção adversarial da rodada 13
+                AX-PHASE26-015 — Correção adversarial da rodada 14
               </div>
             </div>
           </a>

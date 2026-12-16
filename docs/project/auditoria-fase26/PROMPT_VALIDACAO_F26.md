@@ -489,3 +489,12 @@ A reauditoria peer R12 reprovou b96861d em BF26-R12-PEER-01 (veredito arquivado 
 4. Leia README, REMEDIATION_STATUS, PLAN, GOV, STATUS_LINE do builder, prompt e HTML gerado. Confirme que relatam R12 publicada em b96861d e reprovada em BF26-R12-PEER-01, que a correção R13 está nesta publicação, e que Fase 26 continua READY_FOR_REAUDIT, CLOSED_VERIFIED vedado e Fase 27 PLANNED. Compare a árvore gerada com rebuild byte a byte.
 5. Execute make test com Node disponível, F26 isolada, F24+F26 com ResourceWarning como erro e o builder strict; registre comandos, números brutos e versões de Python/Node/gcc/Z3. Skip só com motivo observado no mesmo ambiente. Confira a mensagem do commit contra o diff.
 6. Estado final desta rodada: READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até a reauditoria independente; Fase 27 PLANNED. Nenhum gate local promove a fase.
+
+## Adendo — correção R14 (sobre 050a295)
+
+A confirmação independente reprovou R13 em BF26-R13-CONF-01: match_case.guard executou dict(inspect.getmembers(tiers))['VerdictStatus'].PROVED e retornou PROVED sem sítio. R14 acrescenta ast.match_case.guard ao scan de headers reflexivos e uma regressão executável.
+
+1. Confirme HEAD publicado e árvore limpa; instale requirements.lock com --require-hashes.
+2. Execute test_sweep_reflective_formal_accesses_detected. O fixture de match guard deve retornar PROVED antes da asserção e receber DYNAMIC_FORMAL_ACCESS; mutação do scanner removendo o ramo match_case deve fazer o teste falhar.
+3. Execute F26 isolada, builder strict + comparação byte a byte e make test com Node; registre contagens brutas, versões e skips.
+4. Confira README, REMEDIATION, PLAN, GOV, STATUS_LINE e HTML gerado. Estado obrigatório: Fase 26 READY_FOR_REAUDIT, CLOSED_VERIFIED vedado até reauditoria independente, Fase 27 PLANNED. Não promova a fase.
