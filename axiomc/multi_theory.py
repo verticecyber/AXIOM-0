@@ -8,7 +8,7 @@ from decimal import Decimal as PyDecimal, ROUND_DOWN
 import math, re, time
 from typing import Any, Dict, List, Optional, Tuple
 import z3
-from .tiers import VerdictStatus, _mint_evidence, formal_verdict
+from .tiers import VerdictStatus, _mint_evidence, _formal_verdict
 from .ast_nodes import (
     NodeDecl, TypeDecl, is_decimal_type, is_systems_type, is_tensor_type,
     parse_decimal_scale, parse_loop_args, parse_steps_budget, systems_bitwidth,
@@ -179,8 +179,8 @@ def verify_systems_qfbv(node: NodeDecl, type_map: Dict[str, TypeDecl], target_ki
         if st_p == VerdictStatus.UNKNOWN_TIMEOUT: return VerdictStatus.UNKNOWN_TIMEOUT, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver), None
         if st_p == "SAT" and wit_p is not None:
             return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_CHECK (Z3-QF_BV)\nVIOLATED: {ck}[{ic}] -> ({post})\nWITNESS:  {wit_p}", export_qfbv_smtlib2(node, default_w, last_solver), None
-    _ev = _mint_evidence("z3-qfbv", obligations)
-    return formal_verdict(_ev), obligations, None, export_qfbv_smtlib2(node, default_w, last_solver), _ev
+    _ev = _mint_evidence("z3-qfbv", obligations, proof_kind="node", subject_digest=compute_node_merkle_hash(node))
+    return _formal_verdict(_ev, expected_subject=compute_node_merkle_hash(node)), obligations, None, export_qfbv_smtlib2(node, default_w, last_solver), _ev
 
 @dataclass(frozen=True)
 class Interval:
@@ -253,15 +253,20 @@ def _eval_concrete_float(node: NodeDecl, vals: Dict[str, float]) -> Tuple[str, f
         elif op == "FABS": env[ins.reg] = abs(ev_f(args.strip("[]")))
     rk = node.ret_expr.strip(); m_ret = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", rk); rk = m_ret.group(1).strip() if m_ret else rk
     return ("OK", float(env[rk]) if rk in env else float(rk))
-def export_tensor_smtlib2(node: NodeDecl, box: Dict[str, Interval], post_asserts: Optional[List[str]] = None) -> str:
-    lines = [f"; AXIOM-0 Executable QF_NRA / Interval Proof Obligation -- {node.name} ({compute_node_merkle_hash(node)})", "(set-logic QF_NRA)"]
+def export_tensor_smtlib2(
+    node: NodeDecl, box: Dict[str, Interval],
+    post_asserts: Optional[List[str]] = None,
+    proof_query: Optional[str] = None,
+) -> str:
+    header = f"; AXIOM-0 tensor interval obligation -- {node.name} ({compute_node_merkle_hash(node)})\n"
+    if proof_query is not None:
+        return header + "; QF_LRA counterexample query; unsat discharges every output postcondition\n" + proof_query
+    lines = [header.rstrip(), "(set-logic QF_NRA)"]
     for pn, iv in box.items():
         lines.append(f"(declare-const {pn} Real)")
         if math.isfinite(iv.lo): lines.append(f"(assert (>= {pn} {iv.lo}))")
         if math.isfinite(iv.hi): lines.append(f"(assert (<= {pn} {iv.hi}))")
     if post_asserts:
-        # Phase 26 (V2-02): the exported proof artifact must encode the
-        # output obligation itself, not only the input box.
         if "OUT" not in box: lines.append("(declare-const OUT Real)")
         lines.extend(post_asserts)
     lines.append("(check-sat)")
@@ -358,24 +363,84 @@ def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], targe
             return VerdictStatus.REJECTED, 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SAFETY_CHECK\nVIOLATED: {err}\nWITNESS:  {wit}", smt2, None
         out_lo, out_hi = min(out_lo, o_iv.lo), max(out_hi, o_iv.hi)
     obligations = 1
-    for ic, post in enumerate(node.spec.post):
-        if "OR" in post or "NOT" in post: return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2, None
-        for atom in _split_and(post):
-            pi = _parse_simple_ineq(atom)
-            if pi is None or pi[0] != "OUT": return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2, None
-            obligations += 1; _, op, rhs = pi; bound = float(rhs)
-            holds = (out_lo >= bound) if op == ">=" else (out_lo > bound) if op == ">" else (out_hi <= bound) if op == "<=" else (out_hi < bound) if op == "<" else (out_lo == bound and out_hi == bound) if op == "==" else (out_hi < bound or out_lo > bound)
-            if not holds: return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SPEC_CHECK\nVIOLATED: POST[{ic}] -> ({atom})\nWITNESS:  { {k: v.lo for k, v in box.items()} }", smt2, None
-    _post_lines = []
-    for _post in node.spec.post:
+    if node.spec.inv:
+        return VerdictStatus.REJECTED, obligations, (
+            "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\n"
+            "STAGE:    UNKNOWN_TENSOR_INVARIANT\n"
+            "VIOLATED: tensor interval verifier does not model SPEC INV clauses"
+        ), smt2, None
+    _post_atoms = []
+    _post_clauses = list(node.spec.post)
+    _out_bt = node.out_type.split("<", 1)[0].strip()
+    if _out_bt in type_map:
+        _post_clauses.extend(
+            re.sub(r"\bself\b", "OUT", _rule)
+            for _rule in type_map[_out_bt].rules
+        )
+    for _post in _post_clauses:
+        if "OR" in _post or "NOT" in _post:
+            return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2, None
         for _atom in _split_and(_post):
             _pi = _parse_simple_ineq(_atom)
-            if _pi and _pi[0] == "OUT":
-                _sym = {">=": ">=", ">": ">", "<=": "<=", "<": "<", "==": "="}.get(_pi[1])
-                if _sym:
-                    try:
-                        _v = float(_pi[2]); _post_lines.append(f"(assert ({_sym} OUT {_v!r}))")
-                    except ValueError:
-                        pass
-    _ev = _mint_evidence("z3-tensor-interval", obligations)
-    return formal_verdict(_ev), obligations, None, export_tensor_smtlib2(node, box, _post_lines or None), _ev
+            if _pi is None or _pi[0] != "OUT" or _pi[1] not in {">=", ">", "<=", "<", "==", "!="}:
+                return VerdictStatus.REJECTED, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2, None
+            _post_atoms.append((_atom, _pi))
+            obligations += 1
+    if not _post_atoms:
+        return VerdictStatus.REJECTED, obligations, (
+            "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_CONDITION"
+        ), smt2, None
+
+    try:
+        _out = z3.Real("AX_INTERVAL_OUT")
+        _solver = z3.SolverFor("QF_LRA")
+        _solver.set("timeout", Z3_OBLIGATION_TIMEOUT_MS)
+
+        def _exact_real(_value):
+            _num, _den = float(_value).as_integer_ratio()
+            return z3.RealVal(_num) / z3.RealVal(_den)
+
+        _solver.add(_out >= _exact_real(out_lo), _out <= _exact_real(out_hi))
+        _violations = []
+        for _atom, (_lhs, _op, _rhs) in _post_atoms:
+            _bound = _exact_real(float(_rhs))
+            _holds = {
+                ">=": _out >= _bound,
+                ">": _out > _bound,
+                "<=": _out <= _bound,
+                "<": _out < _bound,
+                "==": _out == _bound,
+                "!=": _out != _bound,
+            }[_op]
+            _violations.append(z3.Not(_holds))
+        _solver.add(z3.Or(*_violations))
+        _solver_status = _solver.check()
+        _proof_query = (
+            "(set-logic QF_LRA)\n" + _solver.sexpr() + "\n(check-sat)\n"
+        )
+    except Exception as exc:
+        return VerdictStatus.REJECTED, obligations, (
+            f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_FAIL_CLOSED\nVIOLATED: {exc}"
+        ), smt2, None
+
+    if _solver_status == z3.sat:
+        _witness = _solver.model().eval(_out, model_completion=True)
+        return VerdictStatus.REJECTED, obligations, (
+            "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_POST_CHECK\n"
+            "VIOLATED: a counterexample exists inside the computed output interval\n"
+            f"WITNESS:  OUT={_witness}"
+        ), export_tensor_smtlib2(node, box, proof_query=_proof_query), None
+    if _solver_status != z3.unsat:
+        _reason = _solver.reason_unknown()
+        return VerdictStatus.UNKNOWN_TIMEOUT, obligations, (
+            f"!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT\nSTAGE:    SMT_INTERVAL_TIMEOUT\nREASON:   {_reason}"
+        ), export_tensor_smtlib2(node, box, proof_query=_proof_query), None
+
+    _node_hash = compute_node_merkle_hash(node)
+    _ev = _mint_evidence(
+        "Z3-QF_LRA-INTERVAL-ENVELOPE", obligations,
+        proof_kind="node", subject_digest=_node_hash)
+    return (
+        _formal_verdict(_ev, expected_subject=_node_hash),
+        obligations, None, export_tensor_smtlib2(node, box, proof_query=_proof_query), _ev,
+    )

@@ -2,7 +2,7 @@
 import copy, re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
-from .tiers import VerdictStatus, derived_formal_status
+from .tiers import VerdictStatus, _derived_formal_status
 from .ast_nodes import HoleDecl, NodeDecl, ProgramAST, SpecBlock
 from .codegen_c import compute_ssa_last_uses
 from .ir import compute_node_merkle_hash
@@ -170,7 +170,7 @@ def reanchor_lens_edits(prog: ProgramAST, edited_lens_text: str, policy=None) ->
         if not spec_changed and smt_res.status == VerdictStatus.PROVED:
             report.capsules.append(CapsuleReanchorStatus(new_node.name, old_hash, new_hash, False, "UNCHANGED"))
         elif smt_res.status == VerdictStatus.PROVED:
-            report.capsules.append(CapsuleReanchorStatus(new_node.name, old_hash, new_hash, True, derived_formal_status(VerdictStatus.REANCHORED_PROVED, smt_res.evidence)))
+            report.capsules.append(CapsuleReanchorStatus(new_node.name, old_hash, new_hash, True, _derived_formal_status(VerdictStatus.REANCHORED_PROVED, smt_res.evidence, expected_kind="node", expected_subject=smt_res.node_hash)))
         else:
             params_l1 = ", ".join(f"{k}: {v}" for k, v in new_node.inputs)
             hole_lines = [

@@ -30,7 +30,7 @@ from typing import Dict, List, Optional, Tuple
 import urllib.error
 import urllib.request
 
-from .tiers import AssuranceKind, VerdictStatus, DeclaredTier, derived_formal_status, require_smt_evidence
+from .tiers import AssuranceKind, VerdictStatus, DeclaredTier, _derived_formal_status, require_smt_evidence
 from .ast_nodes import CapDecl, NodeDecl, ProgramAST, TypeDecl
 from .ir import _REF_TOKEN_RE, _node_ref_names, compute_node_merkle_hash, compute_program_hashes_v3, decode_l0_binary, encode_l0_v3_binary
 from .lexer_parser import parse_l1
@@ -310,9 +310,21 @@ class AxiomMerkleRegistry:
         # observed at publish time, so runtime capsules are GUARDED.
         _kinds = {c.assurance_kind for c in cap_metas if c.assurance_kind}
         if _kinds == {AssuranceKind.FORMAL}:
-            _evs = [require_smt_evidence(getattr(res_by_node.get(c.canonical_name), "evidence", None))
-                    for c in cap_metas if c.assurance_kind == AssuranceKind.FORMAL]
-            _pub_status, _pub_kind = derived_formal_status(VerdictStatus.PUBLISHED_SMT_PROVED, _evs[0]), AssuranceKind.FORMAL
+            _evs = []
+            for c in cap_metas:
+                if c.assurance_kind != AssuranceKind.FORMAL:
+                    continue
+                _res = res_by_node.get(c.canonical_name)
+                _subject = getattr(_res, "node_hash", None)
+                if not _subject:
+                    raise RegistryVerificationError(
+                        f"formal result missing node hash for {c.canonical_name}")
+                _evs.append(require_smt_evidence(
+                    getattr(_res, "evidence", None), expected_kind="node",
+                    expected_subject=_subject))
+            _pub_status, _pub_kind = _derived_formal_status(
+                VerdictStatus.PUBLISHED_SMT_PROVED, _evs[0], expected_kind="node",
+                expected_subject=_evs[0].subject_digest), AssuranceKind.FORMAL
         elif _kinds == {AssuranceKind.BOUNDED_SAMPLING}:
             _pub_status, _pub_kind = VerdictStatus.PUBLISHED_FUZZ_BOUNDED, AssuranceKind.BOUNDED_SAMPLING
         elif _kinds == {AssuranceKind.RUNTIME_CHECK}:

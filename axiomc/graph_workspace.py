@@ -10,7 +10,7 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from .tiers import AssuranceKind, VerdictStatus, derived_formal_status
+from .tiers import AssuranceKind, VerdictStatus, _derived_formal_status
 from .ast_nodes import (
     CapDecl, EquivDecl, ExternDecl, FillDecl, HoleDecl, InferDecl,
     NodeDecl, ProgramAST, TypeDecl,
@@ -386,7 +386,7 @@ class AxiomGraphWorkspace:
     @staticmethod
     def _applied_status(sr) -> str:
         if sr is None: return VerdictStatus.APPLIED_VALIDATED
-        if sr.status == VerdictStatus.PROVED: return derived_formal_status(VerdictStatus.APPLIED_PROVED, getattr(sr, "evidence", None))
+        if sr.status == VerdictStatus.PROVED: return _derived_formal_status(VerdictStatus.APPLIED_PROVED, getattr(sr, "evidence", None), expected_kind="node", expected_subject=getattr(sr, "node_hash", None))
         if sr.status == VerdictStatus.FUZZ_BOUNDED_5K_OK: return VerdictStatus.APPLIED_FUZZ_BOUNDED
         return VerdictStatus.APPLIED_RUNTIME_GUARDED
 
@@ -517,7 +517,7 @@ class AxiomGraphWorkspace:
                 dt = (time.perf_counter() - t0) * 1000.0
                 return GraphUpsertResult("REJECTED_ROLLED_BACK", self.workspace_id, name, kind, impact.change_kind, "", [], len(self.nodes), len(self.nodes), round(dt, 4), er.delta_report)
             dt = (time.perf_counter() - t0) * 1000.0
-            return GraphUpsertResult(derived_formal_status(VerdictStatus.APPLIED_PROVED, er.evidence) if er.status == VerdictStatus.EQUIV_PROVED else VerdictStatus.APPLIED_FUZZ_BOUNDED, self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4),
+            return GraphUpsertResult(_derived_formal_status(VerdictStatus.APPLIED_PROVED, er.evidence, expected_kind="equivalence", expected_subject=er.evidence.subject_digest) if er.status == VerdictStatus.EQUIV_PROVED else VerdictStatus.APPLIED_FUZZ_BOUNDED, self.workspace_id, name, kind, impact.change_kind, "#equiv", [], len(self.nodes), len(self.nodes), round(dt, 4),
                                      assurance_kind=AssuranceKind.FORMAL if er.status == VerdictStatus.EQUIV_PROVED else AssuranceKind.BOUNDED_SAMPLING, properties_checked=getattr(er, "properties_checked", 0))
 
         ok, err, reverified = self._verify_node_set(impact.nodes_to_reverify)
@@ -547,7 +547,7 @@ class AxiomGraphWorkspace:
             _cone = [self._proof_cache[n][2] for n in dict.fromkeys([name] + list(reverified)) if n in self._proof_cache]
             _agg_u, _up_kind = aggregate_verdict(_cone) if _cone else (VerdictStatus.PARTIAL_REJECTED, AssuranceKind.FORMAL)
             if _agg_u == VerdictStatus.PROVED:
-                _up_status = derived_formal_status(VerdictStatus.APPLIED_PROVED, _cone[0].evidence)
+                _up_status = _derived_formal_status(VerdictStatus.APPLIED_PROVED, _cone[0].evidence, expected_kind="node", expected_subject=_cone[0].node_hash)
             else:
                 _up_status = {VerdictStatus.VERIFIED_FUZZ_BOUNDED: VerdictStatus.APPLIED_FUZZ_BOUNDED,
                               VerdictStatus.RUNTIME_GUARDED: VerdictStatus.APPLIED_RUNTIME_GUARDED, VerdictStatus.VERIFIED_RUNTIME_CHECKED: VerdictStatus.APPLIED_RUNTIME_GUARDED,

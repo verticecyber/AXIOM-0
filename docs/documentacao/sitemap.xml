@@ -2,714 +2,718 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/agents/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/llms/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/mcp-lsp-query/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/indice-projeto/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relatorio-fase13-abi-algebrica-higherorder-structured-io/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-001-v0-7-0-antislop-eval-report/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relatorio-benchmark-empirico-multidominio-25-tarefas/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-proto-001-protocolo-preregistrado-de-avaliacao-real-ax-eval-real/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relatorio-fase15-grafovivo-gbnftipada-podaunsat/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase17-001-relatorio-tecnico-fase-17-ax-truth-ready-for-reaudit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase18-001-relatorio-tecnico-fase-18-ax-parse-safe-ready-for-reaudit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit-2026-12-13/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-2026-12-13/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-001-relatorio-tecnico-fase-20-ax-taint-cap-ready-for-reaudit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-001b-v0-9-0-alpha-ax-taint-cap/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-002-relatorio-tecnico-fase-20-rodada-2-ax-taint-cap-ready-for-reaudit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-002b-v0-9-0-alpha-ax-taint-cap/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-003-relatorio-tecnico-fase-20-rodada-3-ax-taint-cap-ready-for-reaudit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-003b-v0-9-0-alpha-ax-taint-cap/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-rt-001-v0-3-relatorio-fase3-runtime-cache-infer/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relatorio-fase14-multiteoria-cegis-faultslice-traptrace/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks/ax-v2-001-v2-0-0-relatorio-fase16-l0v2-nativeparity-aarch64-releasega/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/live-c11-asan-ubsan-rt03-rt04-rt05-rt06/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/manifest-ax-sec-002a/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/muse-meta-auditoria-adversarial-v2-0-0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-03-native-ubsan-interval-overflow/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase21/ax-phase21-000-design/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase21/ax-phase21-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase21/ax-phase21-001-veredito-peer/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase21/prompt-validacao-f21/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase22/ax-phase22-000-design/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase22/ax-phase22-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase22/ax-phase22-001-veredito-peer-r1/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase22/ax-phase22-001-veredito-peer-r2/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase22/prompt-validacao-f22/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase23/ax-phase23-000-design/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase23/ax-phase23-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase23/ax-phase23-001-veredito-peer/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase23/prompt-validacao-f23/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase24/ax-phase24-000-design/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase24/ax-phase24-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase24/ax-phase24-001-veredito-peer-r2/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase24/prompt-validacao-f24/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase25/auditoria-completa-luna-81b0af4/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase25/ax-phase25-000-design/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase25/ax-phase25-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase25/ax-phase25-001-veredito-peer-r1/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase25/ax-phase25-001-veredito-peer-r2/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase25/prompt-validacao-f25/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-000-design/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-002-relatorio-corretivo/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-003-relatorio-corretivo2/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-004-relatorio-corretivo3/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-005-relatorio-corretivo4/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-006-relatorio-corretivo5/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-007-relatorio-corretivo6/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-008-relatorio-corretivo7/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-009-relatorio-corretivo8/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-010-rodada9-relatorio/</loc>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-6fb8975/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-7812593/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-8d73bd7/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-9ccd3c1/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-9db85df/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-9ef7ff5/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-c592887/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/prompt-validacao-f26/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r3/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r5/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r6/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r7/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda2-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda3-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-validacao-emenda-946eee5/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-validacao-emenda2-ccced89/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/axiom-0-novos-achados-colapso-de-tier/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/parecer-peer-emenda-946eee5-muse/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/parecer-peer-roadmap-f26-29-muse/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/validacao-adversarial-uso-axiom0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/validacao-roadmap-f26-29/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/codigo-de-conduta/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/contribuindo/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/quickstart/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/readme/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/seguranca/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/status/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/visao-geral/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-adr-002-ergonomia-cognitiva-ai-first-e-camada-fubu-v0-10-revisao-de-utilizador-ia-muse/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-adr-002a-v1-0-nota-muse-olhar-de-usuario-ia-axiom0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-man-001-en-the-axiom-0-manifesto-for-us-by-us-fubu/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-man-001-manifesto-ai-first-fubu-axiom-0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-paper-001-axiom-0-an-ai-native-programming-language-and-verifiable-inter-agent-protocol-arxiv-draft/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/axiom-0-auditoria-adversarial-v2-0-0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/axiom0-analise-adversarial-grok/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/meta-analise-grok/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/olhar-de-usuario-ia-axiom0/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/revisao-fases-17-25-e-prompt-carbon/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/revisao-plano-v5-1-carbon/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/linguagem/algebraic-data-and-structured-io/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/linguagem/graph-typed-gbnf-pruning/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/linguagem/isa-reference/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/linguagem/numeric-and-fuel/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ci-yml/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/docs-yml/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/readme/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/release-yml/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/site-blueprint/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia/axiom-primer/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia/axiom0-gbnf/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia/spec-v0-1-language-freeze/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia/spec-v0-9-semantic-draft/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-doc-001-v2-0-0-axiom0-language-reference-manual/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-spec-001-v1-0-rascunho-estrutural-zero-friction/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-spec-002-v2-0-especificacao-universal-multi-modelo/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia-ax/axiom-primer/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/runtime/async-streams-persist/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/runtime/autonomous-multi-backend/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/runtime/ffi-and-wasm/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/runtime/registry-net-replay/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/runtime/swarm-and-lens/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/runtime/v2-l0-native-evals/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/ax-phase20-001-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/ax-phase20-002-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/ax-phase20-003-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/ax-phase20-004-relatorio/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/ax-phase20-004-veredito-r4/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/fatia-1-1-gate-p0-08/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/fatia-2-2-conf-p0-08b/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/fatia-3-3-taint-p0-09-10/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/fatia-4-4-policy-p0-12/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/fatia-5-5-pctaint-abstencao/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/fatia-6-6-suites-regressao/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/prompt-carbon-reauditoria-f20-r2/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/prompt-carbon-reauditoria-f20-r3/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/prompt-carbon-reauditoria-f20/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/prompt-grok-reauditoria-f20-r3/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/prompt-reauditoria-f20-r4/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/taint/prompt-sonnet-reauditoria-f20-r3/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/verificacao/benchmarks/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/verificacao/evals/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/verificacao/multitheory-cegis-traptrace/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/verificacao/security/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-16</lastmod>
     </url>
 </urlset>

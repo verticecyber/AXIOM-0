@@ -7,7 +7,7 @@ members; no surface assembles a reserved status by string construction.
 Provenance (round 8): formal births require ``SmtEvidence`` minted by
 the private capability ``_mint_evidence`` at verifier-internal points
 that just executed a solver check — there is no public mint, direct
-``SmtEvidence`` construction raises, and ``derived_formal_status``
+``SmtEvidence`` construction raises, and ``_derived_formal_status``
 takes evidence, never a bare enum/string basis. Deliberate in-process
 forgery (pickle, ``object.__new__``, monkeypatch, reading this module's
 privates) is the declared residual of the registered threat model.
@@ -117,15 +117,15 @@ FORMAL_CLAIMING_STATUSES = frozenset({
     VerdictStatus.CONVERGED_VERIFIED,
 })
 
-_DERIVABLE_FORMAL = frozenset({
-    VerdictStatus.PROVED,
-    VerdictStatus.EQUIV_PROVED,
-    VerdictStatus.SYNTHESIZED_PROVED,
-    VerdictStatus.APPLIED_PROVED,
-    VerdictStatus.OPEN_PROVED,
-    VerdictStatus.PUBLISHED_SMT_PROVED,
-    VerdictStatus.REANCHORED_PROVED,
-})
+_DERIVABLE_FORMAL = {
+    VerdictStatus.PROVED: frozenset({"node"}),
+    VerdictStatus.EQUIV_PROVED: frozenset({"equivalence"}),
+    VerdictStatus.SYNTHESIZED_PROVED: frozenset({"node"}),
+    VerdictStatus.APPLIED_PROVED: frozenset({"node", "equivalence"}),
+    VerdictStatus.OPEN_PROVED: frozenset({"node"}),
+    VerdictStatus.PUBLISHED_SMT_PROVED: frozenset({"node"}),
+    VerdictStatus.REANCHORED_PROVED: frozenset({"node"}),
+}
 
 # Private mint capability (R8 proveniência). The token object itself is
 # never exported; only verifier-internal birth points (same package,
@@ -139,58 +139,76 @@ _MINT_TOKEN = object()
 
 @dataclass(frozen=True)
 class SmtEvidence:
-    """Attestation minted only at verifier birth points after a solver
-    check actually executed. Direct construction by callers raises."""
+    """Verifier-minted receipt bound to a proof kind and subject digest."""
     engine: str
     obligations: int
+    proof_kind: str
+    subject_digest: str
     _token: object = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if self._token is not _MINT_TOKEN:
             raise TypeError(
-                "SmtEvidence is minted only by verifier internals via the "
-                "private mint capability; direct construction is not accepted")
+                "SmtEvidence is minted only by verifier internals; direct construction is not accepted")
+        if self.proof_kind not in {"node", "equivalence"} or not self.subject_digest:
+            raise ValueError("SmtEvidence requires a supported proof kind and subject digest")
 
 
-def _mint_evidence(engine: str, obligations: int) -> SmtEvidence:
-    """Private mint capability. Verifier-internal use only, at the exact
-    point that just executed and validated a solver result; not exported
-    in ``__all__`` and inventoried by the sweep at each call site."""
-    return SmtEvidence(engine=engine, obligations=int(obligations), _token=_MINT_TOKEN)
+def _mint_evidence(engine: str, obligations: int, *, proof_kind: str, subject_digest: str) -> SmtEvidence:
+    """Private mint, called only after the scoped solver obligation was discharged."""
+    if int(obligations) <= 0:
+        raise ValueError("SMT evidence requires at least one discharged obligation")
+    return SmtEvidence(
+        engine=engine, obligations=int(obligations), proof_kind=proof_kind,
+        subject_digest=subject_digest, _token=_MINT_TOKEN)
 
 
-def require_smt_evidence(evidence: SmtEvidence) -> SmtEvidence:
-    """Validate provenance: isinstance, private mint token, obligations."""
+def require_smt_evidence(
+    evidence: SmtEvidence, *, expected_kind: str = None,
+    expected_subject: str = None,
+) -> SmtEvidence:
+    """Validate mint provenance and, when supplied, proof kind and subject."""
     if not isinstance(evidence, SmtEvidence):
         raise TypeError("formal status requires SmtEvidence minted by the verifier")
     if getattr(evidence, "_token", None) is not _MINT_TOKEN:
         raise TypeError("SmtEvidence was not minted by the verifier (missing mint token)")
     if evidence.obligations <= 0:
         raise ValueError("formal status requires at least one discharged obligation")
+    if expected_kind is not None and evidence.proof_kind != expected_kind:
+        raise ValueError(
+            f"SMT evidence kind mismatch: expected {expected_kind}, got {evidence.proof_kind}")
+    if expected_subject is not None and evidence.subject_digest != expected_subject:
+        raise ValueError("SMT evidence subject does not match the verified subject")
     return evidence
 
 
-def formal_verdict(evidence: SmtEvidence) -> VerdictStatus:
-    """The single birth point of the primary formal verdict."""
-    require_smt_evidence(evidence)
+def _formal_verdict(evidence: SmtEvidence, *, expected_subject: str) -> VerdictStatus:
+    """Private birth point for a node verdict, bound to that node hash."""
+    require_smt_evidence(evidence, expected_kind="node", expected_subject=expected_subject)
     return VerdictStatus.PROVED
 
 
-def formal_equiv_verdict(evidence: SmtEvidence) -> VerdictStatus:
-    """The single birth point of the formal equivalence verdict."""
-    require_smt_evidence(evidence)
+def _formal_equiv_verdict(evidence: SmtEvidence, *, expected_subject: str) -> VerdictStatus:
+    """Private birth point for an equivalence verdict, bound to the node pair."""
+    require_smt_evidence(evidence, expected_kind="equivalence", expected_subject=expected_subject)
     return VerdictStatus.EQUIV_PROVED
 
 
-def derived_formal_status(member: VerdictStatus, evidence: SmtEvidence) -> VerdictStatus:
-    """Birth of a derived formal status (APPLIED_/OPEN_/SYNTHESIZED_/
-    PUBLISHED_SMT_/REANCHORED_...). The basis is SMT EVIDENCE minted by
-    the verifier — never a bare enum member, string, boolean, count or
-    engine label."""
-    if VerdictStatus(member) not in _DERIVABLE_FORMAL:
+def _derived_formal_status(
+    member: VerdictStatus, evidence: SmtEvidence, *,
+    expected_kind: str, expected_subject: str,
+) -> VerdictStatus:
+    """Private, inventoried derivation from evidence matching the proof scope."""
+    if not isinstance(member, VerdictStatus):
+        raise TypeError("derived formal status target must be a VerdictStatus member")
+    allowed_kinds = _DERIVABLE_FORMAL.get(member)
+    if allowed_kinds is None:
         raise ValueError(f"{member!r} is not a derivable formal status")
-    require_smt_evidence(evidence)
-    return VerdictStatus(member)
+    if expected_kind not in allowed_kinds:
+        raise ValueError(f"{member!r} cannot derive from proof kind {expected_kind!r}")
+    require_smt_evidence(
+        evidence, expected_kind=expected_kind, expected_subject=expected_subject)
+    return member
 
 
 __all__ = [
@@ -200,8 +218,5 @@ __all__ = [
     "FORMAL_CLAIMING_STATUSES",
     "SmtEvidence",
     "VerdictStatus",
-    "derived_formal_status",
-    "formal_equiv_verdict",
-    "formal_verdict",
     "require_smt_evidence",
 ]

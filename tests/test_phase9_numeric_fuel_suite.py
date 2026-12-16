@@ -165,10 +165,57 @@ class TestAxiomPhase9NumericFuel(unittest.TestCase):
     %2 = FCLAMP [%1, 0.0, 1.0]
     RET %2
 """
-        r_ok = verify_program_smt(parse_l1(ok_ten))[0]
+        from unittest.mock import patch
+        import axiomc.multi_theory as _multi_theory
+        _solver_for = _multi_theory.z3.SolverFor
+        _solver_logics = []
+        def _watched_solver_for(_logic):
+            _solver_logics.append(_logic)
+            return _solver_for(_logic)
+        with patch.object(_multi_theory.z3, "SolverFor", side_effect=_watched_solver_for):
+            r_ok = verify_program_smt(parse_l1(ok_ten))[0]
         self.assertEqual(r_ok.status, "PROVED", r_ok.delta_report)
-        self.assertEqual(r_ok.engine, "Interval-IEEE754")
-        self.assertIn("(set-logic QF_NRA)", r_ok.smtlib2_script)
+        self.assertEqual(r_ok.engine, "Z3-QF_LRA-Interval-IEEE754")
+        self.assertEqual(_solver_logics, ["QF_LRA"])
+        self.assertIn("(set-logic QF_LRA)", r_ok.smtlib2_script)
+        self.assertIn("(assert (or", r_ok.smtlib2_script)
+        self.assertIn("(check-sat)", r_ok.smtlib2_script)
+
+        # Output type rules are SMT obligations too. With no SPEC POST,
+        # a violated type rule must not fall through to an empty disjunction.
+        typed_float = """!AXIOM v0.1 @tensor
+@type #Nonnegative
+  BASE: Float64
+  RULE: self >= 0.0
+@node #typed_float
+  IN: [x: Float64]
+  OUT: #Nonnegative
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0.0 AND x <= 1.0
+  BODY:
+    RET x
+"""
+        r_typed = verify_program_smt(parse_l1(typed_float))[0]
+        self.assertEqual(r_typed.status, "PROVED", r_typed.delta_report)
+        self.assertEqual(r_typed.properties_checked, 1)
+        self.assertIn("OUT", r_typed.smtlib2_script)
+
+        violated_type_rule = typed_float.replace(
+            "RULE: self >= 0.0", "RULE: self <= 0.0"
+        ).replace("    RET x", "    RET 1.0")
+        r_type_violation = verify_program_smt(parse_l1(violated_type_rule))[0]
+        self.assertEqual(r_type_violation.status, "REJECTED", r_type_violation.delta_report)
+        self.assertIn("SMT_INTERVAL_POST_CHECK", r_type_violation.delta_report)
+
+        invariant_src = typed_float.replace(
+            "    PRE: x >= 0.0 AND x <= 1.0",
+            "    PRE: x >= 0.0 AND x <= 1.0\n    INV: x < 0.0",
+        )
+        r_invariant = verify_program_smt(parse_l1(invariant_src))[0]
+        self.assertEqual(r_invariant.status, "REJECTED")
+        self.assertIn("UNKNOWN_TENSOR_INVARIANT", r_invariant.delta_report)
 
         div0_ten = ok_ten.replace("denom >= 1.0 AND denom <= 10.0", "denom >= -1.0 AND denom <= 1.0").replace("    TEST: [-3.0, 6.0] => 0.5\n", "")
         r_div0 = verify_program_smt(parse_l1(div0_ten))[0]
@@ -184,7 +231,7 @@ class TestAxiomPhase9NumericFuel(unittest.TestCase):
         loose_ten = ok_ten.replace("%2 = FCLAMP [%1, 0.0, 1.0]\n    RET %2", "RET %1")
         r_loose = verify_program_smt(parse_l1(loose_ten))[0]
         self.assertEqual(r_loose.status, "REJECTED")
-        self.assertIn("SMT_INTERVAL_SPEC_CHECK", r_loose.delta_report)
+        self.assertIn("SMT_INTERVAL_POST_CHECK", r_loose.delta_report)
         print("  [P9 INTERVAL] @tensor directed-rounding PROVED, FDIV-crossing-0.0, unbounded Inf & POST breach rejected ✓")
 
     def test_04_finance_exact_decimal_no_penny_drift_and_smt_proof(self):
