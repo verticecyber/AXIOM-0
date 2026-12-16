@@ -3277,6 +3277,8 @@
       
         
       
+        
+      
     
     
     
@@ -5550,6 +5552,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-013-rodada12-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-013 — Correção adversarial da rodada 12
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -6354,7 +6384,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: plano · Fonte no repositório: <code>docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 publicado em cb8f853 e reprovado pela reauditoria peer (BF26-R10-PEER-01 claims falsas de estado de publicação; BF26-R10-PEER-02 sweep cego a cinco formas comuns de binding). Correção contida neste commit: critério estrutural de binding no sweep — qualquer binding novo de VerdictStatus, membro formal ou fábrica formal registra sítio e referências resolvem pelo fluxo de bindings, containers e chamadas; claims de estado escritas para o estado publicado; timeout QF_BV por obrigação alinhado a 5000 ms, limite da cápsula. make test: 350 + 217 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 (796c5de) e R10 (cb8f853) foram reprovadas, com achados históricos registrados no README e nos relatórios. R11 publicada em c00490f foi reprovada em BF26-R11-PEER-01: vars(tiers)[VerdictStatus] emitiu PROVED com zero sítios; a forma tiers.<strong>dict</strong> também emitiu PROVED, mas tinha marcador genérico no checkout examinado. Esta publicação contém a correção R12: regra de reflexão em sinks (vars/globals/locals, dicionários de módulos/classes, sys.modules, getattr/aliases, <strong>getattribute</strong>, importlib.import_module e operator.attrgetter), 30 PoCs executáveis; mais 12 bindings executáveis. A primeira passada revelou e corrigiu quatro lacunas: atributo de classe, generator/async-for, AugAssign/container e closure. Três getattr ctypes.CDLL estão allowlistados por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <!-- Exported from Google Drive: AX-PLAN-001 | Plano Mestre End-to-End (Roadmap Ate Deploy Open-Source GitHub) | modified 2026-12-13T18:40:21.730Z | text export, formatting simplified -->
 
@@ -6916,7 +6946,7 @@
 <td>Fase 26</td>
 <td>AX-TIER-FIDELITY</td>
 <td>F-01, F-03, N-01, N-02, N-03, N-04 + F-02 (guard mínimo, conclusão na 27) + varredura PROVED</td>
-<td>Fidelidade de tier em <strong>todas</strong> as superfícies: varredura completa em <code>axiomc/</code> por status com <code>PROVED</code> (incl. <code>synth.py</code>, <code>swarm.py</code>, <code>net_swarm.py</code>, <code>lens.py</code>, CLI), MCP (check/build/graph_commit), graph, registry (<code>publish_status</code> qualificado, compatível), LSP e equivalência; agregado honesto, <code>UNKNOWN_TIMEOUT</code> inconclusivo, <code>proofs</code> só com obrigação SMT provada, <code>properties_checked</code> <strong>definido nesta fase</strong>. Guard mínimo <code>NO_OUTPUT_PROPERTY</code> entra nesta fase (sem janela de publicação de fuzz vazio). <strong>[Status: READY_FOR_REAUDIT — correção R7 publicada em 9ccd3c1; re-auditorias duplas REPROVADAS (BF26-R2-01 dinâmico, BF26-R3-02 C, BF26-R4-01 continuação C, BF26-R4-02 docs gerada, BF26-R5-LUNA-01 stringificação C, BF26-R5-LUNA-02 macro via include, BF26-R5-LUNA-03 PLAN §11, BF26-R5-PEER-01 formas constantes novas, BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01 indireções fora do centro + probe UCN não portável, BF26-R7-01 evidência fabricável, BF26-R7-02 emissão direta de membro sem sítio, BF26-R7-03 <code>_applied_status(None)</code> formal, BF26-R7-04 GBNF duplicado); rodada corretiva 8 em andamento (proveniência SMT em <code>axiomc/tiers.py</code>), CLOSED_VERIFIED vedado até correção + reexecução independente dos dois validadores.]</strong></td>
+<td>Fidelidade de tier em <strong>todas</strong> as superfícies: varredura completa em <code>axiomc/</code> por status com <code>PROVED</code> (incl. <code>synth.py</code>, <code>swarm.py</code>, <code>net_swarm.py</code>, <code>lens.py</code>, CLI), MCP (check/build/graph_commit), graph, registry (<code>publish_status</code> qualificado, compatível), LSP e equivalência; agregado honesto, <code>UNKNOWN_TIMEOUT</code> inconclusivo, <code>proofs</code> só com obrigação SMT provada, <code>properties_checked</code> <strong>definido nesta fase</strong>. Guard mínimo <code>NO_OUTPUT_PROPERTY</code> entra nesta fase (sem janela de publicação de fuzz vazio). <strong>[Status: READY_FOR_REAUDIT — R9 (796c5de) and R10 (cb8f853) were rejected; details and historical findings remain in REMEDIATION_STATUS and the archived reports. R11 was published in c00490f and rejected by peer re-audit (BF26-R11-PEER-01): vars(tiers)['VerdictStatus'].PROVED emitted with zero sweep sites. The peer's tiers.<strong>dict</strong> form also emitted PROVED, but on c00490f it had a generic closed-expression marker; the dedicated reflection marker was absent. R12 adds executable reflection coverage (30 paths) and binding coverage (12 variants); the initial binding pass exposed and fixed class-attribute, generator/async-for, AugAssign, and closure-flow misses. F26 suite: 39 OK; official make test: 352 + 219 OK, zero failures/skips (Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4). This publishing commit contains the R12 correction and report. CLOSED_VERIFIED remains barred pending independent re-audit; Phase 27 remains PLANNED.]</strong></td>
 </tr>
 <tr>
 <td>Fase 27</td>

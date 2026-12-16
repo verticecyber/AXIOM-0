@@ -21,3 +21,11 @@ Phases 17 through 25 are completed and externally re-audited (`CLOSED_VERIFIED`)
 ### Phase 26 R11 validation
 
 The final make test gate passed with 350 main-discovery tests and 217 adversarial-discovery tests, zero failures and zero skips (Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4). The first integrated run exposed a QF_BV-Decimal128 timeout at 2000 ms; the per-obligation timeout now matches the existing 5000 ms capsule ceiling and remains fail-closed. Phase 26 is still READY_FOR_REAUDIT; CLOSED_VERIFIED remains barred pending independent re-audit; Phase 27 remains PLANNED.
+
+### Phase 26 R12 adversarial correction
+
+R11 was published as c00490f and independently rejected for BF26-R11-PEER-01. The peer reproduced vars(tiers)['VerdictStatus'].PROVED with zero sweep sites. The peer also reported tiers.__dict__['VerdictStatus'].PROVED with zero sites; on the inspected R11 checkout, that exact form did emit PROVED but the collector returned a generic closed-expression marker. R12 therefore treats both as required reflective-access coverage and records the observed distinction.
+
+The collector now marks emission through vars/globals/locals, module and class __dict__, sys.modules, dynamic getattr and aliases, __getattribute__, importlib.import_module, operator.attrgetter and aliases. Thirty executable reflection fixtures run before the collector assertion. Twelve additional executable binding fixtures cover keyword-only defaults, nested unpacking, multi-generator and dict comprehensions, class attributes, closures, generator yields/next, match, AugAssign/container mutation, dict update, async-for, and async-with. The first R12 binding pass exposed class-attribute, generator/async-for, AugAssign, and closure-flow misses; each was fixed and the complete fixture family rerun. Three exact ctypes.CDLL getattr occurrences are allowlisted with audited per-occurrence reasons; they resolve generated native entrypoints and do not create formal statuses.
+
+R12 verification in this WSL environment: Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. F26 suite: 39 tests OK. Official make test: 352 main-discovery tests OK and 219 adversarial-discovery tests OK, zero failures and zero skips; playground JS ran with Node. Phase 26 remains READY_FOR_REAUDIT; CLOSED_VERIFIED remains barred until independent re-audit; Phase 27 remains PLANNED.

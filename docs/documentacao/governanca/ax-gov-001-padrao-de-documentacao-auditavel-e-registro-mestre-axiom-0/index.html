@@ -3277,6 +3277,8 @@
       
         
       
+        
+      
     
     
     
@@ -5550,6 +5552,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-013-rodada12-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-013 — Correção adversarial da rodada 12
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -6354,7 +6384,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: normativo — governança · Fonte no repositório: <code>docs/project/00_Governanca_e_Auditoria/AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 publicado em cb8f853 e reprovado pela reauditoria peer (BF26-R10-PEER-01 claims falsas de estado de publicação; BF26-R10-PEER-02 sweep cego a cinco formas comuns de binding). Correção contida neste commit: critério estrutural de binding no sweep — qualquer binding novo de VerdictStatus, membro formal ou fábrica formal registra sítio e referências resolvem pelo fluxo de bindings, containers e chamadas; claims de estado escritas para o estado publicado; timeout QF_BV por obrigação alinhado a 5000 ms, limite da cápsula. make test: 350 + 217 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 (796c5de) e R10 (cb8f853) foram reprovadas, com achados históricos registrados no README e nos relatórios. R11 publicada em c00490f foi reprovada em BF26-R11-PEER-01: vars(tiers)[VerdictStatus] emitiu PROVED com zero sítios; a forma tiers.<strong>dict</strong> também emitiu PROVED, mas tinha marcador genérico no checkout examinado. Esta publicação contém a correção R12: regra de reflexão em sinks (vars/globals/locals, dicionários de módulos/classes, sys.modules, getattr/aliases, <strong>getattribute</strong>, importlib.import_module e operator.attrgetter), 30 PoCs executáveis; mais 12 bindings executáveis. A primeira passada revelou e corrigiu quatro lacunas: atributo de classe, generator/async-for, AugAssign/container e closure. Três getattr ctypes.CDLL estão allowlistados por ocorrência auditada. F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <!-- Exported from Google Drive: AX-GOV-001 | Padrao de Documentacao Auditavel e Registro Mestre (AXIOM-0) | modified 2026-12-13T18:40:33.913Z | text export, formatting simplified -->
 
@@ -6855,6 +6885,9 @@
 </tr>
 </tbody>
 </table>
+<ul>
+<li>Nota de Correção da Fase 26 — Rodada 12 (16/12/2026 — READY_FOR_REAUDIT): R11 foi publicada em c00490f e reprovada pelo peer em BF26-R11-PEER-01. vars(tiers)['VerdictStatus'].PROVED foi reproduzido com emissão PROVED e zero sítios no sweep. tiers.<strong>dict</strong>['VerdictStatus'].PROVED também emitiu PROVED, mas, ao contrário da alegação de zero sítios, o coletor em c00490f registrou um marcador genérico de expressão fechada; faltava o marcador dedicado de reflexão. R12 cobre ambas as formas com regra explícita e contraprovas executáveis. O sweep passou a marcar usos de reflexão em sinks de emissão (vars/globals/locals, dicionários de módulo/classe, sys.modules, getattr e aliases, <strong>getattribute</strong>, importlib.import_module, operator.attrgetter); fixtures executam primeiro cada PoC. A expansão adversarial de bindings acrescentou 12 formas executáveis e encontrou quatro lacunas na primeira passada — atributos de classe, fluxo generator/yield/next e async-for, AugAssign/container, closures — todas corrigidas e reexecutadas. Três chamadas benignas de getattr em ctypes.CDLL estão allowlistadas por ocorrência e justificativa. F26: 39 OK; make test: 352 testes na descoberta principal e 219 na adversarial, zero falhas e zero skips (Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4). Fase 26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED.</li>
+</ul>
 
 
 

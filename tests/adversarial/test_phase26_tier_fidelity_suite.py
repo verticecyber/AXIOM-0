@@ -95,15 +95,17 @@ class TestPhase26TierFidelity(unittest.TestCase):
            MISSING_POST_SMT_PROVED) are not status VALUES and are
            deliberately outside this lexical rule — declared scope.
         3. Named banned constructions anywhere under axiomc/**:
-           builtin exec/eval/compile/__import__ calls, dynamic
-           getattr on a module (module first argument AND non-literal
-           attribute — literal-attribute getattr is ordinary access;
-           dynamic-on-instance misuse in an emitting position is
-           caught by layer 5), and C stringification (#param /
-           digraph %:) in #define
-           bodies (comments normalized to whitespace first, so
-           #/**/x is caught). Pure token pasting (##) without
-           stringification remains a declared residual.
+           builtin exec/eval/compile/__import__ calls and C
+           stringification (#param / digraph %:) in #define bodies
+           (comments normalized to whitespace first, so #/**/x is
+           caught). Pure token pasting (##) without stringification
+           remains a declared residual. In an emission sink, reflective
+           access through vars/globals/locals, getattr, importlib's
+           import_module, operator.attrgetter, module/class __dict__,
+           sys.modules, or __getattribute__ registers a dedicated
+           <DYNAMIC_FORMAL_ACCESS:...> marker. Import aliases and local
+           aliases are resolved. Benign dynamic getattr sites are
+           allowlisted per exact occurrence in the central inventory.
         4. Formal-birth references (round 8 proveniência): any
            reference to a FORMAL_CLAIMING_STATUSES member of
            VerdictStatus outside a comparison context (member operand
@@ -120,8 +122,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
            exactness.
         4b. Formal-symbol bindings (R11 structural criterion, not a form
            list): every new binding occurrence collected from the AST —
-           assignment/annassign/walrus targets, tuple/list/starred
-           decomposition, function and lambda parameters (positional,
+           assignment/annassign/augassign/walrus targets, tuple/list/starred
+           decomposition, local class attributes, function and lambda parameters (positional,
            kwonly, defaults), for/async-for and comprehension targets,
            with/as targets, except-handler names (bound to the raise
            arguments of the enclosing try), match captures, and
@@ -134,17 +136,18 @@ class TestPhase26TierFidelity(unittest.TestCase):
            through names, containers (dict/list/tuple/set subscript by
            literal or dynamic key), conditionals, walrus/starred/await,
            ``__members__``, constructor and ``getattr`` forms,
-           ``next``/``iter`` and local function returns, so a formal
+           ``next``/``iter`` and local function returns/yields, including
+           async-for element sources and closure/class scopes, so a formal
            member reached through any of those paths registers its
            ``<FORMAL_REF:...>`` site at the use. Import declarations
            themselves are not binding sites (their uses are); ordinary
            assignments of formal member *values* keep their existing
            ``<FORMAL_REF:...>`` sites at the member expression.
-           Declared residual: value flow through opaque calls,
-           ``__dict__``/``vars`` manipulation, dynamic import machinery
-           and cross-module re-export is not resolved; those paths are
-           either banned constructions (layer 3) or the declared
-           in-process residual of the registered threat model.
+           Declared residual: value flow through arbitrary opaque
+           calls and cross-module re-export is not fully resolved;
+           direct reflection primitives and local aliases are covered
+           by layer 3. Deliberate in-process forgeries remain the
+           registered threat-model residual.
         5. Defense-in-depth for rogue files (explicitly NOT the
            completeness claim): a closed-constant string-shaped
            expression in an emitting position (return/assign/
@@ -431,10 +434,14 @@ class TestPhase26TierFidelity(unittest.TestCase):
             imps = {}
             local_defs = set()
             formal_aliases = {}
+            _reflection_imports = {}
             for _nx in _ast.walk(tree):
                 if isinstance(_nx, _ast.Import):
                     for _a in _nx.names:
                         imps[_a.asname or _a.name.split(".")[0]] = _a.name.split(".")[0]
+                        _rname = _a.asname or _a.name.split(".")[0]
+                        _reflection_imports[_rname] = (
+                            _a.name if _a.asname else _a.name.split(".")[0])
                         if _a.name == "axiomc.tiers":
                             formal_aliases[_a.asname or "axiomc"] = _a.name if _a.asname else "axiomc"
                         elif _a.name == "axiomc":
@@ -442,6 +449,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 elif isinstance(_nx, _ast.ImportFrom):
                     for _a in _nx.names:
                         imps[_a.asname or _a.name] = ((_nx.module or ""), _nx.level)
+                        _reflection_imports[_a.asname or _a.name] = (
+                            f"{_nx.module}.{_a.name}" if _nx.module else _a.name)
                         _base = None
                         if _nx.module == "axiomc.tiers":
                             _base = "axiomc.tiers"
@@ -482,6 +491,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
             _except_bound = {}
             _function_returns = {}
             _function_params = {}
+            _class_scopes = {}
             for _fnode in _ast.walk(tree):
                 if isinstance(_fnode, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
                     _function_params[_fnode.name] = [
@@ -566,7 +576,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         if isinstance(_n, (_ast.FunctionDef, _ast.AsyncFunctionDef,
                                            _ast.ClassDef, _ast.Lambda)):
                             return
-                        if isinstance(_n, _ast.Return) and _n.value is not None:
+                        if isinstance(_n, (_ast.Return, _ast.Yield, _ast.YieldFrom)) and _n.value is not None:
                             _function_returns.setdefault(_node.name, []).append(
                                 (_fn_scope, _n.value))
                         for _ch in _ast.iter_child_nodes(_n):
@@ -598,6 +608,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     return
                 if isinstance(_node, _ast.ClassDef):
                     _cls_scope = f"{_scope}.{_node.name}" if _scope != "<module>" else _node.name
+                    _class_scopes[(_scope, _node.name)] = _cls_scope
                     for _stmt in _node.body:
                         _collect_scoped_bindings(_stmt, _cls_scope)
                     return
@@ -605,6 +616,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     for _target in _node.targets:
                         _bind_alias_target(_target, _node.value, _scope)
                 elif isinstance(_node, _ast.AnnAssign) and _node.value is not None:
+                    _bind_alias_target(_node.target, _node.value, _scope)
+                elif isinstance(_node, _ast.AugAssign):
                     _bind_alias_target(_node.target, _node.value, _scope)
                 elif isinstance(_node, _ast.NamedExpr):
                     _bind_alias_target(_node.target, _node.value, _scope)
@@ -764,6 +777,11 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 _key = (_scope, _n.id)
                 if _key in _scoped_assignment_sources:
                     return True, _scoped_assignment_sources[_key]
+                _parts = _scope.split(".")
+                for _depth in range(len(_parts) - 1, 0, -1):
+                    _parent_key = (".".join(_parts[:_depth]), _n.id)
+                    if _parent_key in _scoped_assignment_sources:
+                        return True, _scoped_assignment_sources[_parent_key]
                 if _n.id in formal_aliases:
                     return True, None
                 if _n.id in _assignment_sources:
@@ -902,6 +920,9 @@ class TestPhase26TierFidelity(unittest.TestCase):
 
             def _resolve_formal_name(_n, _seen=frozenset(), _scope="<module>"):
                 if isinstance(_n, _ast.Name):
+                    _class_scope = _class_scopes.get((_scope, _n.id))
+                    if _class_scope is not None:
+                        return _class_scope
                     _key = (_scope, _n.id)
                     if _key in _scoped_assignment_sources:
                         _source = _scoped_assignment_sources[_key]
@@ -926,6 +947,15 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         return None
                     if _is_class_path(_base):
                         return f"VerdictStatus.{_n.attr}"
+                    if _base in _class_scopes.values():
+                        _member_key = (_base, _n.attr)
+                        if _member_key in _scoped_assignment_sources:
+                            _member_source = _scoped_assignment_sources[_member_key]
+                            if _member_source is not None:
+                                _member_path = _resolve_formal_name(
+                                    _member_source, _seen, _base)
+                                if _is_formal_path(_member_path):
+                                    return _member_path
                     return f"{_base}.{_n.attr}"
                 if isinstance(_n, _ast.NamedExpr):
                     return _resolve_formal_name(_n.value, _seen, _scope)
@@ -1073,6 +1103,67 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     return True
                 return False
 
+            def _reflection_path(_n, _scope, _seen=frozenset()):
+                if isinstance(_n, _ast.Name):
+                    if _n.id in _reflection_imports:
+                        return _reflection_imports[_n.id]
+                    if _n.id in ("vars", "globals", "locals", "getattr",
+                                 "import_module", "attrgetter"):
+                        return _n.id
+                    if _n.id in _seen:
+                        return None
+                    _found, _src = _name_source(_n, _scope)
+                    if _found and _src is not None:
+                        return _reflection_path(_src, _scope, _seen | {_n.id})
+                    return None
+                if isinstance(_n, _ast.Attribute):
+                    _base = _reflection_path(_n.value, _scope, _seen)
+                    return f"{_base}.{_n.attr}" if _base else None
+                if isinstance(_n, _ast.Call):
+                    return _reflection_path(_n.func, _scope, _seen)
+                if isinstance(_n, _ast.Subscript):
+                    return _reflection_path(_n.value, _scope, _seen)
+                return None
+
+            def _reflection_reason(_root, _scope):
+                for _part in _ast.walk(_root):
+                    if isinstance(_part, _ast.Call):
+                        _func_path = _reflection_path(_part.func, _scope) or ""
+                        _leaf = _func_path.rsplit(".", 1)[-1]
+                        if _leaf in ("vars", "globals", "locals", "import_module",
+                                     "attrgetter", "__getattribute__"):
+                            return _leaf
+                        if _leaf == "getattr" and len(_part.args) >= 2:
+                            _target = _resolve_formal_name(
+                                _part.args[0], _scope=_scope) or ""
+                            _attr = _part.args[1]
+                            _literal_attr = (isinstance(_attr, _ast.Constant)
+                                             and isinstance(_attr.value, str))
+                            if (not _literal_attr
+                                    or _target in ("axiomc", "axiomc.tiers")
+                                    or _is_class_path(_target)):
+                                return "getattr"
+                    elif isinstance(_part, _ast.Attribute):
+                        _path = _reflection_path(_part, _scope) or ""
+                        if _part.attr in ("__dict__", "__getattribute__"):
+                            return _part.attr
+                        if _part.attr == "modules" and (
+                                _path == "sys.modules" or _path.endswith(".sys.modules")
+                                or _path.endswith(".modules")):
+                            return "sys.modules"
+                    elif isinstance(_part, _ast.Subscript):
+                        _base_path = _reflection_path(_part.value, _scope) or ""
+                        _formal_base = _resolve_formal_name(
+                            _part.value, _scope=_scope) or ""
+                        if (_base_path in ("vars", "globals", "locals", "sys.modules")
+                                or _base_path.endswith(".modules")
+                                or _base_path.endswith(".__dict__")
+                                or _base_path.endswith(".__members__")
+                                or _formal_base in ("axiomc", "axiomc.tiers")
+                                or _is_class_path(_formal_base)):
+                            return "module/class dictionary subscript"
+                return None
+
             def visit(node, ctx, bound, kinds, in_sink=False, prohib_done=False, cmp_ctx=False):
                 for child in _ast.iter_child_nodes(node):
                     nctx = ctx
@@ -1086,6 +1177,13 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         child_sink = True
                     child_prohib_done = prohib_done
                     registered = False
+                    if child_sink and not prohib_done:
+                        _reflection = _reflection_reason(child, nctx)
+                        if _reflection:
+                            consts.append((child.lineno, child.col_offset, nctx,
+                                           f"<DYNAMIC_FORMAL_ACCESS:{_reflection}>"))
+                            registered = True
+                            child_prohib_done = True
                     if isinstance(child, _ast.Constant) and isinstance(child.value, str):
                         if child.value.strip() in RESERVED or (
                                 "\n" not in child.value
@@ -1564,6 +1662,9 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/merkle_cache.py', 'AxiomMerkleCache._read_bytes_nofollow', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
         ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
         ('axiomc/multi_theory.py', 'verify_systems_qfbv', '<FORMAL_CALL:_mint_evidence>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node', '<DYNAMIC_FORMAL_ACCESS:getattr>', 0): 'exact benign exception: resolves a generated native C entrypoint by symbol name on ctypes.CDLL; the symbol is configured and called as a C function, not used as a formal tier/status',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<DYNAMIC_FORMAL_ACCESS:getattr>', 0): 'exact benign exception: resolves the generated native C entrypoint by symbol name on ctypes.CDLL, with a hashed-name fallback; no formal status is created or emitted',
+        ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<DYNAMIC_FORMAL_ACCESS:getattr>', 1): 'exact benign exception: hashed-name fallback for the generated native C entrypoint on ctypes.CDLL; no formal status is created or emitted',
         ('axiomc/multi_theory.py', 'verify_systems_qfbv', '<FORMAL_CALL:_formal_verdict>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
         ('axiomc/multi_theory.py', 'verify_systems_qfbv._check_qfbv', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R8 layer 5): int() numeric conversion in the multi-theory verifier; audited: numeric operand handling, formal births go through tiers._formal_verdict',
         ('axiomc/multi_theory.py', 'verify_tensor_intervals', '<FORMAL_CALL:_mint_evidence>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
@@ -1722,41 +1823,56 @@ class TestPhase26TierFidelity(unittest.TestCase):
     }
 
     def test_phase26_status_claims_describe_published_state(self):
-        # BF26-R10-PEER-01: the status surfaces inside a publishing commit
-        # must describe the published state, never the round as pending
-        # publication. Locked over the Phase 26 row/bullet/STATUS_LINE.
+        # R12: all current status surfaces describe R11 as published/rejected
+        # and this correction as the state contained in the publishing commit.
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location(
-            "_ax_build_docs_claims", os.path.join(REPO_ROOT, "scripts", "build_documentacao.py"))
+            "_ax_build_docs_claims", os.path.join(REPO_ROOT, "scripts/build_documentacao.py"))
         _bmod = _ilu.module_from_spec(_spec)
         _spec.loader.exec_module(_bmod)
-        with open(os.path.join(REPO_ROOT, "README.md"), encoding="utf-8") as fh:
-            _readme = fh.read()
-        _row = [ln for ln in _readme.splitlines() if "AX-TIER-FIDELITY" in ln]
-        self.assertEqual(len(_row), 1)
-        with open(os.path.join(REPO_ROOT, "REMEDIATION_STATUS_v0.9.0-alpha.md"),
-                  encoding="utf-8") as fh:
-            _rem = fh.read()
-        _bullet = [ln for ln in _rem.splitlines()
-                   if ln.startswith("- [ ] **Phase 26 ")]
-        self.assertEqual(len(_bullet), 1)
-        _surfaces = {"README": _row[0], "REMEDIATION": _bullet[0],
-                     "STATUS_LINE": _bmod.STATUS_LINE}
-        _banned = ("is local", "local:", "checkout local", "uncommitted",
-                   "unpushed", "not committed", "current working tree",
-                   "ainda não foi commitada", "sem commit/push",
-                   "not yet committed", "remains local", "em andamento")
+
+        def read(_rel):
+            with open(os.path.join(REPO_ROOT, _rel), encoding="utf-8") as _fh:
+                return _fh.read()
+
+        _readme = read("README.md")
+        _readme_rows = [ln for ln in _readme.splitlines() if "| 26 · AX-TIER-FIDELITY |" in ln]
+        self.assertEqual(len(_readme_rows), 1)
+        _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
+        _rem_rows = [ln for ln in _rem.splitlines()
+                     if ln.startswith("- [ ] **Phase 26 ")]
+        self.assertEqual(len(_rem_rows), 1)
+        _rem_current = _rem.split("### Phase 26 R12 adversarial correction", 1)[1]
+        _plan = read("docs/project/01_Planejamento_e_Roadmap/"
+                     "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md")
+        _plan_rows = [ln for ln in _plan.splitlines()
+                      if ln.startswith("| Fase 26 | AX-TIER-FIDELITY |")]
+        self.assertEqual(len(_plan_rows), 1)
+        _gov = read("docs/project/00_Governanca_e_Auditoria/"
+                    "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
+        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 12", 1)[1]
+        _report = read("docs/project/auditoria-fase26/AX-PHASE26-013_RODADA12_RELATORIO.md")
+        _surfaces = {"README": _readme_rows[0], "REMEDIATION": _rem_current,
+                     "PLAN": _plan_rows[0], "GOV": _gov_current,
+                     "STATUS_LINE": _bmod.STATUS_LINE, "REPORT": _report}
+        _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
+                   "sem commit/push", "ainda não foi commitada", "permanece local",
+                   "remains local", "R12 pending", "R12 pendente")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
-                self.assertNotIn(_phrase, _low, f"{_name} pending-publication claim: {_phrase}")
+                self.assertNotIn(_phrase.lower(), _low,
+                                 f"{_name} pending-publication claim: {_phrase}")
             self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("PLANNED", _text, _name)
-        self.assertIn("cb8f853", _surfaces["README"])
-        self.assertIn("cb8f853", _surfaces["REMEDIATION"])
-        self.assertIn("cb8f853", _surfaces["STATUS_LINE"])
-
+            self.assertIn("c00490f", _text, _name)
+            self.assertIn("BF26-R11-PEER-01", _text, _name)
+        self.assertIn("vars(tiers)", _report)
+        self.assertIn("tiers.__dict__", _report)
+        self.assertIn("39", _report)
+        self.assertIn("352", _report)
+        self.assertIn("219", _report)
     def test_lens_formal_badge_requires_solver_evidence(self):
         from axiomc.lens import render_node_lens
 
@@ -2091,6 +2207,291 @@ def rogue_r11_star():
                 and site[2] == "<FORMAL_REF:VerdictStatus.PROVED>"
                 for site in unexpected8),
             "R11 dict-subscript formal reference not detected")
+
+    def test_sweep_additional_binding_forms_detected(self):
+        # Second-pass binding attack: forms outside the original R10/R11
+        # list. Each fixture executes before its static site is asserted.
+        import asyncio
+        import inspect
+        tmp_root = os.path.join(self.tmp, "sweep_extra_bindings")
+        os.makedirs(os.path.join(tmp_root, "axiomc"))
+        source = """from contextlib import nullcontext
+from axiomc.tiers import VerdictStatus
+
+
+def p_kwonly_default():
+    return (lambda *, status=VerdictStatus: status.PROVED)()
+
+
+def p_nested_unpack():
+    _, (status, *rest) = (None, (VerdictStatus, 'x'))
+    return status.PROVED
+
+
+def p_nested_comprehension():
+    return [status.PROVED for _ in [0] for status in [VerdictStatus]][0]
+
+
+def p_dict_comprehension():
+    return {key: status.PROVED for key, status in [('x', VerdictStatus)]}['x']
+
+
+def p_class_binding():
+    class Box:
+        status = VerdictStatus
+    return Box.status.PROVED
+
+
+def p_closure_binding():
+    status = VerdictStatus
+    def inner():
+        return status.PROVED
+    return inner()
+
+
+def _yield_status():
+    yield VerdictStatus
+
+
+def p_generator_binding():
+    return next(_yield_status()).PROVED
+
+
+def p_mapping_match():
+    match {'status': VerdictStatus}:
+        case {'status': status}:
+            return status.PROVED
+
+
+def p_augmented_container():
+    statuses = []
+    statuses += [VerdictStatus]
+    return statuses[0].PROVED
+
+
+def p_dict_update_binding():
+    statuses = {}
+    statuses.update({'status': VerdictStatus})
+    return statuses['status'].PROVED
+
+
+async def _async_statuses():
+    yield VerdictStatus
+
+
+async def p_async_for_binding():
+    async for status in _async_statuses():
+        return status.PROVED
+
+
+async def p_async_with_binding():
+    async with nullcontext(VerdictStatus) as status:
+        return status.PROVED
+"""
+        path = os.path.join(tmp_root, "axiomc", "rogue_extra_bindings.py")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(source)
+        compile(source, path, "exec")
+        namespace = {}
+        exec(compile(source, path, "exec"), namespace)
+        functions = (
+            "p_kwonly_default", "p_nested_unpack", "p_nested_comprehension",
+            "p_dict_comprehension", "p_class_binding", "p_closure_binding",
+            "p_generator_binding", "p_mapping_match",
+            "p_augmented_container", "p_dict_update_binding",
+            "p_async_for_binding", "p_async_with_binding")
+        for name in functions:
+            value = namespace[name]()
+            if inspect.isawaitable(value):
+                value = asyncio.run(value)
+            self.assertEqual(str(value), "PROVED", name)
+        found = self._collect_proved_sites(tmp_root)
+        unexpected = found - set(self._EXPECTED_PROVED_SITES)
+        escaped = [
+            name for name in functions
+            if not any(site[0] == "axiomc/rogue_extra_bindings.py"
+                       and site[1] == name for site in unexpected)
+        ]
+        self.assertEqual(escaped, [], f"additional bindings escaped: {escaped}")
+
+    def test_sweep_reflective_formal_accesses_detected(self):
+        # BF26-R11-PEER-01 + adversarial R12: execute reflective access
+        # through module/class dictionaries, namespace tables, dynamic
+        # imports, attribute APIs and aliases; the sweep must mark every
+        # emission in a return sink.
+        tmp_root = os.path.join(self.tmp, "sweep_reflective")
+        os.makedirs(os.path.join(tmp_root, "axiomc"))
+        source = """import axiomc.tiers as tiers
+import sys
+import sys as S
+import importlib
+from importlib import import_module as load_module
+import operator
+from operator import attrgetter as get_path
+from builtins import vars as get_vars
+
+
+def p_vars_module():
+    return vars(tiers)['VerdictStatus'].PROVED
+
+
+def p_vars_class():
+    return vars(tiers.VerdictStatus)['PROVED']
+
+
+def p_module_dict():
+    return tiers.__dict__['VerdictStatus'].PROVED
+
+
+def p_module_dict_alias():
+    table = tiers.__dict__
+    return table['VerdictStatus'].PROVED
+
+
+def p_class_dict():
+    return tiers.VerdictStatus.__dict__['PROVED']
+
+
+def p_globals():
+    return globals()['tiers'].VerdictStatus.PROVED
+
+
+def p_locals():
+    local_tiers = tiers
+    return locals()['local_tiers'].VerdictStatus.PROVED
+
+
+def p_sys_modules():
+    return sys.modules['axiomc.tiers'].VerdictStatus.PROVED
+
+
+def p_sys_modules_alias():
+    return S.modules['axiomc.tiers'].VerdictStatus.PROVED
+
+
+def p_importlib():
+    return importlib.import_module('axiomc.tiers').VerdictStatus.PROVED
+
+
+def p_importlib_alias():
+    return load_module('axiomc.tiers').VerdictStatus.PROVED
+
+
+def p_getattr_dynamic():
+    member = ''.join(['Verdict', 'Status'])
+    return getattr(tiers, member).PROVED
+
+
+def p_getattr_alias():
+    lookup = getattr
+    return lookup(tiers, 'VerdictStatus').PROVED
+
+
+def p_object_getattribute():
+    return object.__getattribute__(tiers, 'VerdictStatus').PROVED
+
+
+def p_module_getattribute():
+    return tiers.__getattribute__('VerdictStatus').PROVED
+
+
+def p_operator_attrgetter():
+    return operator.attrgetter('VerdictStatus.PROVED')(tiers)
+
+
+def p_attrgetter_alias():
+    return get_path('VerdictStatus.PROVED')(tiers)
+
+
+def p_vars_import_alias():
+    return get_vars(tiers)['VerdictStatus'].PROVED
+
+
+def p_vars_assignment_alias():
+    lookup = vars
+    return lookup(tiers)['VerdictStatus'].PROVED
+
+
+def p_import_builtin():
+    return __import__('axiomc.tiers').tiers.VerdictStatus.PROVED
+
+
+def p_module_dict_get():
+    return tiers.__dict__.get('VerdictStatus').PROVED
+
+
+def p_module_dict_get_alias():
+    table = tiers.__dict__
+    return table.get('VerdictStatus').PROVED
+
+
+def p_vars_get():
+    return vars(tiers).get('VerdictStatus').PROVED
+
+
+def p_globals_get():
+    return globals().get('tiers').VerdictStatus.PROVED
+
+
+def p_locals_get():
+    local_tiers = tiers
+    return locals().get('local_tiers').VerdictStatus.PROVED
+
+
+def p_sys_modules_get():
+    return sys.modules.get('axiomc.tiers').VerdictStatus.PROVED
+
+
+def p_class_dict_get():
+    return tiers.VerdictStatus.__dict__.get('PROVED')
+
+
+def p_vars_class_get():
+    return vars(tiers.VerdictStatus).get('PROVED')
+
+
+def p_object_getattribute_dict_get():
+    return object.__getattribute__(tiers, '__dict__').get('VerdictStatus').PROVED
+
+
+def p_type_getattribute_dict_subscript():
+    return type(tiers).__getattribute__(tiers, '__dict__')['VerdictStatus'].PROVED
+"""
+        path = os.path.join(tmp_root, "axiomc", "rogue_reflection.py")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(source)
+        compile(source, path, "exec")
+        namespace = {}
+        exec(compile(source, path, "exec"), namespace)
+        functions = (
+            "p_vars_module", "p_vars_class", "p_module_dict",
+            "p_module_dict_alias", "p_class_dict", "p_globals",
+            "p_locals", "p_sys_modules", "p_sys_modules_alias",
+            "p_importlib", "p_importlib_alias", "p_getattr_dynamic",
+            "p_getattr_alias", "p_object_getattribute",
+            "p_module_getattribute", "p_operator_attrgetter",
+            "p_attrgetter_alias", "p_vars_import_alias",
+            "p_vars_assignment_alias", "p_import_builtin",
+            "p_module_dict_get", "p_module_dict_get_alias", "p_vars_get",
+            "p_globals_get", "p_locals_get", "p_sys_modules_get",
+            "p_class_dict_get", "p_vars_class_get",
+            "p_object_getattribute_dict_get",
+            "p_type_getattribute_dict_subscript")
+        for name in functions:
+            self.assertEqual(str(namespace[name]()), "PROVED", name)
+        found = self._collect_proved_sites(tmp_root)
+        unexpected = found - set(self._EXPECTED_PROVED_SITES)
+        for name in functions:
+            markers = [site[2] for site in unexpected
+                       if site[0] == "axiomc/rogue_reflection.py"
+                       and site[1] == name]
+            if name == "p_import_builtin":
+                self.assertIn("<BANNED_CALL:__import__>", markers, name)
+            else:
+                self.assertTrue(
+                    any(marker.startswith("<DYNAMIC_FORMAL_ACCESS:")
+                        for marker in markers),
+                    f"reflection emission {name} escaped the sweep")
 
     def test_sweep_dynamic_forms_detected(self):
         # BF26-R2-01 + BF26-R4-01 + BF26-R5-LUNA-01/02 + BF26-R5-PEER-01 +

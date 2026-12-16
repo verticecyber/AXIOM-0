@@ -35,10 +35,9 @@ CONFIG = ROOT / ".docs-build" / "mkdocs.yml"
 
 STATUS_LINE = (
     'Fases 17–25 `CLOSED_VERIFIED` (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). '
-    'Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). '
-    'R10 publicado em cb8f853 e reprovado pela reauditoria peer (BF26-R10-PEER-01 claims falsas de estado de publicação; BF26-R10-PEER-02 sweep cego a cinco formas comuns de binding). '
-    'Correção contida neste commit: critério estrutural de binding no sweep — qualquer binding novo de VerdictStatus, membro formal ou fábrica formal registra sítio e referências resolvem pelo fluxo de bindings, containers e chamadas; claims de estado escritas para o estado publicado; timeout QF_BV por obrigação alinhado a 5000 ms, limite da cápsula. make test: 350 + 217 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. '
-    'CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.'
+    'Fase 26 READY_FOR_REAUDIT: R9 (796c5de) e R10 (cb8f853) foram reprovadas, com achados históricos registrados no README e nos relatórios. R11 publicada em c00490f foi reprovada em BF26-R11-PEER-01: vars(tiers)[VerdictStatus] emitiu PROVED com zero sítios; a forma tiers.__dict__ também emitiu PROVED, mas tinha marcador genérico no checkout examinado. '
+    'Esta publicação contém a correção R12: regra de reflexão em sinks (vars/globals/locals, dicionários de módulos/classes, sys.modules, getattr/aliases, __getattribute__, importlib.import_module e operator.attrgetter), 30 PoCs executáveis; mais 12 bindings executáveis. A primeira passada revelou e corrigiu quatro lacunas: atributo de classe, generator/async-for, AugAssign/container e closure. Três getattr ctypes.CDLL estão allowlistados por ocorrência auditada. '
+    'F26: 39 OK. make test: 352 + 219 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.'
 )
 
 # ---------------------------------------------------------------- selos
