@@ -16,7 +16,7 @@ from .ast_nodes import (
 from .ir import compute_node_merkle_hash
 from .safe_expr import parse_safe_python_ast
 
-Z3_OBLIGATION_TIMEOUT_MS = 2000
+Z3_OBLIGATION_TIMEOUT_MS = 5000
 Z3_CAPSULE_TIMEOUT_MS = 5000
 
 def decimal_literal_to_scaled_int(lit_str: str, scale: int) -> int:

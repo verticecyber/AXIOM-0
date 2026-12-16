@@ -1,5 +1,11 @@
 # AX-PHASE26-010 — Correção local da Rodada 9
 
+> **Errata (rodada 11, 2026-12-16):** a linha de estado abaixo descreve o
+> instante pré-publicação. A correção da rodada 9 foi publicada em
+> `796c5de` e reprovada pela reauditoria peer (BF26-R9-PEER-01/02/03);
+> ver `AX-PHASE26-011_RODADA10_RELATORIO.md` e
+> `VEREDITO_F26_PEER_R10.md`.
+
 **Data:** 2026-12-16
 **Checkout:** `/home/juan/work/AXIOM-0`
 **HEAD examinado:** `471a1e9bd56ac342cf1f995b422dd92b5db5b89b`

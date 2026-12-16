@@ -3416,6 +3416,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5661,6 +5665,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/ax-phase26-012-rodada11-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-012 — Correção da rodada 11
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5893,6 +5925,34 @@
     
   
     Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase26/veredito-f26-peer-r10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
   
 
     
@@ -6553,7 +6613,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>README.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 no checkout local: badge formal exige evidência SMT mintada pelo verificador e vinculada ao hash do nó; sweep resolve tuple/list unpack, default arguments, alvos de for e with/nullcontext. README e status sincronizados com a publicação/reprovação de R9. R10 ainda não foi commitada nem enviada. make test: descoberta principal 349 testes OK; descoberta adversarial explícita 216 testes OK; zero skips; Node v22.20.0, Python 3.14.4, Z3 4.13.4, gcc 15.2.0. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 publicado em cb8f853 e reprovado pela reauditoria peer (BF26-R10-PEER-01 claims falsas de estado de publicação; BF26-R10-PEER-02 sweep cego a cinco formas comuns de binding). Correção contida neste commit: critério estrutural de binding no sweep — qualquer binding novo de VerdictStatus, membro formal ou fábrica formal registra sítio e referências resolvem pelo fluxo de bindings, containers e chamadas; claims de estado escritas para o estado publicado; timeout QF_BV por obrigação alinhado a 5000 ms, limite da cápsula. make test: 350 + 217 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <p align="center">
   <img src="../../assets/banner.svg" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
@@ -6696,7 +6756,7 @@ have verified.</p>
 <tr>
 <td style="text-align: left;">26 · AX-TIER-FIDELITY</td>
 <td style="text-align: left;">Tier fidelity across MCP/graph/registry/LSP/equivalence</td>
-<td style="text-align: left;">READY_FOR_REAUDIT - R9 was published in 796c5de; peer re-audit rejected it for BF26-R9-PEER-01 (Lens boolean badge), BF26-R9-PEER-02 (tuple/list unpack, default, for, and with bindings missing from the sweep), and BF26-R9-PEER-03 (false publication claims). R10 is local: public verify_badge removed; formal badge requires verifier-minted SMT evidence bound to the exact node hash; sweep resolves the five reported bindings. README, REMEDIATION_STATUS, STATUS_LINE, and generated docs now reflect R9 publication and rejection. R10 is not committed or pushed. make test: 349 main-discovery tests OK and 216 explicit adversarial-discovery tests OK, zero skips; Node v22.20.0. CLOSED_VERIFIED barred; Phase 27 PLANNED.</td>
+<td style="text-align: left;">READY_FOR_REAUDIT — R9 published in <code>796c5de</code> and rejected by peer re-audit (BF26-R9-PEER-01 Lens boolean badge, BF26-R9-PEER-02 tuple/list/default/for/with sweep bindings, BF26-R9-PEER-03 false publication claims). R10 published in <code>cb8f853</code> and rejected by peer re-audit (BF26-R10-PEER-01 false publication-state claims in the status surfaces inside the publishing commit; BF26-R10-PEER-02 sweep blind to walrus, dict-subscript, lambda-default, comprehension and except-handler bindings). The correction contained in this commit makes the sweep binding criterion structural: any new binding of <code>VerdictStatus</code>, a formal member or a formal factory/mint registers a <code>&lt;FORMAL_BINDING:...&gt;</code> site, and references resolve through binding/container/call flow, with the five peer forms and structural variants locked as counterproofs; status claims are written for the published state and locked against pending-publication wording. Final make test gate: 350 + 217 tests OK, zero failures/skips (Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4); the QF_BV obligation timeout is aligned to the existing 5 s capsule limit after the integrated gate exposed a 2 s timeout. <code>CLOSED_VERIFIED</code> barred pending independent re-audit; Phase 27 PLANNED.</td>
 </tr>
 <tr>
 <td style="text-align: left;">27 · AX-FUZZ-PROPERTY</td>

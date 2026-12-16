@@ -3263,6 +3263,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5518,6 +5522,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../auditoria-fase26/ax-phase26-012-rodada11-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-012 — Correção da rodada 11
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5750,6 +5782,34 @@
     
   
     Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase26/veredito-f26-peer-r10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
   
 
     
@@ -6295,7 +6355,7 @@
 <h1 id="transcript_session1_rt01_rt02_rawlog">transcript_session1_RT01_RT02_raw.log<a class="headerlink" href="#transcript_session1_rt01_rt02_rawlog" title="Permanent link">&para;</a></h1>
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/transcript_session1_RT01_RT02_raw.log</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 no checkout local: badge formal exige evidência SMT mintada pelo verificador e vinculada ao hash do nó; sweep resolve tuple/list unpack, default arguments, alvos de for e with/nullcontext. README e status sincronizados com a publicação/reprovação de R9. R10 ainda não foi commitada nem enviada. make test: descoberta principal 349 testes OK; descoberta adversarial explícita 216 testes OK; zero skips; Node v22.20.0, Python 3.14.4, Z3 4.13.4, gcc 15.2.0. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 publicado em cb8f853 e reprovado pela reauditoria peer (BF26-R10-PEER-01 claims falsas de estado de publicação; BF26-R10-PEER-02 sweep cego a cinco formas comuns de binding). Correção contida neste commit: critério estrutural de binding no sweep — qualquer binding novo de VerdictStatus, membro formal ou fábrica formal registra sítio e referências resolvem pelo fluxo de bindings, containers e chamadas; claims de estado escritas para o estado publicado; timeout QF_BV por obrigação alinhado a 5000 ms, limite da cápsula. make test: 350 + 217 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a># Verbatim Captured Execution Transcript — Session 1 Sandbox Red-Team (RT-01, RT-02 &amp; Front 1 Probes)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a># Provenance Note: Captured directly from Linux sandbox execution prior to container reset.

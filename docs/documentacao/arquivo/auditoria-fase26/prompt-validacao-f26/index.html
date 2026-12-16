@@ -16,7 +16,7 @@
         <link rel="prev" href="../ax-phase26-reaudit-c592887/">
       
       
-        <link rel="next" href="../veredito-f26-peer-r3/">
+        <link rel="next" href="../veredito-f26-peer-r10/">
       
       
         
@@ -3263,6 +3263,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5508,6 +5512,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ax-phase26-012-rodada11-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-012 — Correção da rodada 11
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5923,10 +5955,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-11-sobre-cb8f853" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 11 (sobre cb8f853)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../veredito-f26-peer-r10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -6573,6 +6644,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adendo-rodada-corretiva-11-sobre-cb8f853" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo — rodada corretiva 11 (sobre cb8f853)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6603,7 +6685,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 no checkout local: badge formal exige evidência SMT mintada pelo verificador e vinculada ao hash do nó; sweep resolve tuple/list unpack, default arguments, alvos de for e with/nullcontext. README e status sincronizados com a publicação/reprovação de R9. R10 ainda não foi commitada nem enviada. make test: descoberta principal 349 testes OK; descoberta adversarial explícita 216 testes OK; zero skips; Node v22.20.0, Python 3.14.4, Z3 4.13.4, gcc 15.2.0. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 publicado em cb8f853 e reprovado pela reauditoria peer (BF26-R10-PEER-01 claims falsas de estado de publicação; BF26-R10-PEER-02 sweep cego a cinco formas comuns de binding). Correção contida neste commit: critério estrutural de binding no sweep — qualquer binding novo de VerdictStatus, membro formal ou fábrica formal registra sítio e referências resolvem pelo fluxo de bindings, containers e chamadas; claims de estado escritas para o estado publicado; timeout QF_BV por obrigação alinhado a 5000 ms, limite da cápsula. make test: 350 + 217 OK, zero falhas/skips; Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <h1 id="prompt-re-auditoria-externa-da-fase-26-ax-tier-fidelity">Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)<a class="headerlink" href="#prompt-re-auditoria-externa-da-fase-26-ax-tier-fidelity" title="Permanent link">&para;</a></h1>
 <p>Copie tudo abaixo do divisor para o modelo validador. Ele não deve
@@ -7041,6 +7123,16 @@ sem solver. Antes dos grupos originais, reexecute:</p>
    BF26-R7-01..04, rodada 8, <code>READY_FOR_REAUDIT</code>, <code>CLOSED_VERIFIED</code>
    vedado, Fase 27 PLANNED).</li>
 </ol>
+<h2 id="adendo-rodada-corretiva-11-sobre-cb8f853">Adendo — rodada corretiva 11 (sobre cb8f853)<a class="headerlink" href="#adendo-rodada-corretiva-11-sobre-cb8f853" title="Permanent link">&para;</a></h2>
+<p>O veredito peer R10 reprovou cb8f853 com BF26-R10-PEER-01/02; está arquivado em VEREDITO_F26_PEER_R10.md. Examine o HEAD publicado da correção R11, registre seu SHA completo e não aceite resultados transferidos de outro checkout/ambiente.</p>
+<ol>
+<li>Reexecute test_sweep_counterproof_injected_emissions_fail. Os cinco PoCs peer (walrus, dict-subscript, lambda default, comprehension target e except-handler) precisam executar PROVED e cada sítio precisa aparecer como inesperado. Reexecute também as cinco formas R9 (tuple/list unpack, default, for e with/as).</li>
+<li>Confira as 12 variantes adicionais R11: list/tuple subscript, conditional expression, local dict/read, dict store/read, next(iter), match capture, generator expression, local function return, append transfer, lambda-call parameter e starred unpack. O fixture primeiro executa cada função e confirma PROVED; depois o sweep precisa identificar cada sítio. Não aceite apenas cobertura nominal ou teste que espera sucesso do scanner sem executar o fixture.</li>
+<li>Leia o coletor e desafie a alegação estrutural com variantes fora da lista, incluindo aliases aninhados, binding em AsyncFor/AsyncWith, parâmetros keyword-only, fluxo por container mutável e mutação dentro de função allowlisted. O resíduo declarado continua sendo fluxo por chamadas opacas, manipulação de <strong>dict</strong>/vars, import dinâmico/cross-module e forja deliberada in-process; reporte qualquer bypass que não caiba nele.</li>
+<li>Confira README, REMEDIATION_STATUS, STATUS_LINE e docs geradas contra o estado publicado. Execute test_phase26_status_claims_describe_published_state e confirme que nenhuma superfície afirma R10 local, uncommitted, unpushed ou pendente de publicação.</li>
+<li>Reexecute a prova financeira Decimal128 e a contraprova de overflow. Confirme Z3_OBLIGATION_TIMEOUT_MS &lt;= Z3_CAPSULE_TIMEOUT_MS (ambos 5000 ms neste HEAD), que UNKNOWN_TIMEOUT continua falhando fechado, e execute make test com Node disponível. Registre a versão real de Python, Node, gcc e Z3 e os números das duas descobertas; skip só vale com motivo observado no ambiente usado.</li>
+<li>Confira a mensagem do commit contra o diff. Estado obrigatório após esta rodada: Fase 26 READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até este parecer independente; Fase 27 PLANNED. Os gates locais não substituem a reauditoria nem promovem a fase.</li>
+</ol>
 
 
 
@@ -7093,13 +7185,13 @@ sem solver. Antes dos grupos originais, reexecute:</p>
         
         
           
-          <a href="../veredito-f26-peer-r3/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Veredito peer — Fase 26 rodada corretiva 2 (R3)">
+          <a href="../veredito-f26-peer-r10/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Veredito peer Muse R10 — Fase 26 (sobre cb8f853)">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Veredito peer — Fase 26 rodada corretiva 2 (R3)
+                Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
               </div>
             </div>
             <div class="md-footer__button md-icon">

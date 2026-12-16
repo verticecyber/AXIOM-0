@@ -456,3 +456,15 @@ sem solver. Antes dos grupos originais, reexecute:
    e o estado público (R7 publicada em `9ccd3c1`, dupla reprovação
    BF26-R7-01..04, rodada 8, `READY_FOR_REAUDIT`, `CLOSED_VERIFIED`
    vedado, Fase 27 PLANNED).
+
+
+## Adendo — rodada corretiva 11 (sobre cb8f853)
+
+O veredito peer R10 reprovou cb8f853 com BF26-R10-PEER-01/02; está arquivado em VEREDITO_F26_PEER_R10.md. Examine o HEAD publicado da correção R11, registre seu SHA completo e não aceite resultados transferidos de outro checkout/ambiente.
+
+1. Reexecute test_sweep_counterproof_injected_emissions_fail. Os cinco PoCs peer (walrus, dict-subscript, lambda default, comprehension target e except-handler) precisam executar PROVED e cada sítio precisa aparecer como inesperado. Reexecute também as cinco formas R9 (tuple/list unpack, default, for e with/as).
+2. Confira as 12 variantes adicionais R11: list/tuple subscript, conditional expression, local dict/read, dict store/read, next(iter), match capture, generator expression, local function return, append transfer, lambda-call parameter e starred unpack. O fixture primeiro executa cada função e confirma PROVED; depois o sweep precisa identificar cada sítio. Não aceite apenas cobertura nominal ou teste que espera sucesso do scanner sem executar o fixture.
+3. Leia o coletor e desafie a alegação estrutural com variantes fora da lista, incluindo aliases aninhados, binding em AsyncFor/AsyncWith, parâmetros keyword-only, fluxo por container mutável e mutação dentro de função allowlisted. O resíduo declarado continua sendo fluxo por chamadas opacas, manipulação de __dict__/vars, import dinâmico/cross-module e forja deliberada in-process; reporte qualquer bypass que não caiba nele.
+4. Confira README, REMEDIATION_STATUS, STATUS_LINE e docs geradas contra o estado publicado. Execute test_phase26_status_claims_describe_published_state e confirme que nenhuma superfície afirma R10 local, uncommitted, unpushed ou pendente de publicação.
+5. Reexecute a prova financeira Decimal128 e a contraprova de overflow. Confirme Z3_OBLIGATION_TIMEOUT_MS <= Z3_CAPSULE_TIMEOUT_MS (ambos 5000 ms neste HEAD), que UNKNOWN_TIMEOUT continua falhando fechado, e execute make test com Node disponível. Registre a versão real de Python, Node, gcc e Z3 e os números das duas descobertas; skip só vale com motivo observado no ambiente usado.
+6. Confira a mensagem do commit contra o diff. Estado obrigatório após esta rodada: Fase 26 READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até este parecer independente; Fase 27 PLANNED. Os gates locais não substituem a reauditoria nem promovem a fase.

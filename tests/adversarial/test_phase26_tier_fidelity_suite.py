@@ -118,6 +118,33 @@ class TestPhase26TierFidelity(unittest.TestCase):
            returning VerdictStatus.PROVED — or mutating an
            allowlisted function with a new formal emission — fails
            exactness.
+        4b. Formal-symbol bindings (R11 structural criterion, not a form
+           list): every new binding occurrence collected from the AST —
+           assignment/annassign/walrus targets, tuple/list/starred
+           decomposition, function and lambda parameters (positional,
+           kwonly, defaults), for/async-for and comprehension targets,
+           with/as targets, except-handler names (bound to the raise
+           arguments of the enclosing try), match captures, and
+           container/attribute mutation transfers — whose bound value
+           denotes VerdictStatus, a formal factory/mint, or (for except
+           handlers) contains such a symbol in a raise argument,
+           registers ``<FORMAL_BINDING:<symbol>>`` in the binding scope,
+           whether or not the bound name is later used. Value resolution
+           for references follows the same bindings flow-insensitively
+           through names, containers (dict/list/tuple/set subscript by
+           literal or dynamic key), conditionals, walrus/starred/await,
+           ``__members__``, constructor and ``getattr`` forms,
+           ``next``/``iter`` and local function returns, so a formal
+           member reached through any of those paths registers its
+           ``<FORMAL_REF:...>`` site at the use. Import declarations
+           themselves are not binding sites (their uses are); ordinary
+           assignments of formal member *values* keep their existing
+           ``<FORMAL_REF:...>`` sites at the member expression.
+           Declared residual: value flow through opaque calls,
+           ``__dict__``/``vars`` manipulation, dynamic import machinery
+           and cross-module re-export is not resolved; those paths are
+           either banned constructions (layer 3) or the declared
+           in-process residual of the registered threat model.
         5. Defense-in-depth for rogue files (explicitly NOT the
            completeness claim): a closed-constant string-shaped
            expression in an emitting position (return/assign/
@@ -435,6 +462,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     _target, _value = _alias_node.targets[0], _alias_node.value
                 elif isinstance(_alias_node, _ast.AnnAssign):
                     _target, _value = _alias_node.target, _alias_node.value
+                elif isinstance(_alias_node, _ast.NamedExpr):
+                    _target, _value = _alias_node.target, _alias_node.value
                 else:
                     continue
                 if isinstance(_target, _ast.Name) and _value is not None:
@@ -444,43 +473,128 @@ class TestPhase26TierFidelity(unittest.TestCase):
             # are introduced. Resolve only finite Python binding forms that
             # carry a reference to the formal-status enum.
             _scoped_assignment_sources = {}
+            # R11 structural binding inventory: every binding occurrence
+            # (scope, name, value expr, line, col, contains-check flag).
+            # Populated by _bind_alias_target and the parameter/handler/
+            # mutation collectors below; consumed after the resolver is
+            # defined. This is criterion-based, not a list of seen forms.
+            _binding_occurrences = []
+            _except_bound = {}
+            _function_returns = {}
+            _function_params = {}
+            for _fnode in _ast.walk(tree):
+                if isinstance(_fnode, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+                    _function_params[_fnode.name] = [
+                        a.arg for a in list(_fnode.args.posonlyargs)
+                        + list(_fnode.args.args) + list(_fnode.args.kwonlyargs)]
+
+            def _record_binding(_scope, _name, _value, _lineno, _col, _contains=False):
+                _binding_occurrences.append(
+                    (_scope, _name, _value, _lineno, _col, _contains))
 
             def _bind_alias_target(_target, _value, _scope):
                 if isinstance(_target, _ast.Name):
                     _scoped_assignment_sources[(_scope, _target.id)] = _value
+                    _record_binding(_scope, _target.id, _value,
+                                     _target.lineno, _target.col_offset)
                 elif isinstance(_target, _ast.Starred):
                     _bind_alias_target(_target.value, _value, _scope)
-                elif (isinstance(_target, (_ast.Tuple, _ast.List))
-                      and isinstance(_value, (_ast.Tuple, _ast.List))
-                      and len(_target.elts) == len(_value.elts)):
-                    for _t, _v in zip(_target.elts, _value.elts):
-                        _bind_alias_target(_t, _v, _scope)
+                elif isinstance(_target, (_ast.Tuple, _ast.List)):
+                    if (isinstance(_value, (_ast.Tuple, _ast.List))
+                            and len(_target.elts) == len(_value.elts)):
+                        for _t, _v in zip(_target.elts, _value.elts):
+                            _bind_alias_target(_t, _v, _scope)
+                    else:
+                        for _t in _target.elts:
+                            _bind_alias_target(_t, _value, _scope)
+                elif isinstance(_target, (_ast.Attribute, _ast.Subscript)):
+                    _record_binding(_scope, "<store>", _value,
+                                     _target.lineno, _target.col_offset)
+
+            def _element_value(_iter):
+                # Abstract element value of an iterable expression for a
+                # for/comprehension target: a literal element for a
+                # singleton, the whole literal tuple otherwise (the
+                # resolver picks any formal element), keys for a dict,
+                # else the iterable expression itself.
+                if isinstance(_iter, (_ast.List, _ast.Tuple, _ast.Set)):
+                    if len(_iter.elts) == 1:
+                        return _iter.elts[0]
+                    if len(_iter.elts) > 1:
+                        return _ast.Tuple(elts=list(_iter.elts), ctx=_ast.Load())
+                    return None
+                if isinstance(_iter, _ast.Dict):
+                    _keys = [k for k in _iter.keys if k is not None]
+                    if len(_keys) == 1:
+                        return _keys[0]
+                    if len(_keys) > 1:
+                        return _ast.Tuple(elts=list(_keys), ctx=_ast.Load())
+                    return None
+                return _iter
 
             def _context_bound_value(_expr):
                 if (isinstance(_expr, _ast.Call)
                         and (_dotted(_expr.func) or "").split(".")[-1] == "nullcontext"
                         and _expr.args):
                     return _expr.args[0]
-                return None
+                return _expr
 
             def _collect_scoped_bindings(_node, _scope="<module>"):
                 if isinstance(_node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
                     _fn_scope = f"{_scope}.{_node.name}" if _scope != "<module>" else _node.name
                     _all_args = list(_node.args.posonlyargs) + list(_node.args.args)
+                    _function_params[_node.name] = [a.arg for a in _all_args] + [
+                        a.arg for a in _node.args.kwonlyargs]
                     for _arg in _all_args + list(_node.args.kwonlyargs):
-                        _scoped_assignment_sources[(_fn_scope, _arg.arg)] = None
+                        _scoped_assignment_sources.setdefault((_fn_scope, _arg.arg), None)
                     if _node.args.vararg:
-                        _scoped_assignment_sources[(_fn_scope, _node.args.vararg.arg)] = None
+                        _scoped_assignment_sources.setdefault((_fn_scope, _node.args.vararg.arg), None)
                     if _node.args.kwarg:
-                        _scoped_assignment_sources[(_fn_scope, _node.args.kwarg.arg)] = None
+                        _scoped_assignment_sources.setdefault((_fn_scope, _node.args.kwarg.arg), None)
                     if _node.args.defaults:
                         for _arg, _default in zip(_all_args[-len(_node.args.defaults):], _node.args.defaults):
                             _scoped_assignment_sources[(_fn_scope, _arg.arg)] = _default
+                            _record_binding(_fn_scope, _arg.arg, _default,
+                                             _arg.lineno, _arg.col_offset)
                     for _arg, _default in zip(_node.args.kwonlyargs, _node.args.kw_defaults):
                         if _default is not None:
                             _scoped_assignment_sources[(_fn_scope, _arg.arg)] = _default
+                            _record_binding(_fn_scope, _arg.arg, _default,
+                                             _arg.lineno, _arg.col_offset)
+
+                    def _collect_returns(_n):
+                        if isinstance(_n, (_ast.FunctionDef, _ast.AsyncFunctionDef,
+                                           _ast.ClassDef, _ast.Lambda)):
+                            return
+                        if isinstance(_n, _ast.Return) and _n.value is not None:
+                            _function_returns.setdefault(_node.name, []).append(
+                                (_fn_scope, _n.value))
+                        for _ch in _ast.iter_child_nodes(_n):
+                            _collect_returns(_ch)
+                    for _stmt in _node.body:
+                        _collect_returns(_stmt)
                     for _stmt in _node.body:
                         _collect_scoped_bindings(_stmt, _fn_scope)
+                    return
+                if isinstance(_node, _ast.Lambda):
+                    _all_args = list(_node.args.posonlyargs) + list(_node.args.args)
+                    for _arg in _all_args + list(_node.args.kwonlyargs):
+                        _scoped_assignment_sources.setdefault((_scope, _arg.arg), None)
+                    if _node.args.vararg:
+                        _scoped_assignment_sources.setdefault((_scope, _node.args.vararg.arg), None)
+                    if _node.args.kwarg:
+                        _scoped_assignment_sources.setdefault((_scope, _node.args.kwarg.arg), None)
+                    if _node.args.defaults:
+                        for _arg, _default in zip(_all_args[-len(_node.args.defaults):], _node.args.defaults):
+                            _scoped_assignment_sources[(_scope, _arg.arg)] = _default
+                            _record_binding(_scope, _arg.arg, _default,
+                                             _arg.lineno, _arg.col_offset)
+                    for _arg, _default in zip(_node.args.kwonlyargs, _node.args.kw_defaults):
+                        if _default is not None:
+                            _scoped_assignment_sources[(_scope, _arg.arg)] = _default
+                            _record_binding(_scope, _arg.arg, _default,
+                                             _arg.lineno, _arg.col_offset)
+                    _collect_scoped_bindings(_node.body, _scope)
                     return
                 if isinstance(_node, _ast.ClassDef):
                     _cls_scope = f"{_scope}.{_node.name}" if _scope != "<module>" else _node.name
@@ -495,17 +609,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 elif isinstance(_node, _ast.NamedExpr):
                     _bind_alias_target(_node.target, _node.value, _scope)
                 elif isinstance(_node, (_ast.For, _ast.AsyncFor)):
-                    _loop_value = _node.iter
-                    if isinstance(_loop_value, (_ast.Tuple, _ast.List)):
-                        if len(_loop_value.elts) == 1:
-                            _loop_value = _loop_value.elts[0]
-                        elif len(_loop_value.elts) > 1:
-                            _loop_value = _ast.Tuple(elts=_loop_value.elts, ctx=_ast.Load())
-                        else:
-                            _loop_value = None
-                    else:
-                        _loop_value = None
-                    _bind_alias_target(_node.target, _loop_value, _scope)
+                    _bind_alias_target(_node.target, _element_value(_node.iter), _scope)
                     for _stmt in _node.body + _node.orelse:
                         _collect_scoped_bindings(_stmt, _scope)
                     return
@@ -519,10 +623,282 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     for _stmt in _node.body:
                         _collect_scoped_bindings(_stmt, _scope)
                     return
+                if isinstance(_node, (_ast.ListComp, _ast.SetComp,
+                                      _ast.GeneratorExp, _ast.DictComp)):
+                    for _gen in _node.generators:
+                        _bind_alias_target(_gen.target, _element_value(_gen.iter), _scope)
+                        _collect_scoped_bindings(_gen.iter, _scope)
+                        for _cond in _gen.ifs:
+                            _collect_scoped_bindings(_cond, _scope)
+                    if isinstance(_node, _ast.DictComp):
+                        _collect_scoped_bindings(_node.key, _scope)
+                        _collect_scoped_bindings(_node.value, _scope)
+                    else:
+                        _collect_scoped_bindings(_node.elt, _scope)
+                    return
+                _try_types = tuple(_t for _t in (
+                    getattr(_ast, "Try", None), getattr(_ast, "TryStar", None)) if _t)
+                if _try_types and isinstance(_node, _try_types):
+                    _raise_args = []
+
+                    def _collect_raises(_n):
+                        if isinstance(_n, (_ast.FunctionDef, _ast.AsyncFunctionDef,
+                                           _ast.ClassDef, _ast.Lambda)):
+                            return
+                        if isinstance(_n, _ast.Raise) and _n.exc is not None:
+                            if isinstance(_n.exc, _ast.Call):
+                                _raise_args.extend(_n.exc.args)
+                            else:
+                                _raise_args.append(_n.exc)
+                        for _ch in _ast.iter_child_nodes(_n):
+                            _collect_raises(_ch)
+                    for _stmt in _node.body:
+                        _collect_raises(_stmt)
+                    for _handler in _node.handlers:
+                        if _handler.name:
+                            _except_bound[(_scope, _handler.name)] = list(_raise_args)
+                            _synth = (_ast.Tuple(elts=list(_raise_args), ctx=_ast.Load())
+                                      if _raise_args else None)
+                            _scoped_assignment_sources[(_scope, _handler.name)] = _synth
+                            _record_binding(_scope, _handler.name, _synth,
+                                             _handler.lineno, _handler.col_offset, True)
+                        for _stmt in _handler.body:
+                            _collect_scoped_bindings(_stmt, _scope)
+                    for _stmt in _node.orelse + _node.finalbody:
+                        _collect_scoped_bindings(_stmt, _scope)
+                    return
+                _match_cls = getattr(_ast, "Match", None)
+                if _match_cls is not None and isinstance(_node, _match_cls):
+                    def _bind_pattern(_pat, _subject):
+                        if isinstance(_pat, _ast.MatchAs):
+                            if _pat.name:
+                                _scoped_assignment_sources[(_scope, _pat.name)] = _subject
+                                _record_binding(_scope, _pat.name, _subject,
+                                                 _pat.lineno, _pat.col_offset)
+                            if _pat.pattern is not None:
+                                _bind_pattern(_pat.pattern, _subject)
+                        elif isinstance(_pat, _ast.MatchStar):
+                            if _pat.name:
+                                _scoped_assignment_sources[(_scope, _pat.name)] = _subject
+                                _record_binding(_scope, _pat.name, _subject,
+                                                 _pat.lineno, _pat.col_offset)
+                        elif isinstance(_pat, _ast.MatchSequence):
+                            if (isinstance(_subject, (_ast.Tuple, _ast.List))
+                                    and len(_subject.elts) == len(_pat.patterns)):
+                                for _sp, _sv in zip(_pat.patterns, _subject.elts):
+                                    _bind_pattern(_sp, _sv)
+                            else:
+                                for _sp in _pat.patterns:
+                                    _bind_pattern(_sp, _subject)
+                        elif isinstance(_pat, _ast.MatchOr):
+                            for _sp in _pat.patterns:
+                                _bind_pattern(_sp, _subject)
+                        elif isinstance(_pat, _ast.MatchMapping):
+                            if (isinstance(_subject, _ast.Dict)
+                                    and len(_subject.values) == len(_pat.patterns)):
+                                for _sp, _sv in zip(_pat.patterns, _subject.values):
+                                    _bind_pattern(_sp, _sv)
+                            else:
+                                for _sp in _pat.patterns:
+                                    _bind_pattern(_sp, _subject)
+                            if _pat.rest:
+                                _scoped_assignment_sources[(_scope, _pat.rest)] = _subject
+                                _record_binding(_scope, _pat.rest, _subject,
+                                                 _pat.lineno, _pat.col_offset)
+                        elif isinstance(_pat, _ast.MatchClass):
+                            for _sp in list(_pat.patterns) + list(_pat.kwd_patterns):
+                                _bind_pattern(_sp, _subject)
+                    _collect_scoped_bindings(_node.subject, _scope)
+                    for _case in _node.cases:
+                        _bind_pattern(_case.pattern, _node.subject)
+                        if _case.guard is not None:
+                            _collect_scoped_bindings(_case.guard, _scope)
+                        for _stmt in _case.body:
+                            _collect_scoped_bindings(_stmt, _scope)
+                    return
+                if isinstance(_node, _ast.Call):
+                    _mut_args = []
+                    if (isinstance(_node.func, _ast.Attribute)
+                            and _node.func.attr in ("append", "extend", "insert", "update",
+                                                    "setdefault", "add")):
+                        _mut_args = list(_node.args)
+                    elif (isinstance(_node.func, _ast.Name)
+                            and _node.func.id == "setattr" and len(_node.args) >= 3):
+                        _mut_args = list(_node.args[2:])
+                    for _a in _mut_args:
+                        _record_binding(_scope, "<mutate>", _a, _a.lineno, _a.col_offset)
+                    _call_params = []
+                    if isinstance(_node.func, _ast.Lambda):
+                        _call_params = [a.arg for a in list(
+                            _node.func.args.posonlyargs) + list(_node.func.args.args)]
+                    elif (isinstance(_node.func, _ast.Name)
+                            and _node.func.id in _function_params):
+                        _call_params = list(_function_params[_node.func.id])
+                    for _pname, _aval in zip(_call_params, _node.args):
+                        _scoped_assignment_sources[(_scope, _pname)] = _aval
+                        _record_binding(_scope, _pname, _aval, _aval.lineno, _aval.col_offset)
+                    for _kw in _node.keywords:
+                        if _kw.arg:
+                            _scoped_assignment_sources[(_scope, _kw.arg)] = _kw.value
+                            _record_binding(_scope, _kw.arg, _kw.value,
+                                             _kw.value.lineno, _kw.value.col_offset)
                 for _child in _ast.iter_child_nodes(_node):
                     _collect_scoped_bindings(_child, _scope)
 
             _collect_scoped_bindings(tree)
+
+            def _is_class_path(_p):
+                return _p == "VerdictStatus" or (_p or "").endswith(".VerdictStatus")
+
+            def _is_formal_path(_p):
+                if not _p:
+                    return False
+                if _is_class_path(_p):
+                    return True
+                if _p.startswith("VerdictStatus."):
+                    _second = _p.split(".")[1]
+                    return _second in _FORMAL_NAMES or _second == "<dynamic>"
+                return _p.rsplit(".", 1)[-1] in _FORMAL_CALLS
+
+            def _name_source(_n, _scope):
+                _key = (_scope, _n.id)
+                if _key in _scoped_assignment_sources:
+                    return True, _scoped_assignment_sources[_key]
+                if _n.id in formal_aliases:
+                    return True, None
+                if _n.id in _assignment_sources:
+                    return True, _assignment_sources[_n.id]
+                return False, None
+
+            def _container_exprs(_n, _scope, _seen):
+                if isinstance(_n, (_ast.List, _ast.Tuple, _ast.Set)):
+                    return list(_n.elts)
+                if isinstance(_n, _ast.Dict):
+                    return list(_n.values)
+                if isinstance(_n, _ast.Name):
+                    if _n.id in _seen:
+                        return []
+                    _found, _src = _name_source(_n, _scope)
+                    if _found and _src is not None:
+                        return _container_exprs(_src, _scope, _seen | {_n.id})
+                    return []
+                if isinstance(_n, (_ast.NamedExpr, _ast.Starred, _ast.Await)):
+                    return _container_exprs(_n.value, _scope, _seen)
+                if isinstance(_n, _ast.IfExp):
+                    return (_container_exprs(_n.body, _scope, _seen)
+                            + _container_exprs(_n.orelse, _scope, _seen))
+                if isinstance(_n, _ast.BoolOp):
+                    _out = []
+                    for _v in _n.values:
+                        _out.extend(_container_exprs(_v, _scope, _seen))
+                    return _out
+                if isinstance(_n, _ast.Call):
+                    _fn = _n.func.id if isinstance(_n.func, _ast.Name) else (
+                        _n.func.attr if isinstance(_n.func, _ast.Attribute) else None)
+                    if _fn in ("iter", "list", "tuple", "set", "frozenset",
+                               "nullcontext", "reversed", "sorted") and _n.args:
+                        return _container_exprs(_n.args[0], _scope, _seen)
+                    return []
+                if isinstance(_n, _ast.Subscript):
+                    _out = []
+                    for _e in _subscript_element_exprs(_n, _scope, _seen):
+                        _out.extend(_container_exprs(_e, _scope, _seen))
+                    return _out
+                return []
+
+            def _unwrap_literal(_n, _scope, _seen):
+                if isinstance(_n, (_ast.List, _ast.Tuple, _ast.Set, _ast.Dict)):
+                    return _n
+                if isinstance(_n, _ast.Name):
+                    if _n.id in _seen:
+                        return None
+                    _found, _src = _name_source(_n, _scope)
+                    if _found and _src is not None:
+                        return _unwrap_literal(_src, _scope, _seen | {_n.id})
+                    return None
+                if isinstance(_n, (_ast.NamedExpr, _ast.Starred, _ast.Await)):
+                    return _unwrap_literal(_n.value, _scope, _seen)
+                if isinstance(_n, _ast.IfExp):
+                    return (_unwrap_literal(_n.body, _scope, _seen)
+                            or _unwrap_literal(_n.orelse, _scope, _seen))
+                if isinstance(_n, _ast.Call):
+                    _fn = _n.func.id if isinstance(_n.func, _ast.Name) else (
+                        _n.func.attr if isinstance(_n.func, _ast.Attribute) else None)
+                    if _fn in ("iter", "list", "tuple", "set", "frozenset",
+                               "nullcontext") and _n.args:
+                        return _unwrap_literal(_n.args[0], _scope, _seen)
+                return None
+
+            def _subscript_element_exprs(_n, _scope, _seen):
+                _base = _n.value
+                _bp = _resolve_formal_name(_base, _seen, _scope)
+                if _bp and _bp.startswith("__EXCEPT_ARGS__:"):
+                    _nm = _bp.split(":", 2)[2] if _bp.count(":") >= 2 else ""
+                    _args = _except_bound.get((_scope, _nm), [])
+                    if (isinstance(_n.slice, _ast.Constant)
+                            and isinstance(_n.slice.value, int)
+                            and not isinstance(_n.slice.value, bool)):
+                        _idx = _n.slice.value
+                        if _idx < 0:
+                            _idx += len(_args)
+                        return [_args[_idx]] if 0 <= _idx < len(_args) else []
+                    return list(_args)
+                _lit = _unwrap_literal(_base, _scope, _seen)
+                if isinstance(_lit, _ast.Dict):
+                    if isinstance(_n.slice, _ast.Constant):
+                        for _k, _v in zip(_lit.keys, _lit.values):
+                            if isinstance(_k, _ast.Constant) and _k.value == _n.slice.value:
+                                return [_v]
+                    return list(_lit.values)
+                _vals = (_container_exprs(_lit, _scope, _seen) if _lit is not None
+                         else _container_exprs(_base, _scope, _seen))
+                if (isinstance(_n.slice, _ast.Constant)
+                        and isinstance(_n.slice.value, int)
+                        and not isinstance(_n.slice.value, bool)):
+                    _idx = _n.slice.value
+                    if _idx < 0:
+                        _idx += len(_vals)
+                    return [_vals[_idx]] if 0 <= _idx < len(_vals) else []
+                return list(_vals)
+
+            def _resolve_call(_n, _scope, _seen):
+                _func = _n.func
+                _plain = _func.id if isinstance(_func, _ast.Name) else (
+                    _func.attr if isinstance(_func, _ast.Attribute) else None)
+                if isinstance(_func, _ast.Name) and _func.id == "getattr" and len(_n.args) >= 2:
+                    _bp = _resolve_formal_name(_n.args[0], _seen, _scope)
+                    if _is_class_path(_bp):
+                        if isinstance(_n.args[1], _ast.Constant) and isinstance(_n.args[1].value, str):
+                            return f"VerdictStatus.{_n.args[1].value}"
+                        return "VerdictStatus.<dynamic>"
+                    if _bp in ("axiomc", "axiomc.tiers") and isinstance(
+                            _n.args[1], _ast.Constant) and isinstance(_n.args[1].value, str):
+                        return f"axiomc.tiers.{_n.args[1].value}"
+                    return None
+                if _plain == "nullcontext" and _n.args:
+                    return _resolve_formal_name(_n.args[0], _seen, _scope)
+                if _plain in ("iter", "list", "tuple", "set", "frozenset",
+                              "reversed", "sorted") and _n.args:
+                    _r = _resolve_formal_name(_n.args[0], _seen, _scope)
+                    if _is_formal_path(_r):
+                        return _r
+                    for _e in _container_exprs(_n.args[0], _scope, _seen):
+                        _r = _resolve_formal_name(_e, _seen, _scope)
+                        if _is_formal_path(_r):
+                            return _r
+                    return None
+                if _plain == "next" and _n.args:
+                    return _resolve_formal_name(_n.args[0], _seen, _scope)
+                if isinstance(_func, _ast.Name) and _func.id in _function_returns:
+                    _call_key = f"<call:{_func.id}>"
+                    if _call_key in _seen:
+                        return None
+                    for _dscope, _ret in _function_returns[_func.id]:
+                        _r = _resolve_formal_name(_ret, _seen | {_call_key}, _dscope)
+                        if _is_formal_path(_r):
+                            return _r
+                    return None
+                return None
 
             def _resolve_formal_name(_n, _seen=frozenset(), _scope="<module>"):
                 if isinstance(_n, _ast.Name):
@@ -542,17 +918,91 @@ class TestPhase26TierFidelity(unittest.TestCase):
                             _assignment_sources[_n.id], _seen | {_n.id}, _scope)
                     return _n.id
                 if isinstance(_n, _ast.Attribute):
+                    if (_n.attr == "args" and isinstance(_n.value, _ast.Name)
+                            and (_scope, _n.value.id) in _except_bound):
+                        return f"__EXCEPT_ARGS__:{_scope}:{_n.value.id}"
                     _base = _resolve_formal_name(_n.value, _seen, _scope)
-                    return f"{_base}.{_n.attr}" if _base else None
-                if isinstance(_n, (_ast.Tuple, _ast.List)):
+                    if _base is None or _base.startswith("__EXCEPT_ARGS__"):
+                        return None
+                    if _is_class_path(_base):
+                        return f"VerdictStatus.{_n.attr}"
+                    return f"{_base}.{_n.attr}"
+                if isinstance(_n, _ast.NamedExpr):
+                    return _resolve_formal_name(_n.value, _seen, _scope)
+                if isinstance(_n, (_ast.Starred, _ast.Await)):
+                    return _resolve_formal_name(_n.value, _seen, _scope)
+                if isinstance(_n, _ast.IfExp):
+                    _r = _resolve_formal_name(_n.body, _seen, _scope)
+                    return _r if _is_formal_path(_r) else _resolve_formal_name(
+                        _n.orelse, _seen, _scope)
+                if isinstance(_n, _ast.BoolOp):
+                    for _v in _n.values:
+                        _r = _resolve_formal_name(_v, _seen, _scope)
+                        if _is_formal_path(_r):
+                            return _r
+                    return None
+                if isinstance(_n, (_ast.Tuple, _ast.List, _ast.Set)):
                     for _elt in _n.elts:
                         _candidate = _resolve_formal_name(_elt, _seen, _scope)
-                        if _candidate == "VerdictStatus" or (_candidate or "").endswith(".VerdictStatus"):
+                        if _is_formal_path(_candidate):
                             return _candidate
                     return None
+                if isinstance(_n, _ast.Dict):
+                    for _v in _n.values:
+                        _candidate = _resolve_formal_name(_v, _seen, _scope)
+                        if _is_formal_path(_candidate):
+                            return _candidate
+                    return None
+                if isinstance(_n, (_ast.ListComp, _ast.SetComp, _ast.GeneratorExp)):
+                    return _resolve_formal_name(_n.elt, _seen, _scope)
+                if isinstance(_n, _ast.DictComp):
+                    return _resolve_formal_name(_n.value, _seen, _scope)
+                if isinstance(_n, _ast.Subscript):
+                    if (isinstance(_n.value, _ast.Attribute)
+                            and _n.value.attr == "__members__"
+                            and _is_class_path(_resolve_formal_name(
+                                _n.value.value, _seen, _scope))):
+                        if (isinstance(_n.slice, _ast.Constant)
+                                and isinstance(_n.slice.value, str)):
+                            return f"VerdictStatus.{_n.slice.value}"
+                        return "VerdictStatus.<dynamic>"
+                    for _e in _subscript_element_exprs(_n, _scope, _seen):
+                        _r = _resolve_formal_name(_e, _seen, _scope)
+                        if _is_formal_path(_r):
+                            return _r
+                    _elems = _subscript_element_exprs(_n, _scope, _seen)
+                    return _resolve_formal_name(_elems[0], _seen, _scope) if _elems else None
+                if isinstance(_n, _ast.Call):
+                    return _resolve_call(_n, _scope, _seen)
+                return None
+
+            def _binding_symbol(_expr, _scope, _contains=False):
+                if _expr is None:
+                    return None
+                if _contains:
+                    for _sub in _ast.walk(_expr):
+                        if isinstance(_sub, (_ast.Name, _ast.Attribute,
+                                             _ast.Subscript, _ast.Call)):
+                            _p = _resolve_formal_name(_sub, _scope=_scope)
+                            if _is_class_path(_p):
+                                return "VerdictStatus"
+                            if _p and _p.rsplit(".", 1)[-1] in _FORMAL_CALLS:
+                                return _p.rsplit(".", 1)[-1]
+                    return None
+                _p = _resolve_formal_name(_expr, _scope=_scope)
+                if _is_class_path(_p):
+                    return "VerdictStatus"
+                if _p and _p.rsplit(".", 1)[-1] in _FORMAL_CALLS:
+                    return _p.rsplit(".", 1)[-1]
+                if _p in ("axiomc", "axiomc.tiers"):
+                    return "axiomc.tiers"
                 return None
 
             consts = []
+            for _bscope, _bname, _bval, _bln, _bcol, _bcontains in _binding_occurrences:
+                _bsym = _binding_symbol(_bval, _bscope, _bcontains)
+                if _bsym:
+                    consts.append((_bln, _bcol, _bscope, f"<FORMAL_BINDING:{_bsym}>"))
 
             def _bind(target, value_node, bound, kinds):
                 if isinstance(target, _ast.Name):
@@ -671,11 +1121,27 @@ class TestPhase26TierFidelity(unittest.TestCase):
                         _formal_base = _resolve_formal_name(child.value, _scope=nctx)
                         if _formal_base == "VerdictStatus" or (_formal_base or "").endswith(".VerdictStatus"):
                             consts.append((child.lineno, child.col_offset, nctx, f"<FORMAL_REF:VerdictStatus.{child.attr}>"))
+                    if isinstance(child, _ast.Subscript) and not child_cmp:
+                        _sub_path = _resolve_formal_name(child, _scope=nctx) or ""
+                        if _sub_path.startswith("VerdictStatus."):
+                            _second = _sub_path.split(".")[1]
+                            if _second in _FORMAL_NAMES or _second == "<dynamic>":
+                                consts.append((child.lineno, child.col_offset, nctx,
+                                               f"<FORMAL_REF:{_sub_path}>"))
                     if isinstance(child, _ast.Call):
                         _formal_path = _resolve_formal_name(child.func, _scope=nctx) or ""
                         _fname = _formal_path.rsplit(".", 1)[-1]
                         if _fname in _FORMAL_CALLS:
                             consts.append((child.lineno, child.col_offset, nctx, f"<FORMAL_CALL:{_fname}>"))
+                        if _formal_path == "VerdictStatus" or _formal_path.endswith(".VerdictStatus"):
+                            if (child.args and isinstance(child.args[0], _ast.Constant)
+                                    and isinstance(child.args[0].value, str)):
+                                if child.args[0].value in _FORMAL_NAMES:
+                                    consts.append((child.lineno, child.col_offset, nctx,
+                                                   f"<FORMAL_REF:VerdictStatus.{child.args[0].value}>"))
+                            elif child.args:
+                                consts.append((child.lineno, child.col_offset, nctx,
+                                               "<FORMAL_REF:VerdictStatus.<dynamic>>"))
                         if (_fname == "getattr" and len(child.args) >= 2
                                 and isinstance(child.args[1], _ast.Constant)
                                 and isinstance(child.args[1].value, str)
@@ -684,6 +1150,13 @@ class TestPhase26TierFidelity(unittest.TestCase):
                             if _enum_path == "VerdictStatus" or _enum_path.endswith(".VerdictStatus"):
                                 consts.append((child.lineno, child.col_offset, nctx,
                                                f"<FORMAL_REF:VerdictStatus.{child.args[1].value}>"))
+                        elif (_fname == "getattr" and len(child.args) >= 2
+                                and not (isinstance(child.args[1], _ast.Constant)
+                                         and isinstance(child.args[1].value, str))):
+                            _enum_path = _resolve_formal_name(child.args[0], _scope=nctx) or ""
+                            if _enum_path == "VerdictStatus" or _enum_path.endswith(".VerdictStatus"):
+                                consts.append((child.lineno, child.col_offset, nctx,
+                                               "<FORMAL_REF:VerdictStatus.<dynamic>>"))
                     if not registered and child_sink and not prohib_done and isinstance(child, (_ast.BinOp, _ast.JoinedStr, _ast.Call, _ast.Subscript, _ast.IfExp)):
                         marker = _prohibited_marker(child, bound, kinds, imps, local_defs)
                         if marker is not None:
@@ -1248,6 +1721,42 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('native/axiom_native.c', '<module>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
     }
 
+    def test_phase26_status_claims_describe_published_state(self):
+        # BF26-R10-PEER-01: the status surfaces inside a publishing commit
+        # must describe the published state, never the round as pending
+        # publication. Locked over the Phase 26 row/bullet/STATUS_LINE.
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "_ax_build_docs_claims", os.path.join(REPO_ROOT, "scripts", "build_documentacao.py"))
+        _bmod = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_bmod)
+        with open(os.path.join(REPO_ROOT, "README.md"), encoding="utf-8") as fh:
+            _readme = fh.read()
+        _row = [ln for ln in _readme.splitlines() if "AX-TIER-FIDELITY" in ln]
+        self.assertEqual(len(_row), 1)
+        with open(os.path.join(REPO_ROOT, "REMEDIATION_STATUS_v0.9.0-alpha.md"),
+                  encoding="utf-8") as fh:
+            _rem = fh.read()
+        _bullet = [ln for ln in _rem.splitlines()
+                   if ln.startswith("- [ ] **Phase 26 ")]
+        self.assertEqual(len(_bullet), 1)
+        _surfaces = {"README": _row[0], "REMEDIATION": _bullet[0],
+                     "STATUS_LINE": _bmod.STATUS_LINE}
+        _banned = ("is local", "local:", "checkout local", "uncommitted",
+                   "unpushed", "not committed", "current working tree",
+                   "ainda não foi commitada", "sem commit/push",
+                   "not yet committed", "remains local", "em andamento")
+        for _name, _text in _surfaces.items():
+            _low = _text.lower()
+            for _phrase in _banned:
+                self.assertNotIn(_phrase, _low, f"{_name} pending-publication claim: {_phrase}")
+            self.assertIn("READY_FOR_REAUDIT", _text, _name)
+            self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("PLANNED", _text, _name)
+        self.assertIn("cb8f853", _surfaces["README"])
+        self.assertIn("cb8f853", _surfaces["REMEDIATION"])
+        self.assertIn("cb8f853", _surfaces["STATUS_LINE"])
+
     def test_lens_formal_badge_requires_solver_evidence(self):
         from axiomc.lens import render_node_lens
 
@@ -1451,6 +1960,137 @@ def rogue_with_binding():
                     for site in unexpected7),
                 f"{_fn} binding of VerdictStatus escaped the sweep")
 
+
+        # R11 (BF26-R10-PEER-02): structural binding criterion. Every new
+        # binding of the formal symbol registers a site by default, and
+        # references resolve through the binding/container/call flow.
+        # The five peer forms execute PROVED; the variants guard the
+        # criterion against a sixth common binding form. The static
+        # gate must flag every function below.
+        _r11_source = """from axiomc.tiers import VerdictStatus
+
+
+def rogue_r11_walrus():
+    return (a := VerdictStatus).PROVED
+
+
+def rogue_r11_dict_subscript():
+    return {'x': VerdictStatus}['x'].PROVED
+
+
+def rogue_r11_lambda_default():
+    return (lambda a=VerdictStatus: a.PROVED)()
+
+
+def rogue_r11_comprehension():
+    return [a.PROVED for a in [VerdictStatus]][0]
+
+
+def rogue_r11_except():
+    try:
+        raise ValueError(VerdictStatus)
+    except Exception as e:
+        return e.args[0].PROVED
+
+
+def rogue_r11_list_subscript():
+    return [VerdictStatus][0].PROVED
+
+
+def rogue_r11_tuple_subscript():
+    return (VerdictStatus,)[0].PROVED
+
+
+def rogue_r11_conditional():
+    x = VerdictStatus if True else None
+    return x.PROVED
+
+
+def rogue_r11_dict_var():
+    d = {'x': VerdictStatus}
+    return d['x'].PROVED
+
+
+def rogue_r11_dict_store():
+    d = {}
+    d['x'] = VerdictStatus
+    return d['x'].PROVED
+
+
+def rogue_r11_iter_next():
+    return next(iter([VerdictStatus])).PROVED
+
+
+def rogue_r11_match():
+    match [VerdictStatus]:
+        case [a]:
+            return a.PROVED
+
+
+def rogue_r11_genexp():
+    return next(a.PROVED for a in [VerdictStatus])
+
+
+def _r11_getter():
+    return VerdictStatus
+
+
+def rogue_r11_func_return():
+    return _r11_getter().PROVED
+
+
+def rogue_r11_append():
+    xs = []
+    xs.append(VerdictStatus)
+    return xs[0].PROVED
+
+
+def rogue_r11_lambda_call():
+    return (lambda a: a.PROVED)(VerdictStatus)
+
+
+def rogue_r11_star():
+    *xs, = [VerdictStatus]
+    return xs[0].PROVED
+"""
+        _r11_path = os.path.join(tmp_root, "axiomc", "rogue_r11_bindings.py")
+        with open(_r11_path, "w", encoding="utf-8") as fh:
+            fh.write(_r11_source)
+        compile(_r11_source, _r11_path, "exec")
+        _r11_ns = {}
+        exec(compile(_r11_source, _r11_path, "exec"), _r11_ns)
+        _r11_fns = ("rogue_r11_walrus", "rogue_r11_dict_subscript",
+                    "rogue_r11_lambda_default", "rogue_r11_comprehension",
+                    "rogue_r11_except", "rogue_r11_list_subscript",
+                    "rogue_r11_tuple_subscript", "rogue_r11_conditional",
+                    "rogue_r11_dict_var", "rogue_r11_dict_store",
+                    "rogue_r11_iter_next", "rogue_r11_match", "rogue_r11_genexp",
+                    "rogue_r11_func_return", "rogue_r11_append",
+                    "rogue_r11_lambda_call", "rogue_r11_star")
+        for _fn in _r11_fns:
+            self.assertEqual(str(_r11_ns[_fn]()), "PROVED", _fn)
+        found8 = self._collect_proved_sites(tmp_root)
+        unexpected8 = found8 - set(self._EXPECTED_PROVED_SITES)
+        for _fn in _r11_fns:
+            self.assertTrue(
+                any(site[0] == "axiomc/rogue_r11_bindings.py"
+                    and site[1] == _fn
+                    for site in unexpected8),
+                f"R11 binding form {_fn} escaped the sweep")
+        for _fn in ("rogue_r11_walrus", "rogue_r11_lambda_default",
+                    "rogue_r11_comprehension", "rogue_r11_except"):
+            self.assertTrue(
+                any(site[0] == "axiomc/rogue_r11_bindings.py"
+                    and site[1] == _fn
+                    and site[2] == "<FORMAL_BINDING:VerdictStatus>"
+                    for site in unexpected8),
+                f"R11 binding site missing for {_fn}")
+        self.assertTrue(
+            any(site[0] == "axiomc/rogue_r11_bindings.py"
+                and site[1] == "rogue_r11_dict_subscript"
+                and site[2] == "<FORMAL_REF:VerdictStatus.PROVED>"
+                for site in unexpected8),
+            "R11 dict-subscript formal reference not detected")
 
     def test_sweep_dynamic_forms_detected(self):
         # BF26-R2-01 + BF26-R4-01 + BF26-R5-LUNA-01/02 + BF26-R5-PEER-01 +
