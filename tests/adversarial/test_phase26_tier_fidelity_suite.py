@@ -99,13 +99,23 @@ class TestPhase26TierFidelity(unittest.TestCase):
            stringification (#param / digraph %:) in #define bodies
            (comments normalized to whitespace first, so #/**/x is
            caught). Pure token pasting (##) without stringification
-           remains a declared residual. In an emission sink, reflective
+           remains a declared residual. In any expression context
+           (statement or compound/function/class header), reflective
            access through vars/globals/locals, getattr, importlib's
            import_module, operator.attrgetter, module/class __dict__,
            sys.modules, or __getattribute__ registers a dedicated
            <DYNAMIC_FORMAL_ACCESS:...> marker. Import aliases and local
            aliases are resolved. Benign dynamic getattr sites are
            allowlisted per exact occurrence in the central inventory.
+           R13 structural criterion (BF26-R12-PEER-01): reflective
+           access in any expression context is a site BY DEFAULT, not by
+           enumerated form — any reflective primitive (namespace/
+           member tables such as inspect.getmembers, the __builtins__
+           table in dict or module form, frame/function/class
+           introspection attributes, dynamic-import machinery, or a
+           reflective builtin passed as a value through containers,
+           partial/reduce/map or defaults) registers the marker
+           whether or not its exact spelling was seen before.
         4. Formal-birth references (round 8 proveniência): any
            reference to a FORMAL_CLAIMING_STATUSES member of
            VerdictStatus outside a comparison context (member operand
@@ -1108,7 +1118,11 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     if _n.id in _reflection_imports:
                         return _reflection_imports[_n.id]
                     if _n.id in ("vars", "globals", "locals", "getattr",
-                                 "import_module", "attrgetter"):
+                                 "import_module", "attrgetter", "getmembers",
+                                 "getmembers_static", "getattr_static",
+                                 "getclosurevars", "_getframe",
+                                 "get_referrers", "get_referents",
+                                 "get_objects", "__builtins__"):
                         return _n.id
                     if _n.id in _seen:
                         return None
@@ -1162,9 +1176,126 @@ class TestPhase26TierFidelity(unittest.TestCase):
                                 or _formal_base in ("axiomc", "axiomc.tiers")
                                 or _is_class_path(_formal_base)):
                             return "module/class dictionary subscript"
+                # R13 structural pass (BF26-R12-PEER-01): reflective
+                # access in an emission sink is a site by default.
+                # The first pass above preserves the exact reasons of
+                # already-inventoried sites; this pass catches every
+                # other reflective primitive by category, not by the
+                # spelling a previous round happened to enumerate:
+                # member/namespace tables (inspect.getmembers and
+                # kin), the __builtins__ table (dict or module form),
+                # frame/function/class introspection attributes,
+                # dynamic-import machinery, and reflective builtins
+                # passed as values (containers, partial/reduce/map,
+                # defaults) instead of called directly.
+                _REFLECTIVE_CALL_LEAVES = {
+                    "getmembers", "getmembers_static", "getattr_static",
+                    "getclosurevars", "getmodule", "getfile",
+                    "get_referrers", "get_referents", "get_objects",
+                    "_getframe", "resolve_name", "locate",
+                    "find_spec", "spec_from_file_location",
+                    "module_from_spec", "get_loader", "find_loader",
+                    "run_module", "run_path", "itemgetter",
+                    "methodcaller", "get_type_hints",
+                }
+                _REFLECTIVE_ATTR_LEAVES = {
+                    "__dict__", "__getattribute__", "__getattr__",
+                    "__builtins__", "__globals__", "__closure__",
+                    "__code__", "__class__", "__bases__", "__base__",
+                    "__mro__", "__subclasses__", "__members__",
+                    "_member_map_", "_value2member_map_", "__loader__",
+                    "__spec__", "__wrapped__", "__func__", "__self__",
+                    "__objclass__", "f_globals", "f_locals",
+                    "f_builtins", "gi_frame", "cr_frame", "ag_frame",
+                }
+                _REFLECTIVE_MODULES = {
+                    "inspect", "pydoc", "pkgutil", "importlib",
+                    "operator", "gc", "sys", "builtins", "types",
+                    "runpy", "marshal", "pickle", "codeop", "typing",
+                    "weakref", "copy", "ctypes", "code",
+                }
+                _REFLECTIVE_QUALIFIED_LEAVES = _REFLECTIVE_CALL_LEAVES | {
+                    "getattr", "vars", "globals", "locals", "eval",
+                    "exec", "compile", "__import__", "modules",
+                    "currentframe", "stack", "trace", "signature",
+                    "getsource", "getsourcelines", "getfullargspec",
+                    "getargvalues", "getcallargs", "classify_class_attrs",
+                    "FunctionType", "MethodType", "CodeType",
+                    "SourceFileLoader", "ExtensionFileLoader",
+                    "loads", "load", "attrgetter", "import_module",
+                    "get_type_hints", "get_origin", "get_args", "ref",
+                    "proxy", "WeakMethod", "copy", "deepcopy",
+                    "pythonapi", "runcode", "load_module",
+                    "exec_module", "create_module",
+                }
+                _REFLECTIVE_VALUE_NAMES = {
+                    "vars", "globals", "locals", "getattr", "eval",
+                    "exec", "__import__", "__builtins__", "getmembers",
+                    "getmembers_static", "getattr_static",
+                    "getclosurevars", "import_module", "attrgetter",
+                    "_getframe", "get_referrers", "get_referents",
+                    "get_objects",
+                }
+                def _root_mentions_formal(_r, _sc):
+                    for _p in _ast.walk(_r):
+                        if isinstance(_p, (_ast.Name, _ast.Attribute,
+                                           _ast.Subscript, _ast.Call)):
+                            _rp = _resolve_formal_name(_p, _scope=_sc) or ""
+                            if (_is_formal_path(_rp)
+                                    or _rp in ("axiomc", "axiomc.tiers")
+                                    or _rp.endswith(".VerdictStatus")):
+                                return True
+                    return False
+                _direct_funcs = {
+                    id(_p.func) for _p in _ast.walk(_root)
+                    if isinstance(_p, _ast.Call)}
+                for _part in _ast.walk(_root):
+                    if isinstance(_part, _ast.Name):
+                        if (_part.id in _REFLECTIVE_VALUE_NAMES
+                                and id(_part) not in _direct_funcs):
+                            return _part.id
+                    elif isinstance(_part, _ast.Attribute):
+                        if _part.attr in _REFLECTIVE_ATTR_LEAVES:
+                            return _part.attr
+                        _path = _reflection_path(_part, _scope) or ""
+                        _segments = _path.split(".")
+                        if _part.attr in ("copy", "deepcopy"):
+                            # Benign AST/program copying is production
+                            # routine; copying the formal symbol itself
+                            # is reflective emission.
+                            if _root_mentions_formal(_root, _scope):
+                                return _part.attr
+                        elif (len(_segments) >= 2
+                                and _segments[-1] in _REFLECTIVE_QUALIFIED_LEAVES
+                                and any(_s in _REFLECTIVE_MODULES
+                                        for _s in _segments[:-1])):
+                            return _segments[-1]
+                    elif isinstance(_part, _ast.Call):
+                        _func_path = _reflection_path(_part.func, _scope) or ""
+                        _leaf = _func_path.rsplit(".", 1)[-1]
+                        if _leaf in ("copy", "deepcopy"):
+                            if _root_mentions_formal(_root, _scope):
+                                return _leaf
+                        elif _leaf in _REFLECTIVE_CALL_LEAVES:
+                            return _leaf
+                        # Reflective attribute named by string literal:
+                        # getattr(x, '__dict__'), getattr(inspect,
+                        # 'getmembers'), attrgetter('__globals__...').
+                        if _leaf in ("getattr", "getattr_static",
+                                     "attrgetter") and _part.args:
+                            _name_arg = (_part.args[1] if _leaf != "attrgetter"
+                                         and len(_part.args) >= 2
+                                         else _part.args[0])
+                            if (isinstance(_name_arg, _ast.Constant)
+                                    and isinstance(_name_arg.value, str)):
+                                _first = _name_arg.value.split(".")[0]
+                                if (_first in _REFLECTIVE_ATTR_LEAVES
+                                        or _first in _REFLECTIVE_VALUE_NAMES
+                                        or _first in _REFLECTIVE_CALL_LEAVES):
+                                    return _leaf
                 return None
 
-            def visit(node, ctx, bound, kinds, in_sink=False, prohib_done=False, cmp_ctx=False):
+            def visit(node, ctx, bound, kinds, in_sink=False, prohib_done=False, cmp_ctx=False, refl_done=False):
                 for child in _ast.iter_child_nodes(node):
                     nctx = ctx
                     if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
@@ -1176,9 +1307,68 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     if isinstance(node, _ast.Expr) and child is getattr(node, "value", None) and isinstance(child, _ast.Call) and isinstance(child.func, _ast.Name) and child.func.id == "print":
                         child_sink = True
                     child_prohib_done = prohib_done
+                    child_refl_done = refl_done
                     registered = False
-                    if child_sink and not prohib_done:
+                    # R13: reflective access is a site in ANY
+                    # expression context, not only emission sinks —
+                    # evaluated once per simple statement (its walk
+                    # covers nested expressions/lambdas/comprehensions)
+                    # and once per compound/function/class header.
+                    # Benign literal getattr declines in
+                    # _reflection_reason; exact benign occurrences are
+                    # allowlisted per occurrence in the inventory.
+                    if not refl_done and isinstance(child, (
+                            _ast.Expr, _ast.Assign, _ast.AnnAssign,
+                            _ast.AugAssign, _ast.Return, _ast.Raise,
+                            _ast.Assert, _ast.Delete)):
                         _reflection = _reflection_reason(child, nctx)
+                        child_refl_done = True
+                        if _reflection:
+                            consts.append((child.lineno, child.col_offset, nctx,
+                                           f"<DYNAMIC_FORMAL_ACCESS:{_reflection}>"))
+                            registered = True
+                    elif not refl_done:
+                        _headers = []
+                        if isinstance(child, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+                            _headers = (list(child.decorator_list)
+                                        + list(child.args.defaults)
+                                        + [d for d in child.args.kw_defaults if d]
+                                        + [a.annotation for a in
+                                           list(child.args.posonlyargs)
+                                           + list(child.args.args)
+                                           + list(child.args.kwonlyargs)
+                                           if a.annotation]
+                                        + ([child.returns] if child.returns else []))
+                        elif isinstance(child, _ast.ClassDef):
+                            _headers = (list(child.decorator_list)
+                                        + list(child.bases)
+                                        + [k.value for k in child.keywords])
+                        elif isinstance(child, (_ast.For, _ast.AsyncFor)):
+                            _headers = [child.iter]
+                        elif isinstance(child, (_ast.While, _ast.If)):
+                            _headers = [child.test]
+                        elif isinstance(child, (_ast.With, _ast.AsyncWith)):
+                            _headers = [i.context_expr for i in child.items]
+                        elif isinstance(child, _ast.ExceptHandler):
+                            _headers = [child.type] if child.type else []
+                        _match_cls = getattr(_ast, "Match", None)
+                        if _match_cls is not None and isinstance(child, _match_cls):
+                            _headers = [child.subject]
+                        for _header in _headers:
+                            _reflection = _reflection_reason(_header, nctx)
+                            if _reflection:
+                                consts.append((_header.lineno, _header.col_offset,
+                                               nctx,
+                                               f"<DYNAMIC_FORMAL_ACCESS:{_reflection}>"))
+                                registered = True
+                    if child_sink and not refl_done and not child_refl_done:
+                        # Evaluate reflection once at the sink root;
+                        # its walk covers the whole subtree, and
+                        # re-evaluating descendants would misread a
+                        # directly-called benign getattr name as a
+                        # reflective builtin passed as a value.
+                        _reflection = _reflection_reason(child, nctx)
+                        child_refl_done = True
                         if _reflection:
                             consts.append((child.lineno, child.col_offset, nctx,
                                            f"<DYNAMIC_FORMAL_ACCESS:{_reflection}>"))
@@ -1263,7 +1453,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
                     if isinstance(child, (_ast.For, _ast.While)) and _visit_loops(child, nctx, bound, kinds, child_sink):
                         pass
                     else:
-                        visit(child, nctx, bound, kinds, child_sink, child_prohib_done, child_cmp)
+                        visit(child, nctx, bound, kinds, child_sink, child_prohib_done, child_cmp, child_refl_done)
                     _propagate(child, nctx, bound, kinds)
 
             visit(tree, "<module>", {}, {})
@@ -1662,6 +1852,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/merkle_cache.py', 'AxiomMerkleCache._read_bytes_nofollow', '<UNFOLDED_CLOSED_STRING_EXPR:method:join>', 0): 'defense-in-depth marker (R8 layer 5): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
         ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<UNFOLDED_CLOSED_STRING_EXPR:call:bytes>', 0): 'defense-in-depth marker (R8 layer 5): native-invocation marshaling (path join / argument bytes) from constants; audited: ctypes call preparation, constructs no tier status',
         ('axiomc/multi_theory.py', 'verify_systems_qfbv', '<FORMAL_CALL:_mint_evidence>', 0): 'verifier birth point — solver executed and validated immediately before the private mint at this exact point; evidence stored on the result object',
+        ('axiomc/replay.py', 'replay_execution', '<DYNAMIC_FORMAL_ACCESS:getattr>', 0): 'exact benign exception: reads a named integer telemetry counter field (bk from a fixed literal tuple) off the C11 telemetry struct for boundary comparison; no formal tier/status is read or emitted',
         ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node', '<DYNAMIC_FORMAL_ACCESS:getattr>', 0): 'exact benign exception: resolves a generated native C entrypoint by symbol name on ctypes.CDLL; the symbol is configured and called as a C function, not used as a formal tier/status',
         ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<DYNAMIC_FORMAL_ACCESS:getattr>', 0): 'exact benign exception: resolves the generated native C entrypoint by symbol name on ctypes.CDLL, with a hashed-name fallback; no formal status is created or emitted',
         ('axiomc/merkle_cache.py', 'AxiomMerkleCache.invoke_node_structured', '<DYNAMIC_FORMAL_ACCESS:getattr>', 1): 'exact benign exception: hashed-name fallback for the generated native C entrypoint on ctypes.CDLL; no formal status is created or emitted',
@@ -1842,7 +2033,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         _rem_rows = [ln for ln in _rem.splitlines()
                      if ln.startswith("- [ ] **Phase 26 ")]
         self.assertEqual(len(_rem_rows), 1)
-        _rem_current = _rem.split("### Phase 26 R12 adversarial correction", 1)[1]
+        _rem_current = _rem.split("### Phase 26 R13 adversarial correction", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
                      "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md")
         _plan_rows = [ln for ln in _plan.splitlines()
@@ -1850,14 +2041,14 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertEqual(len(_plan_rows), 1)
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 12", 1)[1]
-        _report = read("docs/project/auditoria-fase26/AX-PHASE26-013_RODADA12_RELATORIO.md")
+        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 13", 1)[1]
+        _report = read("docs/project/auditoria-fase26/AX-PHASE26-014_RODADA13_RELATORIO.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION": _rem_current,
                      "PLAN": _plan_rows[0], "GOV": _gov_current,
                      "STATUS_LINE": _bmod.STATUS_LINE, "REPORT": _report}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
-                   "remains local", "R12 pending", "R12 pendente")
+                   "remains local", "R13 pending", "R13 pendente")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
@@ -1866,10 +2057,10 @@ class TestPhase26TierFidelity(unittest.TestCase):
             self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("PLANNED", _text, _name)
-            self.assertIn("c00490f", _text, _name)
-            self.assertIn("BF26-R11-PEER-01", _text, _name)
-        self.assertIn("vars(tiers)", _report)
-        self.assertIn("tiers.__dict__", _report)
+            self.assertIn("b96861d", _text, _name)
+            self.assertIn("BF26-R12-PEER-01", _text, _name)
+        self.assertIn("inspect.getmembers", _report)
+        self.assertIn("__builtins__", _report)
         self.assertIn("39", _report)
         self.assertIn("352", _report)
         self.assertIn("219", _report)
@@ -2315,10 +2506,12 @@ async def p_async_with_binding():
         self.assertEqual(escaped, [], f"additional bindings escaped: {escaped}")
 
     def test_sweep_reflective_formal_accesses_detected(self):
-        # BF26-R11-PEER-01 + adversarial R12: execute reflective access
-        # through module/class dictionaries, namespace tables, dynamic
-        # imports, attribute APIs and aliases; the sweep must mark every
-        # emission in a return sink.
+        # BF26-R11-PEER-01 + adversarial R12 + BF26-R12-PEER-01 (R13):
+        # execute reflective access through module/class dictionaries,
+        # namespace/member tables (inspect.getmembers), the
+        # __builtins__ table, dynamic imports, attribute APIs, aliases
+        # and reflective builtins passed as values; the sweep must mark
+        # every emission in a return sink by default, not by spelling.
         tmp_root = os.path.join(self.tmp, "sweep_reflective")
         os.makedirs(os.path.join(tmp_root, "axiomc"))
         source = """import axiomc.tiers as tiers
@@ -2329,6 +2522,16 @@ from importlib import import_module as load_module
 import operator
 from operator import attrgetter as get_path
 from builtins import vars as get_vars
+import inspect
+from inspect import getmembers as gm
+import builtins
+from builtins import getattr as bget
+import functools
+import typing
+import weakref
+import copy
+import pkgutil
+import pydoc
 
 
 def p_vars_module():
@@ -2456,6 +2659,123 @@ def p_object_getattribute_dict_get():
 
 def p_type_getattribute_dict_subscript():
     return type(tiers).__getattribute__(tiers, '__dict__')['VerdictStatus'].PROVED
+
+
+def p_getmembers():
+    return dict(inspect.getmembers(tiers))['VerdictStatus'].PROVED
+
+
+def p_getmembers_alias():
+    return dict(gm(tiers))['VerdictStatus'].PROVED
+
+
+def p_getmembers_container():
+    return dict([inspect.getmembers][0](tiers))['VerdictStatus'].PROVED
+
+
+def p_getmembers_comprehension():
+    return {k: v for k, v in inspect.getmembers(tiers)}['VerdictStatus'].PROVED
+
+
+def p_getattr_static():
+    return inspect.getattr_static(tiers, 'VerdictStatus').PROVED
+
+
+def p_builtins_subscript():
+    return __builtins__['getattr'](tiers, 'VerdictStatus').PROVED
+
+
+def p_builtins_get():
+    return __builtins__.get('vars')(tiers)['VerdictStatus'].PROVED
+
+
+def p_builtins_module():
+    return builtins.getattr(tiers, 'VerdictStatus').PROVED
+
+
+def p_builtins_import_alias():
+    return bget(tiers, 'VerdictStatus').PROVED
+
+
+def p_builtins_dict():
+    return builtins.__dict__['getattr'](tiers, 'VerdictStatus').PROVED
+
+
+def p_getattr_partial():
+    return functools.partial(getattr, tiers, 'VerdictStatus')().PROVED
+
+
+def p_getattr_reduce():
+    return functools.reduce(getattr, ['VerdictStatus', 'PROVED'], tiers)
+
+
+def p_vars_map():
+    return list(map(vars, [tiers]))[0]['VerdictStatus'].PROVED
+
+
+def p_getattr_default():
+    return (lambda g=getattr: g(tiers, 'VerdictStatus').PROVED)()
+
+
+def p_getattr_container():
+    return {'g': getattr}['g'](tiers, 'VerdictStatus').PROVED
+
+
+def p_member_map():
+    return tiers.VerdictStatus._member_map_['PROVED']
+
+
+def p_members_get():
+    return tiers.VerdictStatus.__members__.get('PROVED')
+
+
+def p_resolve_name():
+    return pkgutil.resolve_name('axiomc.tiers:VerdictStatus').PROVED
+
+
+def p_pydoc_locate():
+    return pydoc.locate('axiomc.tiers.VerdictStatus').PROVED
+
+
+def p_frame_globals():
+    return sys._getframe().f_globals['tiers'].VerdictStatus.PROVED
+
+
+def p_function_globals():
+    def inner():
+        return tiers
+    return inner.__globals__['tiers'].VerdictStatus.PROVED
+
+
+def p_type_hints():
+    def annotated(x: tiers.VerdictStatus):
+        pass
+    return typing.get_type_hints(annotated)['x'].PROVED
+
+
+def p_weakref():
+    return weakref.ref(tiers.VerdictStatus)().PROVED
+
+
+def p_copy_formal():
+    return copy.copy(tiers.VerdictStatus).PROVED
+
+def _emit(value):
+    return value
+
+
+def p_reflection_call_argument():
+    return _emit(dict(inspect.getmembers(tiers))['VerdictStatus'].PROVED)
+
+
+def p_reflection_for_header():
+    for value in [dict(inspect.getmembers(tiers))['VerdictStatus'].PROVED]:
+        return value
+
+
+def p_reflection_default_header(
+        value=dict(inspect.getmembers(tiers))['VerdictStatus'].PROVED):
+    return value
 """
         path = os.path.join(tmp_root, "axiomc", "rogue_reflection.py")
         with open(path, "w", encoding="utf-8") as fh:
@@ -2476,7 +2796,17 @@ def p_type_getattribute_dict_subscript():
             "p_globals_get", "p_locals_get", "p_sys_modules_get",
             "p_class_dict_get", "p_vars_class_get",
             "p_object_getattribute_dict_get",
-            "p_type_getattribute_dict_subscript")
+            "p_type_getattribute_dict_subscript",
+            "p_getmembers", "p_getmembers_alias", "p_getmembers_container",
+            "p_getmembers_comprehension", "p_getattr_static",
+            "p_builtins_subscript", "p_builtins_get", "p_builtins_module",
+            "p_builtins_import_alias", "p_builtins_dict", "p_getattr_partial",
+            "p_getattr_reduce", "p_vars_map", "p_getattr_default",
+            "p_getattr_container", "p_member_map", "p_members_get",
+            "p_resolve_name", "p_pydoc_locate", "p_frame_globals",
+            "p_function_globals", "p_type_hints", "p_weakref",
+            "p_copy_formal", "p_reflection_call_argument",
+            "p_reflection_for_header", "p_reflection_default_header")
         for name in functions:
             self.assertEqual(str(namespace[name]()), "PROVED", name)
         found = self._collect_proved_sites(tmp_root)
