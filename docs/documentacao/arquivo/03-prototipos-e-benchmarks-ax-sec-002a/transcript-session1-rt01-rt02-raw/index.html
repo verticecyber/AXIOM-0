@@ -3259,6 +3259,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -5486,6 +5490,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../auditoria-fase26/ax-phase26-011-rodada10-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE26-011 — Correção da rodada 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../auditoria-fase26/ax-phase26-reaudit-2f8b61b/" class="md-nav__link">
         
   
@@ -5830,6 +5862,34 @@
     
   
     Veredito peer — Fase 26, rodada corretiva 7
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria-fase26/veredito-f26-peer-r9/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 26, rodada corretiva 9
   
 
     
@@ -6235,7 +6295,7 @@
 <h1 id="transcript_session1_rt01_rt02_rawlog">transcript_session1_RT01_RT02_raw.log<a class="headerlink" href="#transcript_session1_rt01_rt02_rawlog" title="Permanent link">&para;</a></h1>
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/transcript_session1_RT01_RT02_raw.log</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela re-auditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21–25 por re-auditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2 — ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT — rodada 8 entregue em 471a1e9; a rechecagem adversarial local reproduziu evidência tensorial mintada sem solver, aliases de import fora do sweep e reutilização de evidência entre escopos. Rodada 9 corrigida no checkout local, sem commit/push: consulta Z3 QF_LRA real para envelopes tensoriais, evidência vinculada a tipo/hash, factories privadas, sweep AST com aliases e derivação sem alvo-string. Validação local final: suíte integral 347 passed, 1 skipped (Node ausente, playground JS não executado), 32 subtests; F24+F26 com ResourceWarning como erro: 49 passed; builder MkDocs --strict: 179 páginas-fonte, 224 arquivos. Correção está só no checkout local, sem commit/push; CLOSED_VERIFIED vedado até reauditoria independente. Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint. Nenhuma capacidade além dos gates fechados é afirmada nesta documentação.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code> (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). Fase 26 READY_FOR_REAUDIT: R9 publicado em 796c5de e reprovado pela reauditoria peer (BF26-R9-PEER-01/02/03: badge Lens controlável por booleano, bindings ausentes no sweep e claims falsas). R10 no checkout local: badge formal exige evidência SMT mintada pelo verificador e vinculada ao hash do nó; sweep resolve tuple/list unpack, default arguments, alvos de for e with/nullcontext. README e status sincronizados com a publicação/reprovação de R9. R10 ainda não foi commitada nem enviada. make test: descoberta principal 349 testes OK; descoberta adversarial explícita 216 testes OK; zero skips; Node v22.20.0, Python 3.14.4, Z3 4.13.4, gcc 15.2.0. CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência de execução externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a># Verbatim Captured Execution Transcript — Session 1 Sandbox Red-Team (RT-01, RT-02 &amp; Front 1 Probes)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a># Provenance Note: Captured directly from Linux sandbox execution prior to container reset.

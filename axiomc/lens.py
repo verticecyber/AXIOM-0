@@ -2,7 +2,7 @@
 import copy, re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
-from .tiers import VerdictStatus, _derived_formal_status
+from .tiers import VerdictStatus, _derived_formal_status, require_smt_evidence
 from .ast_nodes import HoleDecl, NodeDecl, ProgramAST, SpecBlock
 from .codegen_c import compute_ssa_last_uses
 from .ir import compute_node_merkle_hash
@@ -32,9 +32,18 @@ def _format_budget_inline(budget: Dict[str, str]) -> str:
     return ", ".join(f"{k}{v}" for k, v in budget.items())
 
 
-def render_node_lens(node: NodeDecl, holes_by_name: Optional[Dict[str, HoleDecl]] = None, contracts_only: bool = False, verify_badge: Optional[bool] = None) -> str:
+def _render_node_lens(node: NodeDecl, holes_by_name: Optional[Dict[str, HoleDecl]] = None,
+                      contracts_only: bool = False, evidence=None) -> str:
     node_hash = compute_node_merkle_hash(node)
-    is_proved = (verify_node_smt(node, holes_by_name=holes_by_name).status == VerdictStatus.PROVED) if verify_badge is None else verify_badge
+    is_proved = False
+    if evidence is not None:
+        try:
+            require_smt_evidence(
+                evidence, expected_kind="node", expected_subject=node_hash)
+        except (TypeError, ValueError):
+            pass
+        else:
+            is_proved = True
     badge = f"[FORMALLY {VerdictStatus.PROVED} ✓]" if is_proved else f"[REQUIRES RESYNTHESIS / UN{VerdictStatus.PROVED} ⚠]"
     params = ", ".join(f"{k}: {v}" for k, v in node.inputs)
     lines = [
@@ -80,6 +89,15 @@ def render_node_lens(node: NodeDecl, holes_by_name: Optional[Dict[str, HoleDecl]
     return "\n".join(lines)
 
 
+def render_node_lens(node: NodeDecl, holes_by_name: Optional[Dict[str, HoleDecl]] = None,
+                     contracts_only: bool = False) -> str:
+    result = verify_node_smt(node, holes_by_name=holes_by_name)
+    evidence = result.evidence if result.status == VerdictStatus.PROVED else None
+    return _render_node_lens(
+        node, holes_by_name=holes_by_name, contracts_only=contracts_only,
+        evidence=evidence)
+
+
 def render_lens(prog: ProgramAST, contracts_only: bool = False, policy=None) -> str:
     _static_ok = not analyze_program_static(prog, policy=policy)
     hole_map = {h.name: h for h in prog.holes}
@@ -114,7 +132,11 @@ def render_lens(prog: ProgramAST, contracts_only: bool = False, policy=None) -> 
         for post in h.spec.post: out.append(f"  ensure {post}")
         out.append("")
     for n in prog.nodes:
-        out.append(render_node_lens(n, holes_by_name=hole_map, contracts_only=contracts_only, verify_badge=(_static_ok and verify_node_smt(n, holes_by_name=hole_map).status == VerdictStatus.PROVED)))
+        result = verify_node_smt(n, holes_by_name=hole_map)
+        evidence = result.evidence if _static_ok and result.status == VerdictStatus.PROVED else None
+        out.append(_render_node_lens(
+            n, holes_by_name=hole_map, contracts_only=contracts_only,
+            evidence=evidence))
         out.append("")
     return "\n".join(out).strip() + "\n"
 

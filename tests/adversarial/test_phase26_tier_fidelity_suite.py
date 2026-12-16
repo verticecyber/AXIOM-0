@@ -440,17 +440,116 @@ class TestPhase26TierFidelity(unittest.TestCase):
                 if isinstance(_target, _ast.Name) and _value is not None:
                     _assignment_sources[_target.id] = _value
 
-            def _resolve_formal_name(_n, _seen=frozenset()):
+            # Keep binding aliases scoped to the function/class where they
+            # are introduced. Resolve only finite Python binding forms that
+            # carry a reference to the formal-status enum.
+            _scoped_assignment_sources = {}
+
+            def _bind_alias_target(_target, _value, _scope):
+                if isinstance(_target, _ast.Name):
+                    _scoped_assignment_sources[(_scope, _target.id)] = _value
+                elif isinstance(_target, _ast.Starred):
+                    _bind_alias_target(_target.value, _value, _scope)
+                elif (isinstance(_target, (_ast.Tuple, _ast.List))
+                      and isinstance(_value, (_ast.Tuple, _ast.List))
+                      and len(_target.elts) == len(_value.elts)):
+                    for _t, _v in zip(_target.elts, _value.elts):
+                        _bind_alias_target(_t, _v, _scope)
+
+            def _context_bound_value(_expr):
+                if (isinstance(_expr, _ast.Call)
+                        and (_dotted(_expr.func) or "").split(".")[-1] == "nullcontext"
+                        and _expr.args):
+                    return _expr.args[0]
+                return None
+
+            def _collect_scoped_bindings(_node, _scope="<module>"):
+                if isinstance(_node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+                    _fn_scope = f"{_scope}.{_node.name}" if _scope != "<module>" else _node.name
+                    _all_args = list(_node.args.posonlyargs) + list(_node.args.args)
+                    for _arg in _all_args + list(_node.args.kwonlyargs):
+                        _scoped_assignment_sources[(_fn_scope, _arg.arg)] = None
+                    if _node.args.vararg:
+                        _scoped_assignment_sources[(_fn_scope, _node.args.vararg.arg)] = None
+                    if _node.args.kwarg:
+                        _scoped_assignment_sources[(_fn_scope, _node.args.kwarg.arg)] = None
+                    if _node.args.defaults:
+                        for _arg, _default in zip(_all_args[-len(_node.args.defaults):], _node.args.defaults):
+                            _scoped_assignment_sources[(_fn_scope, _arg.arg)] = _default
+                    for _arg, _default in zip(_node.args.kwonlyargs, _node.args.kw_defaults):
+                        if _default is not None:
+                            _scoped_assignment_sources[(_fn_scope, _arg.arg)] = _default
+                    for _stmt in _node.body:
+                        _collect_scoped_bindings(_stmt, _fn_scope)
+                    return
+                if isinstance(_node, _ast.ClassDef):
+                    _cls_scope = f"{_scope}.{_node.name}" if _scope != "<module>" else _node.name
+                    for _stmt in _node.body:
+                        _collect_scoped_bindings(_stmt, _cls_scope)
+                    return
+                if isinstance(_node, _ast.Assign):
+                    for _target in _node.targets:
+                        _bind_alias_target(_target, _node.value, _scope)
+                elif isinstance(_node, _ast.AnnAssign) and _node.value is not None:
+                    _bind_alias_target(_node.target, _node.value, _scope)
+                elif isinstance(_node, _ast.NamedExpr):
+                    _bind_alias_target(_node.target, _node.value, _scope)
+                elif isinstance(_node, (_ast.For, _ast.AsyncFor)):
+                    _loop_value = _node.iter
+                    if isinstance(_loop_value, (_ast.Tuple, _ast.List)):
+                        if len(_loop_value.elts) == 1:
+                            _loop_value = _loop_value.elts[0]
+                        elif len(_loop_value.elts) > 1:
+                            _loop_value = _ast.Tuple(elts=_loop_value.elts, ctx=_ast.Load())
+                        else:
+                            _loop_value = None
+                    else:
+                        _loop_value = None
+                    _bind_alias_target(_node.target, _loop_value, _scope)
+                    for _stmt in _node.body + _node.orelse:
+                        _collect_scoped_bindings(_stmt, _scope)
+                    return
+                elif isinstance(_node, (_ast.With, _ast.AsyncWith)):
+                    for _item in _node.items:
+                        if _item.optional_vars is not None:
+                            _bind_alias_target(
+                                _item.optional_vars,
+                                _context_bound_value(_item.context_expr),
+                                _scope)
+                    for _stmt in _node.body:
+                        _collect_scoped_bindings(_stmt, _scope)
+                    return
+                for _child in _ast.iter_child_nodes(_node):
+                    _collect_scoped_bindings(_child, _scope)
+
+            _collect_scoped_bindings(tree)
+
+            def _resolve_formal_name(_n, _seen=frozenset(), _scope="<module>"):
                 if isinstance(_n, _ast.Name):
+                    _key = (_scope, _n.id)
+                    if _key in _scoped_assignment_sources:
+                        _source = _scoped_assignment_sources[_key]
+                        if _source is None:
+                            return None
+                        if _n.id not in _seen:
+                            return _resolve_formal_name(
+                                _source, _seen | {_n.id}, _scope)
+                        return None
                     if _n.id in formal_aliases:
                         return formal_aliases[_n.id]
                     if _n.id in _assignment_sources and _n.id not in _seen:
                         return _resolve_formal_name(
-                            _assignment_sources[_n.id], _seen | {_n.id})
+                            _assignment_sources[_n.id], _seen | {_n.id}, _scope)
                     return _n.id
                 if isinstance(_n, _ast.Attribute):
-                    _base = _resolve_formal_name(_n.value, _seen)
+                    _base = _resolve_formal_name(_n.value, _seen, _scope)
                     return f"{_base}.{_n.attr}" if _base else None
+                if isinstance(_n, (_ast.Tuple, _ast.List)):
+                    for _elt in _n.elts:
+                        _candidate = _resolve_formal_name(_elt, _seen, _scope)
+                        if _candidate == "VerdictStatus" or (_candidate or "").endswith(".VerdictStatus"):
+                            return _candidate
+                    return None
                 return None
 
             consts = []
@@ -569,11 +668,11 @@ class TestPhase26TierFidelity(unittest.TestCase):
                                 consts.append((child.lineno, child.col_offset, nctx, "<BANNED_CALL:getattr-dynamic>"))
                                 registered = True
                     if isinstance(child, _ast.Attribute) and child.attr in _FORMAL_NAMES and not child_cmp:
-                        _formal_base = _resolve_formal_name(child.value)
+                        _formal_base = _resolve_formal_name(child.value, _scope=nctx)
                         if _formal_base == "VerdictStatus" or (_formal_base or "").endswith(".VerdictStatus"):
                             consts.append((child.lineno, child.col_offset, nctx, f"<FORMAL_REF:VerdictStatus.{child.attr}>"))
                     if isinstance(child, _ast.Call):
-                        _formal_path = _resolve_formal_name(child.func) or ""
+                        _formal_path = _resolve_formal_name(child.func, _scope=nctx) or ""
                         _fname = _formal_path.rsplit(".", 1)[-1]
                         if _fname in _FORMAL_CALLS:
                             consts.append((child.lineno, child.col_offset, nctx, f"<FORMAL_CALL:{_fname}>"))
@@ -581,7 +680,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
                                 and isinstance(child.args[1], _ast.Constant)
                                 and isinstance(child.args[1].value, str)
                                 and child.args[1].value in _FORMAL_NAMES):
-                            _enum_path = _resolve_formal_name(child.args[0]) or ""
+                            _enum_path = _resolve_formal_name(child.args[0], _scope=nctx) or ""
                             if _enum_path == "VerdictStatus" or _enum_path.endswith(".VerdictStatus"):
                                 consts.append((child.lineno, child.col_offset, nctx,
                                                f"<FORMAL_REF:VerdictStatus.{child.args[1].value}>"))
@@ -975,8 +1074,10 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/lens.py', 'reanchor_lens_edits', '<FORMAL_REF:VerdictStatus.REANCHORED_PROVED>', 0): 'derived-status member consumed by _derived_formal_status at this exact point (evidence-gated)',
         ('axiomc/lens.py', 'render_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
         ('axiomc/lens.py', 'render_lens', '<UNFOLDED_CLOSED_STRING_EXPR:BinOp>', 0): 'defense-in-depth marker (R8 layer 5): lens rendering text assembly from constants; audited: display text built around enum members, constructs no tier status value',
-        ('axiomc/lens.py', 'render_node_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
-        ('axiomc/lens.py', 'render_node_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 1): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
+        ('axiomc/lens.py', '_render_node_lens', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'conditional formal badge text is selected only after verifier evidence matches the rendered node Merkle hash',
+        ('axiomc/lens.py', '_render_node_lens', '<FORMAL_CALL:require_smt_evidence>', 0): 'formal badge requires verifier-minted node evidence for the exact rendered Merkle hash',
+        ('axiomc/lens.py', '_render_node_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 0): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
+        ('axiomc/lens.py', '_render_node_lens', '<FORMAL_REF:VerdictStatus.PROVED>', 1): 'display publication gated by verify_node_smt status == PROVED (and static-ok where applicable) in the same expression/branch',
         ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 0): 'defense-in-depth marker (R8 layer 5): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
         ('axiomc/lexer_parser.py', 'AxiomLL1Parser._parse_bracket_list', '<UNFOLDED_CLOSED_STRING_EXPR:method:strip>', 1): 'defense-in-depth marker (R8 layer 5): strip() over bound-closed token strings in bracket-list parsing; audited: trims capsule input tokens, constructs no tier status',
         ('axiomc/lsp_server.py', 'AxiomLSPServer.serve_stdio', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'defense-in-depth marker (R8 layer 5): int() numeric conversion of a constant/bound value; audited: numeric parse only',
@@ -1147,6 +1248,22 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('native/axiom_native.c', '<module>', 'SMT_PROVED', 0): 'native central token — AX_TIER_*/AX_STATUS_* macro definition or use in axiom_native.c, mirroring axiomc/tiers.py (both copies identical)',
     }
 
+    def test_lens_formal_badge_requires_solver_evidence(self):
+        from axiomc.lens import render_node_lens
+
+        failing_node = parse_l1(_node(
+            name="#badge_unproved", post="OUT > 999999",
+            pre="x >= -10 AND x <= 10", body="%0 = VAL x", ret="%0"
+        )).nodes[0]
+        rendered = render_node_lens(failing_node)
+        self.assertIn("[REQUIRES RESYNTHESIS / UNPROVED \u26a0]", rendered)
+        self.assertNotIn("[FORMALLY PROVED \u2713]", rendered)
+        with self.assertRaises(TypeError):
+            render_node_lens(failing_node, verify_badge=True)
+
+        proved_node = parse_l1(SMT_OK).nodes[0]
+        self.assertIn("[FORMALLY PROVED \u2713]", render_node_lens(proved_node))
+
     def test_proved_sweep_sites_exact(self):
         found = self._collect_proved_sites(REPO_ROOT)
         expected = set(self._EXPECTED_PROVED_SITES)
@@ -1282,6 +1399,57 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertTrue(any(s[0] == "axiomc/rogue_factory_assignment_alias.py"
                             and s[2] == "<FORMAL_CALL:_formal_verdict>" for s in unexpected6),
                         "assignment alias of formal factory escaped the sweep")
+
+
+        # R10 counterproof: common Python bindings must preserve formal
+        # enum provenance for the decidable sweep.
+        _binding_source = """from contextlib import nullcontext
+from axiomc.tiers import VerdictStatus
+
+
+def rogue_tuple_unpack():
+    _X, = (VerdictStatus,)
+    return _X.PROVED
+
+
+def rogue_list_unpack():
+    [_X] = [VerdictStatus]
+    return _X.PROVED
+
+
+def rogue_default_arg(_V=VerdictStatus):
+    return _V.PROVED
+
+
+def rogue_for_binding():
+    for _X in (VerdictStatus,):
+        return _X.PROVED
+
+
+def rogue_with_binding():
+    with nullcontext(VerdictStatus) as _X:
+        return _X.PROVED
+"""
+        _binding_path = os.path.join(tmp_root, "axiomc", "rogue_binding_aliases.py")
+        with open(_binding_path, "w", encoding="utf-8") as fh:
+            fh.write(_binding_source)
+        compile(_binding_source, _binding_path, "exec")
+        _binding_ns = {}
+        exec(compile(_binding_source, _binding_path, "exec"), _binding_ns)
+        for _fn in ("rogue_tuple_unpack", "rogue_list_unpack", "rogue_default_arg",
+                    "rogue_for_binding", "rogue_with_binding"):
+            self.assertEqual(str(_binding_ns[_fn]()), "PROVED", _fn)
+
+        found7 = self._collect_proved_sites(tmp_root)
+        unexpected7 = found7 - set(self._EXPECTED_PROVED_SITES)
+        for _fn in ("rogue_tuple_unpack", "rogue_list_unpack", "rogue_default_arg",
+                    "rogue_for_binding", "rogue_with_binding"):
+            self.assertTrue(
+                any(site[0] == "axiomc/rogue_binding_aliases.py"
+                    and site[1] == _fn
+                    and site[2] == "<FORMAL_REF:VerdictStatus.PROVED>"
+                    for site in unexpected7),
+                f"{_fn} binding of VerdictStatus escaped the sweep")
 
 
     def test_sweep_dynamic_forms_detected(self):
