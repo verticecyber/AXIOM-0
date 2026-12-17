@@ -498,3 +498,12 @@ A confirmação independente reprovou R13 em BF26-R13-CONF-01: match_case.guard 
 2. Execute test_sweep_reflective_formal_accesses_detected. O fixture de match guard deve retornar PROVED antes da asserção e receber DYNAMIC_FORMAL_ACCESS; mutação do scanner removendo o ramo match_case deve fazer o teste falhar.
 3. Execute F26 isolada, builder strict + comparação byte a byte e make test com Node; registre contagens brutas, versões e skips.
 4. Confira README, REMEDIATION, PLAN, GOV, STATUS_LINE e HTML gerado. Estado obrigatório: Fase 26 READY_FOR_REAUDIT, CLOSED_VERIFIED vedado até reauditoria independente, Fase 27 PLANNED. Não promova a fase.
+
+## Adendo — correção R15 do gate (sobre 6b8d6d3)
+
+A validação independente da R14 aprovou a correção do guard e registrou BF26-R14-VAL-01: o gate de igualdade das docs só era verde no dia da geração porque o MkDocs carimba todo `<lastmod>` do sitemap com a data do build. R15 torna o builder reproduzível sem enfraquecer a comparação: `SOURCE_DATE_EPOCH` fixado no timestamp do HEAD para o subprocesso MkDocs e cada `<lastmod>` normalizado para a data do último commit que tocou a fonte da página.
+
+1. Confirme HEAD publicado e árvore limpa; instale requirements.lock com --require-hashes.
+2. Execute `test_builder_sitemap_lastmod_is_reproducible` e rode o builder duas vezes com `SOURCE_DATE_EPOCH` distintos (ex.: 0 e um futuro): `sitemap.xml` deve sair byte-idêntico nas duas.
+3. Execute F26 isolada, builder strict + comparação byte a byte e `make test` com Node; registre contagens brutas, versões e skips. O gate de igualdade deve passar em qualquer data, não só na da geração.
+4. Confira README, REMEDIATION, PLAN, GOV, STATUS_LINE e HTML gerado. Estado obrigatório: Fase 26 READY_FOR_REAUDIT, CLOSED_VERIFIED vedado até reauditoria independente, Fase 27 PLANNED. Não promova a fase.

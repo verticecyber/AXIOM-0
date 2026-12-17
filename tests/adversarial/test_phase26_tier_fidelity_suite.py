@@ -2019,8 +2019,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
     }
 
     def test_phase26_status_claims_describe_published_state(self):
-        # R14: current status surfaces describe R13 as published/rejected
-        # and this correction as the state contained in the publishing commit.
+        # R15: all current status surfaces describe R14 as published/validated
+        # and this gate correction as the state contained in the publishing commit.
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location(
             "_ax_build_docs_claims", os.path.join(REPO_ROOT, "scripts/build_documentacao.py"))
@@ -2038,7 +2038,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         _rem_rows = [ln for ln in _rem.splitlines()
                      if ln.startswith("- [ ] **Phase 26 ")]
         self.assertEqual(len(_rem_rows), 1)
-        _rem_current = _rem.split("### Phase 26 R14 adversarial correction", 1)[1]
+        _rem_current = _rem.split("### Phase 26 R15 gate correction", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
                      "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md")
         _plan_rows = [ln for ln in _plan.splitlines()
@@ -2046,14 +2046,15 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertEqual(len(_plan_rows), 1)
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 14", 1)[1]
-        _report = read("docs/project/auditoria-fase26/AX-PHASE26-015_RODADA14_RELATORIO.md")
+        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 15", 1)[1]
+        _report = read("docs/project/auditoria-fase26/AX-PHASE26-016_RODADA15_RELATORIO.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION": _rem_current,
                      "PLAN": _plan_rows[0], "GOV": _gov_current,
                      "STATUS_LINE": _bmod.STATUS_LINE, "REPORT": _report}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
-                   "remains local", "R13 pending", "R13 pendente", "R14 pending", "R14 pendente")
+                   "remains local", "R13 pending", "R13 pendente", "R14 pending", "R14 pendente",
+                   "R15 pending", "R15 pendente")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
@@ -2062,10 +2063,10 @@ class TestPhase26TierFidelity(unittest.TestCase):
             self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("PLANNED", _text, _name)
-            self.assertIn("050a295", _text, _name)
-            self.assertIn("BF26-R13-CONF-01", _text, _name)
-        self.assertIn("match_case.guard", _report)
-        self.assertIn("__builtins__", _report)
+            self.assertIn("6b8d6d3", _text, _name)
+            self.assertIn("BF26-R14-VAL-01", _text, _name)
+        self.assertIn("SOURCE_DATE_EPOCH", _report)
+        self.assertIn("<lastmod>", _report)
     def test_lens_formal_badge_requires_solver_evidence(self):
         from axiomc.lens import render_node_lens
 
@@ -3716,6 +3717,43 @@ def via_bytes_translate():
         self.assertEqual(r_rt.status, "RUNTIME_CHECKED_ONLY")
         self.assertEqual(r_rt.properties_instrumented, 1)  # POST only, declared
         self.assertEqual(r_rt.properties_checked, 0)
+
+
+    def test_builder_sitemap_lastmod_is_reproducible(self):
+        # R15 gate fix (BF26-R14-VAL-01): MkDocs stamps every sitemap
+        # <lastmod> with the build date, so the committed tree only
+        # rebuilt byte-identically on the generation day. The builder
+        # now normalizes lastmod to per-source git dates (HEAD date for
+        # generated pages); lock the normalization directly.
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "_ax_build_docs_sitemap", os.path.join(REPO_ROOT, "scripts", "build_documentacao.py"))
+        _bmod = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_bmod)
+        _path = os.path.join(self.tmp, "sitemap.xml")
+        _prefix = "https://verticecyber.github.io/AXIOM-0/documentacao/"
+        with open(_path, "w", encoding="utf-8") as fh:
+            fh.write(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                '    <url>\n'
+                f'         <loc>{_prefix}comece/status/</loc>\n'
+                '         <lastmod>2099-01-01</lastmod>\n'
+                '    </url>\n'
+                '    <url>\n'
+                f'         <loc>{_prefix}</loc>\n'
+                '         <lastmod>2099-01-01</lastmod>\n'
+                '    </url>\n'
+                '</urlset>\n')
+        _dates = {"REMEDIATION_STATUS_v0.9.0-alpha.md": "2026-12-16"}
+        _bmod.normalize_sitemap_dates(
+            _bmod.Path(_path), {"comece/status/": "REMEDIATION_STATUS_v0.9.0-alpha.md"},
+            lambda src: _dates.get(src), "2026-12-17")
+        with open(_path, encoding="utf-8") as fh:
+            _out = fh.read()
+        self.assertIn("<lastmod>2026-12-16</lastmod>", _out)
+        self.assertIn("<lastmod>2026-12-17</lastmod>", _out)
+        self.assertNotIn("2099-01-01", _out)
 
 
     def test_generated_docs_match_builder_output(self):

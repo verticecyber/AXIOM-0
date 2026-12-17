@@ -45,3 +45,9 @@ R13 was published as 050a295 and rejected by independent confirmation for BF26-R
 R14 fixes the AST coverage gap: each non-null ast.match_case.guard is passed through the existing reflection-category detector as an expression header. A regression executes the exact PoC, verifies PROVED, then requires the dedicated DYNAMIC_FORMAL_ACCESS site. It failed against R13 and passes with the fix. No production code changed.
 
 Validation in the WSL environment: Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4. Fase 26 remains READY_FOR_REAUDIT; CLOSED_VERIFIED remains barred pending independent re-audit; Phase 27 remains PLANNED.
+
+### Phase 26 R15 gate correction
+
+R14 was published as 6b8d6d3. Independent validation approved the match_case.guard correction and registered caveat BF26-R14-VAL-01: `test_generated_docs_match_builder_output` failed on the following day on `sitemap.xml` alone, because MkDocs stamps every page `<lastmod>` with the build date; the other 231 generated files rebuilt byte-identically and every changed sitemap line was a `<lastmod>` date.
+
+R15 fixes the gate at the builder without weakening the comparison: `scripts/build_documentacao.py` pins `SOURCE_DATE_EPOCH` to the HEAD commit timestamp for the MkDocs subprocess (when unset) and normalizes each sitemap `<lastmod>` to the date of the last git commit touching the page source file (HEAD date for the generated home/index pages). The committed tree therefore rebuilds byte-identically on any later day. `test_builder_sitemap_lastmod_is_reproducible` locks the normalization. No production code changed. Phase 26 remains READY_FOR_REAUDIT; CLOSED_VERIFIED remains barred pending independent re-audit; Phase 27 remains PLANNED.

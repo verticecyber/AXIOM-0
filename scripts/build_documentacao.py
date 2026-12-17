@@ -23,6 +23,7 @@ quarentena dos documentos da baseline v2.0.0, gera a navegação e roda
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -35,7 +36,8 @@ CONFIG = ROOT / ".docs-build" / "mkdocs.yml"
 
 STATUS_LINE = (
     'Fases 17–25 `CLOSED_VERIFIED` (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). '
-    'Fase 26 READY_FOR_REAUDIT: R13 (050a295) foi reprovada em BF26-R13-CONF-01: um match_case.guard executou reflexão e retornou PROVED sem sítio no sweep. Esta publicação contém a correção R14: cada ast.match_case.guard não nulo é passado ao detector estrutural de reflexão; o PoC executável falhava antes e passa depois. Nenhum código de produção mudou. '
+    'Fase 26 READY_FOR_REAUDIT: R14 (6b8d6d3) teve a correção do match_case.guard validada por reauditoria independente, com a ressalva BF26-R14-VAL-01: o gate de igualdade das docs só era verde no dia da geração, porque o MkDocs carimba todo <lastmod> do sitemap com a data do build. '
+    'Esta publicação contém a correção R15 do gate: o builder fixa SOURCE_DATE_EPOCH no timestamp do HEAD para o subprocesso MkDocs e normaliza cada <lastmod> para a data do último commit que tocou a fonte da página (data do HEAD nas páginas geradas), de modo que a árvore commitada reconstrói byte a byte em qualquer dia, sem enfraquecer a comparação. Nenhum código de produção mudou. '
     'F26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.'
 )
 
@@ -96,6 +98,57 @@ def title_of(text: str, fallback: str) -> str:
 
 # ------------------------------------------------------------ staging
 PAGES: list[dict] = []  # {src, dst, title, selo}
+
+
+def _git_output(args: list[str]) -> str:
+    try:
+        r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    except OSError:
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def _head_timestamp() -> int | None:
+    out = _git_output(["log", "-1", "--format=%ct", "HEAD"])
+    return int(out) if out.isdigit() else None
+
+
+def _git_last_touch_date(src_rel: str, cache: dict) -> str | None:
+    if src_rel not in cache:
+        cache[src_rel] = _git_output(
+            ["log", "-1", "--format=%cs", "HEAD", "--", src_rel]) or None
+    return cache[src_rel]
+
+
+def _page_url_path(dst_rel: str) -> str:
+    p = dst_rel[:-3] if dst_rel.endswith(".md") else dst_rel
+    if p == "index":
+        return ""
+    if p.endswith("/index"):
+        return p[: -len("index")]
+    return p + "/"
+
+
+def normalize_sitemap_dates(sitemap_path, url_to_src: dict, date_for_src,
+                            head_date: str) -> None:
+    """Replace MkDocs build-date <lastmod> values with reproducible dates.
+
+    Each page gets the date of the last git commit touching its source
+    file (HEAD date for generated/unmapped pages), so a rebuild on any
+    later day reproduces the committed sitemap byte for byte.
+    """
+    text = sitemap_path.read_text(encoding="utf-8")
+    prefix = "https://verticecyber.github.io/AXIOM-0/documentacao/"
+
+    def _sub(m: re.Match) -> str:
+        loc_url = m.group(1)
+        key = loc_url[len(prefix):] if loc_url.startswith(prefix) else loc_url
+        src = url_to_src.get(key)
+        date = date_for_src(src) if src else None
+        return f"<loc>{loc_url}</loc>\n         <lastmod>{date or head_date}</lastmod>"
+
+    new = re.sub(r"<loc>([^<]*)</loc>\s*<lastmod>[^<]*</lastmod>", _sub, text)
+    sitemap_path.write_text(new, encoding="utf-8")
 
 
 def stage_markdown(src_rel: str, dst_rel: str, rewrites: dict | None = None):
@@ -275,7 +328,11 @@ def main() -> int:
     cmd = [sys.executable, "-m", "mkdocs", "build", "--strict",
            "-f", str(CONFIG), "-d", str(output)]
     print("+", " ".join(cmd))
-    r = subprocess.run(cmd, cwd=ROOT)
+    build_env = dict(os.environ)
+    _head_ts = _head_timestamp()
+    if _head_ts is not None and "SOURCE_DATE_EPOCH" not in build_env:
+        build_env["SOURCE_DATE_EPOCH"] = str(_head_ts)
+    r = subprocess.run(cmd, cwd=ROOT, env=build_env)
     if r.returncode != 0:
         return r.returncode
     # Enxuga o artefato commitado: sem sourcemaps nem sitemap gzip
@@ -284,6 +341,17 @@ def main() -> int:
                                    output / "assets" / "images" / "favicon.png"]:
         if junk.exists():
             junk.unlink()
+    # Reproducibility (R15): MkDocs stamps every <lastmod> with the build
+    # date; normalize to per-source git dates so the committed tree
+    # rebuilds byte-identically on any later day.
+    _sitemap = output / "sitemap.xml"
+    _head_date = _git_output(["log", "-1", "--format=%cs", "HEAD"]) or None
+    if _sitemap.exists() and _head_date:
+        _cache: dict = {}
+        _url_to_src = {_page_url_path(p["dst"]): p["src"] for p in PAGES}
+        normalize_sitemap_dates(
+            _sitemap, _url_to_src,
+            lambda src: _git_last_touch_date(src, _cache), _head_date)
     # Pages sem Jekyll: HTML gerado servido como está.
     (ROOT / "docs" / ".nojekyll").write_text("", encoding="utf-8")
     n_files = sum(1 for p in output.rglob("*") if p.is_file())
