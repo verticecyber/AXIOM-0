@@ -3295,6 +3295,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -6240,6 +6244,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase28/ax-phase28-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE28-001 — Entrega da Fase 28 (AX-FIRST-CONTACT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase28/prompt-validacao-f28/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de validação — Fase 28 (AX-FIRST-CONTACT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -6624,7 +6684,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: normativo — governança · Fonte no repositório: <code>docs/project/00_Governanca_e_Auditoria/AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 READY_FOR_REAUDIT nesta publicação (AX-FIRST-CONTACT): ./axiom em modo git 100755 executável com primeiro comando verificado em cópia limpa fiel; recibos formatados pelo tipo de saída declarado (Decimal decodificado na escala com cru separado, Float decodificado dos bits IEEE-754 com cru separado, demais tipos value == raw), fuel= no lugar de steps= e LATENCY como wall-clock do invoke; os 11 exemplos de domínio em SSA semântico com allowlist vazia declarada; mapa de versões na primeira página após os badges e antes do quickstart. CLOSED_VERIFIED da Fase 28 vedado até reauditoria independente; Fase 29 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <!-- Exported from Google Drive: AX-GOV-001 | Padrao de Documentacao Auditavel e Registro Mestre (AXIOM-0) | modified 2026-12-13T18:40:33.913Z | text export, formatting simplified -->
 
@@ -7139,6 +7199,7 @@
 <li>Nota de Encerramento da Fase 26 — Validação Independente R15 (2026-12-17 — CLOSED_VERIFIED): o executor publicou R15 em 72d9a2960f06ae21e040cca13798c457bb50283f. Codex, como validador independente do executor, reexecutou os gates no checkout limpo: F26 40/40; make test 353 + 220, sem falhas nem skips; F24+F26 54/54 sob -W error::ResourceWarning; dois builds strict com epochs 0 e 1893456000 reproduziram sitemap.xml commitado byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). BF26-R14-VAL-01 foi confirmado corrigido. Parecer arquivado em docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md; Fase 26 CLOSED_VERIFIED; Fase 27 PLANNED.</li>
 <li>Nota de Entrega da Fase 27 (17/12/2026 — READY_FOR_REAUDIT): a Fase 27 (AX-FUZZ-PROPERTY) herda o guard mínimo F-02 da Fase 26 <code>CLOSED_VERIFIED</code> sem redefini-lo e completa a semântica na fonte (<code>_run_fuzz_tier_verification</code>): o guard de propriedade (NO_OUTPUT_PROPERTY) precede o cheque de PRE vacuoso (fuzz sem propriedade é sempre <code>NO_OUTPUT_PROPERTY</code> com <code>obligations_checked=0</code>), <code>obligations_checked</code> conta somente obrigações reais de propriedade em todos os ramos do fuzz e <code>properties_checked</code> conta cláusulas efetivamente avaliadas. Fuzz com POST, INV ou regra de tipo de saída é aceito (<code>FUZZ_BOUNDED_5K_OK</code>); amostragem insuficiente segue <code>REJECTED</code>; registry recusa fuzz sem propriedade e publica com propriedade como <code>PUBLISHED_FUZZ_BOUNDED</code>. Matriz de aceite travada pela suíte dedicada da Fase 27. Fase 27 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 28 PLANNED.</li>
 <li>Nota de Encerramento da Fase 27 — Reauditoria Peer R1 (2026-12-17 — CLOSED_VERIFIED): o peer independente aprovou a Fase 27 (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY) sobre o HEAD publicado 24abd7e95567764ebd880d17c78b354cded1df7a (clone limpo, venv --require-hashes, Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4): suíte dedicada 13 OK, descoberta adversarial 233 OK, F24+F26 54 OK sob -W error::ResourceWarning; a descoberta principal (366) só divergiu no sitemap por clone shallow do auditor, verde após --unshallow — condição do clone, não defeito do HEAD. Parecer arquivado em docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md; a correção obrigatória nomeada (frase de planejamento da Fase 27 na linha da Fase 26 do README) está aplicada nesta publicação. Fase 27 CLOSED_VERIFIED; Fase 28 PLANNED.</li>
+<li>Nota de Entrega da Fase 28 (17/12/2026 — READY_FOR_REAUDIT): a Fase 28 (AX-FIRST-CONTACT) entrega sobre as Fases 26/27 <code>CLOSED_VERIFIED</code> sem redefini-las: <code>./axiom</code> em modo git 100755 com o primeiro comando do README verificado em simulação fiel de checkout limpo; recibos de execução formatados pelo tipo de saída declarado (Decimal decodificado na escala declarada com cru separado, Float decodificado dos bits IEEE-754 com cru separado, demais tipos com <code>value == raw</code>), contador renomeado <code>steps=</code> → <code>fuel=&lt;executado&gt;/&lt;orçamento&gt;</code> e LATENCY documentada como wall-clock do invoke; os 11 exemplos de domínio da lista fechada em SSA semântico (allowlist declarada vazia, sem registradores numéricos fora de literais string); mapa de versões na primeira página com rótulos exatos após os badges e antes do quickstart. Matriz travada pela suíte dedicada da Fase 28. Fase 28 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 29 PLANNED.</li>
 </ul>
 
 
