@@ -157,6 +157,8 @@ class TestPhase28FirstContact(unittest.TestCase):
 
 
     def test_phase28_status_claims_describe_delivered_state(self):
+        # Promotion state: Phase 28 CLOSED_VERIFIED on every current
+        # surface; no stale Phase 28 planning claim anywhere current.
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location(
             "_ax_build_docs_f28", os.path.join(REPO_ROOT, "scripts", "build_documentacao.py"))
@@ -172,9 +174,9 @@ class TestPhase28FirstContact(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 28 ")]
+                       if ln.startswith("- [x] **Phase 28 ")]
         self.assertEqual(len(_rem_bullet), 1)
-        _rem_section = _rem.split("### Phase 28 delivery (AX-FIRST-CONTACT)", 1)[1]
+        _rem_section = _rem.split("### Phase 28 closure (independent peer re-audit)", 1)[1]
         _plan_rows = [ln for ln in read(
             "docs/project/01_Planejamento_e_Roadmap/"
             "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md"
@@ -182,27 +184,31 @@ class TestPhase28FirstContact(unittest.TestCase):
         self.assertEqual(len(_plan_rows), 1)
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Entrega da Fase 28", 1)[1]
-        _report = read("docs/project/auditoria-fase28/AX-PHASE28-001_RELATORIO.md")
+        _gov_current = _gov.split("Nota de Encerramento da Fase 28", 1)[1]
+        _verdict = read("docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION bullet": _rem_bullet[0],
                      "REMEDIATION section": _rem_section, "PLAN": _plan_rows[0],
-                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE,
-                     "REPORT": _report}
+                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
-                   "remains local", "aguardando aprovação", "awaiting owner approval")
+                   "remains local", "aguardando aprovação", "awaiting owner approval",
+                   "Phase 28 remains PLANNED", "27–29 remain")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
-        self.assertNotIn("Planned", _readme_rows[0].split("|")[-2])
+            self.assertIn("7338103", _text, _name)
+        self.assertTrue(_readme_rows[0].startswith(
+            "| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | ✅ CLOSED_VERIFIED"))
         self.assertIn("Fase 29 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 29 PLANNED", _surfaces["GOV"])
-        self.assertIn("100755", _report)
-        self.assertIn("wall-clock", _report)
+        # The archived verdict quotes the stale phrases it imposed as
+        # mandatory corrections; it is evidence, not a current claim.
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("7338103d46ce3e9a419f85e536a15f20e19a4bd5", _verdict)
+        self.assertIn("100755", _verdict)
 
 
 if __name__ == "__main__":

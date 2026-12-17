@@ -1,5 +1,7 @@
 # Prompt de validação — Fase 28 (AX-FIRST-CONTACT)
 
+> PROMPT SUPERADO — Fase 28 CLOSED_VERIFIED. Este prompt registrou o critério pré-encerramento; a reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5 aprovou a fase (veredito em docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md). Fase 29 permanece PLANNED.
+
 Reauditoria independente sobre o HEAD publicado declarado no relatório
 de entrega da Fase 28. Escopo fechado (PLAN item 12): F-04 `./axiom`
 executável, F-05 recibos tipados, F-07 lista fechada de 11 exemplos em
