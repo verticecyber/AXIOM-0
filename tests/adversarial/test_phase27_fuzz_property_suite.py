@@ -171,8 +171,10 @@ class TestPhase27FuzzProperty(unittest.TestCase):
         self.assertGreater(caps[0].properties_checked, 0)
 
     def test_phase27_status_claims_describe_published_state(self):
-        # Status surfaces describe Phase 27 READY_FOR_REAUDIT (published
-        # correction), Phase 26 CLOSED_VERIFIED inherited, Phase 28 PLANNED.
+        # Status surfaces describe Phase 27 CLOSED_VERIFIED (promoted
+        # state), Phase 26 CLOSED_VERIFIED inherited, Phase 28 PLANNED;
+        # the README Phase 26 row must not end with a stale Phase 27
+        # planning claim (peer mandatory correction, R1 promotion).
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location(
             "_ax_build_docs_f27", os.path.join(REPO_ROOT, "scripts", "build_documentacao.py"))
@@ -186,11 +188,15 @@ class TestPhase27FuzzProperty(unittest.TestCase):
         _readme_rows = [ln for ln in read("README.md").splitlines()
                         if "| 27 · AX-FUZZ-PROPERTY |" in ln]
         self.assertEqual(len(_readme_rows), 1)
+        _readme26 = [ln for ln in read("README.md").splitlines()
+                     if "| 26 · AX-TIER-FIDELITY |" in ln]
+        self.assertEqual(len(_readme26), 1)
+        self.assertNotIn("Phase 27 remains PLANNED", _readme26[0])
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 27 ")]
+                       if ln.startswith("- [x] **Phase 27 ")]
         self.assertEqual(len(_rem_bullet), 1)
-        _rem_section = _rem.split("### Phase 27 delivery (AX-FUZZ-PROPERTY)", 1)[1]
+        _rem_section = _rem.split("### Phase 27 closure (independent peer re-audit)", 1)[1]
         _plan_rows = [ln for ln in read(
             "docs/project/01_Planejamento_e_Roadmap/"
             "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md"
@@ -198,12 +204,11 @@ class TestPhase27FuzzProperty(unittest.TestCase):
         self.assertEqual(len(_plan_rows), 1)
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Entrega da Fase 27", 1)[1]
-        _report = read("docs/project/auditoria-fase27/AX-PHASE27-001_RELATORIO.md")
+        _gov_current = _gov.split("Nota de Encerramento da Fase 27", 1)[1]
+        _verdict = read("docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION bullet": _rem_bullet[0],
                      "REMEDIATION section": _rem_section, "PLAN": _plan_rows[0],
-                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE,
-                     "REPORT": _report}
+                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "awaiting owner approval", "aguardando aprovação",
@@ -213,11 +218,16 @@ class TestPhase27FuzzProperty(unittest.TestCase):
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
-            self.assertIn("NO_OUTPUT_PROPERTY", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("NO_OUTPUT_PROPERTY", _text, _name)
+            self.assertIn("24abd7e", _text, _name)
         self.assertIn("Fase 28 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 28 PLANNED", _surfaces["GOV"])
+        # The archived verdict quotes the stale README phrase as the
+        # mandatory correction it imposed; it is evidence, not a claim.
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("24abd7e95567764ebd880d17c78b354cded1df7a", _verdict)
+        self.assertIn("NO_OUTPUT_PROPERTY", _verdict)
 
 
 if __name__ == "__main__":

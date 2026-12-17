@@ -1,5 +1,7 @@
 # Prompt de validação — Fase 27 (AX-FUZZ-PROPERTY)
 
+> PROMPT SUPERADO — Fase 27 CLOSED_VERIFIED. Este prompt registrou o critério pré-encerramento; a reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a aprovou a fase (veredito em docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md). Fase 28 permanece PLANNED.
+
 Reauditoria independente sobre o HEAD publicado declarado no relatório
 de entrega da Fase 27. A Fase 27 herda o guard mínimo F-02 da Fase 26
 (`CLOSED_VERIFIED`, não reabrir) e completa a semântica na fonte.

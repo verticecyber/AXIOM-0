@@ -2033,6 +2033,9 @@ class TestPhase26TierFidelity(unittest.TestCase):
         _readme = read("README.md")
         _readme_rows = [ln for ln in _readme.splitlines() if "| 26 · AX-TIER-FIDELITY |" in ln]
         self.assertEqual(len(_readme_rows), 1)
+        _readme27_rows = [ln for ln in _readme.splitlines() if "| 27 · AX-FUZZ-PROPERTY |" in ln]
+        self.assertEqual(len(_readme27_rows), 1)
+        self.assertNotIn("Phase 27 remains PLANNED", _readme_rows[0])
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_rows = [ln for ln in _rem.splitlines()
                      if ln.startswith("- [x] **Phase 26 ")]
@@ -2049,7 +2052,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
         _report = read("docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md")
         _site = read("docs/project/SITE_BLUEPRINT.md")
         _prompt = read("docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md").split("\n---\n", 1)[0]
-        _surfaces = {"README": _readme_rows[0], "REMEDIATION": _rem_current,
+        _surfaces = {"README": _readme_rows[0] + "\n" + _readme27_rows[0],
+                     "REMEDIATION": _rem_current,
                      "PLAN": _plan_rows[0], "GOV": _gov_current,
                      "SITE": _site, "PROMPT": _prompt,
                      "STATUS_LINE": _bmod.STATUS_LINE, "REPORT": _report}
