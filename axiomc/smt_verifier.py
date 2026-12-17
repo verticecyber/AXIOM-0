@@ -1240,21 +1240,23 @@ def _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map
     for p, t in node.inputs:
         bt = t.split("<", 1)[0].strip()
         if bt in type_map: pre_clauses.extend(re.sub(r"\bself\b", p, r) for r in type_map[bt].rules)
-    prover = _CapsuleZ3Prover(int_params, pre_clauses)
-    try:
-        if prover.check_sat([_bv128_spec_bool(pc, prover.param_bvs) for pc in pre_clauses]) is None:
-            return SMTProofResult(node.name, node_hash, "Z3-QF_BV+FUZZ_5K", VerdictStatus.REJECTED, 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", "", proof_tier=tier_label)
-    except (SMTUnknownError, SMTTimeoutError): pass
     rng = random.Random(20261211); boundary = [-1000, -100, -10, -2, -1, 0, 1, 2, 5, 10, 50, 100, 500, 1000, 10000]
     post_clauses = list(node.spec.post) + list(node.spec.inv); obt = node.out_type.split("<", 1)[0].strip()
     if obt in type_map: post_clauses.extend(re.sub(r"\bself\b", "OUT", r) for r in type_map[obt].rules)
-    # Phase 26 (B-01/V2-01): fuzz without any output property is refused at
-    # the source, before sampling — never an accepted verdict.
+    # Phase 26 (B-01/V2-01), Phase 27 (F-02 precedence): fuzz without any
+    # output property is refused at the source, before sampling and
+    # before the vacuous-PRE check — never an accepted verdict, and
+    # obligations_checked counts only real property obligations (0 here).
     if not post_clauses:
         return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.NO_OUTPUT_PROPERTY, 0,
                               "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_NO_OUTPUT_PROPERTY\nVIOLATED: FUZZ_BOUNDED tier has no output property to evaluate (no POST/INV/OUT type rule)",
                               "", proof_tier=tier_label, properties_checked=0, properties_instrumented=0, samples_checked=0)
-    checked = 0
+    prover = _CapsuleZ3Prover(int_params, pre_clauses)
+    try:
+        if prover.check_sat([_bv128_spec_bool(pc, prover.param_bvs) for pc in pre_clauses]) is None:
+            return SMTProofResult(node.name, node_hash, "Z3-QF_BV+FUZZ_5K", VerdictStatus.REJECTED, len(post_clauses), "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", "", proof_tier=tier_label, properties_checked=0, properties_instrumented=len(post_clauses))
+    except (SMTUnknownError, SMTTimeoutError): pass
+    checked = 0; evaluated: set = set()
     for trial in range(num_samples):
         vec = [rng.choice(boundary) if trial < 500 else rng.randint(-10000, 10000) for _ in int_params]
         env_pre = {p: vec[i] for i, p in enumerate(int_params)}
@@ -1266,18 +1268,19 @@ def _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map
         if not ok_pre: continue
         checked += 1; st, out_val = eval_node_concrete(node, vec, node_map, hole_map, fill_map, profile=profile)
         if st in ("ERR_DIV_ZERO", "ERR_ARITH_OVERFLOW", "ERR_FUEL_EXHAUSTED", "ERR_SHIFT_OOB"):
-            return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.REJECTED, checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: {st}", "", proof_tier=tier_label, properties_checked=len(post_clauses), properties_instrumented=len(post_clauses), samples_checked=checked)
+            return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.REJECTED, len(post_clauses), f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: {st}", "", proof_tier=tier_label, properties_checked=len(evaluated), properties_instrumented=len(post_clauses), samples_checked=checked)
         if st != "OK": continue
-        for raw_p in post_clauses:
+        for _ic, raw_p in enumerate(post_clauses):
             out_v, prop = "OUT", raw_p
             if "=>" in raw_p:
                 lh, rh = raw_p.split("=>", 1); mb = re.search(r"\(([a-zA-Z_][a-zA-Z0-9_]*)\)", lh)
                 if mb: out_v = mb.group(1)
                 prop = rh.strip()
+            evaluated.add(_ic)
             if not bool(_eval_concrete_expr(prop, {**env_pre, "OUT": out_val, out_v: out_val})):
-                return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.REJECTED, checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: ({prop})", "", proof_tier=tier_label, properties_checked=len(post_clauses), properties_instrumented=len(post_clauses), samples_checked=checked)
+                return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.REJECTED, len(post_clauses), f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: ({prop})", "", proof_tier=tier_label, properties_checked=len(evaluated), properties_instrumented=len(post_clauses), samples_checked=checked)
     if checked < MIN_FUZZ_VALID_SAMPLES:
-        return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.REJECTED, len(post_clauses), f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_INSUFFICIENT_SAMPLES", "", proof_tier=tier_label, properties_checked=len(post_clauses) if checked else 0, properties_instrumented=len(post_clauses), samples_checked=checked)
+        return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.REJECTED, len(post_clauses), f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_INSUFFICIENT_SAMPLES", "", proof_tier=tier_label, properties_checked=len(evaluated), properties_instrumented=len(post_clauses), samples_checked=checked)
     return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", VerdictStatus.FUZZ_BOUNDED_5K_OK, len(post_clauses), None, "", proof_tier=tier_label, tests_passed=len(node.spec.tests), properties_checked=len(post_clauses), properties_instrumented=len(post_clauses), samples_checked=checked)
 
 def _concrete_post_counterexample(node, prover, node_map, hole_map, fill_map, profile):
