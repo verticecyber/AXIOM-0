@@ -34,8 +34,8 @@ class TestAxiomPhase5Packaging(unittest.TestCase):
                 _sf.write("!AXIOM v0.1 @core\n@node #double_clamp\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms, Mem<=4KB]\n  SPEC:\n    PRE: x >= 0 AND x <= 500\n    POST: OUT >= 0 AND OUT <= 1000\n    TEST: [210] => 420\n  BODY:\n    %0 = GUARD (x >= 0 AND x <= 500) ELSE RET 0\n    %1 = MUL [x, 2]\n    RET %1\n")
             env_oot = {**os.environ, "PYTHONPATH": site_dir, "PYTHONDONTWRITEBYTECODE": "1"}
             self.assertEqual(json.loads(subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "check", sample_ax, "--json"], cwd=work_dir, env=env_oot, capture_output=True, text=True, check=True).stdout)["status"], "PROVED")
-            self.assertIn("OK(val=420, err=NONE)", subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", sample_ax, "--ints", "210"], cwd=work_dir, env=env_oot, capture_output=True, text=True, check=True).stdout)
-            print("  [OUT-OF-TREE] Installed 0.9.0a0 `.whl` outside repo -> `check --json` & C11 `run` (val=420) ✓")
+            self.assertIn("OK(value=420, raw=420, err=NONE)", subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", sample_ax, "--ints", "210"], cwd=work_dir, env=env_oot, capture_output=True, text=True, check=True).stdout)
+            print("  [OUT-OF-TREE] Installed 0.9.0a0 `.whl` outside repo -> `check --json` & C11 `run` (value=420) ✓")
         finally:
             shutil.rmtree(tmp_ws, ignore_errors=True)
             shutil.rmtree(os.path.join(REPO_ROOT, "build"), ignore_errors=True)

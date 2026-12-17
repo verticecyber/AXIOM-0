@@ -150,4 +150,4 @@ class TestAxiomPhase3(unittest.TestCase):
         with open(pol, "w", encoding="utf-8") as _fh:
             _fh.write(_json.dumps({"version": 1, "caps": {"#Ledger": {"allow": ["CommitPayout"]}}, "gate": {"min_confidence_bps": 9500}}))
         p = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", ax, "--ints", "3000,100,50", "--str", "CLI test", "--policy", pol, "--allow-unsigned-policy", "--cap-handler", "identity", "--allow-mock-infer"], capture_output=True, text=True, check=True)
-        self.assertIn("OK(val=2850, err=NONE)", p.stdout)
+        self.assertIn("OK(value=2850, raw=2850, err=NONE)", p.stdout)
