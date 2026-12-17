@@ -3436,6 +3436,8 @@
       
         
       
+        
+      
     
     
     
@@ -6325,6 +6327,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase27/ax-phase27-002-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 27 (AX-FUZZ-PROPERTY), rodada 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase27/prompt-validacao-f27/" class="md-nav__link">
         
   
@@ -6853,7 +6883,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>README.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 READY_FOR_REAUDIT nesta publicação (AX-FUZZ-PROPERTY): o guard NO_OUTPUT_PROPERTY na fonte do fuzz precede o PRE vacuoso, obligations_checked conta somente obrigações reais de propriedade e properties_checked conta cláusulas efetivamente avaliadas; suíte dedicada trava a matriz API/CLI/MCP/graph/registry. CLOSED_VERIFIED da Fase 27 vedado até reauditoria independente; Fase 28 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <p align="center">
   <img src="../../assets/banner.svg" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
@@ -6996,12 +7026,12 @@ have verified.</p>
 <tr>
 <td style="text-align: left;">26 · AX-TIER-FIDELITY</td>
 <td style="text-align: left;">Tier fidelity across MCP/graph/registry/LSP/equivalence</td>
-<td style="text-align: left;">CLOSED_VERIFIED — independent re-audit passed on published HEAD 72d9a2960f06ae21e040cca13798c457bb50283f. Evidence: F26 40/40; make test 353 + 220, zero failures and skips; F24+F26 54/54 under -W error::ResourceWarning; strict builds with SOURCE_DATE_EPOCH=0 and 1893456000 reproduced committed sitemap.xml byte-for-byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). See docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. Phase 27 remains PLANNED.</td>
+<td style="text-align: left;">CLOSED_VERIFIED — independent re-audit passed on published HEAD 72d9a2960f06ae21e040cca13798c457bb50283f. Evidence: F26 40/40; make test 353 + 220, zero failures and skips; F24+F26 54/54 under -W error::ResourceWarning; strict builds with SOURCE_DATE_EPOCH=0 and 1893456000 reproduced committed sitemap.xml byte-for-byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). See docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. Phase 27 closed as CLOSED_VERIFIED in this publication (next row).</td>
 </tr>
 <tr>
 <td style="text-align: left;">27 · AX-FUZZ-PROPERTY</td>
 <td style="text-align: left;">Fuzz requires an output property</td>
-<td style="text-align: left;">🔎 READY_FOR_REAUDIT — inherits the Phase 26 (<code>CLOSED_VERIFIED</code>) minimum guard without redefining it: property-less <code>FUZZ_BOUNDED</code> is refused at the source as <code>NO_OUTPUT_PROPERTY</code> before the vacuous-PRE check, with <code>obligations_checked</code> counting only real property obligations and <code>properties_checked</code> counting clauses actually evaluated; fuzz with POST, INV or an OUT type rule is accepted (<code>FUZZ_BOUNDED_5K_OK</code>, <code>properties_checked &gt; 0</code>, <code>samples_checked &gt;= 1000</code>), insufficient sampling is <code>REJECTED</code>, and the registry refuses property-less fuzz while publishing fuzz-with-property as <code>PUBLISHED_FUZZ_BOUNDED</code>. Acceptance matrix locked by the dedicated Phase 27 suite (API/CLI/MCP/graph/registry). <code>CLOSED_VERIFIED</code> barred pending independent re-audit.</td>
+<td style="text-align: left;">✅ CLOSED_VERIFIED — independent peer re-audit passed on published HEAD 24abd7e95567764ebd880d17c78b354cded1df7a. Inheritance: the Phase 26 minimum guard (<code>NO_OUTPUT_PROPERTY</code> at the source, five surfaces) kept without redefinition; Phase 27 completed the semantics (guard precedes vacuous-PRE, <code>obligations_checked</code> counts only real property obligations, <code>properties_checked</code> counts clauses actually evaluated) with POST/INV/OUT-type-rule acceptance and registry refusal/publish locked by the dedicated suite. Evidence (peer environment Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4): F27 suite 13 OK; adversarial discovery 233 OK; F24+F26 54 OK under -W error::ResourceWarning; main discovery 366 green after --unshallow (shallow-clone sitemap condition declared by the auditor, not a HEAD defect). See docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Phase 28 remains PLANNED.</td>
 </tr>
 <tr>
 <td style="text-align: left;">28 · AX-FIRST-CONTACT</td>

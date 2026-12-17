@@ -3574,6 +3574,8 @@
       
         
       
+        
+      
     
     
     
@@ -6463,6 +6465,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase27/ax-phase27-002-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 27 (AX-FUZZ-PROPERTY), rodada 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase27/prompt-validacao-f27/" class="md-nav__link">
         
   
@@ -7127,7 +7157,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: plano · Fonte no repositório: <code>docs/project/SITE_BLUEPRINT.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 READY_FOR_REAUDIT nesta publicação (AX-FUZZ-PROPERTY): o guard NO_OUTPUT_PROPERTY na fonte do fuzz precede o PRE vacuoso, obligations_checked conta somente obrigações reais de propriedade e properties_checked conta cláusulas efetivamente avaliadas; suíte dedicada trava a matriz API/CLI/MCP/graph/registry. CLOSED_VERIFIED da Fase 27 vedado até reauditoria independente; Fase 28 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <h1 id="axiom-0-blueprint-do-site-github-pages-documentacao-playground">AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground<a class="headerlink" href="#axiom-0-blueprint-do-site-github-pages-documentacao-playground" title="Permanent link">&para;</a></h1>
 <blockquote>
@@ -7139,9 +7169,9 @@ pasta <code>/docs</code>) com a landing minimalista/sóbria/séria em
 HTML commitado em <code>docs/documentacao/</code> como fallback enquanto os
 workflows não estão ativos). Playground P2/P3 e deploy via Actions
 seguem como plano abaixo.</p>
-<p><strong>Status honesto do projeto (vale para todo o site, 2026-12-17):</strong> Fases 17–26
+<p><strong>Status honesto do projeto (vale para todo o site, 2026-12-17):</strong> Fases 17–27
 CLOSED_VERIFIED. A Fase 26 foi fechada após reauditoria independente do
-HEAD 72d9a2960f06ae21e040cca13798c457bb50283f; parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. Fases 27–29 seguem PLANNED.
+HEAD 72d9a2960f06ae21e040cca13798c457bb50283f; parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. A Fase 27 foi fechada após reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a; parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fases 28–29 seguem PLANNED.
 Nenhuma página pode tratar zero-trust, PROVED ou paridade de backends
 como fato além do veredito da fase que os registrou.</p>
 </blockquote>
@@ -7518,7 +7548,7 @@ pública e o build.</p>
 </tr>
 <tr>
 <td style="text-align: left;">Validação Fase 20</td>
-<td style="text-align: left;">✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 <code>CLOSED_VERIFIED</code> em 13/12/2026. Fases 21–25 fecharam depois; Fase 26 foi fechada por reauditoria independente R15 em 2026-12-17 sobre 72d9a2960f06ae21e040cca13798c457bb50283f</td>
+<td style="text-align: left;">✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 <code>CLOSED_VERIFIED</code> em 13/12/2026. Fases 21–25 fecharam depois; Fase 26 foi fechada por reauditoria independente R15 em 2026-12-17 sobre 72d9a2960f06ae21e040cca13798c457bb50283f; Fase 27 foi fechada por reauditoria peer R1 sobre 24abd7e95567764ebd880d17c78b354cded1df7a</td>
 <td style="text-align: left;">Não reabrir a Fase 21</td>
 </tr>
 </tbody>
