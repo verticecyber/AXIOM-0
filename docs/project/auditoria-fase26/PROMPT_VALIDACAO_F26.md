@@ -1,5 +1,7 @@
 # Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)
 
+> PROMPT SUPERADO — Fase 26 CLOSED_VERIFIED. Este prompt registra o critério pré-encerramento; não é mais uma solicitação de reauditoria. A validação independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f está arquivada em docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. Fase 27 permanece PLANNED.
+
 Copie tudo abaixo do divisor para o modelo validador. Ele não deve
 editar código: só ler, executar PoCs em diretório temporário e emitir
 veredito. A promoção para `CLOSED_VERIFIED` depende deste veredito

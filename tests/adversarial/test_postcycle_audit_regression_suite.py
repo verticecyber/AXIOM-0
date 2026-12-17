@@ -241,8 +241,16 @@ class TestPostCycleAudit(unittest.TestCase):
         self.assertNotIn("and it is not closed", agents)
         self.assertNotIn("has not started", agents)
         self.assertIn("axucan2", agents)
-        builder = read("scripts/build_documentacao.py")
-        self.assertIn("Fases 17–25 `CLOSED_VERIFIED`", builder)
+        import importlib.util as _ilu
+        builder_path = os.path.join(REPO_ROOT, "scripts", "build_documentacao.py")
+        spec = _ilu.spec_from_file_location("_ax_status_builder", builder_path)
+        status_builder = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(status_builder)
+        status_line = status_builder.STATUS_LINE
+        closed = chr(96) + "CLOSED_VERIFIED" + chr(96)
+        self.assertIn("Fases 17–25 " + closed, status_line)
+        self.assertIn("Fase 26 " + closed, status_line)
+        self.assertIn("AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md", status_line)
 
     def test_playground_detector_generic_and_executable(self):
         with open(os.path.join(REPO_ROOT, "docs", "study", "site.js"),

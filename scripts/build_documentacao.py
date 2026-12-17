@@ -35,10 +35,9 @@ STAGING = ROOT / ".docs-build" / "src"
 CONFIG = ROOT / ".docs-build" / "mkdocs.yml"
 
 STATUS_LINE = (
-    'Fases 17–25 `CLOSED_VERIFIED` (Fase 20 pela reauditoria externa da rodada 4 sobre c89b6b7, 2026-12-13; Fases 21-25 por reauditoria peer em 2026-12-14, Fases 22/24/25 na rodada 2; ciclo de remediação encerrado). '
-    'Fase 26 READY_FOR_REAUDIT: R14 (6b8d6d3) teve a correção do match_case.guard validada por reauditoria independente, com a ressalva BF26-R14-VAL-01: o gate de igualdade das docs só era verde no dia da geração, porque o MkDocs carimba todo <lastmod> do sitemap com a data do build. '
-    'Esta publicação contém a correção R15 do gate: o builder fixa SOURCE_DATE_EPOCH no timestamp do HEAD para o subprocesso MkDocs e normaliza cada <lastmod> para a data do último commit que tocou a fonte da página (data do HEAD nas páginas geradas), de modo que a árvore commitada reconstrói byte a byte em qualquer dia, sem enfraquecer a comparação. Nenhum código de produção mudou. '
-    'F26 permanece READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até reauditoria independente; Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.'
+    'Fases 17–25 \x60CLOSED_VERIFIED\x60; Fase 26 \x60CLOSED_VERIFIED\x60 após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. '
+    'No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. '
+    'Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.'
 )
 
 # ---------------------------------------------------------------- selos

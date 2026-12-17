@@ -2019,8 +2019,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
     }
 
     def test_phase26_status_claims_describe_published_state(self):
-        # R15: all current status surfaces describe R14 as published/validated
-        # and this gate correction as the state contained in the publishing commit.
+        # R15 independent re-audit: current status surfaces describe the verified closure.
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location(
             "_ax_build_docs_claims", os.path.join(REPO_ROOT, "scripts/build_documentacao.py"))
@@ -2036,9 +2035,9 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_rows = [ln for ln in _rem.splitlines()
-                     if ln.startswith("- [ ] **Phase 26 ")]
+                     if ln.startswith("- [x] **Phase 26 ")]
         self.assertEqual(len(_rem_rows), 1)
-        _rem_current = _rem.split("### Phase 26 R15 gate correction", 1)[1]
+        _rem_current = _rem.split("### Phase 26 R15 independent validation and closure", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
                      "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md")
         _plan_rows = [ln for ln in _plan.splitlines()
@@ -2046,10 +2045,13 @@ class TestPhase26TierFidelity(unittest.TestCase):
         self.assertEqual(len(_plan_rows), 1)
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Correção da Fase 26 — Rodada 15", 1)[1]
-        _report = read("docs/project/auditoria-fase26/AX-PHASE26-016_RODADA15_RELATORIO.md")
+        _gov_current = _gov.split("Nota de Encerramento da Fase 26 — Validação Independente R15", 1)[1]
+        _report = read("docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md")
+        _site = read("docs/project/SITE_BLUEPRINT.md")
+        _prompt = read("docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md").split("\n---\n", 1)[0]
         _surfaces = {"README": _readme_rows[0], "REMEDIATION": _rem_current,
                      "PLAN": _plan_rows[0], "GOV": _gov_current,
+                     "SITE": _site, "PROMPT": _prompt,
                      "STATUS_LINE": _bmod.STATUS_LINE, "REPORT": _report}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
@@ -2060,13 +2062,15 @@ class TestPhase26TierFidelity(unittest.TestCase):
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} pending-publication claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("independent", _text.lower(), _name)
             self.assertIn("PLANNED", _text, _name)
-            self.assertIn("6b8d6d3", _text, _name)
-            self.assertIn("BF26-R14-VAL-01", _text, _name)
+            self.assertIn("72d9a2960f06ae21e040cca13798c457bb50283f", _text, _name)
         self.assertIn("SOURCE_DATE_EPOCH", _report)
         self.assertIn("<lastmod>", _report)
+        _delivery_report = read("docs/project/auditoria-fase26/AX-PHASE26-016_RODADA15_RELATORIO.md")
+        self.assertIn("READY_FOR_REAUDIT", _delivery_report)
+        self.assertIn("BF26-R14-VAL-01", _delivery_report)
     def test_lens_formal_badge_requires_solver_evidence(self):
         from axiomc.lens import render_node_lens
 
