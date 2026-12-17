@@ -258,7 +258,7 @@ class AxiomMerkleCache:
         c_ext_cb = C_EXTERN_FN(_ext_trampoline) if extern_handlers is not None else C_EXTERN_FN(0)
         tel = CAxTelemetry()
         res = fn(c_ints, c_str, inf_rt.c_callback, c_cap_cb, c_ext_cb, ctypes.byref(tel))
-        return res, tel, art, format_axiom_telemetry(tn.name, art.node_hashes[tn.name], res, tel, art.cache_hit)
+        return res, tel, art, format_axiom_telemetry(tn.name, art.node_hashes[tn.name], res, tel, art.cache_hit, out_type=tn.out_type)
 
     def invoke_node_structured(self, src_or_ast, node_name=None, int_args=None, str_arg="", infer_backend=None, cap_handler=None, extern_handlers=None, raw_str_bytes=None, require_cap_handler=True, policy=None, audit_log=None, allow_mock_infer=False):
         """Phase 13: Invokes a verified native C11 capsule and decodes structured Arena return values (Record/List/Str/Bytes/Map)."""
@@ -307,4 +307,4 @@ class AxiomMerkleCache:
                     decoded["str"] = sout.str_buf[:sout.str_len].decode("utf-8", errors="replace")
             else:
                 decoded = int(res.val)
-        return res, decoded, tel, art, format_axiom_telemetry(tn.name, art.node_hashes[tn.name], res, tel, art.cache_hit)
+        return res, decoded, tel, art, format_axiom_telemetry(tn.name, art.node_hashes[tn.name], res, tel, art.cache_hit, out_type=tn.out_type)

@@ -341,7 +341,7 @@ class TestAxiomPhase9NumericFuel(unittest.TestCase):
         self.assertEqual(verify_program_smt(prog_ind)[0].status, "PROVED")
         rc, tc, _, rec = AxiomMerkleCache().invoke_node(prog_ind, int_args=[10])
         self.assertEqual((rc.tag, rc.val, tc.steps_executed, tc.fuel_budget), (0, 55, 10, 50))
-        self.assertIn("steps=10/50", rec)
+        self.assertIn("fuel=10/50", rec)
         rc_trap, tc_trap, _, _ = AxiomMerkleCache().invoke_node(prog_ind, int_args=[60])
         self.assertEqual((rc_trap.tag, rc_trap.err_code, tc_trap.steps_executed), (1, 1013, 50))
         print("  [P9 FUEL LOOP] Unbounded LOOP blocked, under-fuel WITNESS caught, inductive INV PROVED, runtime trap 1013 ✓")
@@ -416,7 +416,7 @@ class TestAxiomPhase9NumericFuel(unittest.TestCase):
         chk = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "check", ten_path, "--json"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
         self.assertIn("Interval-IEEE754", chk.stdout)
         rw_cli = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", ten_path, "--target", "wasm", "--ints=-2.5,5.0"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-        self.assertIn("OK(val=4602678819172646912, err=NONE)", rw_cli.stdout)
+        self.assertIn("OK(value=0.5, raw=4602678819172646912, err=NONE)", rw_cli.stdout)
         print("  [P9 ASAN+CLI] ASan/UBSan -Werror 0 errors across @systems/@finance/LOOP + CLI Wasm Float64 E2E ✓")
 
 

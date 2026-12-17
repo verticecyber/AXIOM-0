@@ -79,10 +79,10 @@ class TestAxiomPhase8FFIWasm(unittest.TestCase):
 
         # 3) Direct taint smuggling: passing raw @extern %0 directly into #sqlite_commit_debit without GATE!
         direct_smuggle = self.ledger_ffi_src.replace(
-            "    %1 = GATE %0 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)\n"
-            "    %2 = GUARD (%1 >= amount) ELSE RET Rejected(0)\n"
-            "    %3 = SUB [%1, amount]",
-            "    %1 = ADD [%0, 0]\n    %2 = GUARD (%1 >= amount) ELSE RET Rejected(0)\n    %3 = SUB [%1, amount]",
+            "    %balance = GATE %balance_raw REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)\n"
+            "    %funds_guard = GUARD (%balance >= amount) ELSE RET Rejected(0)\n"
+            "    %new_balance = SUB [%balance, amount]",
+            "    %balance = ADD [%balance_raw, 0]\n    %funds_guard = GUARD (%balance >= amount) ELSE RET Rejected(0)\n    %new_balance = SUB [%balance, amount]",
         )
         errs_taint = analyze_program_static(parse_l1(direct_smuggle))
         self.assertTrue(any("EPISTEMIC_TAINT_CHECK" in e and "Origin:External" in e for e in errs_taint))
@@ -300,7 +300,7 @@ class TestAxiomPhase8FFIWasm(unittest.TestCase):
         # CLI run --target wasm
         r_res = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", "--target", "wasm", mini_ax, "--ints", "14"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
         self.assertIn("!AXIOM-TELEMETRY v0.1 [WASM_VM]", r_res.stdout)
-        self.assertIn("OK(val=42, err=NONE)", r_res.stdout)
+        self.assertIn("OK(value=42, raw=42, err=NONE)", r_res.stdout)
 
         # CLI emit-wat & emit-wit
         wat_out = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "emit-wat", mini_ax], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True).stdout

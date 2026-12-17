@@ -11,8 +11,8 @@
     POST: OUT >= 0 AND OUT <= 4095
     TEST: [20736] => 256
   BODY:
-    %0 = BAND [raw_hdr, 0x0FFF]
-    RET %0
+    %decoded_amount = BAND [raw_hdr, 0x0FFF]
+    RET %decoded_amount
 
 @node #apply_fx_vat
   IN: [net_dec: Decimal<2>]
@@ -25,9 +25,9 @@
     POST: OUT >= 0.00 AND OUT <= 5500.00
     TEST: [100.0] => 110.0
   BODY:
-    %0 = DMUL [net_dec, 0.10]
-    %1 = DADD [net_dec, %0]
-    RET %1
+    %vat_amount = DMUL [net_dec, 0.10]
+    %gross_amount = DADD [net_dec, %vat_amount]
+    RET %gross_amount
 
 @node #commit_hybrid_packet
   IN: [raw_hdr: Int64]
@@ -39,14 +39,14 @@
     PRE: raw_hdr >= 0 AND raw_hdr <= 65535
     POST: OUT >= 0
   BODY:
-    %0 = CALL #decode_packet_amount [raw_hdr]
-    %1 = BV_TO_INT [%0]
-    %2 = INT_TO_DEC [%1, 2]
-    %3 = CALL #apply_fx_vat [%2]
-    %4 = CHAN_NEW [2]
-    %5 = SEND [%4, %3]
-    %6 = RECV [%4]
-    %7 = PERSIST_LOAD [0]
-    %8 = GATE %7 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
-    %9 = PERSIST_DELTA [0, %6]
-    RET %9
+    %decoded_amount = CALL #decode_packet_amount [raw_hdr]
+    %decoded_int = BV_TO_INT [%decoded_amount]
+    %decoded_dec = INT_TO_DEC [%decoded_int, 2]
+    %settled_amount = CALL #apply_fx_vat [%decoded_dec]
+    %packet_chan = CHAN_NEW [2]
+    %sent_settled = SEND [%packet_chan, %settled_amount]
+    %recv_settled = RECV [%packet_chan]
+    %stored_total = PERSIST_LOAD [0]
+    %gated_total = GATE %stored_total REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
+    %persisted_total = PERSIST_DELTA [0, %recv_settled]
+    RET %persisted_total

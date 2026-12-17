@@ -9,8 +9,8 @@
     PRE: x >= 0 AND x <= 1000
     POST: OUT >= 0 AND OUT <= 3000
   BODY:
-    %0 = MUL [x, 3]
-    RET %0
+    %score = MUL [x, 3]
+    RET %score
 
 @node #ingest_batch
   IN: [ev_a: Int64, ev_b: Int64, accept_tx: Int64]
@@ -21,19 +21,19 @@
     PRE: ev_a >= 0 AND ev_a <= 1000 AND ev_b >= 0 AND ev_b <= 1000
     POST: OUT >= 0
   BODY:
-    %0 = SPAWN #worker_score [ev_a]
-    %1 = SPAWN #worker_score [ev_b]
-    %2 = AWAIT [%0]
-    %3 = AWAIT [%1]
-    %4 = CHAN_NEW [2]
-    %5 = SEND [%4, %2]
-    %6 = SEND [%4, %3]
-    %7 = RECV [%4]
-    %8 = RECV [%4]
-    %9 = ADD [%7, %8]
-    %10 = PERSIST_LOAD [0]
-    %11 = GATE %10 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
-    %12 = PERSIST_DELTA [0, %9]
-    %13 = PERSIST_DELTA [1, 1]
-    %14 = GUARD (accept_tx == 1) ELSE RET Rejected(0)
-    RET %12
+    %task_a = SPAWN #worker_score [ev_a]
+    %task_b = SPAWN #worker_score [ev_b]
+    %score_a = AWAIT [%task_a]
+    %score_b = AWAIT [%task_b]
+    %batch_chan = CHAN_NEW [2]
+    %sent_a = SEND [%batch_chan, %score_a]
+    %sent_b = SEND [%batch_chan, %score_b]
+    %first_score = RECV [%batch_chan]
+    %second_score = RECV [%batch_chan]
+    %total_score = ADD [%first_score, %second_score]
+    %stored_total = PERSIST_LOAD [0]
+    %gated_total = GATE %stored_total REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
+    %persisted_total = PERSIST_DELTA [0, %total_score]
+    %tick_count = PERSIST_DELTA [1, 1]
+    %tx_guard = GUARD (accept_tx == 1) ELSE RET Rejected(0)
+    RET %persisted_total

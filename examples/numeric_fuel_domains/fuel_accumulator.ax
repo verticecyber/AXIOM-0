@@ -12,5 +12,5 @@
     DECREASES: n - i
     TEST: [10] => 55
   BODY:
-    %0 = LOOP [i: 0, acc: 0] WHILE (i < n) STEP [i: i + 1, acc: acc + i + 1] YIELD acc
-    RET %0
+    %sum_result = LOOP [i: 0, acc: 0] WHILE (i < n) STEP [i: i + 1, acc: acc + i + 1] YIELD acc
+    RET %sum_result

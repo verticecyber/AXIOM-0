@@ -76,7 +76,7 @@ def run_showcase() -> dict:
         "c11": rc_lp.val, "wasm": rw_lp.val, "steps": tc_lp.steps_executed,
         "trap_c11": rc_trap.err_code, "trap_wasm": rw_trap.err_code,
     }
-    print(f"4. Fuel LOOP #sum_to_n(10) -> C11={rc_lp.val} | Wasm={rw_lp.val} (steps={tc_lp.steps_executed}/50)")
+    print(f"4. Fuel LOOP #sum_to_n(10) -> C11={rc_lp.val} | Wasm={rw_lp.val} (fuel={tc_lp.steps_executed}/50)")
     print(f"   Fuel Trap #sum_to_n(60) -> C11=ERR({rc_trap.err_code}) | Wasm=ERR({rw_trap.err_code})\n")
     print(rec_c)
     print("\n" + rw_lp.telemetry_text)

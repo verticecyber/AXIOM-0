@@ -38,7 +38,7 @@ from .codegen_wasm import (
     OP_LOOP, OP_NOP, OP_RETURN, OP_SELECT, OP_UNREACHABLE,
     VAL_F64, VAL_I32, VAL_I64,
 )
-from .telemetry import ERR_NAMES, TAG_NAMES, format_axiom_trap_trace
+from .telemetry import ERR_NAMES, TAG_NAMES, format_axiom_trap_trace, format_typed_value
 
 
 class WasmValidationError(ValueError):
@@ -587,7 +587,7 @@ class AxiomWasmVM:
 
         return _s64(val_stack.pop()) if val_stack else 0
 
-    def invoke(self, export_name: str, args: Optional[List[int]] = None) -> WasmExecResult:
+    def invoke(self, export_name: str, args: Optional[List[int]] = None, out_type: str = "") -> WasmExecResult:
         clean = export_name.lstrip("#")
         if clean not in self.mod.exports:
             raise KeyError(f"Wasm export '{clean}' not found (available: {list(self.mod.exports.keys())})")
@@ -635,7 +635,7 @@ class AxiomWasmVM:
         tx_r = self._mem_read_i32(HDR_TX_ROLLBACKS)
         budget = max(0, (self.globals[1] - ARENA_BASE) if len(self.globals) > 1 else 0)
         ex_bits = []
-        if fuel_b > 0 or steps_ex > 0: ex_bits.append(f"steps={steps_ex}/{fuel_b}")
+        if fuel_b > 0 or steps_ex > 0: ex_bits.append(f"fuel={steps_ex}/{fuel_b}")
         if t_sp > 0 or t_aw > 0: ex_bits.append(f"tasks={t_sp}/{t_aw}")
         if s_tx > 0 or s_rx > 0: ex_bits.append(f"stream={s_tx}/{s_rx}")
         if tx_c > 0 or tx_r > 0: ex_bits.append(f"tx={tx_c}c/{tx_r}r")
@@ -644,8 +644,8 @@ class AxiomWasmVM:
         tel_text = (
             f"!AXIOM-TELEMETRY v0.1 [WASM_VM]\n"
             f"TARGET:      @node #{clean} (WebAssembly 1.0)\n"
-            f"OUTCOME:     {TAG_NAMES.get(tag, f'TAG_{tag}')}(val={val}, err={ERR_NAMES.get(err, f'ERR_{err}')})\n"
-            f"LATENCY:     {elapsed_ns} ns ({elapsed_ns / 1_000_000.0:.4f} ms, wasm_ops={self.steps})\n"
+            f"OUTCOME:     {TAG_NAMES.get(tag, f'TAG_{tag}')}({format_typed_value(val, out_type)}, err={ERR_NAMES.get(err, f'ERR_{err}')})\n"
+            f"LATENCY:     {elapsed_ns} ns ({elapsed_ns / 1_000_000.0:.4f} ms, wasm_ops={self.steps}, wall-clock invoke)\n"
             f"ARENA_MEM:   {peak} / {budget} B (linear_pages={self.mod.mem_min_pages})\n"
             f"BOUNDARIES:  guards={g_trp}/{g_chk}, gates={gt_trp}/{gt_chk}, extern={ext_c}{ex_s}"
         )

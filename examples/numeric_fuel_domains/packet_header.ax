@@ -10,7 +10,7 @@
     POST: OUT >= 0 AND OUT <= 60
     TEST: [17664] => 20
   BODY:
-    %0 = SHR [raw_hdr, 8]
-    %1 = BAND [%0, 0x0F]
-    %2 = SHL [%1, 2]
-    RET %2
+    %shifted_hdr = SHR [raw_hdr, 8]
+    %ihl_nibbles = BAND [%shifted_hdr, 0x0F]
+    %ihl_bytes = SHL [%ihl_nibbles, 2]
+    RET %ihl_bytes

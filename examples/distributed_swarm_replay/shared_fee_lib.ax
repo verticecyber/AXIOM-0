@@ -10,5 +10,5 @@
     POST: OUT >= 0 AND OUT <= 500
     TEST: [10000] => 100
   BODY:
-    %0 = DIV [gross, 100]
-    RET %0
+    %platform_fee = DIV [gross, 100]
+    RET %platform_fee

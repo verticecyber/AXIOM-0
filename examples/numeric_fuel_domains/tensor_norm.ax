@@ -10,7 +10,7 @@
     POST: OUT >= 0.0 AND OUT <= 1.0
     TEST: [-2.5, 5.0] => 0.5
   BODY:
-    %0 = FABS [x]
-    %1 = FDIV [%0, denom]
-    %2 = FCLAMP [%1, 0.0, 1.0]
-    RET %2
+    %abs_x = FABS [x]
+    %normalized = FDIV [%abs_x, denom]
+    %clamped = FCLAMP [%normalized, 0.0, 1.0]
+    RET %clamped

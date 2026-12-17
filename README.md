@@ -13,6 +13,16 @@
   <img alt="Runtime: C11 / WASM" src="https://img.shields.io/badge/Runtime-C11%20%2F%20WASM-informational.svg">
 </p>
 
+## Versions at a glance
+
+- Syntax: !AXIOM v0.1
+- Specification: SPEC v0.9 ([spec/SPEC_v0.9.md](spec/SPEC_v0.9.md))
+- Package: 0.9.0-alpha (`0.9.0a0`)
+
+1. Write a capsule
+2. Ask for a check — `./axiom check <file>.ax`
+3. Interpret the result (verdict in the receipt)
+
 AXIOM-0 is an AI-native programming language and verifiable inter-agent
 protocol, designed for the way language models actually work: generating
 tokens under uncertainty, without persistent memory, inside a finite
@@ -102,7 +112,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 25 · AX-EVAL-REAL | Live multi-LLM evaluation, real BPE accounting | ✅ Closed (peer re-audited 2026-12-14, round 2 on `8103b9c`; round 1 rejected on the way) — live runs remain pending external execution, fail-closed unavailable until then |
 | 26 · AX-TIER-FIDELITY | Tier fidelity across MCP/graph/registry/LSP/equivalence | CLOSED_VERIFIED — independent re-audit passed on published HEAD 72d9a2960f06ae21e040cca13798c457bb50283f. Evidence: F26 40/40; make test 353 + 220, zero failures and skips; F24+F26 54/54 under -W error::ResourceWarning; strict builds with SOURCE_DATE_EPOCH=0 and 1893456000 reproduced committed sitemap.xml byte-for-byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). See docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. Phase 27 closed as CLOSED_VERIFIED in this publication (next row). |
 | 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | ✅ CLOSED_VERIFIED — independent peer re-audit passed on published HEAD 24abd7e95567764ebd880d17c78b354cded1df7a. Inheritance: the Phase 26 minimum guard (`NO_OUTPUT_PROPERTY` at the source, five surfaces) kept without redefinition; Phase 27 completed the semantics (guard precedes vacuous-PRE, `obligations_checked` counts only real property obligations, `properties_checked` counts clauses actually evaluated) with POST/INV/OUT-type-rule acceptance and registry refusal/publish locked by the dedicated suite. Evidence (peer environment Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4): F27 suite 13 OK; adversarial discovery 233 OK; F24+F26 54 OK under -W error::ResourceWarning; main discovery 366 green after --unshallow (shallow-clone sitemap condition declared by the auditor, not a HEAD defect). See docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Phase 28 remains PLANNED. |
-| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | ⏳ Planned |
+| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | 🔎 READY_FOR_REAUDIT — delivered in this publication on the closed Phase 26/27 base: `./axiom` is git mode 100755 and its first README command runs from a fresh copy; execution receipts are formatted by the declared out type (Decimal decoded at its declared scale with raw separate, Float decoded from IEEE-754 bits with raw bits separate, Int64 `value == raw`), `steps=` renamed to `fuel=<executed>/<budget>` and LATENCY documented as wall-clock invoke; the closed list of 11 domain examples teaches no numeric `%<d>` registers (semantic SSA throughout, empty declared allowlist); and the first page carries the exact-labels version map (`Syntax: !AXIOM v0.1`, `Specification: SPEC v0.9`, `Package: 0.9.0-alpha` (`0.9.0a0`)) with its three-step path after the badges and before the quickstart, relative links resolving. Acceptance locked by the dedicated Phase 28 suite. `CLOSED_VERIFIED` barred pending independent re-audit; Phase 29 remains PLANNED. |
 | 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | ⏳ Planned |
 
 Words like "zero-trust" and "bit-for-bit parity" were revoked once.

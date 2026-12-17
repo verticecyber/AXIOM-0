@@ -9,12 +9,12 @@
     PRE: key_slot >= 0 AND key_slot <= 3 AND weight >= 1 AND weight <= 100
     POST: OUT >= 1
   BODY:
-    %0 = GUARD (key_slot >= 0 AND key_slot <= 3 AND weight >= 1 AND weight <= 100) ELSE RET Rejected(0)
-    %1 = CHAN_NEW [1]
-    %2 = SEND [%1, weight]
-    %3 = RECV [%1]
-    %4 = PERSIST_LOAD [key_slot]
-    %5 = GATE %4 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
-    %6 = PERSIST_DELTA [key_slot, %3]
-    %7 = PERSIST_DELTA [4, 1]
-    RET %6
+    %guard_ok = GUARD (key_slot >= 0 AND key_slot <= 3 AND weight >= 1 AND weight <= 100) ELSE RET Rejected(0)
+    %hit_chan = CHAN_NEW [1]
+    %sent_weight = SEND [%hit_chan, weight]
+    %recv_weight = RECV [%hit_chan]
+    %stored_count = PERSIST_LOAD [key_slot]
+    %gated_count = GATE %stored_count REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
+    %updated_count = PERSIST_DELTA [key_slot, %recv_weight]
+    %tick_count = PERSIST_DELTA [4, 1]
+    RET %updated_count

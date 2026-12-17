@@ -31,9 +31,9 @@
     PRE: x >= 0 AND x <= 10000
     POST: OUT >= 0 AND OUT <= 11000
   BODY:
-    %0 = DIV [x, 10]
-    %1 = ADD [x, %0]
-    RET %1
+    %vat_amount = DIV [x, 10]
+    %gross_amount = ADD [x, %vat_amount]
+    RET %gross_amount
 
 @node #is_material
   IN: [x: Int64]
@@ -44,8 +44,8 @@
     PRE: x >= 0
     POST: OUT >= 0 AND OUT <= 1
   BODY:
-    %0 = GT [x, 100]
-    RET %0
+    %material_flag = GT [x, 100]
+    RET %material_flag
 
 @node #sum_reducer
   IN: [acc: Int64, x: Int64]
@@ -56,8 +56,8 @@
     PRE: acc >= 0 AND acc <= 100000000 AND x >= 0 AND x <= 100000000
     POST: OUT >= acc AND OUT <= acc + x
   BODY:
-    %0 = ADD [acc, x]
-    RET %0
+    %next_acc = ADD [acc, x]
+    RET %next_acc
 
 @node #process_invoice_batch
   IN: [a: Int64, b: Int64, raw_doc: Str<Origin:External>, ledger: @cap#AuditLedger]
@@ -68,18 +68,18 @@
     PRE: a >= 0 AND a <= 10000 AND b >= 0 AND b <= 10000
     POST: OUT >= 0
   BODY:
-    %0 = INFER #extract_invoice [raw_doc]
-    %1 = GATE %0 REQUIRE (Conf>=0.95 AND risk >= 0 AND risk <= 40 AND amount >= 0 AND amount <= 10000) ELSE RET Rejected(0)
-    %2 = PROJECT [%1, amount]
-    %3 = PROJECT [%1, vendor]
-    %4 = CONSTRUCT Slice [a, b, %2]
-    %5 = PAR_MAP [%4, #apply_vat_10]
-    %6 = FILTER [%5, #is_material]
-    %7 = FOLD [%6, 0, #sum_reducer]
-    %8 = DIV [%7, 10]
-    %9 = SUB [%7, %8]
-    %10 = CONSTRUCT #MoneyBreakdown [net: %9, tax: %8]
-    %11 = CONCAT ["INV:", %3]
-    %12 = CONSTRUCT #SettlementReceipt [money: %10, total: %7, tag: %11]
-    %13 = CALL ledger.RecordSettlement [%7]
-    RET %12
+    %extracted_invoice = INFER #extract_invoice [raw_doc]
+    %gated_invoice = GATE %extracted_invoice REQUIRE (Conf>=0.95 AND risk >= 0 AND risk <= 40 AND amount >= 0 AND amount <= 10000) ELSE RET Rejected(0)
+    %invoice_amount = PROJECT [%gated_invoice, amount]
+    %vendor_code = PROJECT [%gated_invoice, vendor]
+    %invoice_slice = CONSTRUCT Slice [a, b, %invoice_amount]
+    %taxed_amounts = PAR_MAP [%invoice_slice, #apply_vat_10]
+    %material_amounts = FILTER [%taxed_amounts, #is_material]
+    %batch_total = FOLD [%material_amounts, 0, #sum_reducer]
+    %vat_total = DIV [%batch_total, 10]
+    %net_total = SUB [%batch_total, %vat_total]
+    %money_breakdown = CONSTRUCT #MoneyBreakdown [net: %net_total, tax: %vat_total]
+    %receipt_tag = CONCAT ["INV:", %vendor_code]
+    %receipt_record = CONSTRUCT #SettlementReceipt [money: %money_breakdown, total: %batch_total, tag: %receipt_tag]
+    %ledger_write = CALL ledger.RecordSettlement [%batch_total]
+    RET %receipt_record

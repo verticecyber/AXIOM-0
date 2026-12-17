@@ -1,6 +1,7 @@
 """AI-Native Hardware Telemetry Receipt & Zero-Overhead !AXIOM-TRAP-TRACE v0.1 (v1.2.0)."""
 import ctypes, struct
 from .tiers import VerdictStatus
+from .ast_nodes import is_decimal_type, parse_decimal_scale
 
 def pack_f64_bits(val: float) -> int:
     return struct.unpack("<q", struct.pack("<d", float(val)))[0]
@@ -74,12 +75,32 @@ def format_axiom_trap_trace(node_name: str, node_hash: str, err_code: int, reg_n
         f"DETAIL:     {detail}"
     )
 
-def format_axiom_telemetry(node_name: str, node_hash: str, res: CAxRes, tel: CAxTelemetry, cache_hit: bool) -> str:
+def format_typed_value(raw: int, out_type: str = "") -> str:
+    """Phase 28 (F-05): receipt value formatted by the declared out type.
+
+    Decimal<S> decodes the scaled integer at the declared scale
+    (`value=12.35, raw=1235`); Float32/Float64 decode the IEEE-754 bits
+    carried in `raw` (`value=4.5, raw=<bits>`); every other type keeps
+    `value == raw` (still shown as separate fields).
+    """
+    t = (out_type or "").split("<Origin:", 1)[0].strip()
+    if is_decimal_type(t):
+        scale = parse_decimal_scale(t) or 0
+        sign = "-" if raw < 0 else ""
+        ip, fp = divmod(abs(int(raw)), 10 ** scale)
+        dec = f"{sign}{ip}.{fp:0{scale}d}" if scale > 0 else f"{sign}{ip}"
+        return f"value={dec}, raw={raw}"
+    if t in ("Float32", "Float64"):
+        return f"value={unpack_f64_bits(raw)!r}, raw={raw}"
+    return f"value={raw}, raw={raw}"
+
+
+def format_axiom_telemetry(node_name: str, node_hash: str, res: CAxRes, tel: CAxTelemetry, cache_hit: bool, out_type: str = "") -> str:
     mem_pct = (tel.arena_peak_bytes / tel.arena_budget_bytes * 100.0) if tel.arena_budget_bytes else 0.0
     total_fbip = tel.fbip_inplace_hits + tel.fbip_copy_fallbacks
     fbip_pct = (tel.fbip_inplace_hits / total_fbip * 100.0) if total_fbip else 100.0
     extras = []
-    if tel.fuel_budget > 0 or tel.steps_executed > 0: extras.append(f"steps={tel.steps_executed}/{tel.fuel_budget}")
+    if tel.fuel_budget > 0 or tel.steps_executed > 0: extras.append(f"fuel={tel.steps_executed}/{tel.fuel_budget}")
     if tel.tasks_spawned > 0 or tel.tasks_awaited > 0: extras.append(f"tasks={tel.tasks_spawned}/{tel.tasks_awaited}")
     if tel.stream_sends > 0 or tel.stream_recvs > 0: extras.append(f"stream={tel.stream_sends}/{tel.stream_recvs}")
     if tel.tx_commits > 0 or tel.tx_rollbacks > 0: extras.append(f"tx={tel.tx_commits}c/{tel.tx_rollbacks}r")
@@ -87,8 +108,8 @@ def format_axiom_telemetry(node_name: str, node_hash: str, res: CAxRes, tel: CAx
     base = (
         f"!AXIOM-TELEMETRY v0.1\nTARGET:     @node {node_name} ({node_hash})\n"
         f"CACHE:      {'HIT_O1' if cache_hit else 'COLD_BUILD'}\n"
-        f"OUTCOME:    {TAG_NAMES.get(res.tag, f'TAG_{res.tag}')}(val={res.val}, err={ERR_NAMES.get(res.err_code, f'ERR_{res.err_code}')})\n"
-        f"LATENCY:    {tel.elapsed_ns} ns ({tel.elapsed_ns / 1_000_000.0:.4f} ms)\n"
+        f"OUTCOME:    {TAG_NAMES.get(res.tag, f'TAG_{res.tag}')}({format_typed_value(res.val, out_type)}, err={ERR_NAMES.get(res.err_code, f'ERR_{res.err_code}')})\n"
+        f"LATENCY:    {tel.elapsed_ns} ns ({tel.elapsed_ns / 1_000_000.0:.4f} ms, wall-clock invoke)\n"
         f"ARENA_MEM:  {tel.arena_peak_bytes} / {tel.arena_budget_bytes} B ({mem_pct:.2f}% used, allocs={tel.arena_alloc_calls}, traps={tel.budget_traps})\n"
         f"FBIP_REUSE: inplace={tel.fbip_inplace_hits}, cow={tel.fbip_copy_fallbacks} ({fbip_pct:.1f}% zero-copy)\n"
         f"BOUNDARIES: guards={tel.guard_trips}/{tel.guard_checks}, gates={tel.gate_trips}/{tel.gate_checks}, infer={tel.infer_calls}, caps={tel.cap_calls}, extern={tel.extern_calls}{extra_s}"

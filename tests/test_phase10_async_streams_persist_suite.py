@@ -46,11 +46,11 @@ class TestAxiomPhase10AsyncStreamsPersist(unittest.TestCase):
         self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v3_binary(prog)).nodes[1]), h_orig)
 
     def test_02_structured_concurrency_blocks_orphans_double_await_task_budget_and_cap_escalation(self):
-        orphan = self.pipe_src.replace("    %3 = AWAIT [%1]\n", "").replace("    %6 = SEND [%4, %3]", "    %6 = SEND [%4, %2]")
+        orphan = self.pipe_src.replace("    %score_b = AWAIT [%task_b]\n", "").replace("    %sent_b = SEND [%batch_chan, %score_b]", "    %sent_b = SEND [%batch_chan, %score_a]")
         e_orph = analyze_program_static(parse_l1(orphan))
         self.assertTrue(any("STRUCTURED_CONCURRENCY_CHECK" in e and "Orphan task" in e for e in e_orph))
 
-        dbl = self.pipe_src.replace("%3 = AWAIT [%1]", "%3 = AWAIT [%0]\n    %3b = AWAIT [%1]")
+        dbl = self.pipe_src.replace("%score_b = AWAIT [%task_b]", "%score_b = AWAIT [%task_a]\n    %second_await = AWAIT [%task_b]")
         e_dbl = analyze_program_static(parse_l1(dbl))
         self.assertTrue(any("STRUCTURED_CONCURRENCY_CHECK" in e and "double-await" in e for e in e_dbl))
 
@@ -94,7 +94,7 @@ class TestAxiomPhase10AsyncStreamsPersist(unittest.TestCase):
         e_q = analyze_program_static(parse_l1(bad_q))
         self.assertTrue(any("STREAM_BACKPRESSURE_CHECK" in e for e in e_q))
 
-        overflow_smt = self.pipe_src.replace("    %7 = RECV [%4]", "    %6b = SEND [%4, 7]\n    %7 = RECV [%4]")
+        overflow_smt = self.pipe_src.replace("    %first_score = RECV [%batch_chan]", "    %extra_send = SEND [%batch_chan, 7]\n    %first_score = RECV [%batch_chan]")
         smt_r = verify_program_smt(parse_l1(overflow_smt))
         self.assertTrue(any(r.status == "REJECTED" and "SMT_STREAM_BACKPRESSURE_CHECK" in (r.delta_report or "") for r in smt_r))
 
@@ -222,7 +222,7 @@ class TestAxiomPhase10AsyncStreamsPersist(unittest.TestCase):
         chk = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "check", lru_path, "--json", "--policy", "examples/policy.axpolicy.json", "--allow-unsigned-policy"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
         self.assertIn('"status": "PROVED"', chk.stdout)
         rw = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", lru_path, "--target", "wasm", "--ints=2,15", "--policy", "examples/policy.axpolicy.json", "--allow-unsigned-policy"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
-        self.assertIn("OK(val=15, err=NONE)", rw.stdout)
+        self.assertIn("OK(value=15, raw=15, err=NONE)", rw.stdout)
         self.assertIn("tx=1c/0r", rw.stdout)
 
 

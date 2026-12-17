@@ -31,10 +31,10 @@
     PRE: account_id >= 1 AND amount >= 1 AND amount <= 10000
     POST: OUT >= 0 AND OUT <= 1000000
   BODY:
-    %0 = CALL #sqlite_read_balance [account_id]
-    %1 = GATE %0 REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
-    %2 = GUARD (%1 >= amount) ELSE RET Rejected(0)
-    %3 = SUB [%1, amount]
-    %4 = CALL #sqlite_commit_debit [account_id, %3]
-    %5 = GATE %4 REQUIRE (val == 1) ELSE RET Rejected(0)
-    RET %3
+    %balance_raw = CALL #sqlite_read_balance [account_id]
+    %balance = GATE %balance_raw REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
+    %funds_guard = GUARD (%balance >= amount) ELSE RET Rejected(0)
+    %new_balance = SUB [%balance, amount]
+    %commit_ok = CALL #sqlite_commit_debit [account_id, %new_balance]
+    %commit_gate = GATE %commit_ok REQUIRE (val == 1) ELSE RET Rejected(0)
+    RET %new_balance

@@ -11,6 +11,6 @@
     TEST: [100.0] => 115.0
     TEST: [19.99] => 22.98
   BODY:
-    %0 = DMUL [subtotal, 0.15]
-    %1 = DADD [subtotal, %0]
-    RET %1
+    %vat_amount = DMUL [subtotal, 0.15]
+    %total_amount = DADD [subtotal, %vat_amount]
+    RET %total_amount

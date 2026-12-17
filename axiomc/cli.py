@@ -401,7 +401,7 @@ def main(argv=None) -> int:
                 if not is_accepted_verdict(sr.status): print(sr.delta_report); return 1
             wart = generate_wasm_module(prog)
             tn = prog.nodes[0].name if args.node is None else args.node
-            wres = AxiomWasmVM(wart.wasm_bytes).invoke(tn, int_list)
+            wres = AxiomWasmVM(wart.wasm_bytes).invoke(tn, int_list, out_type=next((n.out_type for n in prog.nodes if n.name == tn), ""))
             print(wres.telemetry_text)
             return 0 if wres.tag == 0 else 1
         _pol = load_policy_file(args.policy, allow_unsigned_policy=args.allow_unsigned_policy, trusted_keys_path=args.trusted_keys) if args.policy else None

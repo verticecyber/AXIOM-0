@@ -53,11 +53,11 @@
     PRE: gross >= 1000 AND tier_bonus >= 0 AND tier_bonus <= 200
     POST: (OUT is Approved(v)) => (v >= 0 AND v <= 50000)
   BODY:
-    %0 = GUARD (gross >= 1000 AND gross <= 50000 AND tier_bonus >= 0 AND tier_bonus <= 200) ELSE RET Rejected.Bounds
-    %1 = INFER #dispute_classifier [evidence]
-    %2 = GATE %1 REQUIRE (Conf>=0.95 AND risk >= 0 AND risk <= 35) ELSE RET Rejected.DisputeRisk
-    %3 = HOLE #calc_platform_fee [gross]
-    %4 = HOLE #calc_vip_rebate [tier_bonus]
-    %5 = HOLE #net_escrow_settlement [gross, %3, %4]
-    %6 = CALL vault.ReleaseEscrow [%5]
-    RET Approved(%5)
+    %bounds_guard = GUARD (gross >= 1000 AND gross <= 50000 AND tier_bonus >= 0 AND tier_bonus <= 200) ELSE RET Rejected.Bounds
+    %dispute_risk = INFER #dispute_classifier [evidence]
+    %gated_risk = GATE %dispute_risk REQUIRE (Conf>=0.95 AND risk >= 0 AND risk <= 35) ELSE RET Rejected.DisputeRisk
+    %platform_fee = HOLE #calc_platform_fee [gross]
+    %vip_rebate = HOLE #calc_vip_rebate [tier_bonus]
+    %net_settlement = HOLE #net_escrow_settlement [gross, %platform_fee, %vip_rebate]
+    %escrow_release = CALL vault.ReleaseEscrow [%net_settlement]
+    RET Approved(%net_settlement)

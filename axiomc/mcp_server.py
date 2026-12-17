@@ -365,7 +365,7 @@ class AxiomMCPServer:
         prog = parse_l1(args["source"])
         wart = generate_wasm_module(prog)
         tn = args.get("node") or prog.nodes[0].name
-        wres = AxiomWasmVM(wart.wasm_bytes).invoke(tn, args.get("int_args") or [])
+        wres = AxiomWasmVM(wart.wasm_bytes).invoke(tn, args.get("int_args") or [], out_type=next((n.out_type for n in prog.nodes if n.name == tn), ""))
         _prog_rw = parse_l1(args["source"])
         _tgt_rw = args.get("node") or (_prog_rw.nodes[0].name if _prog_rw.nodes else "")
         _post_rw = len(next((n.spec.post for n in _prog_rw.nodes if n.name == _tgt_rw), []))
