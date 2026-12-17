@@ -3432,6 +3432,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -6293,6 +6297,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase27/ax-phase27-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE27-001 — Entrega da Fase 27 (AX-FUZZ-PROPERTY)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase27/prompt-validacao-f27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de validação — Fase 27 (AX-FUZZ-PROPERTY)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -6793,7 +6853,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>README.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 READY_FOR_REAUDIT nesta publicação (AX-FUZZ-PROPERTY): o guard NO_OUTPUT_PROPERTY na fonte do fuzz precede o PRE vacuoso, obligations_checked conta somente obrigações reais de propriedade e properties_checked conta cláusulas efetivamente avaliadas; suíte dedicada trava a matriz API/CLI/MCP/graph/registry. CLOSED_VERIFIED da Fase 27 vedado até reauditoria independente; Fase 28 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <p align="center">
   <img src="../../assets/banner.svg" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
@@ -6941,7 +7001,7 @@ have verified.</p>
 <tr>
 <td style="text-align: left;">27 · AX-FUZZ-PROPERTY</td>
 <td style="text-align: left;">Fuzz requires an output property</td>
-<td style="text-align: left;">⏳ Planned</td>
+<td style="text-align: left;">🔎 READY_FOR_REAUDIT — inherits the Phase 26 (<code>CLOSED_VERIFIED</code>) minimum guard without redefining it: property-less <code>FUZZ_BOUNDED</code> is refused at the source as <code>NO_OUTPUT_PROPERTY</code> before the vacuous-PRE check, with <code>obligations_checked</code> counting only real property obligations and <code>properties_checked</code> counting clauses actually evaluated; fuzz with POST, INV or an OUT type rule is accepted (<code>FUZZ_BOUNDED_5K_OK</code>, <code>properties_checked &gt; 0</code>, <code>samples_checked &gt;= 1000</code>), insufficient sampling is <code>REJECTED</code>, and the registry refuses property-less fuzz while publishing fuzz-with-property as <code>PUBLISHED_FUZZ_BOUNDED</code>. Acceptance matrix locked by the dedicated Phase 27 suite (API/CLI/MCP/graph/registry). <code>CLOSED_VERIFIED</code> barred pending independent re-audit.</td>
 </tr>
 <tr>
 <td style="text-align: left;">28 · AX-FIRST-CONTACT</td>
