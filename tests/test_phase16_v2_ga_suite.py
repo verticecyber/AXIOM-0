@@ -190,7 +190,7 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
         self.assertGreater(rep["l0_v2_vs_v1_size_reduction_pct"], 30.0)
         print(f"  [P16 AX-EVAL-002] 25/25 tasks: FixtureCapture=100%, FixtureRepair=100%, L0v2=-{rep['l0_v2_vs_v1_size_reduction_pct']}% ✓ (simulated_internal; no pass@k claim)")
 
-    def test_07_cli_aarch64_l0v2_and_mcp_22_tools_e2e(self):
+    def test_07_cli_aarch64_l0v2_and_mcp_23_tools_e2e(self):
         pkt_ax = os.path.join(REPO_ROOT, "examples/numeric_fuel_domains/packet_header.ax")
         out_a64 = os.path.join(self.tmp_dir, "cli_pkt.aarch64")
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
@@ -201,13 +201,13 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
 
         srv = AxiomMCPServer(cache_dir=os.path.join(self.tmp_dir, "mcp_p16"))
         tools = srv.handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})["result"]["tools"]
-        self.assertEqual(len(tools), 22)
+        self.assertEqual(len(tools), 23)
         src = _rt(pkt_ax)
         ma = srv.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "axiom_build_aarch64", "arguments": {"source": src, "experimental_ack": True}}})["result"]["structuredContent"]
         self.assertEqual((ma["status"], ma["arch"]), ("BUILT", "aarch64-linux-elf64"))
         mt = srv.handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "axiom_transcode", "arguments": {"source": src, "to": "l0v3"}}})["result"]["structuredContent"]
         self.assertGreater(mt["l0v3_bytes"], 40)
-        print("  [P16 CLI+MCP] `build --target aarch64`, `transcode --to l0v2` & persistent MCP 22 tools verified ✓")
+        print("  [P16 CLI+MCP] `build --target aarch64`, `transcode --to l0v2` & persistent MCP 23 tools verified ✓")
 
     def test_08_v2_0_0_ga_showcase_checklist_and_release_readiness(self):
         self.assertEqual(__version__, "0.9.0a0")
