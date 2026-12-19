@@ -108,6 +108,71 @@ class AxiomLSPServer:
         return None, None
 
     @staticmethod
+    def _construct_issue(node, type_by_name, lines: List[str]):
+        """Derive a Record CONSTRUCT field mismatch from the parsed instruction.
+
+        Returns (range, unknown_field_or_None, type_name, missing_fields)
+        for the first mismatching CONSTRUCT, else None. The range covers
+        the unknown field token when one is present, else the whole
+        CONSTRUCT instruction on its source line.
+        """
+        if node is None:
+            return None
+        for ins in node.body:
+            if ins.op != "CONSTRUCT":
+                continue
+            m = re.match(r"\s*(\S+)\s*\[(.*)\]\s*$", ins.args or "", re.S)
+            if not m:
+                continue
+            type_name = m.group(1).lstrip("#")
+            declared = _record_fields(type_by_name.get("#" + type_name) or type_by_name.get(type_name))
+            if not declared:
+                continue
+            # Split the bracket body on top-level commas, field name before ':'
+            present = []
+            inner = m.group(2)
+            parts, cur, depth = [], [], 0
+            for ch in inner:
+                if ch in "[(":
+                    depth += 1
+                elif ch in "])":
+                    depth -= 1
+                if ch == "," and depth == 0:
+                    parts.append("".join(cur)); cur = []
+                else:
+                    cur.append(ch)
+            if cur:
+                parts.append("".join(cur))
+            for part in parts:
+                fm2 = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*:", part)
+                if fm2:
+                    present.append(fm2.group(1))
+            unknown = [f for f in present if f not in declared]
+            missing = [f for f in declared if f not in present]
+            if not unknown and not missing:
+                continue
+            line0 = max(0, ins.span.line - 1)
+            if line0 >= len(lines):
+                continue
+            line = lines[line0].rstrip("\r\n")
+            reg_at = line.find(ins.reg)
+            args_at = line.find("[", reg_at if reg_at >= 0 else 0)
+            if unknown:
+                field = unknown[0]
+                search_from = args_at if args_at >= 0 else 0
+                tm = re.search(rf"\b{re.escape(field)}\b", line[search_from:])
+                if tm:
+                    s = search_from + tm.start()
+                    rng = AxiomLSPServer._range_for_line_columns(lines, line0, s, s + len(field))
+                    return rng, field, type_name, missing
+            start = reg_at if reg_at >= 0 else 0
+            close = line.find("]", args_at) if args_at >= 0 else -1
+            end = close + 1 if close >= 0 else len(line)
+            rng = AxiomLSPServer._range_for_line_columns(lines, line0, start, end)
+            return rng, None, type_name, missing
+        return None
+
+    @staticmethod
     def _hole_scaffold(message: str, node) -> Optional[str]:
         """Turn verifier REPAIR_HOLE guidance into a parseable hole declaration."""
         guidance = (message or "").split("REPAIR_HOLE:", 1)[1]
@@ -163,11 +228,16 @@ class AxiomLSPServer:
                 wm = re.match(r"[A-Za-z0-9_]+", line_text[col0:])
                 if wm:
                     end = col0 + len(wm.group(0))
+            if start >= len(line_text) or (start < len(line_text) and line_text[start].isspace()):
+                # Never point at whitespace: cover the whole instruction.
+                start = len(line_text) - len(line_text.lstrip()) if line_text.strip() else col0
+                end = len(line_text.rstrip()) or start + 1
             diags.append({"range": self._range_for_line_columns(lines, line0, start, end),
                           "severity": 1, "source": "axiom-ll1", "code": "AX-LSP-SYN-001",
                           "message": str(exc)})
             return diags
         node_by_name = {nd.name: nd for nd in prog.nodes}
+        type_by_name = {t.name: t for t in prog.types}
         used_field_ranges = set()
         for err in analyze_program_static(prog, policy=self.policy):
             rng = None
@@ -178,10 +248,21 @@ class AxiomLSPServer:
                 rng, location = self._record_field_range(nd, fm.group(1), lines, used_field_ranges)
                 if location is not None:
                     used_field_ranges.add(location)
+            issue_data = None
+            if rng is None and nd is not None:
+                _issue = self._construct_issue(nd, type_by_name, lines)
+                if _issue is not None:
+                    rng = _issue[0]
+                    if _issue[1] is not None:
+                        issue_data = {"field": _issue[1], "record_type": _issue[2],
+                                      "missing_fields": _issue[3]}
             if rng is None:
                 rng = self._whole_line_range(lines, max(0, nd.span.line - 1) if nd else 0)
-            diags.append({"range": rng, "severity": 1, "source": "axiom-static",
-                          "code": "AX-LSP-STATIC-001", "message": err})
+            _diag: Dict[str, Any] = {"range": rng, "severity": 1, "source": "axiom-static",
+                                     "code": "AX-LSP-STATIC-001", "message": err}
+            if issue_data is not None:
+                _diag["data"] = issue_data
+            diags.append(_diag)
         if diags:
             return diags
         for sr in verify_program_smt(prog):
@@ -285,6 +366,18 @@ class AxiomLSPServer:
                             "kind": "quickfix", "diagnostics": [d],
                             "edit": {"changes": {uri: [{"range": d["range"], "newText": suggestion}]}},
                         })
+                else:
+                    tm3 = re.search(r"TARGET:\s+@node (\S+)", msg)
+                    nd3 = node_by_name.get(tm3.group(1)) if tm3 else None
+                    _issue = self._construct_issue(nd3, type_by_name, lines) if nd3 is not None else None
+                    if _issue is not None and _issue[1] is not None and _issue[3]:
+                        suggestion = _nearest(_issue[1], _issue[3])
+                        if suggestion is not None and suggestion != _issue[1]:
+                            actions.append({
+                                "title": f"Rename unknown Record field '{_issue[1]}' to '{suggestion}'",
+                                "kind": "quickfix", "diagnostics": [d],
+                                "edit": {"changes": {uri: [{"range": d["range"], "newText": suggestion}]}},
+                            })
             if code == "AX-LSP-SMT-001":
                 witness, actual = self._parse_witness(msg)
                 tm = re.search(r"TARGET:\s+@node (\S+)", msg)
@@ -315,7 +408,7 @@ class AxiomLSPServer:
                                 "edit": {"changes": {uri: [{
                                     "range": {"start": {"line": pl, "character": self._utf16_column(post_text, len(post_text))},
                                               "end": {"line": pl, "character": self._utf16_column(post_text, len(post_text))}},
-                                    "newText": "\n" + indent + pinned}]}},
+                                    "newText": ("\r\n" if "\r\n" in src else "\n") + indent + pinned}]}},
                             })
         return actions
 

@@ -8,7 +8,10 @@
 - **Spans reais por classe:** sintaxe cobre o token ofensor exato
   (opcode desconhecido localizado pelo nome na linha do erro);
   erro estático de campo cobre exatamente os caracteres do campo
-  desconhecido na sua linha (fallback: linha inteira do nó alvo);
+  desconhecido na sua linha — em `PROJECT` (localizado pela instrução
+  parseada) e em `CONSTRUCT` (token do campo presente a mais; na
+  ausência sem campo correspondente, a instrução `CONSTRUCT`
+  inteira) — com a linha do nó alvo só como fallback final;
   violação SMT de contrato cobre a cláusula `POST:` inteira (da
   coluna do `P` ao fim da linha); PRE insatisfatível/vacuoso cobre a
   cláusula `PRE:` inteira.

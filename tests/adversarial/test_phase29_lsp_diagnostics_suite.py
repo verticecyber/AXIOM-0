@@ -255,6 +255,112 @@ class TestPhase29LspDiagnostics(unittest.TestCase):
         self.assertGreater(d["range"]["end"]["character"], d["range"]["start"]["character"])
 
 
+    # ---- Fixture E/F/G: CONSTRUCT field mismatch (peer BF29-PEER-01) -------
+    def _construct_src(self, fields):
+        return ("!AXIOM v0.1 @core\n"
+                "@type #Inv\n"
+                "  BASE: Record[net: Int64, tax: Int64]\n"
+                "@node #tot\n"
+                "  IN: [n: Int64, t: Int64]\n"
+                "  OUT: Int64\n"
+                "  CAPS: []\n"
+                "  BUDGET: [Latency<=2ms]\n"
+                "  SPEC:\n"
+                "    PRE: n >= 0 AND n <= 1000000 AND t >= 0 AND t <= 1000000\n"
+                "  BODY:\n"
+                f"    %i = CONSTRUCT #Inv [{fields}]\n"
+                "    %a = PROJECT [%i, net]\n"
+                "    RET %a\n")
+
+    def test_fixture_e_construct_unknown_field_token_and_rename(self):
+        src = self._construct_src("net: n, taxes: n")
+        srv = AxiomLSPServer()
+        diags = self._open(srv, src)
+        self.assertEqual(len(diags), 1)
+        d = diags[0]
+        self.assertEqual(d["code"], "AX-LSP-STATIC-001")
+        line_no = 11
+        line = src.split("\n")[line_no]
+        col = line.index("taxes")
+        self.assertEqual(d["range"], {"start": {"line": line_no, "character": col},
+                                      "end": {"line": line_no, "character": col + 5}})
+        self.assertEqual(d["data"]["field"], "taxes")
+        self.assertEqual(d["data"]["record_type"], "Inv")
+        self.assertEqual(d["data"]["missing_fields"], ["tax"])
+        actions = self._actions(srv)
+        matches = [a for a in actions
+                   if a["title"] == "Rename unknown Record field 'taxes' to 'tax'"]
+        self.assertEqual(len(matches), 1)
+        change = matches[0]["edit"]["changes"]["file:///tmp/fixture.ax"][0]
+        new_text = _apply_edit(src, change)
+        self.assertEqual(new_text, src.replace("taxes: n", "tax: n"))
+        diags2, _ = self._rediagnose(new_text)
+        self.assertNotIn("AX-LSP-STATIC-001", [x.get("code") for x in diags2])
+
+    def test_fixture_f_construct_missing_only_instruction_range_no_rename(self):
+        src = self._construct_src("net: n")
+        srv = AxiomLSPServer()
+        diags = self._open(srv, src)
+        self.assertEqual(len(diags), 1)
+        d = diags[0]
+        self.assertEqual(d["code"], "AX-LSP-STATIC-001")
+        line_no = 11
+        line = src.split("\n")[line_no]
+        self.assertEqual(d["range"], {"start": {"line": line_no, "character": line.index("%i")},
+                                      "end": {"line": line_no, "character": line.index("]") + 1}})
+        self.assertNotIn("Rename unknown Record field", str(self._actions(srv)))
+
+    def test_fixture_g_construct_extra_only_token_range_no_rename(self):
+        src = self._construct_src("net: n, tax: n, taxes: n")
+        srv = AxiomLSPServer()
+        diags = self._open(srv, src)
+        self.assertEqual(len(diags), 1)
+        d = diags[0]
+        self.assertEqual(d["code"], "AX-LSP-STATIC-001")
+        line_no = 11
+        line = src.split("\n")[line_no]
+        col = line.index("taxes")
+        self.assertEqual(d["range"], {"start": {"line": line_no, "character": col},
+                                      "end": {"line": line_no, "character": col + 5}})
+        self.assertNotIn("Rename unknown Record field", str(self._actions(srv)))
+
+    def test_pinned_test_crlf_newline_matches_document(self):
+        crlf = FIXTURE_C.replace("\n", "\r\n")
+        srv = AxiomLSPServer()
+        self._open(srv, crlf)
+        matches = [a for a in self._actions(srv)
+                   if a["title"] == "Insert PINNED_TEST from witness"]
+        self.assertEqual(len(matches), 1)
+        change = matches[0]["edit"]["changes"]["file:///tmp/fixture.ax"][0]
+        self.assertTrue(change["newText"].startswith("\r\n"))
+        new_text = _apply_edit(crlf, change)
+        self.assertIn("\r\n    TEST: [0] => 0\r\n", new_text)
+        self.assertEqual(new_text.count("\n"), new_text.count("\r\n"))
+
+    def test_syntax_unclosed_delimiter_range_is_instruction_not_whitespace(self):
+        bad = ("!AXIOM v0.1 @core\n"
+               "@node #n\n"
+               "  IN: [x: Int64, y: Int64]\n"
+               "  OUT: Int64\n"
+               "  CAPS: []\n"
+               "  BUDGET: [Latency<=2ms]\n"
+               "  SPEC:\n"
+               "    PRE: x >= 0 AND y >= 0\n"
+               "    POST: OUT >= 0\n"
+               "  BODY:\n"
+               "    %r = ADD [x, y)\n"
+               "    RET %r\n")
+        srv = AxiomLSPServer()
+        diags = self._open(srv, bad)
+        self.assertEqual(len(diags), 1)
+        d = diags[0]
+        self.assertEqual(d["code"], "AX-LSP-SYN-001")
+        line_no = 10
+        line = bad.split("\n")[line_no]
+        self.assertEqual(d["range"]["start"], {"line": line_no, "character": line.index("%r")})
+        self.assertEqual(d["range"]["end"], {"line": line_no, "character": len(line)})
+        self.assertFalse(line[d["range"]["start"]["character"]].isspace())
+
     def test_phase29_status_claims_describe_delivered_state(self):
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location(
