@@ -190,6 +190,7 @@ class NodeDecl:
     budget: Dict[str, str] = field(default_factory=dict)
     proof_tier: str = DeclaredTier.SMT_PROVED
     domain: Optional[str] = None
+    theory: List[str] = field(default_factory=list)
     spec: SpecBlock = field(default_factory=SpecBlock)
     body: List[Instruction] = field(default_factory=list)
     ret_expr: str = ""
@@ -217,6 +218,7 @@ class HoleDecl:
     budget: Dict[str, str] = field(default_factory=dict)
     proof_tier: str = DeclaredTier.SMT_PROVED
     domain: Optional[str] = None
+    theory: List[str] = field(default_factory=list)
     spec: SpecBlock = field(default_factory=SpecBlock)
     span: SourceSpan = field(default_factory=lambda: SourceSpan(1, 1))
 
@@ -256,10 +258,27 @@ class ProgramAST:
     equivs: List[EquivDecl] = field(default_factory=list)
 
 
+def _theory_domain(node) -> Optional[str]:
+    """Domain implied by an explicit THEORY: declaration (v1.0), if any."""
+    toks = [str(t).split("<", 1)[0].strip() for t in (getattr(node, "theory", None) or [])]
+    if any(t == "Decimal" or str(t).startswith("Decimal") for t in (getattr(node, "theory", None) or [])):
+        return "@finance"
+    if any(t in ("Float32", "Float64") for t in toks):
+        return "@tensor"
+    if any(t == "BV64" or t.startswith("UInt") for t in toks):
+        return "@systems"
+    if any(t == "Async" for t in toks):
+        return "@async"
+    return None
+
+
 def effective_domain(node, prog_profile: str) -> str:
     """Resolves the active domain profile for a capsule under @multitheory or single-profile modules (Gap 19)."""
     if getattr(node, "domain", None):
         return node.domain
+    _td = _theory_domain(node)
+    if _td is not None:
+        return _td
     if prog_profile != "@multitheory":
         return prog_profile
     # Deterministic static inference from types & opcodes when DOMAIN: is omitted in @multitheory
@@ -276,3 +295,16 @@ def effective_domain(node, prog_profile: str) -> str:
     if "INFER" in ops:
         return "@stochastic"
     return "@core"
+
+
+def infer_program_profile(prog) -> str:
+    """Profile implied by a v1.0 (profile-less header) program's capsules.
+
+    Single-domain programs infer that domain (preserving the L0 profile
+    byte); mixed programs stay @multitheory. Empty programs are @core.
+    """
+    domains = {effective_domain(n, "@multitheory")
+               for n in list(getattr(prog, "nodes", []) or []) + list(getattr(prog, "holes", []) or [])}
+    if len(domains) == 1:
+        return next(iter(domains))
+    return "@multitheory" if domains else "@core"

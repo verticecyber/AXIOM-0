@@ -6,7 +6,7 @@ from .tiers import DeclaredTier
 from .ast_nodes import (
     CapDecl, EquivDecl, ExternDecl, FillDecl, HoleDecl, ImportDecl, InferDecl, Instruction,
     NodeDecl, ProgramAST, SourceSpan, SpecBlock, TestVector, TypeDecl,
-    effective_domain, is_decimal_type, is_systems_type, is_tensor_type, parse_decimal_scale, parse_loop_args,
+    effective_domain, infer_program_profile, is_decimal_type, is_systems_type, is_tensor_type, parse_decimal_scale, parse_loop_args,
 )
 from .safe_expr import (
     INT64_MAX, INT64_MIN, MAX_CONJUNCTS, MAX_LINE_BYTES, MAX_SOURCE_BYTES, UINT64_MAX,
@@ -359,9 +359,14 @@ class AxiomLL1Parser:
     def parse_program(self) -> ProgramAST:
         hdr = self.expect_lead("!AXIOM")
         parts = hdr.rest.split()
-        if len(parts) != 2 or parts[0] != "v0.1" or parts[1] not in VALID_PROFILES:
+        _v1_infer = False
+        if len(parts) == 2 and parts[0] == "v0.1" and parts[1] in VALID_PROFILES:
+            prog = ProgramAST(version=parts[0], profile=parts[1])
+        elif parts and parts[0] == "v1.0" and (len(parts) == 1 or (len(parts) == 2 and parts[1] in VALID_PROFILES)):
+            _v1_infer = len(parts) == 1
+            prog = ProgramAST(version="v1.0", profile=parts[1] if len(parts) == 2 else "@multitheory")
+        else:
             raise SyntaxErrorAxiom(f"Invalid header '!AXIOM {hdr.rest}'", hdr.line, hdr.col)
-        prog = ProgramAST(version=parts[0], profile=parts[1])
         while self.peek() is not None:
             la = self.peek().lead
             if la == "@import": prog.imports.append(self._parse_import())
@@ -375,6 +380,8 @@ class AxiomLL1Parser:
             elif la == "@equiv": prog.equivs.append(self._parse_equiv())
             else:
                 tok = self.peek(); raise SyntaxErrorAxiom(f"Unexpected top-level token '{la}'", tok.line, tok.col)
+        if _v1_infer:
+            prog.profile = infer_program_profile(prog)
         return prog
 
     def _parse_type(self) -> TypeDecl:
@@ -505,20 +512,35 @@ class AxiomLL1Parser:
             return tier
         return DeclaredTier.SMT_PROVED
 
+    def _parse_optional_theory(self) -> List[str]:
+        if self.peek() and self.peek().lead == "THEORY:":
+            t = self.advance()
+            toks = []
+            for tok in self._parse_bracket_list(t.rest, t.line):
+                tok = tok.strip()
+                if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*(<[^>]+>)?", tok):
+                    raise SyntaxErrorAxiom(f"Invalid THEORY token '{tok}'", t.line, t.col)
+                toks.append(tok)
+            return toks
+        return []
+
     def _parse_node(self) -> NodeDecl:
         tok = self.expect_lead("@node")
         nid = _validate_hash_id(tok.rest, "@node", tok.line)
         in_tok, out_tok, caps_tok, bud_tok = self.expect_lead("IN:"), self.expect_lead("OUT:"), self.expect_lead("CAPS:"), self.expect_lead("BUDGET:")
         dom = self._parse_optional_domain()
         tier = self._parse_optional_tier()
+        theory = self._parse_optional_theory()
         if dom is None:
             dom = self._parse_optional_domain()
+        if not theory:
+            theory = self._parse_optional_theory()
         spec = self._parse_spec(); body, ret_expr = self._parse_body()
         return NodeDecl(
             name=nid, inputs=self._parse_params(in_tok.rest, in_tok.line),
             out_type=_validate_expr_hygiene(out_tok.rest, "OUT", out_tok.line, allow_hash=True),
             caps=[_validate_hash_id(c, "CAPS item", caps_tok.line) for c in self._parse_bracket_list(caps_tok.rest, caps_tok.line)],
-            budget=self._parse_budget(bud_tok.rest, bud_tok.line), proof_tier=tier, domain=dom,
+            budget=self._parse_budget(bud_tok.rest, bud_tok.line), proof_tier=tier, domain=dom, theory=theory,
             spec=spec, body=body, ret_expr=ret_expr, span=SourceSpan(tok.line, tok.col),
         )
 
@@ -553,14 +575,17 @@ class AxiomLL1Parser:
         in_tok, out_tok, caps_tok, bud_tok = self.expect_lead("IN:"), self.expect_lead("OUT:"), self.expect_lead("CAPS:"), self.expect_lead("BUDGET:")
         dom = self._parse_optional_domain()
         tier = self._parse_optional_tier()
+        theory = self._parse_optional_theory()
         if dom is None:
             dom = self._parse_optional_domain()
+        if not theory:
+            theory = self._parse_optional_theory()
         spec = self._parse_spec()
         return HoleDecl(
             name=hid, inputs=self._parse_params(in_tok.rest, in_tok.line),
             out_type=_validate_expr_hygiene(out_tok.rest, "OUT", out_tok.line, allow_hash=True),
             caps=[_validate_hash_id(c, "CAPS item", caps_tok.line) for c in self._parse_bracket_list(caps_tok.rest, caps_tok.line)],
-            budget=self._parse_budget(bud_tok.rest, bud_tok.line), proof_tier=tier, domain=dom, spec=spec, span=SourceSpan(tok.line, tok.col),
+            budget=self._parse_budget(bud_tok.rest, bud_tok.line), proof_tier=tier, domain=dom, theory=theory, spec=spec, span=SourceSpan(tok.line, tok.col),
         )
 
     def _parse_fill(self) -> FillDecl:
@@ -936,7 +961,7 @@ def validate_wellformed_ast(prog: ProgramAST) -> ProgramAST:
     """
     Phase 18 (`P1-03`, `P1-04`, `P2-06`): Complete post-L1 and post-L0 AST & Symbol-Table Validator.
     """
-    if prog.version != "v0.1" or prog.profile not in VALID_PROFILES:
+    if prog.version not in ("v0.1", "v1.0") or prog.profile not in VALID_PROFILES:
         raise SyntaxErrorAxiom(f"Invalid program version/profile: {prog.version} {prog.profile}", 1)
 
     seen_types: Set[str] = set()

@@ -25,6 +25,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import time
 from typing import Any, BinaryIO, Dict, List, Optional, Tuple
@@ -74,6 +75,7 @@ MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
     {"name": "axiom_emit_gpu", "description": "[EXPERIMENTAL PROTOTYPE — NOT SILICON-VERIFIED] Emit an experimental WGSL or CUDA prototype (requires experimental_ack=true).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "target": {"type": "string", "enum": ["wgsl", "cuda"]}, "experimental_ack": {"type": "boolean"}}, "required": ["source", "target"]}},
     {"name": "axiom_infer_gbnf", "description": "Derive strict type-directed GBNF decoding grammar for structured @infer Record/Union/Enum outputs.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "infer_name": {"type": "string"}}, "required": ["source"]}},
     {"name": "axiom_synth", "description": "Synthesize exact integer constants for ?c_<name> holes via CEGIS SMT solver and return canonical L1.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}}, "required": ["source"]}},
+    {"name": "axiom_context_pack", "description": "Compile deterministic !AXIOM-CONTEXT v0.1 briefing (P0-P3 layers, explicit TRUNCATED ledger) under a token budget.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "budget_tokens": {"type": "integer"}, "tokenizer": {"type": "string"}, "journal": {"type": "object"}}, "required": ["source"]}},
     {"name": "axiom_graph_open", "description": "Open a live transactional Merkle-DAG graph workspace in RAM for incremental ~60-token capsule patching.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "profile": {"type": "string"}, "workspace_id": {"type": "string"}}}},
     {"name": "axiom_graph_upsert", "description": "Surgically insert/update a single declaration in a live graph workspace, re-verifying ONLY affected capsules with atomic rollback.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "declaration_l1": {"type": "string"}, "transactional": {"type": "boolean"}}, "required": ["workspace_id", "declaration_l1"]}},
     {"name": "axiom_graph_impact", "description": "Compute exact forward/reverse dependency cone and BODY_ONLY_CHANGE vs CONTRACT_CHANGE impact in a live graph workspace.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "target": {"type": "string"}, "proposed_declaration_l1": {"type": "string"}}, "required": ["workspace_id", "target"]}},
@@ -450,6 +452,22 @@ class AxiomMCPServer:
             "exports": xart.exports,
         }
 
+    def _tool_context_pack(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        from .context_pack import ContextBudgetTooSmallError, build_context_pack
+        prog = parse_l1(args["source"])
+        try:
+            pack = build_context_pack(
+                prog, args.get("target"), int(args.get("budget_tokens") or 4000),
+                tokenizer=args.get("tokenizer") or "cl100k_base",
+                policy=self.policy, journal_entries=args.get("journal"))
+        except ContextBudgetTooSmallError as exc:
+            return {"status": VerdictStatus.REJECTED, "code": "ERR_CONTEXT_BUDGET_TOO_SMALL", "error": str(exc)}
+        m = re.search(r"BUDGET_TOKENS: (\d+) / (\d+)", pack)
+        return {"status": "OK", "context": pack,
+                "tokens_used": int(m.group(1)) if m else None,
+                "tokens_max": int(m.group(2)) if m else None,
+                "truncated": "TRUNCATED:" in pack}
+
     def _tool_graph_open(self, args: Dict[str, Any]) -> Dict[str, Any]:
         try:
             return self.graphs.open_workspace(
@@ -616,6 +634,7 @@ class AxiomMCPServer:
                     "axiom_emit_gpu": self._tool_emit_gpu,
                     "axiom_infer_gbnf": self._tool_infer_gbnf,
                     "axiom_synth": self._tool_synth,
+                    "axiom_context_pack": self._tool_context_pack,
                     "axiom_graph_open": self._tool_graph_open,
                     "axiom_graph_upsert": self._tool_graph_upsert,
                     "axiom_graph_impact": self._tool_graph_impact,

@@ -160,6 +160,13 @@ def _is_int_like_type(ptype: str, type_map: Dict[str, TypeDecl]) -> bool:
     return ("Int" in bt0) or (bt0 in type_map and type_map[bt0].kind == "ALIAS" and "Int" in type_map[bt0].base)
 
 def _node_theory_kind(node: NodeDecl, profile: str = "@core") -> str:
+    # Phase 30 (v1.0): an explicit THEORY: declaration naming an
+    # unambiguous fragment wins over profile inference.
+    _theory = [str(t) for t in (getattr(node, "theory", None) or [])]
+    if any(t.startswith("Decimal") for t in _theory):
+        return "QF_BV_DECIMAL"
+    if any(t.split("<", 1)[0].strip() in ("Float32", "Float64") for t in _theory):
+        return "INTERVAL_FP"
     eff = effective_domain(node, profile)
     if eff == "@systems" or any(ins.op in SYSTEMS_OPCODES for ins in node.body) or any(is_systems_type(t) for _, t in node.inputs) or is_systems_type(node.out_type): return "QF_BV_SYSTEMS"
     if eff == "@tensor" or any(ins.op in TENSOR_OPCODES for ins in node.body) or any(is_tensor_type(t) for _, t in node.inputs) or is_tensor_type(node.out_type): return "INTERVAL_FP"

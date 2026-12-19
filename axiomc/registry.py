@@ -222,7 +222,7 @@ class AxiomMerkleRegistry:
             json.dump(data, f, indent=2, sort_keys=True)
         os.replace(tmp, self.index_path)
 
-    def publish(self, src_or_prog, policy=None, signing_key=None, signer_did: str = "") -> Tuple[PublishedPackageMeta, List[PublishedCapsuleMeta]]:
+    def publish(self, src_or_prog, policy=None, signing_key=None, signer_did: str = "", journal=None) -> Tuple[PublishedPackageMeta, List[PublishedCapsuleMeta]]:
         raw_prog = parse_l1(src_or_prog) if isinstance(src_or_prog, str) else copy.deepcopy(src_or_prog)
         prog = self.link_program(raw_prog) if raw_prog.imports else raw_prog
 
@@ -268,6 +268,16 @@ class AxiomMerkleRegistry:
         if not os.path.exists(pkg_file):
             with open(pkg_file, "wb") as wf:
                 wf.write(pkg_l0)
+
+        # Phase 30: optional signed provenance journal sidecar. It is
+        # stored next to the package and never feeds the L0 bytes or
+        # the #h3 identities (Merkle orthogonality invariant).
+        if journal is not None:
+            from .journal import verify_journal, write_journal_file
+            if self._trust_configured and not verify_journal(journal, trust_store=self._trust_store):
+                raise RegistryVerificationError(
+                    "journal signature rejected by trust store (fail-closed)")
+            write_journal_file(os.path.join(self.pkg_dir, f"{pkg_id[1:]}.axjournal.json"), journal)
 
         idx = self._read_index()
         cap_metas: List[PublishedCapsuleMeta] = []

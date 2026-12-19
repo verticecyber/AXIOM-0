@@ -7,7 +7,7 @@ Note: The legacy ASCII `<AX_NODE>` L2 surface format was permanently retired in 
 import ast, hashlib, re, struct
 from typing import Any, Dict, List, Optional, Tuple
 from .tiers import DeclaredTier
-from .ast_nodes import FillDecl, HoleDecl, Instruction, NodeDecl, ProgramAST, SpecBlock, TestVector
+from .ast_nodes import FillDecl, HoleDecl, Instruction, NodeDecl, ProgramAST, SpecBlock, TestVector, infer_program_profile
 from .lexer_parser import SyntaxErrorAxiom, parse_l1, validate_wellformed_ast
 
 
@@ -317,7 +317,11 @@ def compute_fill_merkle_hash(hole: HoleDecl, fl: FillDecl) -> str:
 
 
 def emit_l1(prog: ProgramAST) -> str:
-    lines: List[str] = [f"!AXIOM {prog.version} {prog.profile}", ""]
+    if prog.version == "v1.0":
+        _hdr = "!AXIOM v1.0" + (f" {prog.profile}" if prog.profile != infer_program_profile(prog) else "")
+        lines: List[str] = [_hdr, ""]
+    else:
+        lines: List[str] = [f"!AXIOM {prog.version} {prog.profile}", ""]
     for imp in prog.imports:
         lines.append(f"@import {imp.merkle_ref} AS {imp.alias}" if imp.alias else f"@import {imp.merkle_ref}")
     if prog.imports:
@@ -342,7 +346,9 @@ def emit_l1(prog: ProgramAST) -> str:
         params = ", ".join(f"{k}: {v}" for k, v in h.inputs)
         bud = ", ".join(f"{k}{v}" for k, v in sorted(h.budget.items()))
         lines.extend([f"?hole {h.name}", f"  IN: [{params}]", f"  OUT: {h.out_type}", f"  CAPS: [{', '.join(h.caps)}]", f"  BUDGET: [{bud}]"])
+        if h.domain: lines.append(f"  DOMAIN: {h.domain}")
         if h.proof_tier != DeclaredTier.SMT_PROVED: lines.append(f"  TIER: {h.proof_tier}")
+        if getattr(h, "theory", None): lines.append(f"  THEORY: [{', '.join(h.theory)}]")
         lines.extend(["  SPEC:"] + [f"    PRE: {p}" for p in h.spec.pre] + [f"    POST: {p}" for p in h.spec.post] + [f"    INV: {p}" for p in h.spec.inv] + [f"    DECREASES: {d}" for d in h.spec.decreases] + [f"    TEST: [{', '.join(map(str, tv.inputs))}] => {tv.expected}" for tv in h.spec.tests] + [""])
     for n in prog.nodes:
         params = ", ".join(f"{k}: {v}" for k, v in n.inputs)
@@ -350,6 +356,7 @@ def emit_l1(prog: ProgramAST) -> str:
         lines.extend([f"@node {n.name}", f"  IN: [{params}]", f"  OUT: {n.out_type}", f"  CAPS: [{', '.join(n.caps)}]", f"  BUDGET: [{bud}]"])
         if n.domain: lines.append(f"  DOMAIN: {n.domain}")
         if n.proof_tier != DeclaredTier.SMT_PROVED: lines.append(f"  TIER: {n.proof_tier}")
+        if getattr(n, "theory", None): lines.append(f"  THEORY: [{', '.join(n.theory)}]")
         lines.extend(["  SPEC:"] + [f"    PRE: {p}" for p in n.spec.pre] + [f"    POST: {p}" for p in n.spec.post] + [f"    INV: {p}" for p in n.spec.inv] + [f"    DECREASES: {d}" for d in n.spec.decreases] + [f"    TEST: [{', '.join(map(str, tv.inputs))}] => {tv.expected}" for tv in n.spec.tests] + ["  BODY:"] + [f"    {ins.reg} = {ins.op} {ins.args}".rstrip() for ins in n.body] + [f"    RET {n.ret_expr}", ""])
     for fl in prog.fills:
         lines.extend([f"@fill {fl.hole_name} BY {fl.agent_meta}", "  BODY:"] + [f"    {ins.reg} = {ins.op} {ins.args}".rstrip() for ins in fl.body] + [f"    RET {fl.ret_expr}", ""])

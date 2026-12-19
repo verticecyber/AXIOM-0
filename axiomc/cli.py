@@ -182,6 +182,8 @@ def main(argv=None) -> int:
     p_lens = sub.add_parser("lens"); p_lens.add_argument("file"); p_lens.add_argument("--contracts-only", action="store_true"); p_lens.add_argument("--reanchor", default=None)
     _add_policy_args(p_lens)
     p_tr = sub.add_parser("transcode"); p_tr.add_argument("file"); p_tr.add_argument("--to", choices=["l0", "l0v3", "l1"], required=True)
+    p_mg = sub.add_parser("migrate"); p_mg.add_argument("file"); p_mg.add_argument("--to", choices=["v1.0"], required=True); p_mg.add_argument("-o", "--output", default=None)
+    p_ctx = sub.add_parser("context"); p_ctx.add_argument("file"); p_ctx.add_argument("--target", default=None); p_ctx.add_argument("--budget-tokens", type=int, default=4000); p_ctx.add_argument("--tokenizer", default="cl100k_base"); p_ctx.add_argument("--journal", default=None); _add_policy_args(p_ctx)
     p_q = sub.add_parser("query"); p_q.add_argument("root", nargs="?", default="."); p_q.add_argument("--in", dest="in_types", default=None); p_q.add_argument("--out", dest="out_type", default=None); p_q.add_argument("--caps", default=None); p_q.add_argument("--tier", default=None); p_q.add_argument("--spec", default=None); p_q.add_argument("--hash", dest="hash_prefix", default=None); p_q.add_argument("--json", action="store_true")
     p_pkg = sub.add_parser("pkg")
     _add_policy_args(p_pkg)
@@ -418,6 +420,27 @@ def main(argv=None) -> int:
                 if c_st.resynthesis_hole_l1: print("GENERATED SWARM RESYNTHESIS HOLE:\n" + c_st.resynthesis_hole_l1); return 1
             return 0
         print(render_lens(prog, contracts_only=args.contracts_only, policy=_cli_policy(args)))
+    elif args.cmd == "migrate":
+        from .migrate import migrate_source
+        _mig = migrate_source(src)
+        if args.output:
+            with open(args.output, "w", encoding="utf-8") as _mf: _mf.write(_mig)
+        else:
+            print(_mig, end="")
+    elif args.cmd == "context":
+        from .context_pack import build_context_pack, ContextBudgetTooSmallError
+        from .policy import policy_hash as _ph
+        _journal_entries = None
+        if args.journal:
+            import json as _json
+            with open(args.journal, encoding="utf-8") as _jf: _journal_entries = _json.load(_jf)
+        try:
+            _pack = build_context_pack(parse_l1(src), args.target, args.budget_tokens,
+                                       tokenizer=args.tokenizer, policy=_cli_policy(args),
+                                       journal_entries=_journal_entries)
+        except ContextBudgetTooSmallError as _exc:
+            print(f"ERR_CONTEXT_BUDGET_TOO_SMALL: {_exc}"); return 1
+        print(_pack)
     elif args.cmd == "transcode":
         prog = parse_l1(src)
         if args.to == "l1": print(emit_l1(prog))

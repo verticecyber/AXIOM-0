@@ -563,6 +563,16 @@ class AxiomGraphWorkspace:
             properties_instrumented=getattr(_sr_up, "properties_instrumented", 0),
         )
 
+    def attach_journal(self, journal: dict, path: str) -> str:
+        """Phase 30: store the signed provenance journal sidecar in the workspace.
+
+        The journal lives out-of-band (never in the Merkle payload), so
+        attaching or replacing it cannot change any #h3 identity.
+        """
+        from .journal import write_journal_file
+        self._journal = dict(journal)
+        return write_journal_file(path, journal)
+
     def compute_graph_merkle_root(self) -> str:
         # Phase 21 (P1-10): root binds transitive node identities AND every
         # non-node declaration (caps, types, externs incl. symbol, infers
