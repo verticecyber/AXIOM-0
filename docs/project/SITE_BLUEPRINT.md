@@ -11,7 +11,7 @@
 >
 > **Status honesto do projeto (vale para todo o site, 2026-12-17):** Fases 17–28
 > CLOSED_VERIFIED. A Fase 26 foi fechada após reauditoria independente do
-> HEAD 72d9a2960f06ae21e040cca13798c457bb50283f; parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. A Fase 27 foi fechada após reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a; parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. A Fase 28 foi fechada após reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5; parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. Fase 29 segue PLANNED.
+> HEAD 72d9a2960f06ae21e040cca13798c457bb50283f; parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. A Fase 27 foi fechada após reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a; parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. A Fase 28 foi fechada após reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5; parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. A Fase 29 está entregue READY_FOR_REAUDIT nesta publicação (AX-DIAGNOSTICS), aguardando reauditoria independente; Fase 30 segue PLANNED.
 > Nenhuma página pode tratar zero-trust, PROVED ou paridade de backends
 > como fato além do veredito da fase que os registrou.
 
@@ -261,4 +261,4 @@ pública e o build.
 | About: topics | ❌ Nenhum visível | Adicionar topics preparados |
 | Social preview | ❌ Sem `banner.png` (conector não sobe binário) | Upload manual em Settings → General |
 | Workflows de CI/docs | ❌ Não ativos no caminho real (App sem permissão `workflows`, 403) | Copiar `docs/project/ci-workflows/*.yml.txt` → `.github/workflows/` e commitar com a própria conta |
-| Validação Fase 20 | ✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 `CLOSED_VERIFIED` em 13/12/2026. Fases 21–25 fecharam depois; Fase 26 foi fechada por reauditoria independente R15 em 2026-12-17 sobre 72d9a2960f06ae21e040cca13798c457bb50283f; Fase 27 foi fechada por reauditoria peer R1 sobre 24abd7e95567764ebd880d17c78b354cded1df7a; Fase 28 foi fechada por reauditoria peer R1 sobre 7338103d46ce3e9a419f85e536a15f20e19a4bd5 | Não reabrir a Fase 21 |
+| Validação Fase 20 | ✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 `CLOSED_VERIFIED` em 13/12/2026. Fases 21–25 fecharam depois; Fase 26 foi fechada por reauditoria independente R15 em 2026-12-17 sobre 72d9a2960f06ae21e040cca13798c457bb50283f; Fase 27 foi fechada por reauditoria peer R1 sobre 24abd7e95567764ebd880d17c78b354cded1df7a; Fase 28 foi fechada por reauditoria peer R1 sobre 7338103d46ce3e9a419f85e536a15f20e19a4bd5; Fase 29 entregue READY_FOR_REAUDIT aguardando reauditoria independente | Não reabrir a Fase 21 |

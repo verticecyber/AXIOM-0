@@ -179,8 +179,9 @@ class TestAxiomPhase7DXEvals(unittest.TestCase):
         self.assertIn("#h3_", hv["result"]["contents"]["value"])
 
         ca = lsp.handle_message({"jsonrpc": "2.0", "id": 3, "method": "textDocument/codeAction", "params": {"textDocument": {"uri": uri}}})[0]
-        self.assertEqual(len(ca["result"]), 1)
-        self.assertIn("REPAIR_HOLE", ca["result"][0]["title"])
+        _ca_titles = [a["title"] for a in ca["result"]]
+        self.assertIn("Insert AXIOM-0 REPAIR_HOLE scaffold", _ca_titles)
+        self.assertIn("Insert PINNED_TEST from witness", _ca_titles)
 
         m2 = lsp.handle_message({"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": uri}, "contentChanges": [{"text": good_doc}]}})
         self.assertEqual(m2[0]["params"]["diagnostics"], [])
