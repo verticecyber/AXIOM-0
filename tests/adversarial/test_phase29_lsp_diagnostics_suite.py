@@ -377,9 +377,9 @@ class TestPhase29LspDiagnostics(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 29 ")]
+                       if ln.startswith("- [x] **Phase 29 ")]
         self.assertEqual(len(_rem_bullet), 1)
-        _rem_section = _rem.split("### Phase 29 delivery (AX-DIAGNOSTICS)", 1)[1]
+        _rem_section = _rem.split("### Phase 29 closure (independent peer re-audit)", 1)[1]
         _plan_rows = [ln for ln in read(
             "docs/project/01_Planejamento_e_Roadmap/"
             "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md"
@@ -387,27 +387,34 @@ class TestPhase29LspDiagnostics(unittest.TestCase):
         self.assertEqual(len(_plan_rows), 1)
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Entrega da Fase 29", 1)[1]
+        _gov_current = _gov.split("Nota de Encerramento da Fase 29", 1)[1]
         _report = read("docs/project/auditoria-fase29/AX-PHASE29-001_RELATORIO.md")
+        _verdict = read("docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION bullet": _rem_bullet[0],
                      "REMEDIATION section": _rem_section, "PLAN": _plan_rows[0],
-                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE,
-                     "REPORT": _report}
+                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "aguardando aprovação", "awaiting owner approval",
-                   "Phase 29 remains PLANNED", "Fase 29 PLANNED")
+                   "Phase 29 remains PLANNED", "Fase 29 PLANNED", "fixtures a/b/c/d")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
-            self.assertIn("AX-LSP-SMT-001", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("AX-LSP-SMT-001", _text, _name)
+            self.assertIn("c9be9b4", _text, _name)
         self.assertIn("Fase 30 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 30 PLANNED", _surfaces["GOV"])
-        self.assertIn("PINNED_TEST", _surfaces["REPORT"])
+        self.assertIn("PINNED_TEST", _report)
+        self.assertIn("A–G", _report)
+        self.assertNotIn("A/B/C/D", _report)
+        # The archived verdict quotes the stale A/B/C/D citation it
+        # imposed as mandatory correction; it is evidence, not a claim.
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("c9be9b4fdf2b80882329795c46de15c5adcaf06f", _verdict)
+        self.assertIn("AX-LSP-STATIC-001", _verdict)
 
 
 if __name__ == "__main__":

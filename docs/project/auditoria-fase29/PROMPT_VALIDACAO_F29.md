@@ -1,5 +1,7 @@
 # Prompt de validação — Fase 29 (AX-DIAGNOSTICS)
 
+> PROMPT SUPERADO — Fase 29 CLOSED_VERIFIED. Este prompt registrou o critério pré-encerramento; a reauditoria peer independente do HEAD c9be9b4fdf2b80882329795c46de15c5adcaf06f aprovou a fase (veredito em docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md). Fase 30 permanece PLANNED.
+
 Reauditoria independente sobre o HEAD publicado declarado no relatório
 de entrega da Fase 29. Escopo fechado (PLAN item 13): spans reais,
 códigos estáveis fechados, witness estruturado e code actions nomeadas

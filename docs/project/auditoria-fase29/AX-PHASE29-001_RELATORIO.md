@@ -33,12 +33,15 @@
   `TEST: [<inputs>] => <saída observada>` após a linha do `POST:`,
   suprimida quando essa linha já está presente).
 
-Fixtures A (opcode `ADDX`), B (campo `taxes`), C (POST falso com
-witness `{'x': 0}`/actual `0`) e D (PRE vacuoso) travam ranges
-numéricos, códigos exatos e a aplicação de cada `WorkspaceEdit` com
-re-diagnóstico do texto resultante (B-06), acrescidas de regressão de
-span de sintaxe. Suíte dedicada:
-`tests/adversarial/test_phase29_lsp_diagnostics_suite.py`.
+Fixtures A–G: A (opcode `ADDX`), B (campo `taxes` em `PROJECT`, com decoy),
+C (POST falso com witness `{'x': 0}`/actual `0`), D (PRE vacuoso),
+E (`taxes` em `CONSTRUCT` com campo ausente correspondente e rename),
+F (só campo ausente em `CONSTRUCT`: range na instrução, sem rename) e
+G (campo extra em `CONSTRUCT`: token do campo, sem rename) travam
+ranges numéricos, códigos exatos e a aplicação de cada `WorkspaceEdit`
+com re-diagnóstico do texto resultante (B-06), acrescidas de
+regressões de span de sintaxe, CRLF do PINNED_TEST e colunas UTF-16.
+Suíte dedicada: `tests/adversarial/test_phase29_lsp_diagnostics_suite.py`.
 
 Fora de escopo (sem redefinição): completion, hover enriquecido,
 diagnóstico informativo de tier e o formato textual dos deltas.
