@@ -130,7 +130,7 @@ def verify_systems_qfbv(node: NodeDecl, type_map: Dict[str, TypeDecl], target_ki
                 w = max(a_bv.size(), b_bv.size()); la, rb = _uext_to(a_bv, w), _uext_to(b_bv, w); obligations += 1
                 st_d, wit_d, last_solver = _check_qfbv(path_conds, rb == z3.BitVecVal(0, w))
                 if st_d == VerdictStatus.UNKNOWN_TIMEOUT: return VerdictStatus.UNKNOWN_TIMEOUT, obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver), None
-                if st_d == "SAT": return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_TOTAL_DIV_CHECK\nWITNESS:  {wit_d}", export_qfbv_smtlib2(node, default_w, last_solver), None
+                if st_d == "SAT": return VerdictStatus.REJECTED, obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_TOTAL_DIV_CHECK\nWITNESS:  {wit_d}\nSUGGESTED_EDIT_OP: add_guard({node.name}, before={ins.reg}, cond=\"{ps[1]} != 0\", else_ret=\"Rejected(0)\")", export_qfbv_smtlib2(node, default_w, last_solver), None
                 env[ins.reg] = z3.UDiv(la, rb)
             elif op == "BNOT": env[ins.reg] = ~_z3_eval_unsigned_bv_expr(args.strip("[]").strip(), env, out_w)
             elif op in ("SHL", "SHR"):

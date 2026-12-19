@@ -2046,6 +2046,9 @@ class TestPhase26TierFidelity(unittest.TestCase):
         _readme30_rows = [ln for ln in _readme.splitlines() if "| 30 · AX-CONTEXT-JOURNAL |" in ln]
         self.assertEqual(len(_readme30_rows), 1)
         self.assertNotIn("Phase 30 remains PLANNED", _readme29_rows[0])
+        _readme31_rows = [ln for ln in _readme.splitlines() if "| 31 · AX-EDIT-ALGEBRA |" in ln]
+        self.assertEqual(len(_readme31_rows), 1)
+        self.assertNotIn("Phase 31 remains PLANNED", _readme30_rows[0])
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_rows = [ln for ln in _rem.splitlines()
                      if ln.startswith("- [x] **Phase 26 ")]
@@ -2062,7 +2065,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         _report = read("docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md")
         _site = read("docs/project/SITE_BLUEPRINT.md")
         _prompt = read("docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md").split("\n---\n", 1)[0]
-        _surfaces = {"README": _readme_rows[0] + "\n" + _readme27_rows[0] + "\n" + _readme28_rows[0] + "\n" + _readme29_rows[0] + "\n" + _readme30_rows[0],
+        _surfaces = {"README": _readme_rows[0] + "\n" + _readme27_rows[0] + "\n" + _readme28_rows[0] + "\n" + _readme29_rows[0] + "\n" + _readme30_rows[0] + "\n" + _readme31_rows[0],
                      "REMEDIATION": _rem_current,
                      "PLAN": _plan_rows[0], "GOV": _gov_current,
                      "SITE": _site, "PROMPT": _prompt,

@@ -184,6 +184,8 @@ def main(argv=None) -> int:
     p_tr = sub.add_parser("transcode"); p_tr.add_argument("file"); p_tr.add_argument("--to", choices=["l0", "l0v3", "l1"], required=True)
     p_mg = sub.add_parser("migrate"); p_mg.add_argument("file"); p_mg.add_argument("--to", choices=["v1.0"], required=True); p_mg.add_argument("-o", "--output", default=None)
     p_ctx = sub.add_parser("context"); p_ctx.add_argument("file"); p_ctx.add_argument("--target", default=None); p_ctx.add_argument("--budget-tokens", type=int, default=4000); p_ctx.add_argument("--tokenizer", default="cl100k_base"); p_ctx.add_argument("--journal", default=None); _add_policy_args(p_ctx)
+    p_ed = sub.add_parser("edit"); p_ed.add_argument("file"); p_ed.add_argument("--op", required=True, choices=["replace_instr", "add_guard", "replace_body", "swap_callee", "tighten_post", "weaken_pre"]); p_ed.add_argument("--node", required=True); p_ed.add_argument("--reg", default=None); p_ed.add_argument("--new-op", default=None); p_ed.add_argument("--new-args", default=None); p_ed.add_argument("--before", default=None); p_ed.add_argument("--cond", default=None); p_ed.add_argument("--else-ret", default="Rejected(0)"); p_ed.add_argument("--body-file", default=None); p_ed.add_argument("--ret", default=None); p_ed.add_argument("--callee", default=None); p_ed.add_argument("--post", default=None); p_ed.add_argument("--pre", action="append", default=None); p_ed.add_argument("--role", default="architect"); p_ed.add_argument("--role-token", default=None); p_ed.add_argument("--trust-roots", default=None); p_ed.add_argument("--revocations", default=None); p_ed.add_argument("-o", "--output", default=None); _add_policy_args(p_ed)
+    p_sim = sub.add_parser("simulate"); p_sim.add_argument("file"); p_sim.add_argument("--node", default=None); p_sim.add_argument("--ints", default=""); p_sim.add_argument("--str", default=""); p_sim.add_argument("--signing-key", default=None); p_sim.add_argument("--signer-did", default=""); p_sim.add_argument("--json", action="store_true"); _add_policy_args(p_sim)
     p_q = sub.add_parser("query"); p_q.add_argument("root", nargs="?", default="."); p_q.add_argument("--in", dest="in_types", default=None); p_q.add_argument("--out", dest="out_type", default=None); p_q.add_argument("--caps", default=None); p_q.add_argument("--tier", default=None); p_q.add_argument("--spec", default=None); p_q.add_argument("--hash", dest="hash_prefix", default=None); p_q.add_argument("--json", action="store_true")
     p_pkg = sub.add_parser("pkg")
     _add_policy_args(p_pkg)
@@ -441,6 +443,54 @@ def main(argv=None) -> int:
         except ContextBudgetTooSmallError as _exc:
             print(f"ERR_CONTEXT_BUDGET_TOO_SMALL: {_exc}"); return 1
         print(_pack)
+    elif args.cmd == "edit":
+        from .edit_algebra import EditError, add_guard, replace_body, replace_instr, swap_callee, tighten_post, weaken_pre
+        _pol = _cli_policy(args)
+        _prog = parse_l1(src)
+        try:
+            if args.op == "replace_instr":
+                _res = replace_instr(_prog, args.node, args.reg, args.new_op, args.new_args, policy=_pol)
+            elif args.op == "add_guard":
+                _res = add_guard(_prog, args.node, args.before, args.cond, args.else_ret, policy=_pol)
+            elif args.op == "replace_body":
+                with open(args.body_file, encoding="utf-8") as _bf: _blines = [ln.rstrip("\n") for ln in _bf if ln.strip() and not ln.strip().startswith("RET ")]
+                _res = replace_body(_prog, args.node, _blines, args.ret, policy=_pol)
+            elif args.op == "swap_callee":
+                _res = swap_callee(_prog, args.node, args.reg, args.callee, policy=_pol)
+            elif args.op == "tighten_post":
+                _res = tighten_post(_prog, args.node, args.post, role=args.role, policy=_pol)
+            else:
+                from .trust_store import load_trust_store
+                _tok = None
+                if args.role_token:
+                    with open(args.role_token, encoding="utf-8") as _tf: _tok = json.load(_tf)
+                _store = load_trust_store(args.trust_roots, args.revocations) if args.trust_roots else None
+                _res = weaken_pre(_prog, args.node, list(args.pre or []), role_token=_tok, trust_store=_store, policy=_pol)
+        except EditError as _exc:
+            print(f"REJECTED: {_exc}"); return 1
+        print(_res.diff_text)
+        _new_src = emit_l1(_res.program)
+        if args.output:
+            with open(args.output, "w", encoding="utf-8") as _of: _of.write(_new_src)
+        else:
+            print(_new_src, end="")
+    elif args.cmd == "simulate":
+        from .shadow_sim import simulate as _simulate
+        _prog = parse_l1(src)
+        _key = None
+        if args.signing_key:
+            from cryptography.hazmat.primitives.serialization import load_pem_private_key
+            with open(args.signing_key, "rb") as _kf: _key = load_pem_private_key(_kf.read(), password=None)
+        _ints = [int(x) for x in args.ints.split(",") if x.strip()] if args.ints else []
+        _sim = _simulate(_prog, node_name=args.node, int_args=_ints, str_arg=args.str,
+                         policy=_cli_policy(args), signing_key=_key, signer_did=args.signer_did)
+        if args.json:
+            print(json.dumps({"status": _sim.status, "val": _sim.val, "effects": _sim.effects,
+                              "violations": _sim.violations, "clearance": _sim.clearance,
+                              "receipt": _sim.receipt}, indent=2))
+        else:
+            print(_sim.receipt)
+        return 0 if not _sim.violations else 1
     elif args.cmd == "transcode":
         prog = parse_l1(src)
         if args.to == "l1": print(emit_l1(prog))

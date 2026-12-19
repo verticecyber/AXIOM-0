@@ -76,6 +76,13 @@ MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
     {"name": "axiom_infer_gbnf", "description": "Derive strict type-directed GBNF decoding grammar for structured @infer Record/Union/Enum outputs.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "infer_name": {"type": "string"}}, "required": ["source"]}},
     {"name": "axiom_synth", "description": "Synthesize exact integer constants for ?c_<name> holes via CEGIS SMT solver and return canonical L1.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}}, "required": ["source"]}},
     {"name": "axiom_context_pack", "description": "Compile deterministic !AXIOM-CONTEXT v0.1 briefing (P0-P3 layers, explicit TRUNCATED ledger) under a token budget.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "budget_tokens": {"type": "integer"}, "tokenizer": {"type": "string"}, "journal": {"type": "object"}}, "required": ["source"]}},
+    {"name": "axiom_edit_replace_instr", "description": "Replace one SSA instruction (typed edit algebra, Phase 31) and return the semantic diff + new source.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "reg": {"type": "string"}, "new_op": {"type": "string"}, "new_args": {"type": "string"}}, "required": ["source", "node", "reg", "new_op", "new_args"]}},
+    {"name": "axiom_edit_add_guard", "description": "Insert a GUARD before a register (Phase 31 edit algebra) and return the semantic diff + new source.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "before": {"type": "string"}, "cond": {"type": "string"}, "else_ret": {"type": "string"}}, "required": ["source", "node", "before", "cond"]}},
+    {"name": "axiom_edit_replace_body", "description": "Replace only BODY/RET of a capsule (IN/OUT/CAPS/BUDGET/SPEC frozen) and return the semantic diff + new source.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "body_lines": {"type": "array", "items": {"type": "string"}}, "ret": {"type": "string"}}, "required": ["source", "node", "body_lines", "ret"]}},
+    {"name": "axiom_edit_swap_callee", "description": "Swap a call target (#node or #h3_ hash) with assume-guarantee validation; returns semantic diff + new source.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "reg": {"type": "string"}, "callee": {"type": "string"}}, "required": ["source", "node", "reg", "callee"]}},
+    {"name": "axiom_edit_tighten_post", "description": "Conjoin a POST clause (worker only if strictly stronger, Z3-proved); returns semantic diff + new source.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "post": {"type": "string"}, "role": {"type": "string"}}, "required": ["source", "node", "post"]}},
+    {"name": "axiom_edit_weaken_pre", "description": "Replace PRE list; requires an Ed25519 architect role token (fail-closed without a trust store on the server).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "pre": {"type": "array", "items": {"type": "string"}}, "role_token": {"type": "object"}}, "required": ["source", "node", "pre"]}},
+    {"name": "axiom_simulate", "description": "Shadow-execute a capsule against the deterministic simulated host; returns !AXIOM-SHADOW-EFFECTS receipt (real handlers disconnected).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}, "int_args": {"type": "array", "items": {"type": "integer"}}, "str_arg": {"type": "string"}}, "required": ["source"]}},
     {"name": "axiom_graph_open", "description": "Open a live transactional Merkle-DAG graph workspace in RAM for incremental ~60-token capsule patching.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "profile": {"type": "string"}, "workspace_id": {"type": "string"}}}},
     {"name": "axiom_graph_upsert", "description": "Surgically insert/update a single declaration in a live graph workspace, re-verifying ONLY affected capsules with atomic rollback.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "declaration_l1": {"type": "string"}, "transactional": {"type": "boolean"}}, "required": ["workspace_id", "declaration_l1"]}},
     {"name": "axiom_graph_impact", "description": "Compute exact forward/reverse dependency cone and BODY_ONLY_CHANGE vs CONTRACT_CHANGE impact in a live graph workspace.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "target": {"type": "string"}, "proposed_declaration_l1": {"type": "string"}}, "required": ["workspace_id", "target"]}},
@@ -468,6 +475,60 @@ class AxiomMCPServer:
                 "tokens_max": int(m.group(2)) if m else None,
                 "truncated": "TRUNCATED:" in pack}
 
+    def _tool_edit_common(self, args, fn):
+        from .edit_algebra import EditError
+        try:
+            res = fn(parse_l1(args["source"]))
+        except EditError as exc:
+            return {"status": VerdictStatus.REJECTED,
+                    "stage": getattr(exc, "stage", "EDIT_REJECTED"), "error": str(exc)}
+        except Exception as exc:
+            return {"status": VerdictStatus.REJECTED, "stage": "EDIT_ERROR", "error": str(exc)}
+        return {"status": "OK", "op": res.op, "target": res.target,
+                "semantic_diff": res.diff_text, "diff": res.diff,
+                "source": emit_l1(res.program)}
+
+    def _tool_edit_replace_instr(self, args):
+        from .edit_algebra import replace_instr
+        return self._tool_edit_common(args, lambda p: replace_instr(
+            p, args["node"], args["reg"], args["new_op"], args["new_args"], policy=self.policy))
+
+    def _tool_edit_add_guard(self, args):
+        from .edit_algebra import add_guard
+        return self._tool_edit_common(args, lambda p: add_guard(
+            p, args["node"], args["before"], args["cond"], args.get("else_ret") or "Rejected(0)", policy=self.policy))
+
+    def _tool_edit_replace_body(self, args):
+        from .edit_algebra import replace_body
+        return self._tool_edit_common(args, lambda p: replace_body(
+            p, args["node"], list(args.get("body_lines") or []), args["ret"], policy=self.policy))
+
+    def _tool_edit_swap_callee(self, args):
+        from .edit_algebra import swap_callee
+        return self._tool_edit_common(args, lambda p: swap_callee(
+            p, args["node"], args["reg"], args["callee"], policy=self.policy))
+
+    def _tool_edit_tighten_post(self, args):
+        from .edit_algebra import tighten_post
+        return self._tool_edit_common(args, lambda p: tighten_post(
+            p, args["node"], args["post"], role=args.get("role") or "architect", policy=self.policy))
+
+    def _tool_edit_weaken_pre(self, args):
+        from .edit_algebra import weaken_pre
+        return self._tool_edit_common(args, lambda p: weaken_pre(
+            p, args["node"], list(args.get("pre") or []),
+            role_token=args.get("role_token"), trust_store=None, policy=self.policy))
+
+    def _tool_simulate(self, args):
+        from .shadow_sim import simulate
+        res = simulate(parse_l1(args["source"]), node_name=args.get("node"),
+                       int_args=args.get("int_args") or [], str_arg=args.get("str_arg") or "",
+                       policy=self.policy)
+        return {"status": "OK" if not res.violations else VerdictStatus.REJECTED,
+                "tag": res.tag, "val": res.val, "effects": res.effects,
+                "violations": res.violations, "clearance": res.clearance,
+                "receipt": res.receipt}
+
     def _tool_graph_open(self, args: Dict[str, Any]) -> Dict[str, Any]:
         try:
             return self.graphs.open_workspace(
@@ -635,6 +696,13 @@ class AxiomMCPServer:
                     "axiom_infer_gbnf": self._tool_infer_gbnf,
                     "axiom_synth": self._tool_synth,
                     "axiom_context_pack": self._tool_context_pack,
+                    "axiom_edit_replace_instr": self._tool_edit_replace_instr,
+                    "axiom_edit_add_guard": self._tool_edit_add_guard,
+                    "axiom_edit_replace_body": self._tool_edit_replace_body,
+                    "axiom_edit_swap_callee": self._tool_edit_swap_callee,
+                    "axiom_edit_tighten_post": self._tool_edit_tighten_post,
+                    "axiom_edit_weaken_pre": self._tool_edit_weaken_pre,
+                    "axiom_simulate": self._tool_simulate,
                     "axiom_graph_open": self._tool_graph_open,
                     "axiom_graph_upsert": self._tool_graph_upsert,
                     "axiom_graph_impact": self._tool_graph_impact,
