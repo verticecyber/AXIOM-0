@@ -1,5 +1,7 @@
 # Prompt de validação — Fase 31 (AX-EDIT-ALGEBRA)
 
+> PROMPT SUPERADO — Fase 31 CLOSED_VERIFIED. Este prompt registrou o critério pré-encerramento; a reauditoria peer independente do HEAD 6164fcd74b519910e2fab93360af87148f65d949 aprovou a fase (veredito em docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md). Fase 32 permanece PLANNED.
+
 Reauditoria independente sobre o HEAD publicado declarado no relatório
 de entrega da Fase 31. Escopo fechado (PLAN §12 Fase 31): seis
 operadores cirúrgicos com diff semântico Z3 e execução sombra com

@@ -262,6 +262,21 @@ class TestPhase31ShadowSim(unittest.TestCase):
         self.assertTrue(verify_shadow_clearance(res.clearance, trusted={"did:ax:host": pub_b64}))
         self.assertFalse(verify_shadow_clearance(res.clearance, trusted={"did:ax:host": pub_b64[:-4] + "AAAA"}))
 
+    def test_shadow_clearance_rejects_unknown_envelope_keys(self):
+        # Peer R1 mandatory correction: unknown top-level envelope keys
+        # (outside the signed payload) must be rejected even when the
+        # signature itself is valid.
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        key = Ed25519PrivateKey.generate()
+        pub_b64 = base64.b64encode(key.public_key().public_bytes_raw()).decode()
+        res = simulate(self.ledger, node_name="#safe_withdraw", int_args=[100, 5],
+                       policy=self.policy, signing_key=key, signer_did="did:ax:host")
+        self.assertIsNotNone(res.clearance)
+        self.assertTrue(verify_shadow_clearance(res.clearance, trusted={"did:ax:host": pub_b64}))
+        forged = dict(res.clearance)
+        forged["unexpected_field"] = {"evil": True}
+        self.assertFalse(verify_shadow_clearance(forged, trusted={"did:ax:host": pub_b64}))
+
     def test_shadow_order_invariant(self):
         bad = simulate(self.ledger, node_name="#safe_withdraw", int_args=[100, 5],
                        policy=self.policy,
@@ -298,20 +313,20 @@ class TestPhase31ShadowSim(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 31 ")]
+                       if ln.startswith("- [x] **Phase 31 ")]
         self.assertEqual(len(_rem_bullet), 1)
-        _rem_section = _rem.split("### Phase 31 delivery (AX-EDIT-ALGEBRA)", 1)[1]
+        _rem_section = _rem.split("### Phase 31 closure (independent peer re-audit)", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
                      "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md")
         _plan_section = _plan.split("## Fase 31:", 1)[1].split("## Fase 32:", 1)[0]
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Entrega da Fase 31", 1)[1]
+        _gov_current = _gov.split("Nota de Encerramento da Fase 31", 1)[1]
         _report = read("docs/project/auditoria-fase31/AX-PHASE31-001_RELATORIO.md")
+        _verdict = read("docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION bullet": _rem_bullet[0],
                      "REMEDIATION section": _rem_section, "PLAN": _plan_section,
-                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE,
-                     "REPORT": _report}
+                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "aguardando aprovação", "awaiting owner approval",
@@ -321,12 +336,14 @@ class TestPhase31ShadowSim(unittest.TestCase):
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
-            self.assertIn("SUGGESTED_EDIT_OP", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("SUGGESTED_EDIT_OP", _text, _name)
+            self.assertIn("6164fcd", _text, _name)
         self.assertIn("Fase 32 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 32 PLANNED", _surfaces["GOV"])
-        self.assertIn("shadow_clearance", _surfaces["REPORT"])
+        self.assertIn("shadow_clearance", _report)
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("6164fcd74b519910e2fab93360af87148f65d949", _verdict)
 
 
 if __name__ == "__main__":

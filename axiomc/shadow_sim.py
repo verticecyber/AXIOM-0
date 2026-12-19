@@ -162,6 +162,11 @@ def verify_shadow_clearance(clearance, trusted=None, trust_store=None) -> bool:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
         if not clearance or not clearance.get("signature"):
             return False
+        # Peer R1 mandatory correction: a signed envelope must reject
+        # unknown top-level keys (outside the signed payload), exactly
+        # as the Phase 30 journal effectively does via its signature.
+        if set(clearance.keys()) - {"payload", "signature", "signer_did", "intents_sha256"}:
+            return False
         did = str(clearance.get("signer_did", ""))
         if trust_store is not None:
             if trust_store.is_revoked(did):
