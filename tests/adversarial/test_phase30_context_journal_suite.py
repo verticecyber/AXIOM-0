@@ -232,20 +232,20 @@ class TestPhase30UnifyHeader(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 30 ")]
+                       if ln.startswith("- [x] **Phase 30 ")]
         self.assertEqual(len(_rem_bullet), 1)
-        _rem_section = _rem.split("### Phase 30 delivery (AX-CONTEXT-JOURNAL)", 1)[1]
+        _rem_section = _rem.split("### Phase 30 closure (independent peer re-audit)", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
                      "AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md")
         _plan_section = _plan.split("## Fase 30:", 1)[1].split("## Fase 31:", 1)[0]
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Entrega da Fase 30", 1)[1]
+        _gov_current = _gov.split("Nota de Encerramento da Fase 30", 1)[1]
         _report = read("docs/project/auditoria-fase30/AX-PHASE30-001_RELATORIO.md")
+        _verdict = read("docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION bullet": _rem_bullet[0],
                      "REMEDIATION section": _rem_section, "PLAN": _plan_section,
-                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE,
-                     "REPORT": _report}
+                     "GOV": _gov_current, "STATUS_LINE": _bmod.STATUS_LINE}
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "aguardando aprovação", "awaiting owner approval",
@@ -255,12 +255,14 @@ class TestPhase30UnifyHeader(unittest.TestCase):
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
-            self.assertIn("ERR_CONTEXT_BUDGET_TOO_SMALL", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("ERR_CONTEXT_BUDGET_TOO_SMALL", _text, _name)
+            self.assertIn("1ed7f85", _text, _name)
         self.assertIn("Fase 31 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 31 PLANNED", _surfaces["GOV"])
-        self.assertIn("TRUNCATED", _surfaces["REPORT"])
+        self.assertIn("TRUNCATED", _report)
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("1ed7f85ea11072268841b601761b01b628e9ef79", _verdict)
 
 
 if __name__ == "__main__":

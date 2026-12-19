@@ -1,5 +1,7 @@
 # Prompt de validação — Fase 30 (AX-CONTEXT-JOURNAL)
 
+> PROMPT SUPERADO — Fase 30 CLOSED_VERIFIED. Este prompt registrou o critério pré-encerramento; a reauditoria peer independente do HEAD 1ed7f85ea11072268841b601761b01b628e9ef79 aprovou a fase (veredito em docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md). Fase 31 permanece PLANNED.
+
 Reauditoria independente sobre o HEAD publicado declarado no relatório
 de entrega da Fase 30. Escopo fechado (PLAN §12 Fase 30): briefing
 determinístico com orçamento e truncamento explícito, journal assinado
