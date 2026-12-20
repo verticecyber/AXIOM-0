@@ -1,7 +1,7 @@
 # AX-PHASE33-001 — Entrega da Fase 33 (AX-TRANSPORT-REAL)
 
 **Base:** Fases 26–32 `CLOSED_VERIFIED` (F32 aprovada na reauditoria peer R2 sobre `69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2`, promoção em `bb7a373`/`d8afe6c`)
-**Estado:** Fase 33 `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` vedado até reauditoria independente; Fase 34 PLANNED.
+**Estado:** Fase 33 `CLOSED_VERIFIED` por reauditoria peer independente R2 do HEAD `4c30ed3b29c379fe2e4a260eaf70d7a9e136939d` (veredito: `AX-PHASE33-002_VEREDITO_PEER_R2.md`); Fase 34 PLANNED.
 **Escopo:** aberto por decisão do dono em 2026-12-20 (transporte + MCP reais), fechando os limites declarados das Fases 31/32. Sem novos opcodes.
 
 ## Escopo entregue
@@ -66,4 +66,10 @@ Ambiente: Python 3.14.4, Node v22.20.0 (PATH explícito do nvm), gcc
 15.2.0, Z3 4.13.4. Os números finais da árvore publicada são
 reportados no relatório de entrega da rodada.
 
-A entrega não promove a fase.
+A entrega original foi `READY_FOR_REAUDIT`; a promoção não foi autoassinada.
+
+## Fechamento (reauditoria peer R2)
+
+A Fase 33 foi aprovada por reauditoria peer independente (R2) sobre o HEAD `4c30ed3b29c379fe2e4a260eaf70d7a9e136939d` e fechada `CLOSED_VERIFIED` nesta publicação; veredito integral arquivado em `AX-PHASE33-002_VEREDITO_PEER_R2.md` (clone completo, venv `--require-hashes`, Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4). Evidência do peer sobre `4c30ed3`: suítes F33+F32+F31+F30+F29+F26+F27+F28 139 OK; make test 452 + 319 OK, zero skips; F24+F26+F33 75 OK sob `-W error::ResourceWarning`. A promoção carrega as cinco correções obrigatórias do R2: validador único de escalação no caminho local e no fio (`blocking_ambiguity` str não-vazia, `finite_options` lista real), guardas tipadas de paths PEM nos dois contextos, validação de `timeout` do cliente MCP (numérico finito positivo; bool/NaN/inf recusados), e `MtlsBinding` fechado por construção (sem subclasses; `type(...) is` + registro de identidade cunhada contra `object.__new__`) — tudo travado por contraprovas aditivas na suíte F33 (contagens acima das do veredito R2 vêm só dessas contraprovas).
+
+Limites declarados do veredito R2, sem suavização: PKI efêmera de loopback (produção é configuração do operador); par TLS em threads na mesma máquina; MCP contra o servidor do próprio repo; Pages não verificado; runs live sob AX-EVAL-PROTO-001 pendentes de endpoint/chaves.

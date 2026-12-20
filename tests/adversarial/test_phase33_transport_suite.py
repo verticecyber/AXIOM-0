@@ -736,7 +736,7 @@ class TestPhase33Transport(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 33 ")]
+                       if ln.startswith("- [x] **Phase 33 ")]
         self.assertEqual(len(_rem_bullet), 1)
         _rem_section = _rem.split("### Phase 33 delivery (AX-TRANSPORT-REAL)", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
@@ -753,20 +753,26 @@ class TestPhase33Transport(unittest.TestCase):
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "aguardando aprovação", "awaiting owner approval",
-                   "Phase 33 remains PLANNED", "Fase 33 PLANNED")
+                   "Phase 33 remains PLANNED", "Fase 33 PLANNED",
+                   "Fase 33 permanece READY_FOR_REAUDIT",
+                   "Phase 33 remains READY_FOR_REAUDIT",
+                   "CLOSED_VERIFIED` barred", "CLOSED_VERIFIED` vedado")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("4c30ed3b29c379fe2e4a260eaf70d7a9e136939d", _text, _name)
             self.assertIn("verify_peer_binding", _text, _name)
             self.assertIn("mTLS", _text, _name)
             self.assertIn("MCP", _text, _name)
         self.assertIn("Fase 34 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 34 PLANNED", _surfaces["GOV"])
         self.assertIn("receive_frame", _surfaces["REPORT"])
+        _verdict = read("docs/project/auditoria-fase33/AX-PHASE33-002_VEREDITO_PEER_R2.md")
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("4c30ed3b29c379fe2e4a260eaf70d7a9e136939d", _verdict)
 
 
 if __name__ == "__main__":
