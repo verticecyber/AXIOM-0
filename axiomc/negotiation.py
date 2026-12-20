@@ -146,13 +146,9 @@ class NegotiationSession:
                 return False, "witness does not satisfy PRE"
         iv = [pn for pn, pt in hole.inputs if _is_int_like_type(pt, type_map)]
         if kind == "PRE_POST_CONTRADICTION":
-            if smt2:
-                try:
-                    import z3
-                    s = z3.Solver(); s.set("timeout", 2000); s.from_string(smt2)
-                    return (s.check() == z3.unsat), "smt2 re-execution"
-                except Exception:
-                    return False, "smt2 artifact does not parse/check"
+            # BF32-PEER-01: a worker-supplied .smt2 artifact is recorded
+            # for audit but NEVER trusted — the architect always
+            # re-executes the obligation derived from the spec itself.
             prover = _CapsuleZ3Prover(iv, list(hole.spec.pre))
             import z3
             out_bv = z3.BitVec("OUT", 128)
@@ -196,34 +192,48 @@ class NegotiationSession:
                         if re.match(r"\s*\w+\s*(-\s*\w+)?\s*$", c)), None)
             if dec is None:
                 return False, "no DECREASES lower-bound shape to recompute"
-            var = re.match(r"\s*(\w+)\s*(-\s*\w+)?\s*$", dec).group(1)
+            # BF32-PEER-02: the subtrahend counts — needed = var - subtrahend.
+            m2 = re.match(r"\s*(\w+)\s*-\s*(\w+)\s*$", dec)
+            var = m2.group(1) if m2 else re.match(r"\s*(\w+)\s*$", dec).group(1)
             if var not in witness:
                 return False, f"witness lacks decrease variable '{var}'"
-            needed = int(witness[var])  # loop init 0 -> at least `var` iterations
+            if m2:
+                sub = m2.group(2)
+                if sub not in witness:
+                    return False, f"witness lacks subtrahend '{sub}' for DECREASES recomputation"
+                needed = int(witness[var]) - int(witness[sub])
+            else:
+                needed = int(witness[var])
             if required_steps is not None and int(required_steps) != needed:
                 return False, f"claimed required_steps {required_steps} != recomputed lower bound {needed}"
             return (needed > budget_n), f"lower bound {needed} > Steps<={budget_n}"
         return False, f"unknown challenge kind {kind!r}"
 
+    def _register_strike(self, payload, why):
+        self.strikes += 1
+        self.journal_rejected.append({
+            "rejected_attempt_sha256": hashlib.sha256(
+                canonical_json(payload).encode("utf-8")).hexdigest(),
+            "delta_stage": "ERR_INVALID_CHALLENGE_PROOF",
+            "z3_witness": dict(payload.get("witness") or {}),
+            "fault_slice": []})
+        if self.strikes >= self.max_invalid_challenges:
+            self.state = "BLOCKED"
+        raise InvalidChallengeProof(
+            f"ERR_INVALID_CHALLENGE_PROOF: {why} (strike {self.strikes}/{self.max_invalid_challenges})")
+
     def challenge_spec(self, key, challenge_kind, witness=None, smt2=None, required_steps=None):
-        if challenge_kind not in CHALLENGE_KINDS:
-            raise NegotiationError(f"unknown challenge_kind {challenge_kind!r}")
         payload = {"target": self.hole_name, "challenge_kind": challenge_kind,
                    "witness": dict(witness or {}), "smt2": smt2,
                    "required_steps": required_steps}
         frame = self._frame("MSG_CHALLENGE_SPEC", self.worker_did, key, payload, {"PROPOSED"})
+        if challenge_kind not in CHALLENGE_KINDS:
+            # Unknown kinds consume quota exactly like failed proofs:
+            # spam with bogus kinds cannot free-ride the anti-bluff bound.
+            self._register_strike(payload, f"unknown challenge_kind {challenge_kind!r}")
         ok, why = self._verify_challenge(challenge_kind, witness, smt2, required_steps)
         if not ok:
-            self.strikes += 1
-            self.journal_rejected.append({
-                "rejected_attempt_sha256": hashlib.sha256(
-                    canonical_json(payload).encode("utf-8")).hexdigest(),
-                "delta_stage": "ERR_INVALID_CHALLENGE_PROOF", "z3_witness": dict(witness or {}),
-                "fault_slice": []})
-            if self.strikes >= self.max_invalid_challenges:
-                self.state = "BLOCKED"
-            raise InvalidChallengeProof(
-                f"ERR_INVALID_CHALLENGE_PROOF: {why} (strike {self.strikes}/{self.max_invalid_challenges})")
+            self._register_strike(payload, why)
         self.challenge_record = {"kind": challenge_kind, "witness": dict(witness or {}), "why": why}
         self.state = "CHALLENGED"
         return frame

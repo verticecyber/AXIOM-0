@@ -215,6 +215,45 @@ class TestPhase32Negotiation(unittest.TestCase):
         with self.assertRaises(Exception):
             s.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION", witness={"x": 1})
 
+    def test_smt2_bluff_artifacts_rejected_with_strike(self):
+        # BF32-PEER-01: a worker .smt2 artifact is never trusted; the
+        # architect always re-executes the spec-derived obligation.
+        for bluff in ("(assert false)\n(check-sat)\n",
+                      "(declare-const q Int)\n(assert (> q 5))\n(assert (< q 3))\n(check-sat)\n"):
+            s = self._session(GOOD)
+            s.propose_spec(self.arch_key)
+            with self.assertRaises(InvalidChallengeProof):
+                s.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION",
+                                 witness={"x": 1}, smt2=bluff)
+            self.assertEqual(s.strikes, 1)
+            self.assertEqual(s.state, "PROPOSED")
+
+    def test_budget_lower_bound_subtrahend_recomputed(self):
+        # BF32-PEER-02: DECREASES x - y needs witness[x] - witness[y].
+        src = LOOPBUDGET.replace("DECREASES: x", "DECREASES: x - y").replace(
+            "IN: [x: Int64]", "IN: [x: Int64, y: Int64]").replace(
+            "PRE: x >= 0", "PRE: x >= 0 AND y >= 0 AND y <= x")
+        s = self._session(src)
+        s.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s.challenge_spec(self.worker_key, "BUDGET_LOWER_BOUND_UNSAT",
+                             witness={"x": 10, "y": 9}, required_steps=10)
+        self.assertEqual(s.strikes, 1)
+        s2 = self._session(src)
+        s2.propose_spec(self.arch_key)
+        s2.challenge_spec(self.worker_key, "BUDGET_LOWER_BOUND_UNSAT",
+                          witness={"x": 10, "y": 0}, required_steps=10)
+        self.assertEqual(s2.state, "CHALLENGED")
+
+    def test_unknown_challenge_kind_consumes_quota(self):
+        s = self._session(GOOD)
+        s.propose_spec(self.arch_key)
+        for _ in range(3):
+            with self.assertRaises(InvalidChallengeProof):
+                s.challenge_spec(self.worker_key, "BOGUS_KIND", witness={"x": 1})
+        self.assertEqual(s.strikes, 3)
+        self.assertEqual(s.state, "BLOCKED")
+
     def test_negotiation_evals_benchmark(self):
         from evals.run_negotiation_evals import run_negotiation_evals
         summary = run_negotiation_evals()
