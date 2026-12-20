@@ -379,14 +379,28 @@ class NegotiationSession:
         return frame
 
     # -- worker: escalate uncertain -------------------------------------------
+    @staticmethod
+    def _validate_escalation_fields(question_schema, finite_options, blocking_ambiguity):
+        """Shared local/wire escalation validation (R2 items 1-2, one helper)."""
+        if not isinstance(question_schema, dict):
+            raise NegotiationError("question_schema must be a dict")
+        if (not isinstance(finite_options, list) or not finite_options
+                or any(not isinstance(o, str) or not o.strip() for o in finite_options)):
+            raise NegotiationError(
+                "finite_options must be a non-empty list of non-empty strings")
+        if not isinstance(blocking_ambiguity, str) or not blocking_ambiguity.strip():
+            raise NegotiationError("blocking_ambiguity must be a non-empty string")
+        for _s in list(finite_options) + [blocking_ambiguity]:
+            try:
+                _s.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise NegotiationError(
+                    "escalation fields must be valid UTF-8 text") from exc
+
     def escalate_uncertain(self, key, question_schema, finite_options, blocking_ambiguity):
-        if question_schema is not None and not isinstance(question_schema, dict):
-            raise NegotiationError("question_schema must be a dict or None")
-        if not finite_options or not all(isinstance(o, str) and o for o in finite_options):
-            raise NegotiationError("escalation requires a non-empty finite_options list")
-        if not str(blocking_ambiguity or "").strip():
-            raise NegotiationError("escalation requires a blocking_ambiguity description")
-        payload = {"target": self.hole_name, "question_schema": dict(question_schema or {}),
+        _schema = {} if question_schema is None else question_schema
+        self._validate_escalation_fields(_schema, finite_options, blocking_ambiguity)
+        payload = {"target": self.hole_name, "question_schema": dict(_schema),
                    "finite_options": list(finite_options), "blocking_ambiguity": blocking_ambiguity}
         frame = self._frame("MSG_ESCALATE_UNCERTAIN", self.worker_did, key, payload, {"PROPOSED"})
         self.escalation = payload
@@ -543,13 +557,9 @@ class NegotiationSession:
         if kind == "MSG_ESCALATE_UNCERTAIN":
             _expect(self.worker_did)
             _require_state({"PROPOSED"})
-            opts = payload.get("finite_options")
-            if not isinstance(payload.get("question_schema"), dict):
-                raise NegotiationError("escalation question_schema must be a dict (fail-closed)")
-            if (not isinstance(opts, list) or not opts
-                    or not all(isinstance(o, str) and o for o in opts)
-                    or not str(payload.get("blocking_ambiguity") or "").strip()):
-                raise NegotiationError("malformed escalation frame (fail-closed)")
+            self._validate_escalation_fields(payload.get("question_schema"),
+                                             payload.get("finite_options"),
+                                             payload.get("blocking_ambiguity"))
             self.escalation = dict(payload)
             self.state = "ESCALATED"
             return frame

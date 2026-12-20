@@ -6,6 +6,7 @@ contract a real MCP host (editor/CLI agent) uses. No in-process
 calls to the server object: every request crosses a process boundary.
 """
 import json
+import math
 import os
 import select
 import subprocess
@@ -101,6 +102,10 @@ class AxiomMCPClient:
             self._buf.extend(chunk)
 
     def request(self, method, params=None, timeout: float = 30.0) -> dict:
+        if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+                or not math.isfinite(timeout) or timeout <= 0):
+            raise AxiomMCPClientError(
+                f"MCP timeout must be a positive finite number, got {timeout!r}")
         self._next_id += 1
         req_id = self._next_id
         self._write({"jsonrpc": "2.0", "id": req_id, "method": method,

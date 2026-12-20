@@ -13,16 +13,26 @@ This module issues no certificates and holds no trust roots: PKI
 material is operator configuration, exactly like the trust store.
 """
 import hashlib
+import os
 import re
 import socket
 import ssl
+import weakref
 
 
 class MtlsChannelError(ValueError):
     pass
 
 
+def _check_pem_paths(certfile, keyfile, cafile):
+    for _nm, _p in (("certfile", certfile), ("keyfile", keyfile), ("cafile", cafile)):
+        if isinstance(_p, bool) or not isinstance(_p, (str, os.PathLike)):
+            raise MtlsChannelError(
+                f"{_nm} must be a filesystem path (str/PathLike), got {type(_p).__name__}")
+
+
 def make_server_context(certfile, keyfile, cafile) -> ssl.SSLContext:
+    _check_pem_paths(certfile, keyfile, cafile)
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_3
@@ -36,6 +46,7 @@ def make_server_context(certfile, keyfile, cafile) -> ssl.SSLContext:
 
 
 def make_client_context(certfile, keyfile, cafile) -> ssl.SSLContext:
+    _check_pem_paths(certfile, keyfile, cafile)
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_3
@@ -58,6 +69,12 @@ def peer_cert_sha256(sock) -> str:
 
 
 _MINT_TOKEN = object()
+_MINTED_IDS = set()
+
+
+def _register_minted(binding):
+    _MINTED_IDS.add(id(binding))
+    weakref.ref(binding, lambda _r, _bid=id(binding): _MINTED_IDS.discard(_bid))
 
 
 class MtlsBinding:
@@ -69,7 +86,10 @@ class MtlsBinding:
     channel is required (fail-closed, BF33-PEER-03).
     """
 
-    __slots__ = ("cipher", "peer_cert_sha256", "tls_version")
+    __slots__ = ("__weakref__", "cipher", "peer_cert_sha256", "tls_version")
+
+    def __init_subclass__(cls, **kwargs):
+        raise MtlsChannelError("MtlsBinding cannot be subclassed (socket-minted only)")
 
     def __init__(self, tls_version, peer_cert_sha256, cipher, _token=None):
         if _token is not _MINT_TOKEN:
@@ -115,8 +135,10 @@ def channel_binding(sock) -> MtlsBinding:
     if not version.startswith("TLSv1.3"):
         raise MtlsChannelError(f"TLS < 1.3 refused for negotiation channel (got {version!r})")
     cipher = sock.cipher()
-    return MtlsBinding(version, peer_cert_sha256(sock),
-                       cipher[0] if cipher else "", _token=_MINT_TOKEN)
+    binding = MtlsBinding(version, peer_cert_sha256(sock),
+                          cipher[0] if cipher else "", _token=_MINT_TOKEN)
+    _register_minted(binding)
+    return binding
 
 
 def verify_peer_binding(sock, expected_did, did_by_fingerprint) -> MtlsBinding:
@@ -185,7 +207,8 @@ def validate_binding(binding) -> bool:
     claim must be born from channel_binding()/verify_peer_binding()
     over an established TLS socket.
     """
-    return (isinstance(binding, MtlsBinding)
+    return (type(binding) is MtlsBinding
+            and id(binding) in _MINTED_IDS
             and str(binding.tls_version).startswith("TLSv1.3")
             and bool(_BINDING_RE.fullmatch(str(binding.peer_cert_sha256)))
             and isinstance(binding.cipher, str) and bool(binding.cipher))

@@ -31,7 +31,7 @@ from axiomc.mcp_client import AxiomMCPClient
 from axiomc.mtls_channel import (
     MtlsBinding, MtlsChannelError, accept_tls, channel_binding, connect_tls,
     make_client_context, make_server_context, recv_frame, send_frame,
-    verify_peer_binding,
+    validate_binding, verify_peer_binding,
 )
 from axiomc.negotiation import (
     InvalidChallengeProof, NegotiationError, NegotiationSession, _sign,
@@ -646,6 +646,62 @@ class TestPhase33Transport(unittest.TestCase):
                 client.request("initialize", {}, timeout=1.0)
         finally:
             client.close()
+
+    def test_escalation_types_shared_local_and_wire(self):
+        # R2 items 1-2: one shared helper; blocking_ambiguity must be
+        # a non-empty str and finite_options a real list, both paths.
+        s = self._flag_session(GOOD)
+        s.propose_spec(self.arch_key)
+        for bad_amb in (123, ["x"], "", "   ", "\ud800x"):
+            with self.assertRaises(NegotiationError):
+                s.escalate_uncertain(self.worker_key, {}, ["a"], bad_amb)
+            self.assertEqual(s.state, "PROPOSED")
+        for bad_opts in ("ab", ("a", "b"), [], [""]):
+            with self.assertRaises(NegotiationError):
+                s.escalate_uncertain(self.worker_key, {}, bad_opts, "amb")
+            self.assertEqual(s.state, "PROPOSED")
+        arch = self._proposed_arch()
+        for mut in ({"blocking_ambiguity": 123}, {"blocking_ambiguity": ["x"]},
+                    {"finite_options": "ab"}):
+            payload = {"target": "#target", "question_schema": {},
+                       "finite_options": ["a"], "blocking_ambiguity": "amb", **mut}
+            frame = _sign(self.worker_key, WORKER, "MSG_ESCALATE_UNCERTAIN", payload)
+            with self.assertRaises(NegotiationError):
+                arch.receive_frame(frame, WORKER)
+            self.assertEqual(arch.state, "PROPOSED")
+            self.assertIsNone(arch.escalation)
+
+    def test_tls_context_path_types_typed(self):
+        # R2 item 3: None/int/bool PEM paths are MtlsChannelError.
+        for args in ((None, None, None), (123, "k", "ca"), (True, "k", "ca")):
+            with self.assertRaises(MtlsChannelError):
+                make_server_context(*args)
+            with self.assertRaises(MtlsChannelError):
+                make_client_context(*args)
+
+    def test_mcp_client_timeout_validation_typed(self):
+        # R2 item 4: bad timeouts (incl. bool/NaN/inf) typed, no send.
+        from axiomc.mcp_client import AxiomMCPClientError
+        with AxiomMCPClient() as client:
+            client.initialize()
+            for bad in ("x", None, True, False, float("nan"), float("inf"), 0, -1):
+                with self.assertRaises(AxiomMCPClientError):
+                    client.request("tools/list", {}, timeout=bad)
+            self.assertTrue(client.list_tools())
+
+    def test_mtls_binding_no_subclass_or_new_forgery(self):
+        # R2 item 5: no subclass, no object.__new__ forgery accepted.
+        with self.assertRaises(MtlsChannelError):
+            type("EvilBinding", (MtlsBinding,), {})
+        forged = object.__new__(MtlsBinding)
+        object.__setattr__(forged, "tls_version", "TLSv1.3")
+        object.__setattr__(forged, "peer_cert_sha256", "ab" * 32)
+        object.__setattr__(forged, "cipher", "TLS_AES_256_GCM_SHA384")
+        self.assertFalse(validate_binding(forged))
+        with self.assertRaises(NegotiationError):
+            NegotiationSession(parse_l1(CONTRA), "#target", ARCH, WORKER,
+                               trust_store=self.store, authenticated_channel=False,
+                               tls_binding=forged)
 
     def test_real_mcp_client_subprocess(self):
         with AxiomMCPClient() as client:
