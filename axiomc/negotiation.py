@@ -54,11 +54,27 @@ def _sign(key, did, kind, payload):
     return {**body, "signature": base64.b64encode(sig).decode("ascii")}
 
 
+_FRAME_PAYLOAD_KEYS = {
+    "MSG_PROPOSE_SPEC": {"target", "context_sha256", "context"},
+    "MSG_CHALLENGE_SPEC": {"target", "challenge_kind", "witness", "smt2", "required_steps"},
+    "MSG_COUNTER_BUDGET": {"target", "fill_sha256", "required_budget", "telemetry"},
+    "MSG_ESCALATE_UNCERTAIN": {"target", "question_schema", "finite_options", "blocking_ambiguity"},
+    "MSG_ACCEPT_POLICY": {"target", "decision", "revised_pre", "revised_post",
+                          "budget_override", "clarification"},
+}
+
+
 def verify_frame(frame, trust_store) -> bool:
-    """Verify a frame signature against the trust store (revocation-aware)."""
     try:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
         if trust_store is None or not frame or not frame.get("signature"):
+            return False
+        if set(frame.keys()) - {"kind", "from", "payload", "signature"}:
+            return False
+        _allowed = _FRAME_PAYLOAD_KEYS.get(frame.get("kind"))
+        _payload = frame.get("payload")
+        if _allowed is not None and (not isinstance(_payload, dict)
+                                     or set(_payload.keys()) - _allowed):
             return False
         did = str(frame.get("from", ""))
         if trust_store.is_revoked(did):
@@ -137,6 +153,11 @@ class NegotiationSession:
         hole = self._hole()
         type_map = {t.name: t for t in self.prog.types}
         witness = dict(witness or {})
+        # QF_BV wrap-around guard: witness values must fit Int64.
+        for _wv in witness.values():
+            if isinstance(_wv, int) and not isinstance(_wv, bool) \
+                    and not (INT64_MIN <= _wv <= INT64_MAX):
+                return False, "witness value outside Int64 range (QF_BV wrap-around fail-closed)"
         # Concrete PRE sanity for witness-carrying kinds.
         if kind in ("WITNESS_OVERFLOW_REQUIRED", "BUDGET_LOWER_BOUND_UNSAT"):
             try:
@@ -223,18 +244,40 @@ class NegotiationSession:
             f"ERR_INVALID_CHALLENGE_PROOF: {why} (strike {self.strikes}/{self.max_invalid_challenges})")
 
     def challenge_spec(self, key, challenge_kind, witness=None, smt2=None, required_steps=None):
+        # Strict type validation (closed envelope regime): malformed
+        # kinds/witness/steps/artifacts strike cleanly, never raise raw.
+        _type_err = None
+        if not isinstance(challenge_kind, str):
+            _type_err = f"challenge_kind must be str, got {type(challenge_kind).__name__}"
+        elif witness is not None and (not isinstance(witness, dict)
+                                      or any(not isinstance(k, str) or not isinstance(v, int)
+                                             or isinstance(v, bool) for k, v in witness.items())):
+            _type_err = "witness must be dict[str, int]"
+        elif required_steps is not None and (not isinstance(required_steps, int)
+                                             or isinstance(required_steps, bool)):
+            _type_err = "required_steps must be int or None"
+        elif smt2 is not None and (not isinstance(smt2, str)
+                                   or len(smt2.encode("utf-8", "ignore")) > 65536):
+            _type_err = "smt2 artifact must be str of at most 64KiB"
+        _clean_witness = dict(witness) if isinstance(witness, dict) else {}
+        # The worker .smt2 artifact is discarded (neutral None in the
+        # signed payload): unvalidated arbitrary content is never
+        # persisted in or echoed by the accepted record/journal.
         payload = {"target": self.hole_name, "challenge_kind": challenge_kind,
-                   "witness": dict(witness or {}), "smt2": smt2,
-                   "required_steps": required_steps}
+                   "witness": _clean_witness, "smt2": None,
+                   "required_steps": required_steps if (required_steps is None or
+                   (isinstance(required_steps, int) and not isinstance(required_steps, bool))) else None}
         frame = self._frame("MSG_CHALLENGE_SPEC", self.worker_did, key, payload, {"PROPOSED"})
+        if _type_err is not None:
+            self._register_strike(payload, _type_err)
         if challenge_kind not in CHALLENGE_KINDS:
             # Unknown kinds consume quota exactly like failed proofs:
             # spam with bogus kinds cannot free-ride the anti-bluff bound.
             self._register_strike(payload, f"unknown challenge_kind {challenge_kind!r}")
-        ok, why = self._verify_challenge(challenge_kind, witness, smt2, required_steps)
+        ok, why = self._verify_challenge(challenge_kind, _clean_witness, None, required_steps)
         if not ok:
             self._register_strike(payload, why)
-        self.challenge_record = {"kind": challenge_kind, "witness": dict(witness or {}), "why": why}
+        self.challenge_record = {"kind": challenge_kind, "witness": dict(_clean_witness), "why": why}
         self.state = "CHALLENGED"
         return frame
 

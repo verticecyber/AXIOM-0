@@ -17,7 +17,7 @@ if REPO_ROOT not in sys.path:
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from axiomc.journal import verify_journal
+from axiomc.journal import canonical_json, verify_journal
 from axiomc.lexer_parser import parse_l1
 from axiomc.negotiation import (
     InvalidChallengeProof, NegotiationError, NegotiationSession,
@@ -254,6 +254,92 @@ class TestPhase32Negotiation(unittest.TestCase):
         self.assertEqual(s.strikes, 3)
         self.assertEqual(s.state, "BLOCKED")
 
+    def test_smt2_garbage_never_persisted_in_accepted_record(self):
+        # Complement hygiene: a worker .smt2 artifact is never trusted
+        # and never persisted into the accepted record/journal.
+        s = self._session(CONTRA)
+        s.propose_spec(self.arch_key)
+        frame = s.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION",
+                                 witness={"x": 1}, smt2="GARBAGE_MARKER_12345")
+        self.assertEqual(s.state, "CHALLENGED")
+        self.assertIsNone(frame["payload"]["smt2"])
+        blob = (canonical_json(s.challenge_record) + canonical_json(s.export_journal())
+                + canonical_json(frame))
+        self.assertNotIn("GARBAGE_MARKER_12345", blob)
+        # Oversized/non-string artifacts are rejected with a strike even
+        # on a genuinely contradictory spec.
+        s2 = self._session(CONTRA)
+        s2.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s2.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION",
+                              witness={"x": 1}, smt2="A" * 70000)
+        self.assertEqual(s2.strikes, 1)
+        s3 = self._session(CONTRA)
+        s3.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s3.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION",
+                              witness={"x": 1}, smt2=123)
+        self.assertEqual(s3.strikes, 1)
+
+    def test_challenge_type_validation_strikes_clean(self):
+        for bad_kind in (123, True, [], {}):
+            s = self._session(GOOD)
+            s.propose_spec(self.arch_key)
+            with self.assertRaises(InvalidChallengeProof):
+                s.challenge_spec(self.worker_key, bad_kind, witness={"x": 1})
+            self.assertEqual(s.strikes, 1)
+        s = self._session(GOOD)
+        s.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION", witness="junk")
+        s = self._session(LOOPBUDGET)
+        s.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s.challenge_spec(self.worker_key, "BUDGET_LOWER_BOUND_UNSAT",
+                             witness={"x": 10}, required_steps=True)
+
+    def test_verify_frame_rejects_unknown_payload_keys(self):
+        from axiomc.negotiation import _sign
+        payload = {"target": "#target", "challenge_kind": "PRE_POST_CONTRADICTION",
+                   "witness": {"x": 1}, "smt2": None, "required_steps": None,
+                   "evil_extra": 1}
+        frame = _sign(self.worker_key, WORKER, "MSG_CHALLENGE_SPEC", payload)
+        self.assertFalse(verify_frame(frame, self.store))
+
+    def test_budget_witness_pre_adherence_and_wrap_fail_closed(self):
+        src = LOOPBUDGET.replace("PRE: x >= 0\n", "PRE: x >= 0 AND x <= 100\n")
+        s = self._session(src)
+        s.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s.challenge_spec(self.worker_key, "BUDGET_LOWER_BOUND_UNSAT",
+                             witness={"x": 10000000}, required_steps=10000000)
+        self.assertEqual(s.strikes, 1)
+        s2 = self._session(LOOPBUDGET)
+        s2.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s2.challenge_spec(self.worker_key, "BUDGET_LOWER_BOUND_UNSAT",
+                              witness={"x": 2**63}, required_steps=2**63)
+        # Unsupported DECREASES shapes fail closed with a strike.
+        s4 = self._session(LOOPBUDGET.replace("DECREASES: x", "DECREASES: x * 2"))
+        s4.propose_spec(self.arch_key)
+        with self.assertRaises(InvalidChallengeProof):
+            s4.challenge_spec(self.worker_key, "BUDGET_LOWER_BOUND_UNSAT",
+                              witness={"x": 10}, required_steps=20)
+        self.assertEqual(s4.strikes, 1)
+
+    def test_architect_z3_timeout_fails_closed_with_strike(self):
+        from unittest.mock import patch
+        import axiomc.negotiation as neg
+        from axiomc.smt_verifier import SMTTimeoutError
+        s = self._session(CONTRA)
+        s.propose_spec(self.arch_key)
+        with patch.object(neg._CapsuleZ3Prover, "check_sat",
+                          side_effect=SMTTimeoutError("simulated timeout")):
+            with self.assertRaises(InvalidChallengeProof):
+                s.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION", witness={"x": 1})
+        self.assertEqual(s.strikes, 1)
+        self.assertEqual(s.state, "PROPOSED")
+
     def test_negotiation_evals_benchmark(self):
         from evals.run_negotiation_evals import run_negotiation_evals
         summary = run_negotiation_evals()
@@ -279,7 +365,7 @@ class TestPhase32Negotiation(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 32 ")]
+                       if ln.startswith("- [x] **Phase 32 ")]
         self.assertEqual(len(_rem_bullet), 1)
         _rem_section = _rem.split("### Phase 32 delivery (AX-NEGOTIATE)", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
@@ -288,7 +374,7 @@ class TestPhase32Negotiation(unittest.TestCase):
             if "## Fase 33:" in _plan else _plan.split("## Fase 32:", 1)[1]
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Entrega da Fase 32", 1)[1]
+        _gov_current = _gov.split("Nota de Entrega e Fechamento da Fase 32", 1)[1]
         _report = read("docs/project/auditoria-fase32/AX-PHASE32-001_RELATORIO.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION bullet": _rem_bullet[0],
                      "REMEDIATION section": _rem_section, "PLAN": _plan_section,
@@ -297,18 +383,30 @@ class TestPhase32Negotiation(unittest.TestCase):
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "aguardando aprovação", "awaiting owner approval",
-                   "Phase 32 remains PLANNED", "Fase 32 PLANNED")
+                   "Phase 32 remains PLANNED", "Fase 32 PLANNED",
+                   "over the authenticated mTLS", "sobre o canal autenticado mTLS",
+                   "CLOSED_VERIFIED` barred", "CLOSED_VERIFIED` vedado",
+                   "not promoted", "permanece READY_FOR_REAUDIT",
+                   "remains READY_FOR_REAUDIT")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("ERR_INVALID_CHALLENGE_PROOF", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2", _text, _name)
+            # R2 claims precision: in-process session with modelled
+            # authenticated channel; real mTLS transport out of scope.
+            self.assertIn("in-process", _text, _name)
+            self.assertIn("authenticated_channel=True", _text, _name)
+            self.assertTrue("out of scope" in _text or "fora do escopo" in _text, _name)
         self.assertIn("Fase 33 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 33 PLANNED", _surfaces["GOV"])
         self.assertIn("MSG_CHALLENGE_SPEC", _surfaces["REPORT"])
+        _verdict = read("docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md")
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2", _verdict)
 
 
 if __name__ == "__main__":
