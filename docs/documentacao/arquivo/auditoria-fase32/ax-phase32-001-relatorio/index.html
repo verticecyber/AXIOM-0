@@ -16,7 +16,7 @@
         <link rel="prev" href="../../auditoria-fase31/prompt-validacao-f31/">
       
       
-        <link rel="next" href="../prompt-validacao-f32/">
+        <link rel="next" href="../ax-phase32-002-veredito-peer-r2/">
       
       
         
@@ -3053,6 +3053,8 @@
       
         
           
+        
+      
         
       
         
@@ -6675,10 +6677,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#fechamento-reauditoria-peer-r2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fechamento (reauditoria peer R2)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase32-002-veredito-peer-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 32 (AX-NEGOTIATE), correção R2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7103,6 +7144,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#fechamento-reauditoria-peer-r2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fechamento (reauditoria peer R2)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7133,14 +7185,13 @@
 
 <div class="admonition info">
 <p class="admonition-title">Selo: evidência · Fonte no repositório: <code>docs/project/auditoria-fase32/AX-PHASE32-001_RELATORIO.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 CLOSED_VERIFIED nesta publicação (AX-FIRST-CONTACT): aprovada por reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5 (clone completo, suíte dedicada 7 OK; make test 373 + 240 OK exit 0 zero skips; F24+F26 54 OK sob -W error::ResourceWarning; ./axiom 100755, recibos tipados e mapa de versões conferidos pelo peer). Parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. Fase 29 CLOSED_VERIFIED nesta publicação (AX-DIAGNOSTICS, AX-LSP-SMT-001): aprovada por reauditoria peer independente do HEAD c9be9b4fdf2b80882329795c46de15c5adcaf06f (clone completo, suítes F29+F26+F27+F28 72 OK; make test 385 + 252 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; BF29-PEER-01 do CONSTRUCT fechado). Parecer: docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md. Fase 30 CLOSED_VERIFIED nesta publicação (AX-CONTEXT-JOURNAL, ERR_CONTEXT_BUDGET_TOO_SMALL): aprovada por reauditoria peer independente do HEAD 1ed7f85ea11072268841b601761b01b628e9ef79 (clone completo, suítes F30+F29+F26+F27+F28 84 OK; make test 397 + 264 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; sweep de orçamento e journal reexecutados pelo peer). Parecer: docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md. Fase 31 CLOSED_VERIFIED nesta publicação (AX-EDIT-ALGEBRA, SUGGESTED_EDIT_OP): aprovada por reauditoria peer independente do HEAD 6164fcd74b519910e2fab93360af87148f65d949 (clone completo, suítes F31+F30+F29+F26+F27+F28 97 OK; make test 410 + 277 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; rejeições de worker/token e adulteração de clearance reexecutadas pelo peer). Parecer: docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md. Fase 32 READY_FOR_REAUDIT nesta publicação (AX-NEGOTIATE, ERR_INVALID_CHALLENGE_PROOF): máquina de estados de negociação tipada em !AXIOM-MSG v0.3 sobre o canal autenticado, verificação zero-trust de CHALLENGE_SPEC no Z3 do arquiteto com quota anti-bluff, counter-budget com fill provado, escalação ?ask estruturada e revisão de política assinada registrada no journal. CLOSED_VERIFIED da Fase 32 vedado até reauditoria independente; Fase 33 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
+<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 CLOSED_VERIFIED nesta publicação (AX-FIRST-CONTACT): aprovada por reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5 (clone completo, suíte dedicada 7 OK; make test 373 + 240 OK exit 0 zero skips; F24+F26 54 OK sob -W error::ResourceWarning; ./axiom 100755, recibos tipados e mapa de versões conferidos pelo peer). Parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. Fase 29 CLOSED_VERIFIED nesta publicação (AX-DIAGNOSTICS, AX-LSP-SMT-001): aprovada por reauditoria peer independente do HEAD c9be9b4fdf2b80882329795c46de15c5adcaf06f (clone completo, suítes F29+F26+F27+F28 72 OK; make test 385 + 252 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; BF29-PEER-01 do CONSTRUCT fechado). Parecer: docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md. Fase 30 CLOSED_VERIFIED nesta publicação (AX-CONTEXT-JOURNAL, ERR_CONTEXT_BUDGET_TOO_SMALL): aprovada por reauditoria peer independente do HEAD 1ed7f85ea11072268841b601761b01b628e9ef79 (clone completo, suítes F30+F29+F26+F27+F28 84 OK; make test 397 + 264 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; sweep de orçamento e journal reexecutados pelo peer). Parecer: docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md. Fase 31 CLOSED_VERIFIED nesta publicação (AX-EDIT-ALGEBRA, SUGGESTED_EDIT_OP): aprovada por reauditoria peer independente do HEAD 6164fcd74b519910e2fab93360af87148f65d949 (clone completo, suítes F31+F30+F29+F26+F27+F28 97 OK; make test 410 + 277 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; rejeições de worker/token e adulteração de clearance reexecutadas pelo peer). Parecer: docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md. Fase 32 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE, ERR_INVALID_CHALLENGE_PROOF): aprovada por reauditoria peer independente R2 do HEAD 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 (parecer: docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md); máquina de estados de negociação !AXIOM-MSG v0.3 in-process, canal autenticado modelado por flag (authenticated_channel=True), transporte mTLS real (handshake TLS/validação de certificado) fora do escopo da Fase 32, verificação zero-trust de CHALLENGE_SPEC no Z3 do arquiteto com quota anti-bluff, counter-budget com fill provado, escalação ?ask estruturada e revisão de política assinada registrada no journal. Limites do veredito R2: sem canal mTLS real, Pages não verificado, resíduos declarados fora do critério; Fase 33 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
 </div>
 <h1 id="ax-phase32-001-entrega-da-fase-32-ax-negotiate">AX-PHASE32-001 — Entrega da Fase 32 (AX-NEGOTIATE)<a class="headerlink" href="#ax-phase32-001-entrega-da-fase-32-ax-negotiate" title="Permanent link">&para;</a></h1>
 <p><strong>Base:</strong> Fases 26–31 <code>CLOSED_VERIFIED</code> (F31 em <code>6164fcd74b519910e2fab93360af87148f65d949</code>, promoção em <code>0fca30d</code>)
-<strong>Estado:</strong> Fase 32 <code>READY_FOR_REAUDIT</code>; <code>CLOSED_VERIFIED</code> vedado até reauditoria independente; Fase 33 PLANNED.</p>
+<strong>Estado:</strong> Fase 32 <code>CLOSED_VERIFIED</code> por reauditoria peer independente R2 do HEAD <code>69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2</code> (veredito: <code>AX-PHASE32-002_VEREDITO_PEER_R2.md</code>); Fase 33 PLANNED.</p>
 <h2 id="escopo-entregue-axiomcnegotiationpy">Escopo entregue (<code>axiomc/negotiation.py</code>)<a class="headerlink" href="#escopo-entregue-axiomcnegotiationpy" title="Permanent link">&para;</a></h2>
-<p>Máquina de estados de negociação formal sobre o canal autenticado
-mTLS 1.3 + axucan2 (Fase 24), estendendo o ciclo de vida do <code>?hole</code>
+<p>Máquina de estados de negociação formal <code>!AXIOM-MSG v0.3</code> in-process — canal autenticado modelado por flag (<code>authenticated_channel=True</code>), com delegação axucan2 da Fase 24; transporte mTLS real (handshake TLS/validação de certificado) fora do escopo da Fase 32 — estendendo o ciclo de vida do <code>?hole</code>
 com cinco frames tipados e assinados — <code>MSG_PROPOSE_SPEC</code>,
 <code>MSG_CHALLENGE_SPEC</code>, <code>MSG_COUNTER_BUDGET</code>, <code>MSG_ESCALATE_UNCERTAIN</code>,
 <code>MSG_ACCEPT_POLICY</code> (wire types <code>0x30</code>–<code>0x34</code> em <code>axiomc/net_swarm.py</code>,
@@ -7151,8 +7202,8 @@ codificáveis via <code>encode_negotiation_frame</code>):</p>
 <li><strong>CHALLENGE_SPEC (zero-trust, anti-bluff):</strong> o worker submete
   <code>challenge_kind ∈ {WITNESS_OVERFLOW_REQUIRED,
   PRE_POST_CONTRADICTION, BUDGET_LOWER_BOUND_UNSAT}</code> com testemunha
-  concreta ou artefato <code>.smt2</code> (registrado para auditoria, nunca
-  confiado: a decisão usa sempre a obrigação derivada da spec). O
+  concreta (artefato <code>.smt2</code> do worker é descartado: nunca confiado,
+  nunca persistido no registro aceito; a decisão usa sempre a obrigação derivada da spec). O
   arquiteto reexecuta a obrigação no seu próprio Z3 (timeout ≤ 2s): testemunha satisfazendo PRE com POST
   só satisfazível fora do Int64 (overflow), <code>PRE ∧ POST</code> insatisfatível
   (contradição), ou lower bound de <code>DECREASES</code> recomputado acima do
@@ -7180,7 +7231,10 @@ briefing/journal das Fases 30/31, spans LSP da Fase 29.</p>
 <p>Ambiente: Python 3.14.4, Node v22.20.0 (PATH explícito do nvm), gcc
 15.2.0, Z3 4.13.4. Os números finais da árvore publicada são
 reportados no relatório de entrega da rodada.</p>
-<p>A entrega não promove a fase.</p>
+<p>A entrega original foi <code>READY_FOR_REAUDIT</code>; a promoção não foi autoassinada.</p>
+<h2 id="fechamento-reauditoria-peer-r2">Fechamento (reauditoria peer R2)<a class="headerlink" href="#fechamento-reauditoria-peer-r2" title="Permanent link">&para;</a></h2>
+<p>A Fase 32 foi aprovada por reauditoria peer independente (R2) sobre o HEAD <code>69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2</code> e fechada <code>CLOSED_VERIFIED</code> nesta publicação; veredito integral arquivado em <code>AX-PHASE32-002_VEREDITO_PEER_R2.md</code> (clone completo, venv <code>--require-hashes</code>, Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4). Evidência do peer sobre <code>69a8cb8</code>: suítes F32+F31+F30+F29+F26+F27+F28 113 OK; make test 426 + 293 OK, zero skips; F24+F26 54 OK sob <code>-W error::ResourceWarning</code>. O complemento obrigatório de fechamento foi aplicado na promoção: precisão de claims (sessão in-process, <code>authenticated_channel=True</code>, mTLS real fora de escopo), descarte do <code>.smt2</code> do worker (nunca confiado nem persistido no registro aceito), tipos estritos/envelope fechado com strike limpo, aderência a PRE e guarda Int64/QF_BV no lower bound de <code>DECREASES</code>, e timeout/unknown do Z3 fail-closed — tudo travado por contraprovas aditivas na suíte F32 (contagens acima das do veredito R2 vêm só dessas contraprovas).</p>
+<p>Limites declarados do veredito R2, sem suavização: sem canal mTLS real (sessão in-process com <code>authenticated_channel=True</code> declarado); Pages não verificado; resíduos declarados (forja in-process, fluxo opaco/reexportação) fora do critério.</p>
 
 
 
@@ -7233,13 +7287,13 @@ reportados no relatório de entrega da rodada.</p>
         
         
           
-          <a href="../prompt-validacao-f32/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Prompt de validação — Fase 32 (AX-NEGOTIATE)">
+          <a href="../ax-phase32-002-veredito-peer-r2/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Veredito peer — Fase 32 (AX-NEGOTIATE), correção R2">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Prompt de validação — Fase 32 (AX-NEGOTIATE)
+                Veredito peer — Fase 32 (AX-NEGOTIATE), correção R2
               </div>
             </div>
             <div class="md-footer__button md-icon">
