@@ -1,0 +1,336 @@
+"""Phase 32 (AX-NEGOTIATE): Z3-assisted typed negotiation protocol.
+
+Extends the ?hole lifecycle over the authenticated mTLS 1.3 + axucan2
+channel (Phase 24) with five auditable frame kinds
+(`!AXIOM-MSG v0.3`): MSG_PROPOSE_SPEC, MSG_CHALLENGE_SPEC,
+MSG_COUNTER_BUDGET, MSG_ESCALATE_UNCERTAIN and MSG_ACCEPT_POLICY.
+
+Zero-trust challenge verification: the architect independently
+re-executes every worker refutation in its own Z3 (≤2s per check);
+a challenge that does not mathematically confirm is rejected as
+`ERR_INVALID_CHALLENGE_PROOF` and counted against the worker quota.
+`weaken` of the contract happens only through a signed architect
+MSG_ACCEPT_POLICY, recorded in the provenance journal.
+"""
+import base64
+import copy
+import hashlib
+import re
+from dataclasses import dataclass, field
+
+from .context_pack import build_context_pack
+from .journal import build_journal, canonical_json
+from .smt_verifier import (
+    SMTTimeoutError, SMTUnknownError, _CapsuleZ3Prover, _bv128_spec_bool,
+    _eval_concrete_expr, _is_int_like_type, verify_node_smt,
+)
+from .static_analyzer import analyze_program_static, synthesize_filled_hole_node
+
+INT64_MAX = 9223372036854775807
+INT64_MIN = -9223372036854775808
+
+CHALLENGE_KINDS = ("WITNESS_OVERFLOW_REQUIRED", "PRE_POST_CONTRADICTION",
+                   "BUDGET_LOWER_BOUND_UNSAT")
+
+
+class NegotiationError(ValueError):
+    pass
+
+
+class NegotiationStateError(NegotiationError):
+    pass
+
+
+class InvalidChallengeProof(NegotiationError):
+    code = "ERR_INVALID_CHALLENGE_PROOF"
+
+
+def _sign(key, did, kind, payload):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    if not isinstance(key, Ed25519PrivateKey):
+        raise NegotiationError("negotiation frames require an Ed25519 signing key")
+    body = {"kind": kind, "from": did, "payload": payload}
+    sig = key.sign(canonical_json(body).encode("utf-8"))
+    return {**body, "signature": base64.b64encode(sig).decode("ascii")}
+
+
+def verify_frame(frame, trust_store) -> bool:
+    """Verify a frame signature against the trust store (revocation-aware)."""
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        if trust_store is None or not frame or not frame.get("signature"):
+            return False
+        did = str(frame.get("from", ""))
+        if trust_store.is_revoked(did):
+            return False
+        root = trust_store.roots.get(did)
+        if root is None:
+            return False
+        if set(frame.keys()) - {"kind", "from", "payload", "signature"}:
+            return False
+        pub = Ed25519PublicKey.from_public_bytes(base64.b64decode(root.public_key_b64, validate=True))
+        body = {"kind": frame.get("kind"), "from": did, "payload": frame.get("payload")}
+        pub.verify(base64.b64decode(frame["signature"], validate=True),
+                   canonical_json(body).encode("utf-8"))
+        return True
+    except Exception:
+        return False
+
+
+@dataclass
+class NegotiationSession:
+    prog: object
+    hole_name: str
+    architect_did: str
+    worker_did: str
+    trust_store: object = None
+    authenticated_channel: bool = False
+    max_invalid_challenges: int = 3
+    state: str = "OPEN"
+    context_sha256: str = ""
+    context_text: str = ""
+    strikes: int = 0
+    challenge_record: dict = field(default_factory=dict)
+    pending_counter: object = None
+    escalation: object = None
+    journal_rejected: list = field(default_factory=list)
+
+    def __post_init__(self):
+        if not self.authenticated_channel:
+            raise NegotiationError(
+                "negotiation requires the authenticated mTLS 1.3 + axucan2 channel (Phase 24)")
+        self.hole_name = self.hole_name if self.hole_name.startswith("#") else "#" + self.hole_name
+        if not any(h.name == self.hole_name for h in self.prog.holes):
+            raise NegotiationError(f"?hole {self.hole_name} not found in program")
+
+    # -- helpers -----------------------------------------------------------
+    def _hole(self):
+        return next(h for h in self.prog.holes if h.name == self.hole_name)
+
+    def _frame(self, kind, did, key, payload, expect_state):
+        if self.state == "CLOSED_REJECTED":
+            raise NegotiationStateError(f"session closed (rejected); cannot {kind}")
+        if self.state == "BLOCKED":
+            raise NegotiationStateError(f"worker quota exhausted; cannot {kind}")
+        if expect_state is not None and self.state not in expect_state:
+            raise NegotiationStateError(
+                f"{kind} requires state {sorted(expect_state)}, session is {self.state}")
+        frame = _sign(key, did, kind, payload)
+        if not verify_frame(frame, self.trust_store):
+            raise NegotiationError(f"{kind}: signature does not verify for {did} (fail-closed)")
+        return frame
+
+    # -- architect: propose -------------------------------------------------
+    def propose_spec(self, key, budget_tokens: int = 4000):
+        pack = build_context_pack(self.prog, self.hole_name, budget_tokens)
+        payload = {"target": self.hole_name,
+                   "context_sha256": hashlib.sha256(pack.encode("utf-8")).hexdigest(),
+                   "context": pack}
+        frame = self._frame("MSG_PROPOSE_SPEC", self.architect_did, key, payload, {"OPEN", "PROPOSED", "CHALLENGED", "COUNTERED", "ESCALATED"})
+        self.context_text = pack
+        self.context_sha256 = payload["context_sha256"]
+        self.state = "PROPOSED"
+        return frame
+
+    # -- worker: challenge (zero-trust re-verification) ----------------------
+    def _verify_challenge(self, kind, witness, smt2, required_steps):
+        hole = self._hole()
+        type_map = {t.name: t for t in self.prog.types}
+        witness = dict(witness or {})
+        # Concrete PRE sanity for witness-carrying kinds.
+        if kind in ("WITNESS_OVERFLOW_REQUIRED", "BUDGET_LOWER_BOUND_UNSAT"):
+            try:
+                if not all(bool(_eval_concrete_expr(c, witness)) for c in hole.spec.pre):
+                    return False, "witness does not satisfy PRE"
+            except Exception:
+                return False, "witness does not satisfy PRE"
+        iv = [pn for pn, pt in hole.inputs if _is_int_like_type(pt, type_map)]
+        if kind == "PRE_POST_CONTRADICTION":
+            if smt2:
+                try:
+                    import z3
+                    s = z3.Solver(); s.set("timeout", 2000); s.from_string(smt2)
+                    return (s.check() == z3.unsat), "smt2 re-execution"
+                except Exception:
+                    return False, "smt2 artifact does not parse/check"
+            prover = _CapsuleZ3Prover(iv, list(hole.spec.pre))
+            import z3
+            out_bv = z3.BitVec("OUT", 128)
+            env = {**prover.param_bvs, "OUT": out_bv}
+            hyps = [_bv128_spec_bool(c, env) for c in list(hole.spec.pre) + list(hole.spec.post)]
+            try:
+                hit = prover.check_sat(hyps)
+            except (SMTTimeoutError, SMTUnknownError):
+                return False, "architect Z3 inconclusive"
+            return (hit is None), "PRE+POST unsat in architect Z3" if hit is None else "PRE+POST satisfiable"
+        if kind == "WITNESS_OVERFLOW_REQUIRED":
+            # Valid iff the witness satisfies PRE and, with inputs pinned
+            # to the witness, POST is satisfiable only by an OUT outside
+            # the Int64 range (128-bit OUT in the architect's Z3).
+            prover = _CapsuleZ3Prover(iv, list(hole.spec.pre))
+            import z3
+            out_bv = z3.BitVec("OUT", 128)
+            env = {**prover.param_bvs, "OUT": out_bv}
+            hyps = [_bv128_spec_bool(c, env) for c in list(hole.spec.pre) + list(hole.spec.post)]
+            for pn, pv in witness.items():
+                if pn in prover.param_bvs:
+                    hyps.append(prover.param_bvs[pn] == z3.BitVecVal(int(pv) & ((1 << 64) - 1), 64))
+            in_range = z3.And(out_bv >= z3.BitVecVal(INT64_MIN, 128),
+                              out_bv <= z3.BitVecVal(INT64_MAX, 128))
+            try:
+                hit_range = prover.check_sat(hyps, in_range)
+                hit_any = prover.check_sat(hyps)
+            except (SMTTimeoutError, SMTUnknownError):
+                return False, "architect Z3 inconclusive"
+            return (hit_any is not None and hit_range is None), \
+                "POST satisfiable only with OUT outside Int64 for this witness"
+        if kind == "BUDGET_LOWER_BOUND_UNSAT":
+            steps_budget = hole.budget.get("Steps")
+            if steps_budget is None:
+                return False, "hole declares no Steps budget"
+            _m = re.search(r"(\d+)", str(steps_budget))
+            if not _m:
+                return False, "malformed Steps budget"
+            budget_n = int(_m.group(1))
+            dec = next((c for c in hole.spec.decreases
+                        if re.match(r"\s*\w+\s*(-\s*\w+)?\s*$", c)), None)
+            if dec is None:
+                return False, "no DECREASES lower-bound shape to recompute"
+            var = re.match(r"\s*(\w+)\s*(-\s*\w+)?\s*$", dec).group(1)
+            if var not in witness:
+                return False, f"witness lacks decrease variable '{var}'"
+            needed = int(witness[var])  # loop init 0 -> at least `var` iterations
+            if required_steps is not None and int(required_steps) != needed:
+                return False, f"claimed required_steps {required_steps} != recomputed lower bound {needed}"
+            return (needed > budget_n), f"lower bound {needed} > Steps<={budget_n}"
+        return False, f"unknown challenge kind {kind!r}"
+
+    def challenge_spec(self, key, challenge_kind, witness=None, smt2=None, required_steps=None):
+        if challenge_kind not in CHALLENGE_KINDS:
+            raise NegotiationError(f"unknown challenge_kind {challenge_kind!r}")
+        payload = {"target": self.hole_name, "challenge_kind": challenge_kind,
+                   "witness": dict(witness or {}), "smt2": smt2,
+                   "required_steps": required_steps}
+        frame = self._frame("MSG_CHALLENGE_SPEC", self.worker_did, key, payload, {"PROPOSED"})
+        ok, why = self._verify_challenge(challenge_kind, witness, smt2, required_steps)
+        if not ok:
+            self.strikes += 1
+            self.journal_rejected.append({
+                "rejected_attempt_sha256": hashlib.sha256(
+                    canonical_json(payload).encode("utf-8")).hexdigest(),
+                "delta_stage": "ERR_INVALID_CHALLENGE_PROOF", "z3_witness": dict(witness or {}),
+                "fault_slice": []})
+            if self.strikes >= self.max_invalid_challenges:
+                self.state = "BLOCKED"
+            raise InvalidChallengeProof(
+                f"ERR_INVALID_CHALLENGE_PROOF: {why} (strike {self.strikes}/{self.max_invalid_challenges})")
+        self.challenge_record = {"kind": challenge_kind, "witness": dict(witness or {}), "why": why}
+        self.state = "CHALLENGED"
+        return frame
+
+    # -- worker: counter-budget ----------------------------------------------
+    def counter_budget(self, key, fill_source, required_budget, telemetry=None):
+        from .lexer_parser import parse_l1 as _parse
+        fill_prog = _parse(fill_source)
+        fill = next((f for f in fill_prog.fills if f.hole_name == self.hole_name), None)
+        if fill is None:
+            raise NegotiationError(f"counter fill does not fill {self.hole_name}")
+        synth = synthesize_filled_hole_node(self._hole(), fill)
+        res = verify_node_smt(synth, holes_by_name={h.name: h for h in self.prog.holes},
+                              types_by_name={t.name: t for t in self.prog.types},
+                              nodes_by_name={n.name: n for n in self.prog.nodes},
+                              fills_by_name={f.hole_name: f for f in fill_prog.fills})
+        if str(res.status) != "PROVED":
+            raise NegotiationError(
+                f"counter fill is not 100% PRE=>POST (status {res.status}); rejected")
+        payload = {"target": self.hole_name,
+                   "fill_sha256": hashlib.sha256(fill_source.encode("utf-8")).hexdigest(),
+                   "required_budget": dict(required_budget or {}),
+                   "telemetry": dict(telemetry or {})}
+        frame = self._frame("MSG_COUNTER_BUDGET", self.worker_did, key, payload, {"PROPOSED", "CHALLENGED"})
+        self.pending_counter = {"fill_source": fill_source, **payload,
+                                "verified_status": str(res.status)}
+        self.state = "COUNTERED"
+        return frame
+
+    # -- worker: escalate uncertain -------------------------------------------
+    def escalate_uncertain(self, key, question_schema, finite_options, blocking_ambiguity):
+        if not finite_options or not all(isinstance(o, str) and o for o in finite_options):
+            raise NegotiationError("escalation requires a non-empty finite_options list")
+        if not str(blocking_ambiguity or "").strip():
+            raise NegotiationError("escalation requires a blocking_ambiguity description")
+        payload = {"target": self.hole_name, "question_schema": dict(question_schema or {}),
+                   "finite_options": list(finite_options), "blocking_ambiguity": blocking_ambiguity}
+        frame = self._frame("MSG_ESCALATE_UNCERTAIN", self.worker_did, key, payload, {"PROPOSED"})
+        self.escalation = payload
+        self.state = "ESCALATED"
+        return frame
+
+    # -- architect: accept policy / answer escalation --------------------------
+    def accept_policy(self, key, decision, revised_pre=None, revised_post=None,
+                      budget_override=None, clarification=None):
+        if decision not in ("accept", "reject"):
+            raise NegotiationError(f"unknown accept_policy decision {decision!r}")
+        payload = {"target": self.hole_name, "decision": decision,
+                   "revised_pre": list(revised_pre) if revised_pre is not None else None,
+                   "revised_post": list(revised_post) if revised_post is not None else None,
+                   "budget_override": dict(budget_override) if budget_override else None,
+                   "clarification": clarification}
+        frame = self._frame("MSG_ACCEPT_POLICY", self.architect_did, key, payload,
+                            {"CHALLENGED", "COUNTERED", "ESCALATED", "PROPOSED"})
+        hole = self._hole()
+        if decision == "reject":
+            self.state = "CLOSED_REJECTED"
+            return frame
+        if revised_pre is not None:
+            hole.spec.pre = list(revised_pre)
+        if revised_post is not None:
+            hole.spec.post = list(revised_post)
+        if budget_override:
+            hole.budget.update(budget_override)
+        # Record the motivating challenge/counter in the journal lineage.
+        self.journal_rejected.append({
+            "rejected_attempt_sha256": hashlib.sha256(
+                canonical_json({"challenge": self.challenge_record,
+                                "counter": (self.pending_counter or {}).get("fill_sha256", "")}
+                               ).encode("utf-8")).hexdigest(),
+            "delta_stage": (self.challenge_record.get("kind") or "COUNTER_BUDGET"),
+            "z3_witness": dict(self.challenge_record.get("witness") or {}),
+            "fault_slice": []})
+        self.state = "ACCEPTED_COUNTER" if (self.pending_counter and budget_override) else "PROPOSED"
+        self.pending_counter = None
+        self.escalation = None
+        return frame
+
+    def answer_escalation(self, key, clarification, revised_pre=None, revised_post=None):
+        return self.accept_policy(key, "accept", revised_pre=revised_pre,
+                                  revised_post=revised_post, clarification=clarification)
+
+    # -- journal ---------------------------------------------------------------
+    def export_journal(self, signing_key=None):
+        return build_journal(
+            capsule_merkle_id=("#h3_" + hashlib.sha256(
+                repr(self._hole()).encode("utf-8")).hexdigest()[:32]),
+            generator={"agent_did": self.worker_did, "model_id": "negotiation-worker",
+                       "temperature": 0.0, "seed": 0},
+            context_sha256=self.context_sha256,
+            rejected_attempts=list(self.journal_rejected),
+            pinned_tests_lineage=[],
+            private_key=signing_key, signer_did=self.architect_did if signing_key else "")
+
+
+def encode_negotiation_frame(frame) -> bytes:
+    """Encode a signed negotiation frame over the !AXIOM-MSG v0.3 wire type."""
+    from .net_swarm import encode_axiom_msg
+    kind = frame.get("kind", "")
+    msg_type = _WIRE_TYPES.get(kind, 0x7F)
+    return encode_axiom_msg(msg_type, frame)
+
+
+_WIRE_TYPES = {
+    "MSG_PROPOSE_SPEC": 0x30,
+    "MSG_CHALLENGE_SPEC": 0x31,
+    "MSG_COUNTER_BUDGET": 0x32,
+    "MSG_ESCALATE_UNCERTAIN": 0x33,
+    "MSG_ACCEPT_POLICY": 0x34,
+}
