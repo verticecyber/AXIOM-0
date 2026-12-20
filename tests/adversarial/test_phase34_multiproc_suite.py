@@ -176,9 +176,11 @@ class TestPhase34Multiproc(unittest.TestCase):
                 "--peer-cert", peer_cert, "--journal-out", journal,
                 "--timeout", "15"]
 
-    def _run_pair(self, tag, source, server_extra, client_extra, client_peer_cert=None):
+    def _run_pair(self, tag, source, server_extra, client_extra, client_peer_cert=None,
+                  client_source=None, cli_journal_path=None):
         srv_journal = os.path.join(self._tmpdir.name, f"{tag}_server_journal.json")
-        cli_journal = os.path.join(self._tmpdir.name, f"{tag}_client_journal.json")
+        cli_journal = cli_journal_path or os.path.join(
+            self._tmpdir.name, f"{tag}_client_journal.json")
         srv_log = os.path.join(self._tmpdir.name, f"{tag}_server.log")
         srv_argv = self._base(
             "server", source, self.arch_key_path,
@@ -210,7 +212,7 @@ class TestPhase34Multiproc(unittest.TestCase):
             time.sleep(0.05)
         self.assertIsNotNone(port, f"server never listened; rc={srv.poll()}")
         cli_argv = self._base(
-            "client", source, self.worker_key_path,
+            "client", client_source or source, self.worker_key_path,
             self.pki["cli_cert"], self.pki["cli_key"],
             client_peer_cert or self.pki["srv_cert"], cli_journal) + [
             "--host", "127.0.0.1", "--port", str(port),
@@ -290,6 +292,72 @@ class TestPhase34Multiproc(unittest.TestCase):
         self.assertFalse(os.path.exists(r["cli_journal"]))
         self.assertFalse(os.path.exists(r["srv_journal"]))
 
+
+    def test_divergent_sources_fail_at_propose_all_actions(self):
+        # BF34-PEER-01: the propose context must bind to the LOCAL
+        # session pack; divergent --source files fail at propose for
+        # every action, rc=2 both ends, no journals.
+        from axiomc.lexer_parser import parse_l1
+        from axiomc.negotiation import NegotiationError, NegotiationSession
+        from axiomc.trust_store import TrustRoot, TrustStore
+        store = TrustStore(roots={
+            ARCH: TrustRoot(ARCH, base64.b64encode(self.arch_key.public_key().public_bytes(
+                Encoding.Raw, PublicFormat.Raw)).decode(), roles=["architect"]),
+            WORKER: TrustRoot(WORKER, base64.b64encode(self.worker_key.public_key().public_bytes(
+                Encoding.Raw, PublicFormat.Raw)).decode(), roles=["worker"]),
+        })
+        arch = NegotiationSession(parse_l1(CONTRA), "#target", ARCH, WORKER,
+                                  trust_store=store, authenticated_channel=True)
+        frame = arch.propose_spec(self.arch_key)
+        worker = NegotiationSession(parse_l1(GOOD), "#target", ARCH, WORKER,
+                                    trust_store=store, authenticated_channel=True)
+        with self.assertRaises(NegotiationError):
+            worker.receive_frame(frame, ARCH)
+        self.assertEqual(worker.state, "OPEN")
+        actions = [
+            ("divchal", ["--action", "challenge",
+                         "--challenge-kind", "PRE_POST_CONTRADICTION",
+                         "--witness-json", '{"x": 1}']),
+            ("divctr", ["--action", "counter", "--fill-file", self.fill_src,
+                        "--required-budget-steps", "64"]),
+            ("divesc", ["--action", "escalate", "--options", "even,odd",
+                        "--ambiguity", "parity unspecified",
+                        "--question-json", '{"question": "parity?"}']),
+        ]
+        for tag, action_args in actions:
+            r = self._run_pair(tag, self.contra_src, [], action_args,
+                               client_source=self.good_src)
+            self.assertEqual(r["cli"].returncode, 2, (tag, r["cli"].stderr))
+            self.assertIn("NegotiationError", r["cli"].stderr)
+            self.assertNotEqual(r["srv_rc"], 0, tag)
+            self.assertFalse(os.path.exists(r["cli_journal"]), tag)
+            self.assertFalse(os.path.exists(r["srv_journal"]), tag)
+
+    def test_journal_out_preflight_both_roles(self):
+        # BF34-PEER-02: unwritable journal destination fails typed
+        # BEFORE the handshake; no journal anywhere, no rc=0.
+        missing = os.path.join(self._tmpdir.name, "no_such_dir")
+        srv_journal = os.path.join(missing, "srv.json")
+        srv_argv = self._base(
+            "server", self.contra_src, self.arch_key_path,
+            self.pki["srv_cert"], self.pki["srv_key"], self.pki["cli_cert"],
+            srv_journal) + ["--port", "0"]
+        srv = subprocess.run(srv_argv, capture_output=True, text=True, timeout=30)
+        self.assertEqual(srv.returncode, 2)
+        self.assertIn("NegotiationError", srv.stderr)
+        self.assertNotIn("LISTENING", srv.stdout)
+        self.assertFalse(os.path.exists(missing))
+        cli_journal = os.path.join(missing, "cli.json")
+        r = self._run_pair(
+            "precli", self.contra_src, ["--timeout", "3"],
+            ["--action", "challenge", "--challenge-kind", "PRE_POST_CONTRADICTION",
+             "--witness-json", '{"x": 1}'],
+            cli_journal_path=cli_journal)
+        self.assertEqual(r["cli"].returncode, 2)
+        self.assertIn("NegotiationError", r["cli"].stderr)
+        self.assertNotEqual(r["srv_rc"], 0)
+        self.assertFalse(os.path.exists(cli_journal))
+        self.assertFalse(os.path.exists(r["srv_journal"]))
 
     def test_phase34_status_claims_describe_delivered_state(self):
         import importlib.util as _ilu

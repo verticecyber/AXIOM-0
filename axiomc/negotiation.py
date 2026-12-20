@@ -516,6 +516,18 @@ class NegotiationSession:
             if hashlib.sha256(_ctx_bytes).hexdigest() != _csha:
                 raise NegotiationError(
                     "propose frame context_sha256 does not match context (fail-closed)")
+            # BF34-PEER-01: the hash must also bind to THIS session's
+            # local context pack (same program/hole, budget from the
+            # pack header) — self-consistent foreign contexts fail.
+            _hdr = re.search(r"BUDGET_TOKENS: \d+ / (\d+)", _ctx)
+            if _hdr is None:
+                raise NegotiationError(
+                    "propose context carries no BUDGET_TOKENS header (fail-closed)")
+            _local_pack = build_context_pack(self.prog, self.hole_name, int(_hdr.group(1)))
+            if _local_pack != _ctx:
+                raise NegotiationError(
+                    "propose context does not match this session's local "
+                    "context pack (fail-closed)")
             self.context_text = _ctx
             self.context_sha256 = _csha
             self.state = "PROPOSED"

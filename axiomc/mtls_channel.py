@@ -73,12 +73,15 @@ _MINTED = {}
 
 
 def _register_minted(binding):
-    # Identity registry: id -> weakref. Validation checks the
-    # referred object IS the candidate, so id reuse after collection
-    # can never validate a forged object (object.__new__ included).
+    # Identity registry: id -> (weakref, minted field snapshot).
+    # Validation checks the referred object IS the candidate and its
+    # current fields still equal the mint-time snapshot, so id reuse
+    # after collection and object.__setattr__ repointing of a minted
+    # binding both fail validation (R2 item 5 closure).
     _bid = id(binding)
-    _MINTED[_bid] = weakref.ref(
-        binding, lambda _r, _i=_bid: _MINTED.pop(_i, None))
+    _MINTED[_bid] = (weakref.ref(
+        binding, lambda _r, _i=_bid: _MINTED.pop(_i, None)),
+        (binding.tls_version, binding.peer_cert_sha256, binding.cipher))
 
 
 class MtlsBinding:
@@ -211,9 +214,10 @@ def validate_binding(binding) -> bool:
     claim must be born from channel_binding()/verify_peer_binding()
     over an established TLS socket.
     """
-    _ref = _MINTED.get(id(binding)) if type(binding) is MtlsBinding else None
+    _entry = _MINTED.get(id(binding)) if type(binding) is MtlsBinding else None
     return (type(binding) is MtlsBinding
-            and _ref is not None and _ref() is binding
+            and _entry is not None and _entry[0]() is binding
+            and _entry[1] == (binding.tls_version, binding.peer_cert_sha256, binding.cipher)
             and str(binding.tls_version).startswith("TLSv1.3")
             and bool(_BINDING_RE.fullmatch(str(binding.peer_cert_sha256)))
             and isinstance(binding.cipher, str) and bool(binding.cipher))

@@ -466,6 +466,11 @@ class TestPhase33Transport(unittest.TestCase):
                 mutate()
         self.assertEqual(binding.peer_cert_sha256, fp0)
         self.assertTrue(binding.tls_version.startswith("TLSv1.3"))
+        # R2 snapshot: object.__setattr__ repointing is detected at
+        # validation time against the mint-time field snapshot.
+        self.assertTrue(validate_binding(binding))
+        object.__setattr__(binding, "peer_cert_sha256", "00" * 32)
+        self.assertFalse(validate_binding(binding))
 
     def test_receive_rejects_unknown_payload_keys_all_kinds(self):
         # Pre-R2 item 3b: closed envelope on the wire for all kinds.

@@ -14,6 +14,7 @@ exits 2, and writes no journal.
 import hashlib
 import json
 import math
+import os
 import socket
 import sys
 
@@ -60,6 +61,24 @@ def _read_lines(path):
         return [ln.strip() for ln in fh.read().splitlines() if ln.strip()]
 
 
+def _preflight_journal_out(path):
+    """Refuse unwritable journal destinations before any handshake.
+
+    The parent directory must exist and be writable and the target
+    must not be a directory; nothing is created here, so a failure
+    leaves no partial journal behind (BF34-PEER-02).
+    """
+    if not isinstance(path, str) or not path:
+        raise NegotiationError(f"journal-out must be a non-empty path, got {path!r}")
+    parent = os.path.dirname(os.path.abspath(path))
+    if not os.path.isdir(parent):
+        raise NegotiationError(f"journal-out directory does not exist: {parent}")
+    if os.path.isdir(path):
+        raise NegotiationError(f"journal-out path is a directory: {path}")
+    if not os.access(parent, os.W_OK):
+        raise NegotiationError(f"journal-out directory is not writable: {parent}")
+
+
 def _check_timeout(value):
     if (isinstance(value, bool) or not isinstance(value, (int, float))
             or not math.isfinite(value) or value <= 0):
@@ -93,6 +112,7 @@ def _export(session, signing_key, journal_out):
 
 
 def run_server(args) -> int:
+    _preflight_journal_out(args.journal_out)
     timeout = _check_timeout(args.timeout)
     key = _load_signing_key(args.signing_key)
     ctx = make_server_context(args.cert, args.key, args.ca)
@@ -128,6 +148,7 @@ def run_server(args) -> int:
 
 
 def run_client(args) -> int:
+    _preflight_journal_out(args.journal_out)
     timeout = _check_timeout(args.timeout)
     key = _load_signing_key(args.signing_key)
     ctx = make_client_context(args.cert, args.key, args.ca)
