@@ -69,12 +69,16 @@ def peer_cert_sha256(sock) -> str:
 
 
 _MINT_TOKEN = object()
-_MINTED_IDS = set()
+_MINTED = {}
 
 
 def _register_minted(binding):
-    _MINTED_IDS.add(id(binding))
-    weakref.ref(binding, lambda _r, _bid=id(binding): _MINTED_IDS.discard(_bid))
+    # Identity registry: id -> weakref. Validation checks the
+    # referred object IS the candidate, so id reuse after collection
+    # can never validate a forged object (object.__new__ included).
+    _bid = id(binding)
+    _MINTED[_bid] = weakref.ref(
+        binding, lambda _r, _i=_bid: _MINTED.pop(_i, None))
 
 
 class MtlsBinding:
@@ -207,8 +211,9 @@ def validate_binding(binding) -> bool:
     claim must be born from channel_binding()/verify_peer_binding()
     over an established TLS socket.
     """
+    _ref = _MINTED.get(id(binding)) if type(binding) is MtlsBinding else None
     return (type(binding) is MtlsBinding
-            and id(binding) in _MINTED_IDS
+            and _ref is not None and _ref() is binding
             and str(binding.tls_version).startswith("TLSv1.3")
             and bool(_BINDING_RE.fullmatch(str(binding.peer_cert_sha256)))
             and isinstance(binding.cipher, str) and bool(binding.cipher))
