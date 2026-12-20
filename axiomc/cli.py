@@ -186,6 +186,8 @@ def main(argv=None) -> int:
     p_ctx = sub.add_parser("context"); p_ctx.add_argument("file"); p_ctx.add_argument("--target", default=None); p_ctx.add_argument("--budget-tokens", type=int, default=4000); p_ctx.add_argument("--tokenizer", default="cl100k_base"); p_ctx.add_argument("--journal", default=None); _add_policy_args(p_ctx)
     p_ed = sub.add_parser("edit"); p_ed.add_argument("file"); p_ed.add_argument("--op", required=True, choices=["replace_instr", "add_guard", "replace_body", "swap_callee", "tighten_post", "weaken_pre"]); p_ed.add_argument("--node", required=True); p_ed.add_argument("--reg", default=None); p_ed.add_argument("--new-op", default=None); p_ed.add_argument("--new-args", default=None); p_ed.add_argument("--before", default=None); p_ed.add_argument("--cond", default=None); p_ed.add_argument("--else-ret", default="Rejected(0)"); p_ed.add_argument("--body-file", default=None); p_ed.add_argument("--ret", default=None); p_ed.add_argument("--callee", default=None); p_ed.add_argument("--post", default=None); p_ed.add_argument("--pre", action="append", default=None); p_ed.add_argument("--role", default="architect"); p_ed.add_argument("--role-token", default=None); p_ed.add_argument("--trust-roots", default=None); p_ed.add_argument("--revocations", default=None); p_ed.add_argument("-o", "--output", default=None); _add_policy_args(p_ed)
     p_sim = sub.add_parser("simulate"); p_sim.add_argument("file"); p_sim.add_argument("--node", default=None); p_sim.add_argument("--ints", default=""); p_sim.add_argument("--str", default=""); p_sim.add_argument("--signing-key", default=None); p_sim.add_argument("--signer-did", default=""); p_sim.add_argument("--json", action="store_true"); _add_policy_args(p_sim)
+    from .negotiation_mp import build_parser as _negotiate_parser
+    _negotiate_parser(sub.add_parser("negotiate"))
     p_q = sub.add_parser("query"); p_q.add_argument("root", nargs="?", default="."); p_q.add_argument("--in", dest="in_types", default=None); p_q.add_argument("--out", dest="out_type", default=None); p_q.add_argument("--caps", default=None); p_q.add_argument("--tier", default=None); p_q.add_argument("--spec", default=None); p_q.add_argument("--hash", dest="hash_prefix", default=None); p_q.add_argument("--json", action="store_true")
     p_pkg = sub.add_parser("pkg")
     _add_policy_args(p_pkg)
@@ -232,6 +234,9 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "mcp":
         AxiomMCPServer(policy=_cli_policy(args)).serve_stdio(); return 0
+    if args.cmd == "negotiate":
+        from .negotiation_mp import main as _negotiate_main
+        return _negotiate_main(args)
     if args.cmd == "lsp":
         AxiomLSPServer(policy=_cli_policy(args)).serve_stdio(); return 0
     if args.cmd == "query":
