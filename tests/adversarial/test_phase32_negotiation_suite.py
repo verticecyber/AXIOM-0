@@ -386,8 +386,8 @@ class TestPhase32Negotiation(unittest.TestCase):
                    "Phase 32 remains PLANNED", "Fase 32 PLANNED",
                    "over the authenticated mTLS", "sobre o canal autenticado mTLS",
                    "CLOSED_VERIFIED` barred", "CLOSED_VERIFIED` vedado",
-                   "not promoted", "permanece READY_FOR_REAUDIT",
-                   "remains READY_FOR_REAUDIT")
+                   "not promoted", "Fase 32 permanece READY_FOR_REAUDIT",
+                   "Phase 32 remains READY_FOR_REAUDIT")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
@@ -401,8 +401,8 @@ class TestPhase32Negotiation(unittest.TestCase):
             self.assertIn("in-process", _text, _name)
             self.assertIn("authenticated_channel=True", _text, _name)
             self.assertTrue("out of scope" in _text or "fora do escopo" in _text, _name)
-        self.assertIn("Fase 33 PLANNED", _surfaces["STATUS_LINE"])
-        self.assertIn("Fase 33 PLANNED", _surfaces["GOV"])
+        self.assertIn("Fase 34 PLANNED", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 34 PLANNED", _surfaces["GOV"])
         self.assertIn("MSG_CHALLENGE_SPEC", _surfaces["REPORT"])
         _verdict = read("docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md")
         self.assertIn("CLOSED_VERIFIED", _verdict)

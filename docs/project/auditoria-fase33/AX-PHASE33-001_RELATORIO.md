@@ -1,0 +1,55 @@
+# AX-PHASE33-001 — Entrega da Fase 33 (AX-TRANSPORT-REAL)
+
+**Base:** Fases 26–32 `CLOSED_VERIFIED` (F32 aprovada na reauditoria peer R2 sobre `69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2`, promoção em `bb7a373`/`d8afe6c`)
+**Estado:** Fase 33 `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` vedado até reauditoria independente; Fase 34 PLANNED.
+**Escopo:** aberto por decisão do dono em 2026-12-20 (transporte + MCP reais), fechando os limites declarados das Fases 31/32. Sem novos opcodes.
+
+## Escopo entregue
+
+- **Canal mTLS real (`axiomc/mtls_channel.py`):** contextos TLS >= 1.3
+  com `CERT_REQUIRED` sobre TCP (PEM do operador; o módulo não emite
+  certificados nem guarda raízes de confiança). O handshake conclui
+  antes de qualquer frame; o binding do canal é o SHA-256 do
+  certificado DER do peer + versão/cipher, vinculado ao DID esperado
+  por mapa fingerprint→DID (`verify_peer_binding`). Sem certificado,
+  com CA distinta ou fingerprint divergente: fail-closed antes de
+  qualquer frame `!AXIOM-MSG`.
+- **Negociação bilateral sobre o canal real (`axiomc/negotiation.py`):**
+  `NegotiationSession` aceita `tls_binding` verificado como
+  satisfação do requisito de canal autenticado (a flag modelada
+  permanece apenas no modo in-process, explicitamente rotulado no
+  journal). `receive_frame` verifica assinatura Ed25519, envelope
+  fechado, DID esperado do peer e estado da sessão antes de aplicar
+  qualquer transição — challenge recebido que não confirma custa o
+  mesmo strike `ERR_INVALID_CHALLENGE_PROOF` da submissão local. O
+  binding verificado é registrado no journal exportado
+  (`generator.channel`). Frames fluem sobre o socket TLS nas wire
+  types 0x30–0x34 da Fase 32, sem redefinição.
+- **Cliente MCP real (`axiomc/mcp_client.py`):** cliente stdlib que
+  spawna `axiom mcp` como subprocesso e fala JSON-RPC 2.0
+  newline-delimited over stdio (`initialize`,
+  `notifications/initialized`, `tools/list`, `tools/call`) contra o
+  processo servidor real — nenhuma chamada in-process ao objeto
+  servidor. Exercita `axiom_check` (verificação com status agregado)
+  e `axiom_context_pack` (briefing da Fase 30) de ponta a ponta.
+
+Suíte dedicada: `tests/adversarial/test_phase33_transport_suite.py`
+(PKI efêmera de loopback gerada no teste, como na Fase 24; handshake
+real + binding; socket puro e certificado de CA distinta rejeitados;
+fingerprint divergente rejeitado; negociação bilateral completa
+propose→challenge→accept sobre TLS com binding no journal verificado;
+`receive_frame` rejeitando remetente errado, forja e bluff; cliente
+MCP subprocesso initialize→tools/list→tools/call).
+
+Fora de escopo (sem redefinição): semântica das Fases 26–32 (tiers,
+journal, álgebra de edição, negociação), emissão de certificados de
+produção (PKI é configuração do operador), runs live sob
+AX-EVAL-PROTO-001.
+
+## Verificação
+
+Ambiente: Python 3.14.4, Node v22.20.0 (PATH explícito do nvm), gcc
+15.2.0, Z3 4.13.4. Os números finais da árvore publicada são
+reportados no relatório de entrega da rodada.
+
+A entrega não promove a fase.

@@ -1,9 +1,13 @@
 """Phase 32 (AX-NEGOTIATE): Z3-assisted typed negotiation protocol.
 
-Extends the ?hole lifecycle over the authenticated mTLS 1.3 + axucan2
-channel (Phase 24) with five auditable frame kinds
+Extends the ?hole lifecycle over the authenticated channel (Phase 24
+axucan2 delegation) with five auditable frame kinds
 (`!AXIOM-MSG v0.3`): MSG_PROPOSE_SPEC, MSG_CHALLENGE_SPEC,
 MSG_COUNTER_BUDGET, MSG_ESCALATE_UNCERTAIN and MSG_ACCEPT_POLICY.
+The channel requirement is satisfied either by the modelled
+in-process flag or by a verified real mTLS binding (Phase 33,
+`axiomc/mtls_channel.py`); `receive_frame` applies peer frames over
+the wire only after signature, envelope, sender and state checks.
 
 Zero-trust challenge verification: the architect independently
 re-executes every worker refutation in its own Z3 (≤2s per check);
@@ -20,6 +24,7 @@ from dataclasses import dataclass, field
 
 from .context_pack import build_context_pack
 from .journal import build_journal, canonical_json
+from .mtls_channel import validate_binding
 from .smt_verifier import (
     SMTTimeoutError, SMTUnknownError, _CapsuleZ3Prover, _bv128_spec_bool,
     _eval_concrete_expr, _is_int_like_type, verify_node_smt,
@@ -101,6 +106,7 @@ class NegotiationSession:
     worker_did: str
     trust_store: object = None
     authenticated_channel: bool = False
+    tls_binding: object = None
     max_invalid_challenges: int = 3
     state: str = "OPEN"
     context_sha256: str = ""
@@ -112,9 +118,15 @@ class NegotiationSession:
     journal_rejected: list = field(default_factory=list)
 
     def __post_init__(self):
-        if not self.authenticated_channel:
+        if self.tls_binding is not None:
+            if not validate_binding(self.tls_binding):
+                raise NegotiationError(
+                    "tls_binding must be a verified Phase 33 mTLS channel binding "
+                    "(TLS>=1.3, peer certificate fingerprint, closed keys)")
+        elif not self.authenticated_channel:
             raise NegotiationError(
-                "negotiation requires the authenticated mTLS 1.3 + axucan2 channel (Phase 24)")
+                "negotiation requires an authenticated channel: the modelled "
+                "in-process flag or a verified mTLS binding (Phase 33)")
         self.hole_name = self.hole_name if self.hole_name.startswith("#") else "#" + self.hole_name
         if not any(h.name == self.hole_name for h in self.prog.holes):
             raise NegotiationError(f"?hole {self.hole_name} not found in program")
@@ -231,12 +243,13 @@ class NegotiationSession:
         return False, f"unknown challenge kind {kind!r}"
 
     def _register_strike(self, payload, why):
+        _wit = payload.get("witness") if isinstance(payload, dict) else None
         self.strikes += 1
         self.journal_rejected.append({
             "rejected_attempt_sha256": hashlib.sha256(
                 canonical_json(payload).encode("utf-8")).hexdigest(),
             "delta_stage": "ERR_INVALID_CHALLENGE_PROOF",
-            "z3_witness": dict(payload.get("witness") or {}),
+            "z3_witness": dict(_wit) if isinstance(_wit, dict) else {},
             "fault_slice": []})
         if self.strikes >= self.max_invalid_challenges:
             self.state = "BLOCKED"
@@ -331,16 +344,23 @@ class NegotiationSession:
                    "clarification": clarification}
         frame = self._frame("MSG_ACCEPT_POLICY", self.architect_did, key, payload,
                             {"CHALLENGED", "COUNTERED", "ESCALATED", "PROPOSED"})
-        hole = self._hole()
+        self._apply_policy_payload(payload)
+        return frame
+
+    def _apply_policy_payload(self, payload):
+        decision = payload.get("decision")
         if decision == "reject":
             self.state = "CLOSED_REJECTED"
-            return frame
-        if revised_pre is not None:
-            hole.spec.pre = list(revised_pre)
-        if revised_post is not None:
-            hole.spec.post = list(revised_post)
-        if budget_override:
-            hole.budget.update(budget_override)
+            return
+        if decision != "accept":
+            raise NegotiationError(f"unknown accept_policy decision {decision!r}")
+        hole = self._hole()
+        if payload.get("revised_pre") is not None:
+            hole.spec.pre = list(payload["revised_pre"])
+        if payload.get("revised_post") is not None:
+            hole.spec.post = list(payload["revised_post"])
+        if payload.get("budget_override"):
+            hole.budget.update(payload["budget_override"])
         # Record the motivating challenge/counter in the journal lineage.
         self.journal_rejected.append({
             "rejected_attempt_sha256": hashlib.sha256(
@@ -350,10 +370,90 @@ class NegotiationSession:
             "delta_stage": (self.challenge_record.get("kind") or "COUNTER_BUDGET"),
             "z3_witness": dict(self.challenge_record.get("witness") or {}),
             "fault_slice": []})
-        self.state = "ACCEPTED_COUNTER" if (self.pending_counter and budget_override) else "PROPOSED"
+        self.state = "ACCEPTED_COUNTER" if (self.pending_counter and payload.get("budget_override")) else "PROPOSED"
         self.pending_counter = None
         self.escalation = None
-        return frame
+
+    def receive_frame(self, frame, expected_from):
+        """Apply a peer frame received over the wire (Phase 33).
+
+        Signature, closed envelope, expected sender DID and session
+        state are all verified before any transition; a failed
+        challenge proof received from the worker costs the same
+        quota strike as a locally submitted one.
+        """
+        if self.state == "CLOSED_REJECTED":
+            raise NegotiationStateError("session closed (rejected); cannot receive frames")
+        if self.state == "BLOCKED":
+            raise NegotiationStateError("worker quota exhausted; cannot receive frames")
+        if not verify_frame(frame, self.trust_store):
+            raise NegotiationError("received frame signature/envelope does not verify (fail-closed)")
+        kind = frame.get("kind")
+        payload = frame.get("payload") or {}
+        sender = str(frame.get("from", ""))
+        if sender != expected_from:
+            raise NegotiationError(
+                f"frame from {sender!r} != expected peer {expected_from!r} (fail-closed)")
+
+        def _expect(want):
+            if sender != want:
+                raise NegotiationError(
+                    f"{kind} must come from {want}, got {sender!r} (fail-closed)")
+
+        def _require_state(allowed):
+            if self.state not in allowed:
+                raise NegotiationStateError(
+                    f"{kind} requires state {sorted(allowed)}, session is {self.state}")
+
+        if kind == "MSG_PROPOSE_SPEC":
+            _expect(self.architect_did)
+            _require_state({"OPEN", "PROPOSED", "CHALLENGED", "COUNTERED", "ESCALATED"})
+            self.context_text = str(payload.get("context", ""))
+            self.context_sha256 = str(payload.get("context_sha256", ""))
+            self.state = "PROPOSED"
+            return frame
+        if kind == "MSG_CHALLENGE_SPEC":
+            _expect(self.worker_did)
+            _require_state({"PROPOSED"})
+            ck = payload.get("challenge_kind")
+            wit = payload.get("witness")
+            if not isinstance(ck, str) or ck not in CHALLENGE_KINDS:
+                self._register_strike(payload, f"unknown challenge_kind {ck!r}")
+            if not isinstance(wit, dict) or any(
+                    not isinstance(k, str) or not isinstance(v, int) or isinstance(v, bool)
+                    for k, v in wit.items()):
+                self._register_strike(payload, "witness must be dict[str, int]")
+            rs = payload.get("required_steps")
+            if rs is not None and (not isinstance(rs, int) or isinstance(rs, bool)):
+                self._register_strike(payload, "required_steps must be int or None")
+            ok, why = self._verify_challenge(ck, wit, None, rs)
+            if not ok:
+                self._register_strike(payload, why)
+            self.challenge_record = {"kind": ck, "witness": dict(wit), "why": why}
+            self.state = "CHALLENGED"
+            return frame
+        if kind == "MSG_COUNTER_BUDGET":
+            _expect(self.worker_did)
+            _require_state({"PROPOSED", "CHALLENGED"})
+            self.pending_counter = dict(payload)
+            self.state = "COUNTERED"
+            return frame
+        if kind == "MSG_ESCALATE_UNCERTAIN":
+            _expect(self.worker_did)
+            _require_state({"PROPOSED"})
+            opts = payload.get("finite_options")
+            if (not opts or not all(isinstance(o, str) and o for o in opts)
+                    or not str(payload.get("blocking_ambiguity") or "").strip()):
+                raise NegotiationError("malformed escalation frame (fail-closed)")
+            self.escalation = dict(payload)
+            self.state = "ESCALATED"
+            return frame
+        if kind == "MSG_ACCEPT_POLICY":
+            _expect(self.architect_did)
+            _require_state({"CHALLENGED", "COUNTERED", "ESCALATED", "PROPOSED"})
+            self._apply_policy_payload(payload)
+            return frame
+        raise NegotiationError(f"unknown negotiation frame kind {kind!r} (fail-closed)")
 
     def answer_escalation(self, key, clarification, revised_pre=None, revised_post=None):
         return self.accept_policy(key, "accept", revised_pre=revised_pre,
@@ -365,7 +465,10 @@ class NegotiationSession:
             capsule_merkle_id=("#h3_" + hashlib.sha256(
                 repr(self._hole()).encode("utf-8")).hexdigest()[:32]),
             generator={"agent_did": self.worker_did, "model_id": "negotiation-worker",
-                       "temperature": 0.0, "seed": 0},
+                       "temperature": 0.0, "seed": 0,
+                       "channel": (dict(self.tls_binding) if self.tls_binding else
+                                   {"kind": "in-process-modelled",
+                                    "authenticated_channel": True})},
             context_sha256=self.context_sha256,
             rejected_attempts=list(self.journal_rejected),
             pinned_tests_lineage=[],
