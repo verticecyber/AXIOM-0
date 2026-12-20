@@ -49,7 +49,51 @@ def peer_cert_sha256(sock) -> str:
     return hashlib.sha256(der).hexdigest()
 
 
-def channel_binding(sock) -> dict:
+_MINT_TOKEN = object()
+
+
+class MtlsBinding:
+    """Opaque binding minted only over an established TLS socket.
+
+    Instances are created exclusively by :func:`channel_binding` /
+    :func:`verify_peer_binding` after a real handshake; a loose dict
+    or a directly constructed object is refused everywhere a verified
+    channel is required (fail-closed, BF33-PEER-03).
+    """
+
+    __slots__ = ("cipher", "peer_cert_sha256", "tls_version")
+
+    def __init__(self, tls_version, peer_cert_sha256, cipher, _token=None):
+        if _token is not _MINT_TOKEN:
+            raise MtlsChannelError(
+                "MtlsBinding is minted only by channel_binding()/"
+                "verify_peer_binding() over an established TLS socket")
+        self.tls_version = tls_version
+        self.peer_cert_sha256 = peer_cert_sha256
+        self.cipher = cipher
+
+    @property
+    def kind(self) -> str:
+        return "mtls"
+
+    def to_dict(self) -> dict:
+        return {"kind": "mtls", "tls_version": self.tls_version,
+                "peer_cert_sha256": self.peer_cert_sha256, "cipher": self.cipher}
+
+    def __eq__(self, other):
+        return (isinstance(other, MtlsBinding)
+                and (self.tls_version, self.peer_cert_sha256, self.cipher)
+                == (other.tls_version, other.peer_cert_sha256, other.cipher))
+
+    def __hash__(self):
+        return hash((self.tls_version, self.peer_cert_sha256, self.cipher))
+
+    def __repr__(self):
+        return (f"MtlsBinding(tls_version={self.tls_version!r}, "
+                f"peer_cert_sha256={self.peer_cert_sha256[:16]!r}…, cipher={self.cipher!r})")
+
+
+def channel_binding(sock) -> MtlsBinding:
     """Verified binding of an established TLS socket (fail-closed)."""
     if not isinstance(sock, ssl.SSLSocket):
         raise MtlsChannelError("channel binding requires an established TLS socket")
@@ -57,18 +101,17 @@ def channel_binding(sock) -> dict:
     if not version.startswith("TLSv1.3"):
         raise MtlsChannelError(f"TLS < 1.3 refused for negotiation channel (got {version!r})")
     cipher = sock.cipher()
-    return {"kind": "mtls", "tls_version": version,
-            "peer_cert_sha256": peer_cert_sha256(sock),
-            "cipher": cipher[0] if cipher else ""}
+    return MtlsBinding(version, peer_cert_sha256(sock),
+                       cipher[0] if cipher else "", _token=_MINT_TOKEN)
 
 
-def verify_peer_binding(sock, expected_did, did_by_fingerprint) -> dict:
+def verify_peer_binding(sock, expected_did, did_by_fingerprint) -> MtlsBinding:
     """Bind the TLS peer certificate fingerprint to the expected DID."""
     binding = channel_binding(sock)
-    mapped = (did_by_fingerprint or {}).get(binding["peer_cert_sha256"])
+    mapped = (did_by_fingerprint or {}).get(binding.peer_cert_sha256)
     if mapped != expected_did:
         raise MtlsChannelError(
-            f"peer certificate fingerprint {binding['peer_cert_sha256'][:16]}… "
+            f"peer certificate fingerprint {binding.peer_cert_sha256[:16]}… "
             f"is not the registered certificate for {expected_did} (fail-closed)")
     return binding
 
@@ -122,9 +165,13 @@ _BINDING_RE = re.compile(r"[0-9a-f]{64}")
 
 
 def validate_binding(binding) -> bool:
-    return (isinstance(binding, dict)
-            and set(binding.keys()) == {"kind", "tls_version", "peer_cert_sha256", "cipher"}
-            and binding.get("kind") == "mtls"
-            and str(binding.get("tls_version", "")).startswith("TLSv1.3")
-            and bool(_BINDING_RE.fullmatch(str(binding.get("peer_cert_sha256", ""))))
-            and isinstance(binding.get("cipher"), str))
+    """True only for a socket-minted MtlsBinding with sane fields.
+
+    Loose dicts (however well-formed) are refused: a verified channel
+    claim must be born from channel_binding()/verify_peer_binding()
+    over an established TLS socket.
+    """
+    return (isinstance(binding, MtlsBinding)
+            and str(binding.tls_version).startswith("TLSv1.3")
+            and bool(_BINDING_RE.fullmatch(str(binding.peer_cert_sha256)))
+            and isinstance(binding.cipher, str) and bool(binding.cipher))

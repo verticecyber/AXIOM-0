@@ -21,8 +21,12 @@
   journal). `receive_frame` verifica assinatura Ed25519, envelope
   fechado, DID esperado do peer e estado da sessão antes de aplicar
   qualquer transição — challenge recebido que não confirma custa o
-  mesmo strike `ERR_INVALID_CHALLENGE_PROOF` da submissão local. O
-  binding verificado é registrado no journal exportado
+  mesmo strike `ERR_INVALID_CHALLENGE_PROOF` da submissão local. Todo
+  frame exige `target` igual ao hole da sessão (e hash do contexto
+  conferido no propose); o counter recebido carrega o fill
+  (`fill_source` + hash) e é reprovado no Z3 antes de transicionar;
+  `tls_binding` só é aceito cunhado de socket (`MtlsBinding`, dict
+  solto recusado). O binding verificado é registrado no journal exportado
   (`generator.channel`). Frames fluem sobre o socket TLS nas wire
   types 0x30–0x34 da Fase 32, sem redefinição.
 - **Cliente MCP real (`axiomc/mcp_client.py`):** cliente stdlib que

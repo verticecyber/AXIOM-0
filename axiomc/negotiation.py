@@ -62,7 +62,7 @@ def _sign(key, did, kind, payload):
 _FRAME_PAYLOAD_KEYS = {
     "MSG_PROPOSE_SPEC": {"target", "context_sha256", "context"},
     "MSG_CHALLENGE_SPEC": {"target", "challenge_kind", "witness", "smt2", "required_steps"},
-    "MSG_COUNTER_BUDGET": {"target", "fill_sha256", "required_budget", "telemetry"},
+    "MSG_COUNTER_BUDGET": {"target", "fill_sha256", "fill_source", "required_budget", "telemetry"},
     "MSG_ESCALATE_UNCERTAIN": {"target", "question_schema", "finite_options", "blocking_ambiguity"},
     "MSG_ACCEPT_POLICY": {"target", "decision", "revised_pre", "revised_post",
                           "budget_override", "clarification"},
@@ -121,8 +121,8 @@ class NegotiationSession:
         if self.tls_binding is not None:
             if not validate_binding(self.tls_binding):
                 raise NegotiationError(
-                    "tls_binding must be a verified Phase 33 mTLS channel binding "
-                    "(TLS>=1.3, peer certificate fingerprint, closed keys)")
+                    "tls_binding must be a socket-minted MtlsBinding from "
+                    "verify_peer_binding/channel_binding (loose dicts refused)")
         elif not self.authenticated_channel:
             raise NegotiationError(
                 "negotiation requires an authenticated channel: the modelled "
@@ -295,7 +295,19 @@ class NegotiationSession:
         return frame
 
     # -- worker: counter-budget ----------------------------------------------
-    def counter_budget(self, key, fill_source, required_budget, telemetry=None):
+    @staticmethod
+    def _is_str_str_dict(v) -> bool:
+        return isinstance(v, dict) and all(
+            isinstance(k, str) and isinstance(x, str) for k, x in v.items())
+
+    @staticmethod
+    def _is_telemetry(v) -> bool:
+        return isinstance(v, dict) and all(
+            isinstance(k, str) and isinstance(x, (str, int, float, bool))
+            for k, x in v.items())
+
+    def _prove_counter_fill(self, fill_source):
+        """100% PRE=>POST proof of a counter fill (local and wire paths)."""
         from .lexer_parser import parse_l1 as _parse
         fill_prog = _parse(fill_source)
         fill = next((f for f in fill_prog.fills if f.hole_name == self.hole_name), None)
@@ -309,13 +321,41 @@ class NegotiationSession:
         if str(res.status) != "PROVED":
             raise NegotiationError(
                 f"counter fill is not 100% PRE=>POST (status {res.status}); rejected")
+        return str(res.status)
+
+    def _verify_counter_payload(self, payload):
+        """Re-prove a wire counter (BF33-PEER-01): hash, types, SMT."""
+        src = payload.get("fill_source")
+        if not isinstance(src, str) or not src or len(src.encode("utf-8")) > 1048576:
+            raise NegotiationError(
+                "counter frame must carry the fill source (fail-closed)")
+        if payload.get("fill_sha256") != hashlib.sha256(src.encode("utf-8")).hexdigest():
+            raise NegotiationError("counter fill_sha256 does not match fill_source (fail-closed)")
+        if not self._is_str_str_dict(payload.get("required_budget")):
+            raise NegotiationError("counter required_budget must be dict[str, str] (fail-closed)")
+        if not self._is_telemetry(payload.get("telemetry")):
+            raise NegotiationError("counter telemetry must be dict[str, scalar] (fail-closed)")
+        try:
+            return self._prove_counter_fill(src)
+        except NegotiationError:
+            raise
+        except Exception as exc:
+            raise NegotiationError(f"counter fill does not parse/verify: {exc}") from exc
+
+    def counter_budget(self, key, fill_source, required_budget, telemetry=None):
+        if not self._is_str_str_dict(required_budget or {}):
+            raise NegotiationError("required_budget must be dict[str, str]")
+        if not self._is_telemetry(telemetry or {}):
+            raise NegotiationError("telemetry must be dict[str, scalar]")
+        status = self._prove_counter_fill(fill_source)
         payload = {"target": self.hole_name,
                    "fill_sha256": hashlib.sha256(fill_source.encode("utf-8")).hexdigest(),
+                   "fill_source": fill_source,
                    "required_budget": dict(required_budget or {}),
                    "telemetry": dict(telemetry or {})}
         frame = self._frame("MSG_COUNTER_BUDGET", self.worker_did, key, payload, {"PROPOSED", "CHALLENGED"})
         self.pending_counter = {"fill_source": fill_source, **payload,
-                                "verified_status": str(res.status)}
+                                "verified_status": status}
         self.state = "COUNTERED"
         return frame
 
@@ -333,10 +373,22 @@ class NegotiationSession:
         return frame
 
     # -- architect: accept policy / answer escalation --------------------------
+    @staticmethod
+    def _validate_policy_types(revised_pre, revised_post, budget_override, clarification):
+        for _nm, _v in (("revised_pre", revised_pre), ("revised_post", revised_post)):
+            if _v is not None and (not isinstance(_v, list)
+                                   or any(not isinstance(c, str) for c in _v)):
+                raise NegotiationError(f"{_nm} must be a list of strings or None")
+        if budget_override is not None and not NegotiationSession._is_str_str_dict(budget_override):
+            raise NegotiationError("budget_override must be dict[str, str] or None")
+        if clarification is not None and not isinstance(clarification, str):
+            raise NegotiationError("clarification must be str or None")
+
     def accept_policy(self, key, decision, revised_pre=None, revised_post=None,
                       budget_override=None, clarification=None):
         if decision not in ("accept", "reject"):
             raise NegotiationError(f"unknown accept_policy decision {decision!r}")
+        self._validate_policy_types(revised_pre, revised_post, budget_override, clarification)
         payload = {"target": self.hole_name, "decision": decision,
                    "revised_pre": list(revised_pre) if revised_pre is not None else None,
                    "revised_post": list(revised_post) if revised_post is not None else None,
@@ -348,6 +400,8 @@ class NegotiationSession:
         return frame
 
     def _apply_policy_payload(self, payload):
+        self._validate_policy_types(payload.get("revised_pre"), payload.get("revised_post"),
+                                     payload.get("budget_override"), payload.get("clarification"))
         decision = payload.get("decision")
         if decision == "reject":
             self.state = "CLOSED_REJECTED"
@@ -394,6 +448,10 @@ class NegotiationSession:
         if sender != expected_from:
             raise NegotiationError(
                 f"frame from {sender!r} != expected peer {expected_from!r} (fail-closed)")
+        if payload.get("target") != self.hole_name:
+            raise NegotiationError(
+                f"frame targets {payload.get('target')!r}, this session is "
+                f"{self.hole_name} (fail-closed, BF33-PEER-02)")
 
         def _expect(want):
             if sender != want:
@@ -408,8 +466,14 @@ class NegotiationSession:
         if kind == "MSG_PROPOSE_SPEC":
             _expect(self.architect_did)
             _require_state({"OPEN", "PROPOSED", "CHALLENGED", "COUNTERED", "ESCALATED"})
-            self.context_text = str(payload.get("context", ""))
-            self.context_sha256 = str(payload.get("context_sha256", ""))
+            _ctx = payload.get("context")
+            _csha = payload.get("context_sha256")
+            if (not isinstance(_ctx, str) or not isinstance(_csha, str)
+                    or hashlib.sha256(_ctx.encode("utf-8")).hexdigest() != _csha):
+                raise NegotiationError(
+                    "propose frame context_sha256 does not match context (fail-closed)")
+            self.context_text = _ctx
+            self.context_sha256 = _csha
             self.state = "PROPOSED"
             return frame
         if kind == "MSG_CHALLENGE_SPEC":
@@ -435,14 +499,18 @@ class NegotiationSession:
         if kind == "MSG_COUNTER_BUDGET":
             _expect(self.worker_did)
             _require_state({"PROPOSED", "CHALLENGED"})
-            self.pending_counter = dict(payload)
+            _status = self._verify_counter_payload(payload)
+            self.pending_counter = {**dict(payload), "verified_status": _status}
             self.state = "COUNTERED"
             return frame
         if kind == "MSG_ESCALATE_UNCERTAIN":
             _expect(self.worker_did)
             _require_state({"PROPOSED"})
             opts = payload.get("finite_options")
-            if (not opts or not all(isinstance(o, str) and o for o in opts)
+            if not isinstance(payload.get("question_schema"), dict):
+                raise NegotiationError("escalation question_schema must be a dict (fail-closed)")
+            if (not isinstance(opts, list) or not opts
+                    or not all(isinstance(o, str) and o for o in opts)
                     or not str(payload.get("blocking_ambiguity") or "").strip()):
                 raise NegotiationError("malformed escalation frame (fail-closed)")
             self.escalation = dict(payload)
@@ -466,7 +534,7 @@ class NegotiationSession:
                 repr(self._hole()).encode("utf-8")).hexdigest()[:32]),
             generator={"agent_did": self.worker_did, "model_id": "negotiation-worker",
                        "temperature": 0.0, "seed": 0,
-                       "channel": (dict(self.tls_binding) if self.tls_binding else
+                       "channel": (self.tls_binding.to_dict() if self.tls_binding else
                                    {"kind": "in-process-modelled",
                                     "authenticated_channel": True})},
             context_sha256=self.context_sha256,

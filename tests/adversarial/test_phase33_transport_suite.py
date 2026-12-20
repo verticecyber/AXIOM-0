@@ -29,7 +29,7 @@ from axiomc.journal import verify_journal
 from axiomc.lexer_parser import parse_l1
 from axiomc.mcp_client import AxiomMCPClient
 from axiomc.mtls_channel import (
-    MtlsChannelError, accept_tls, channel_binding, connect_tls,
+    MtlsBinding, MtlsChannelError, accept_tls, channel_binding, connect_tls,
     make_client_context, make_server_context, recv_frame, send_frame,
     verify_peer_binding,
 )
@@ -51,6 +51,31 @@ CONTRA = """!AXIOM v0.1 @core
     PRE: x >= 0
     POST: OUT >= 10
     POST: OUT <= 5
+"""
+
+GOOD = """!AXIOM v0.1 @core
+?hole #target
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Steps<=4]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000
+    POST: OUT >= 0
+"""
+
+FILL_GOOD = """!AXIOM v0.1 @core
+@fill #target BY Worker[test]
+  BODY:
+    %result = ADD [x, 1]
+    RET %result
+"""
+
+FILL_BAD = """!AXIOM v0.1 @core
+@fill #target BY Worker[test]
+  BODY:
+    %result = SUB [x, 5000]
+    RET %result
 """
 
 SIMPLE_SRC = (
@@ -184,11 +209,13 @@ class TestPhase33Transport(unittest.TestCase):
             server, WORKER, {self.pki["cli_fp"]: WORKER, self.pki["srv_fp"]: ARCH})
         cli_binding = verify_peer_binding(
             client, ARCH, {self.pki["srv_fp"]: ARCH, self.pki["cli_fp"]: WORKER})
-        self.assertEqual(srv_binding["peer_cert_sha256"], self.pki["cli_fp"])
-        self.assertEqual(cli_binding["peer_cert_sha256"], self.pki["srv_fp"])
-        self.assertTrue(srv_binding["tls_version"].startswith("TLSv1.3"))
-        self.assertTrue(cli_binding["tls_version"].startswith("TLSv1.3"))
-        self.assertEqual(channel_binding(server)["kind"], "mtls")
+        self.assertEqual(srv_binding.peer_cert_sha256, self.pki["cli_fp"])
+        self.assertEqual(cli_binding.peer_cert_sha256, self.pki["srv_fp"])
+        self.assertTrue(srv_binding.tls_version.startswith("TLSv1.3"))
+        self.assertTrue(cli_binding.tls_version.startswith("TLSv1.3"))
+        self.assertEqual(channel_binding(server).kind, "mtls")
+        self.assertEqual(channel_binding(server).to_dict()["peer_cert_sha256"],
+                         self.pki["cli_fp"])
 
     def test_fingerprint_mismatch_fails_closed(self):
         _client, server = self._open_pair()
@@ -325,6 +352,126 @@ class TestPhase33Transport(unittest.TestCase):
         with self.assertRaises(InvalidChallengeProof):
             arch.receive_frame(bluff, WORKER)
         self.assertEqual(arch.strikes, 1)
+
+    def _flag_session(self, src):
+        return NegotiationSession(parse_l1(src), "#target", ARCH, WORKER,
+                                  trust_store=self.store, authenticated_channel=True)
+
+    def test_counter_received_over_wire_requires_proved_fill(self):
+        # BF33-PEER-01: the wire counter carries the fill and the
+        # receiver re-proves 100% PRE=>POST before any transition.
+        arch = self._flag_session(GOOD)
+        arch.propose_spec(self.arch_key)
+        fake = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target", "fill_sha256": "00" * 32,
+            "required_budget": {"Steps": "Steps<=999999999"}, "telemetry": {}})
+        with self.assertRaises(NegotiationError):
+            arch.receive_frame(fake, WORKER)
+        self.assertEqual(arch.state, "PROPOSED")
+        self.assertIsNone(arch.pending_counter)
+        empty = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {})
+        with self.assertRaises(NegotiationError):
+            arch.receive_frame(empty, WORKER)
+        self.assertIsNone(arch.pending_counter)
+        bad_hash = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target", "fill_sha256": "00" * 32,
+            "fill_source": FILL_GOOD, "required_budget": {"Steps": "64"},
+            "telemetry": {}})
+        with self.assertRaises(NegotiationError):
+            arch.receive_frame(bad_hash, WORKER)
+        bad_fill = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target",
+            "fill_sha256": hashlib.sha256(FILL_BAD.encode("utf-8")).hexdigest(),
+            "fill_source": FILL_BAD, "required_budget": {"Steps": "64"},
+            "telemetry": {}})
+        with self.assertRaises(NegotiationError):
+            arch.receive_frame(bad_fill, WORKER)
+        self.assertEqual(arch.state, "PROPOSED")
+        self.assertIsNone(arch.pending_counter)
+        worker = self._flag_session(GOOD)
+        worker.propose_spec(self.arch_key)
+        frame = worker.counter_budget(self.worker_key, FILL_GOOD, {"Steps": "64"},
+                                      telemetry={"min_steps": 1})
+        arch.receive_frame(frame, WORKER)
+        self.assertEqual(arch.state, "COUNTERED")
+        self.assertEqual(arch.pending_counter["verified_status"], "PROVED")
+        arch.accept_policy(self.arch_key, "accept", budget_override={"Steps": "64"})
+        self.assertEqual(arch.state, "ACCEPTED_COUNTER")
+
+    def test_receive_target_binding_and_context_hash(self):
+        # BF33-PEER-02: every kind requires target == this hole, and
+        # the proposed context hash must match the context carried.
+        arch = self._flag_session(CONTRA)
+        arch.propose_spec(self.arch_key)
+        ctx_before = arch.context_sha256
+        post_before = list(arch._hole().spec.post)
+        wrong_target = [
+            (_sign(self.arch_key, ARCH, "MSG_PROPOSE_SPEC", {
+                "target": "#other", "context_sha256": arch.context_sha256,
+                "context": arch.context_text}), ARCH),
+            (_sign(self.worker_key, WORKER, "MSG_CHALLENGE_SPEC", {
+                "target": "#other", "challenge_kind": "PRE_POST_CONTRADICTION",
+                "witness": {"x": 1}, "smt2": None, "required_steps": None}), WORKER),
+            (_sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+                "target": "#other",
+                "fill_sha256": hashlib.sha256(FILL_GOOD.encode("utf-8")).hexdigest(),
+                "fill_source": FILL_GOOD, "required_budget": {"Steps": "64"},
+                "telemetry": {}}), WORKER),
+            (_sign(self.worker_key, WORKER, "MSG_ESCALATE_UNCERTAIN", {
+                "target": "#other", "question_schema": {"q": 1},
+                "finite_options": ["a"], "blocking_ambiguity": "amb"}), WORKER),
+            (_sign(self.arch_key, ARCH, "MSG_ACCEPT_POLICY", {
+                "target": "#other", "decision": "accept", "revised_pre": None,
+                "revised_post": ["OUT >= -999999"], "budget_override": None,
+                "clarification": None}), ARCH),
+        ]
+        for frame, sender in wrong_target:
+            with self.assertRaises(NegotiationError):
+                arch.receive_frame(frame, sender)
+            self.assertEqual(arch.state, "PROPOSED")
+            self.assertIsNone(arch.pending_counter)
+            self.assertEqual(arch.strikes, 0)
+        self.assertEqual(arch._hole().spec.post, post_before)
+        bad_ctx = _sign(self.arch_key, ARCH, "MSG_PROPOSE_SPEC", {
+            "target": "#target", "context_sha256": "ff" * 32, "context": "hello"})
+        with self.assertRaises(NegotiationError):
+            arch.receive_frame(bad_ctx, ARCH)
+        self.assertEqual(arch.context_sha256, ctx_before)
+
+    def test_tls_binding_must_be_socket_minted(self):
+        # BF33-PEER-03: a well-formed loose dict is not a verified channel.
+        with self.assertRaises(MtlsChannelError):
+            MtlsBinding("TLSv1.3", "ab" * 32, "TLS_AES_256_GCM_SHA384")
+        with self.assertRaises(NegotiationError):
+            NegotiationSession(parse_l1(CONTRA), "#target", ARCH, WORKER,
+                               trust_store=self.store, authenticated_channel=False,
+                               tls_binding={"kind": "mtls", "tls_version": "TLSv1.3",
+                                            "peer_cert_sha256": "ab" * 32,
+                                            "cipher": "TLS_AES_256_GCM_SHA384"})
+
+    def test_accept_policy_wire_types_strict_no_partial_mutation(self):
+        arch = self._flag_session(CONTRA)
+        arch.propose_spec(self.arch_key)
+        pre0 = list(arch._hole().spec.pre)
+        post0 = list(arch._hole().spec.post)
+        budget0 = dict(arch._hole().budget)
+        base = {"target": "#target", "decision": "accept", "revised_pre": None,
+                "revised_post": None, "budget_override": None, "clarification": None}
+        for mut in ({"revised_pre": "x>=0"},
+                    {"budget_override": "Steps<=9"},
+                    {"budget_override": [["Steps", "9"]]},
+                    {"revised_post": ["OUT >= 0", 123]},
+                    {"clarification": 123}):
+            frame = _sign(self.arch_key, ARCH, "MSG_ACCEPT_POLICY", {**base, **mut})
+            with self.assertRaises(NegotiationError):
+                arch.receive_frame(frame, ARCH)
+            self.assertEqual(arch._hole().spec.pre, pre0)
+            self.assertEqual(arch._hole().spec.post, post0)
+            self.assertEqual(arch._hole().budget, budget0)
+            self.assertEqual(arch.state, "PROPOSED")
+        with self.assertRaises(NegotiationError):
+            arch.accept_policy(self.arch_key, "accept", revised_pre="x>=0")
+        self.assertEqual(arch._hole().spec.pre, pre0)
 
     def test_real_mcp_client_subprocess(self):
         with AxiomMCPClient() as client:
