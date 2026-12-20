@@ -32,6 +32,13 @@
   (`MtlsBinding`, dict solto recusado). O binding verificado é registrado no journal exportado
   (`generator.channel`). Frames fluem sobre o socket TLS nas wire
   types 0x30–0x34 da Fase 32, sem redefinição.
+- **Varredura de tipos/erros crus (pré-R2):** caminhos locais de
+  counter/escalação compartilham as guardas tipadas do fio (fill
+  não-string/oversized, `question_schema` não-dict e cláusulas de
+  política vazias recusados antes de assinar ou mutar; payloads com
+  surrogates UTF-8 falham tipados); falhas de criação de contexto TLS
+  viram `MtlsChannelError`; requisições do cliente MCP têm timeout
+  duro tipado (`AxiomMCPClientError`).
 - **Cliente MCP real (`axiomc/mcp_client.py`):** cliente stdlib que
   spawna `axiom mcp` como subprocesso e fala JSON-RPC 2.0
   newline-delimited over stdio (`initialize`,

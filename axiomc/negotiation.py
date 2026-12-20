@@ -55,7 +55,11 @@ def _sign(key, did, kind, payload):
     if not isinstance(key, Ed25519PrivateKey):
         raise NegotiationError("negotiation frames require an Ed25519 signing key")
     body = {"kind": kind, "from": did, "payload": payload}
-    sig = key.sign(canonical_json(body).encode("utf-8"))
+    try:
+        _data = canonical_json(body).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise NegotiationError("frame payload is not encodable as UTF-8 (fail-closed)") from exc
+    sig = key.sign(_data)
     return {**body, "signature": base64.b64encode(sig).decode("ascii")}
 
 
@@ -247,7 +251,7 @@ class NegotiationSession:
         self.strikes += 1
         self.journal_rejected.append({
             "rejected_attempt_sha256": hashlib.sha256(
-                canonical_json(payload).encode("utf-8")).hexdigest(),
+                canonical_json(payload).encode("utf-8", "surrogatepass")).hexdigest(),
             "delta_stage": "ERR_INVALID_CHALLENGE_PROOF",
             "z3_witness": dict(_wit) if isinstance(_wit, dict) else {},
             "fault_slice": []})
@@ -309,7 +313,14 @@ class NegotiationSession:
     def _prove_counter_fill(self, fill_source):
         """100% PRE=>POST proof of a counter fill (local and wire paths)."""
         from .lexer_parser import parse_l1 as _parse
-        fill_prog = _parse(fill_source)
+        if (not isinstance(fill_source, str) or not fill_source
+                or len(fill_source.encode("utf-8", "ignore")) > 1048576):
+            raise NegotiationError(
+                "counter fill_source must be a str of at most 1 MiB (fail-closed)")
+        try:
+            fill_prog = _parse(fill_source)
+        except Exception as exc:
+            raise NegotiationError(f"counter fill does not parse: {exc}") from exc
         fill = next((f for f in fill_prog.fills if f.hole_name == self.hole_name), None)
         if fill is None:
             raise NegotiationError(f"counter fill does not fill {self.hole_name}")
@@ -326,10 +337,18 @@ class NegotiationSession:
     def _verify_counter_payload(self, payload):
         """Re-prove a wire counter (BF33-PEER-01): hash, types, SMT."""
         src = payload.get("fill_source")
-        if not isinstance(src, str) or not src or len(src.encode("utf-8")) > 1048576:
+        if not isinstance(src, str) or not src:
             raise NegotiationError(
                 "counter frame must carry the fill source (fail-closed)")
-        if payload.get("fill_sha256") != hashlib.sha256(src.encode("utf-8")).hexdigest():
+        try:
+            src_bytes = src.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise NegotiationError(
+                "counter fill_source must be valid UTF-8 text (fail-closed)") from exc
+        if len(src_bytes) > 1048576:
+            raise NegotiationError(
+                "counter fill_source exceeds the 1 MiB cap (fail-closed)")
+        if payload.get("fill_sha256") != hashlib.sha256(src_bytes).hexdigest():
             raise NegotiationError("counter fill_sha256 does not match fill_source (fail-closed)")
         if not self._is_str_str_dict(payload.get("required_budget")):
             raise NegotiationError("counter required_budget must be dict[str, str] (fail-closed)")
@@ -361,6 +380,8 @@ class NegotiationSession:
 
     # -- worker: escalate uncertain -------------------------------------------
     def escalate_uncertain(self, key, question_schema, finite_options, blocking_ambiguity):
+        if question_schema is not None and not isinstance(question_schema, dict):
+            raise NegotiationError("question_schema must be a dict or None")
         if not finite_options or not all(isinstance(o, str) and o for o in finite_options):
             raise NegotiationError("escalation requires a non-empty finite_options list")
         if not str(blocking_ambiguity or "").strip():
@@ -377,10 +398,12 @@ class NegotiationSession:
     def _validate_policy_types(revised_pre, revised_post, budget_override, clarification):
         for _nm, _v in (("revised_pre", revised_pre), ("revised_post", revised_post)):
             if _v is not None and (not isinstance(_v, list)
-                                   or any(not isinstance(c, str) for c in _v)):
-                raise NegotiationError(f"{_nm} must be a list of strings or None")
-        if budget_override is not None and not NegotiationSession._is_str_str_dict(budget_override):
-            raise NegotiationError("budget_override must be dict[str, str] or None")
+                                   or any(not isinstance(c, str) or not c.strip() for c in _v)):
+                raise NegotiationError(f"{_nm} must be a list of non-empty strings or None")
+        if budget_override is not None and (not NegotiationSession._is_str_str_dict(budget_override)
+                                            or any(not k.strip() or not v.strip()
+                                                   for k, v in budget_override.items())):
+            raise NegotiationError("budget_override must be dict[str, str] with non-empty entries or None")
         if clarification is not None and not isinstance(clarification, str):
             raise NegotiationError("clarification must be str or None")
 
@@ -468,8 +491,15 @@ class NegotiationSession:
             _require_state({"OPEN", "PROPOSED", "CHALLENGED", "COUNTERED", "ESCALATED"})
             _ctx = payload.get("context")
             _csha = payload.get("context_sha256")
-            if (not isinstance(_ctx, str) or not isinstance(_csha, str)
-                    or hashlib.sha256(_ctx.encode("utf-8")).hexdigest() != _csha):
+            if not isinstance(_ctx, str) or not isinstance(_csha, str):
+                raise NegotiationError(
+                    "propose frame context/context_sha256 must be str (fail-closed)")
+            try:
+                _ctx_bytes = _ctx.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise NegotiationError(
+                    "propose context must be valid UTF-8 text (fail-closed)") from exc
+            if hashlib.sha256(_ctx_bytes).hexdigest() != _csha:
                 raise NegotiationError(
                     "propose frame context_sha256 does not match context (fail-closed)")
             self.context_text = _ctx

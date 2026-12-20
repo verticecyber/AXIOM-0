@@ -7,8 +7,10 @@ calls to the server object: every request crosses a process boundary.
 """
 import json
 import os
+import select
 import subprocess
 import sys
+import time
 
 
 class AxiomMCPClientError(RuntimeError):
@@ -27,6 +29,7 @@ class AxiomMCPClient:
         self._env = env
         self._proc = None
         self._next_id = 0
+        self._buf = bytearray()
 
     def start(self):
         self._proc = subprocess.Popen(
@@ -70,12 +73,39 @@ class AxiomMCPClient:
         self._proc.stdin.write((json.dumps(obj) + "\n").encode("utf-8"))
         self._proc.stdin.flush()
 
-    def request(self, method, params=None) -> dict:
+    def _readline(self, timeout: float) -> bytes:
+        """One newline-terminated response with a hard deadline."""
+        if not self._proc or not self._proc.stdout:
+            raise AxiomMCPClientError("MCP client not started")
+        fd = self._proc.stdout.fileno()
+        deadline = time.monotonic() + timeout
+        while True:
+            idx = self._buf.find(b"\n")
+            if idx >= 0:
+                line = bytes(self._buf[:idx + 1])
+                del self._buf[:idx + 1]
+                return line
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise AxiomMCPClientError(
+                    f"MCP request timed out after {timeout}s awaiting server response")
+            ready, _, _ = select.select([fd], [], [], remaining)
+            if not ready:
+                raise AxiomMCPClientError(
+                    f"MCP request timed out after {timeout}s awaiting server response")
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                line = bytes(self._buf)
+                self._buf.clear()
+                return line
+            self._buf.extend(chunk)
+
+    def request(self, method, params=None, timeout: float = 30.0) -> dict:
         self._next_id += 1
         req_id = self._next_id
         self._write({"jsonrpc": "2.0", "id": req_id, "method": method,
                      "params": params or {}})
-        line = self._proc.stdout.readline() if self._proc and self._proc.stdout else b""
+        line = self._readline(timeout)
         if not line:
             raise AxiomMCPClientError(
                 f"MCP server closed the pipe awaiting {method} "

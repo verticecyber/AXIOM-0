@@ -578,6 +578,75 @@ class TestPhase33Transport(unittest.TestCase):
             arch.accept_policy(self.arch_key, "accept", revised_pre="x>=0")
         self.assertEqual(arch._hole().spec.pre, pre0)
 
+    def test_local_type_guards_and_empty_clauses_typed(self):
+        s = self._flag_session(GOOD)
+        s.propose_spec(self.arch_key)
+        post0 = list(s._hole().spec.post)
+        budget0 = dict(s._hole().budget)
+        with self.assertRaises(NegotiationError):
+            s.counter_budget(self.worker_key, 123, {"Steps": "64"})
+        with self.assertRaises(NegotiationError):
+            s.escalate_uncertain(self.worker_key, "junk", ["a"], "amb")
+        self.assertEqual(s.state, "PROPOSED")
+        for kwargs in ({"revised_post": [""]}, {"revised_post": ["   "]},
+                       {"budget_override": {"Steps": ""}}):
+            with self.assertRaises(NegotiationError):
+                s.accept_policy(self.arch_key, "accept", **kwargs)
+        self.assertEqual(s._hole().spec.post, post0)
+        self.assertEqual(s._hole().budget, budget0)
+
+    def test_wire_surrogates_fail_typed(self):
+        from axiomc.journal import canonical_json
+
+        def _raw_sign(key, did, kind, payload):
+            body = {"kind": kind, "from": did, "payload": payload}
+            sig = key.sign(canonical_json(body).encode("utf-8", "surrogatepass"))
+            return {**body, "signature": base64.b64encode(sig).decode("ascii")}
+
+        worker = self._flag_session(CONTRA)
+        frame = _raw_sign(self.arch_key, ARCH, "MSG_PROPOSE_SPEC", {
+            "target": "#target", "context": "\ud800x",
+            "context_sha256": "ff" * 32})
+        with self.assertRaises(NegotiationError):
+            worker.receive_frame(frame, ARCH)
+        self.assertEqual(worker.state, "OPEN")
+        arch = self._proposed_arch()
+        src = "\ud800x"
+        frame = _raw_sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target",
+            "fill_sha256": hashlib.sha256(
+                src.encode("utf-8", "surrogatepass")).hexdigest(),
+            "fill_source": src, "required_budget": {"Steps": "64"},
+            "telemetry": {}})
+        with self.assertRaises(NegotiationError):
+            arch.receive_frame(frame, WORKER)
+        self.assertIsNone(arch.pending_counter)
+        self.assertEqual(arch.state, "PROPOSED")
+        s = self._flag_session(CONTRA)
+        s.propose_spec(self.arch_key)
+        with self.assertRaises(NegotiationError):
+            s.challenge_spec(self.worker_key, "PRE_POST_CONTRADICTION",
+                             witness={"\ud800": 1})
+
+    def test_tls_context_creation_typed_errors(self):
+        with self.assertRaises(MtlsChannelError):
+            make_server_context("/nonexistent/c.pem", "/nonexistent/k.pem",
+                                "/nonexistent/ca.pem")
+        with self.assertRaises(MtlsChannelError):
+            make_client_context("/nonexistent/c.pem", "/nonexistent/k.pem",
+                                "/nonexistent/ca.pem")
+
+    def test_mcp_client_request_timeout_typed(self):
+        from axiomc.mcp_client import AxiomMCPClientError
+        client = AxiomMCPClient(command=[sys.executable, "-c",
+                                         "import time; time.sleep(30)"])
+        client.start()
+        try:
+            with self.assertRaises(AxiomMCPClientError):
+                client.request("initialize", {}, timeout=1.0)
+        finally:
+            client.close()
+
     def test_real_mcp_client_subprocess(self):
         with AxiomMCPClient() as client:
             init = client.initialize()
