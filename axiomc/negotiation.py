@@ -499,7 +499,14 @@ class NegotiationSession:
         if kind == "MSG_COUNTER_BUDGET":
             _expect(self.worker_did)
             _require_state({"PROPOSED", "CHALLENGED"})
-            _status = self._verify_counter_payload(payload)
+            try:
+                _status = self._verify_counter_payload(payload)
+            except NegotiationError as exc:
+                # Anti-DoS/quota parity with challenges: a wire counter
+                # that is missing, oversized, hash-mismatched or fails
+                # the Z3 proof costs a strike, so spam cannot force
+                # unbounded re-execution for free.
+                self._register_strike(payload, str(exc))
             self.pending_counter = {**dict(payload), "verified_status": _status}
             self.state = "COUNTERED"
             return frame

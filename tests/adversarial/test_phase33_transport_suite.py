@@ -357,46 +357,151 @@ class TestPhase33Transport(unittest.TestCase):
         return NegotiationSession(parse_l1(src), "#target", ARCH, WORKER,
                                   trust_store=self.store, authenticated_channel=True)
 
+    def _proposed_arch(self):
+        arch = self._flag_session(GOOD)
+        arch.propose_spec(self.arch_key)
+        return arch
+
     def test_counter_received_over_wire_requires_proved_fill(self):
         # BF33-PEER-01: the wire counter carries the fill and the
         # receiver re-proves 100% PRE=>POST before any transition.
-        arch = self._flag_session(GOOD)
-        arch.propose_spec(self.arch_key)
+        # Proof failures also consume quota (pre-R2 item 1).
         fake = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
             "target": "#target", "fill_sha256": "00" * 32,
             "required_budget": {"Steps": "Steps<=999999999"}, "telemetry": {}})
-        with self.assertRaises(NegotiationError):
+        arch = self._proposed_arch()
+        with self.assertRaises(InvalidChallengeProof):
             arch.receive_frame(fake, WORKER)
         self.assertEqual(arch.state, "PROPOSED")
+        self.assertEqual(arch.strikes, 1)
         self.assertIsNone(arch.pending_counter)
+        arch = self._proposed_arch()
         empty = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {})
         with self.assertRaises(NegotiationError):
             arch.receive_frame(empty, WORKER)
         self.assertIsNone(arch.pending_counter)
+        self.assertEqual(arch.strikes, 0)
+        arch = self._proposed_arch()
         bad_hash = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
             "target": "#target", "fill_sha256": "00" * 32,
             "fill_source": FILL_GOOD, "required_budget": {"Steps": "64"},
             "telemetry": {}})
-        with self.assertRaises(NegotiationError):
+        with self.assertRaises(InvalidChallengeProof):
             arch.receive_frame(bad_hash, WORKER)
+        self.assertEqual(arch.strikes, 1)
+        arch = self._proposed_arch()
         bad_fill = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
             "target": "#target",
             "fill_sha256": hashlib.sha256(FILL_BAD.encode("utf-8")).hexdigest(),
             "fill_source": FILL_BAD, "required_budget": {"Steps": "64"},
             "telemetry": {}})
-        with self.assertRaises(NegotiationError):
+        with self.assertRaises(InvalidChallengeProof):
             arch.receive_frame(bad_fill, WORKER)
         self.assertEqual(arch.state, "PROPOSED")
+        self.assertEqual(arch.strikes, 1)
         self.assertIsNone(arch.pending_counter)
         worker = self._flag_session(GOOD)
         worker.propose_spec(self.arch_key)
         frame = worker.counter_budget(self.worker_key, FILL_GOOD, {"Steps": "64"},
                                       telemetry={"min_steps": 1})
-        arch.receive_frame(frame, WORKER)
-        self.assertEqual(arch.state, "COUNTERED")
-        self.assertEqual(arch.pending_counter["verified_status"], "PROVED")
-        arch.accept_policy(self.arch_key, "accept", budget_override={"Steps": "64"})
-        self.assertEqual(arch.state, "ACCEPTED_COUNTER")
+        arch2 = self._proposed_arch()
+        arch2.receive_frame(frame, WORKER)
+        self.assertEqual(arch2.state, "COUNTERED")
+        self.assertEqual(arch2.pending_counter["verified_status"], "PROVED")
+        arch2.accept_policy(self.arch_key, "accept", budget_override={"Steps": "64"})
+        self.assertEqual(arch2.state, "ACCEPTED_COUNTER")
+
+    def test_wire_counter_failures_consume_quota_until_blocked(self):
+        # Pre-R2 item 1 (anti-DoS): missing, oversized and unproved
+        # wire counters each cost a strike; quota exhaustion blocks.
+        arch = self._proposed_arch()
+        missing = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target", "fill_sha256": "00" * 32,
+            "required_budget": {"Steps": "64"}, "telemetry": {}})
+        big = "A" * 1048577
+        oversized = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target",
+            "fill_sha256": hashlib.sha256(big.encode("utf-8")).hexdigest(),
+            "fill_source": big, "required_budget": {"Steps": "64"},
+            "telemetry": {}})
+        unproved = _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target",
+            "fill_sha256": hashlib.sha256(FILL_BAD.encode("utf-8")).hexdigest(),
+            "fill_source": FILL_BAD, "required_budget": {"Steps": "64"},
+            "telemetry": {}})
+        for i, frame in enumerate((missing, oversized, unproved), start=1):
+            with self.assertRaises(InvalidChallengeProof) as cm:
+                arch.receive_frame(frame, WORKER)
+            self.assertEqual(cm.exception.code, "ERR_INVALID_CHALLENGE_PROOF")
+            self.assertEqual(arch.strikes, i)
+            self.assertIsNone(arch.pending_counter)
+        self.assertEqual(arch.state, "BLOCKED")
+
+    def test_propose_context_type_guards_before_hash(self):
+        # Pre-R2 item 2: non-str context/context_sha256 fail typed,
+        # before any SHA-256 or state mutation.
+        worker = self._flag_session(CONTRA)
+        ctx_before = worker.context_sha256
+        for bad_ctx, bad_sha in ((123, "ff" * 32), (None, "ff" * 32),
+                                 ([], "ff" * 32), ({}, "ff" * 32),
+                                 ("hello", 123), ("hello", None)):
+            frame = _sign(self.arch_key, ARCH, "MSG_PROPOSE_SPEC", {
+                "target": "#target", "context": bad_ctx, "context_sha256": bad_sha})
+            with self.assertRaises(NegotiationError):
+                worker.receive_frame(frame, ARCH)
+            self.assertEqual(worker.state, "OPEN")
+            self.assertEqual(worker.context_sha256, ctx_before)
+
+    def test_mtls_binding_immutable_after_minting(self):
+        # Pre-R2 item 3a: a minted binding cannot be repointed.
+        client, server = self._open_pair()
+        binding = verify_peer_binding(server, WORKER, {self.pki["cli_fp"]: WORKER})
+        fp0 = binding.peer_cert_sha256
+        for mutate in (lambda: setattr(binding, "peer_cert_sha256", "00" * 32),
+                       lambda: setattr(binding, "tls_version", "TLSv1.2"),
+                       lambda: setattr(binding, "cipher", "X"),
+                       lambda: setattr(binding, "evil", 1),
+                       lambda: delattr(binding, "cipher")):
+            with self.assertRaises(MtlsChannelError):
+                mutate()
+        self.assertEqual(binding.peer_cert_sha256, fp0)
+        self.assertTrue(binding.tls_version.startswith("TLSv1.3"))
+
+    def test_receive_rejects_unknown_payload_keys_all_kinds(self):
+        # Pre-R2 item 3b: closed envelope on the wire for all kinds.
+        cases = []
+        w = self._flag_session(CONTRA)
+        cases.append((w, _sign(self.arch_key, ARCH, "MSG_PROPOSE_SPEC", {
+            "target": "#target", "context": "x",
+            "context_sha256": hashlib.sha256(b"x").hexdigest(),
+            "evil_extra": 1}), ARCH))
+        a = self._proposed_arch()
+        cases.append((a, _sign(self.worker_key, WORKER, "MSG_CHALLENGE_SPEC", {
+            "target": "#target", "challenge_kind": "PRE_POST_CONTRADICTION",
+            "witness": {"x": 1}, "smt2": None, "required_steps": None,
+            "evil_extra": 1}), WORKER))
+        cases.append((a, _sign(self.worker_key, WORKER, "MSG_COUNTER_BUDGET", {
+            "target": "#target",
+            "fill_sha256": hashlib.sha256(FILL_GOOD.encode("utf-8")).hexdigest(),
+            "fill_source": FILL_GOOD, "required_budget": {"Steps": "64"},
+            "telemetry": {}, "evil_extra": 1}), WORKER))
+        cases.append((a, _sign(self.worker_key, WORKER, "MSG_ESCALATE_UNCERTAIN", {
+            "target": "#target", "question_schema": {},
+            "finite_options": ["a"], "blocking_ambiguity": "amb",
+            "evil_extra": 1}), WORKER))
+        acc = self._flag_session(CONTRA)
+        acc.propose_spec(self.arch_key)
+        cases.append((acc, _sign(self.arch_key, ARCH, "MSG_ACCEPT_POLICY", {
+            "target": "#target", "decision": "accept", "revised_pre": None,
+            "revised_post": ["OUT >= 0"], "budget_override": None,
+            "clarification": None, "evil_extra": 1}), ARCH))
+        for sess, frame, sender in cases:
+            state0 = sess.state
+            with self.assertRaises(NegotiationError):
+                sess.receive_frame(frame, sender)
+            self.assertEqual(sess.state, state0)
+            self.assertIsNone(sess.pending_counter)
+            self.assertEqual(sess.strikes, 0)
 
     def test_receive_target_binding_and_context_hash(self):
         # BF33-PEER-02: every kind requires target == this hole, and

@@ -23,10 +23,13 @@
   qualquer transição — challenge recebido que não confirma custa o
   mesmo strike `ERR_INVALID_CHALLENGE_PROOF` da submissão local. Todo
   frame exige `target` igual ao hole da sessão (e hash do contexto
-  conferido no propose); o counter recebido carrega o fill
-  (`fill_source` + hash) e é reprovado no Z3 antes de transicionar;
-  `tls_binding` só é aceito cunhado de socket (`MtlsBinding`, dict
-  solto recusado). O binding verificado é registrado no journal exportado
+  conferido no propose, com tipos de `context`/`context_sha256`
+  conferidos antes do SHA-256); o counter recebido carrega o fill
+  (`fill_source` + hash) e é reprovado no Z3 antes de transicionar —
+  fill ausente, oversized (>1 MiB), hash divergente ou prova falhada
+  consome strike/quota do worker (anti-DoS);
+  `tls_binding` só é aceito cunhado de socket e imutável
+  (`MtlsBinding`, dict solto recusado). O binding verificado é registrado no journal exportado
   (`generator.channel`). Frames fluem sobre o socket TLS nas wire
   types 0x30–0x34 da Fase 32, sem redefinição.
 - **Cliente MCP real (`axiomc/mcp_client.py`):** cliente stdlib que

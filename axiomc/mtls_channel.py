@@ -68,9 +68,15 @@ class MtlsBinding:
             raise MtlsChannelError(
                 "MtlsBinding is minted only by channel_binding()/"
                 "verify_peer_binding() over an established TLS socket")
-        self.tls_version = tls_version
-        self.peer_cert_sha256 = peer_cert_sha256
-        self.cipher = cipher
+        object.__setattr__(self, "tls_version", tls_version)
+        object.__setattr__(self, "peer_cert_sha256", peer_cert_sha256)
+        object.__setattr__(self, "cipher", cipher)
+
+    def __setattr__(self, name, value):
+        raise MtlsChannelError("MtlsBinding is immutable after minting (fail-closed)")
+
+    def __delattr__(self, name):
+        raise MtlsChannelError("MtlsBinding is immutable after minting (fail-closed)")
 
     @property
     def kind(self) -> str:
