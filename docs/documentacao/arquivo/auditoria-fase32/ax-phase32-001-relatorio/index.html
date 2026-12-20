@@ -7151,8 +7151,9 @@ codificáveis via <code>encode_negotiation_frame</code>):</p>
 <li><strong>CHALLENGE_SPEC (zero-trust, anti-bluff):</strong> o worker submete
   <code>challenge_kind ∈ {WITNESS_OVERFLOW_REQUIRED,
   PRE_POST_CONTRADICTION, BUDGET_LOWER_BOUND_UNSAT}</code> com testemunha
-  concreta ou artefato <code>.smt2</code>. O arquiteto reexecuta a obrigação no
-  seu próprio Z3 (timeout ≤ 2s): testemunha satisfazendo PRE com POST
+  concreta ou artefato <code>.smt2</code> (registrado para auditoria, nunca
+  confiado: a decisão usa sempre a obrigação derivada da spec). O
+  arquiteto reexecuta a obrigação no seu próprio Z3 (timeout ≤ 2s): testemunha satisfazendo PRE com POST
   só satisfazível fora do Int64 (overflow), <code>PRE ∧ POST</code> insatisfatível
   (contradição), ou lower bound de <code>DECREASES</code> recomputado acima do
   <code>Steps</code> orçado. Refutação não confirmada ⇒
