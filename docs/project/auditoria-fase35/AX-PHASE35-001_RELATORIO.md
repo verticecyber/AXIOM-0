@@ -32,7 +32,13 @@
   fonte e cada campo exibido do manifesto (título, problema,
   garantia, pontos, try, esperado) é travado por teste anti-drift,
   e as páginas de ferramentas trazem os comandos reais executáveis
-  (context, edit+check, negotiate, pkg publish/resolve).
+  (context, edit+check, negotiate, pkg publish/resolve). Rodada
+  obrigatória da promoção (R2): o caso 27 reproduz os dois
+  comportamentos de orçamento com o journal de exemplo entregue
+  (1000 tokens → ledger `TRUNCATED:` 974/1000; 50 →
+  `ERR_CONTEXT_BUDGET_TOO_SMALL`), executados pela suíte, e os
+  comandos de fluxo exatos (27–30) mais a linha de status de cada
+  caso no índice são travados contra o manifesto.
 
 Sem novos opcodes e sem redefinição das Fases 26–34. Fora de escopo:
 runs live sob AX-EVAL-PROTO-001 (pendentes de endpoint/chaves) e

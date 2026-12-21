@@ -95,11 +95,47 @@ class TestPhase35Examples(unittest.TestCase):
             else:
                 self.assertIn(f"axiom check examples/casos_de_uso/{c['file']} --json",
                               pages)
-        for token in ("axiom context examples/casos_de_uso/27_contexto_e_jornal.ax",
-                      "axiom edit examples/casos_de_uso/28_edicao_guard.ax",
-                      "axiom negotiate --role server",
-                      "axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax"):
-            self.assertIn(token, pages, f"tool flow command missing: {token}")
+        # R2 mandatory: exact tool-flow commands are locked (mutating
+        # --budget-tokens 1000 -> 9999 or a token must fail here).
+        for token in (
+                "axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 1000 --journal examples/casos_de_uso/journal_exemplo.axjournal.json",
+                "axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 50 --journal examples/casos_de_uso/journal_exemplo.axjournal.json",
+                "axiom edit examples/casos_de_uso/28_edicao_guard.ax",
+                "--op add_guard --node '#divisao_base' --before '%quociente'",
+                "--cond 'd != 0' --else-ret 'Rejected(0)'",
+                "axiom negotiate --role server --source examples/casos_de_uso/29_negociacao_spec.ax",
+                "axiom negotiate --role client --source examples/casos_de_uso/29_negociacao_spec.ax",
+                "--action challenge --challenge-kind PRE_POST_CONTRADICTION",
+                "axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry <dir>",
+                "axiom pkg resolve '#h3_<32hex>' --registry <dir>"):
+            self.assertIn(token, pages, f"tool flow command missing/drifted: {token}")
+        # R2 mandatory: the index status line of every case is locked
+        # against the manifest (PARTIAL_REJECTED -> PROVED must fail).
+        with open(os.path.join(PAGES_DIR, "00_indice.md"), encoding="utf-8") as fh:
+            index = fh.read()
+        for c in _manifest()["cases"]:
+            self.assertIn(f"| {c['group']} | {c['expected']} |", index,
+                          f"index status drift for case {c['id']}")
+
+    def test_case27_context_flows_execute_as_documented(self):
+        # R2 mandatory item 1: execute the exact commands the page
+        # shows and assert the promised outputs.
+        src = os.path.join(EXAMPLES_DIR, "27_contexto_e_jornal.ax")
+        journal = os.path.join(EXAMPLES_DIR, "journal_exemplo.axjournal.json")
+        base = [sys.executable, AXIOM_BIN, "context", src,
+                "--target", "#taxa_servico",
+                "--journal", journal]
+        proc = subprocess.run(base + ["--budget-tokens", "1000"],
+                              capture_output=True, text=True, timeout=120,
+                              cwd=REPO_ROOT)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("TRUNCATED:", proc.stdout)
+        self.assertIn("BUDGET_TOKENS: 974 / 1000", proc.stdout)
+        proc = subprocess.run(base + ["--budget-tokens", "50"],
+                              capture_output=True, text=True, timeout=120,
+                              cwd=REPO_ROOT)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("ERR_CONTEXT_BUDGET_TOO_SMALL", proc.stdout + proc.stderr)
         with open(os.path.join(PAGES_DIR, "00_indice.md"), encoding="utf-8") as fh:
             index = fh.read()
         for c in _manifest()["cases"]:

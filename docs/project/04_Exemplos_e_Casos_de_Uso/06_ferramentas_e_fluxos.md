@@ -34,25 +34,23 @@ Os fluxos das Fases 30–34 sobre os mesmos exemplos: contexto/journal, edição
 
 **Verificar:** `axiom check examples/casos_de_uso/27_contexto_e_jornal.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** O nó está provado sob a SPEC do hole; a página traz os comandos reais de axiom context (pack com orçamento e ledger) e do journal de proveniência.
+**O que a prova garante.** O nó está provado sob a SPEC do hole; com o journal de exemplo entregue, budget de 1000 tokens produz o ledger TRUNCATED: de verdade (974/1000) e budget de 50 falha fechado com ERR_CONTEXT_BUDGET_TOO_SMALL — os dois comportamentos são executados e travados pela suíte.
 
 **Pontos da linguagem:** `axiom context`, `.axjournal.json`, `?hole + @node`.
 
-**Experimente.** Rode axiom context com orçamento mínimo e veja o ledger TRUNCATED: em vez de corte silencioso.
+**Experimente.** Rode os dois comandos da página: 1000 tokens com o journal de exemplo mostra o TRUNCATED:; 50 tokens falha fechado sem corte silencioso.
 
-**Fluxo real (contexto + journal).**
+**Fluxo real (contexto + journal).** Com o journal de exemplo entregue (`examples/casos_de_uso/journal_exemplo.axjournal.json`), o budget de 1000 produz o ledger de verdade e o de 50 falha fechado:
 
 ```bash
-# briefing determinístico do alvo, com orçamento de tokens e ledger:
-axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 4000
+# briefing completo com a proveniência do journal (sem teto apertado):
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 4000 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
 
-# com orçamento apertado o corte é declarado, nunca silencioso:
-axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 50
+# budget intermediário: o pack imprime 974/1000 e o ledger TRUNCATED: declara o que ficou de fora:
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 1000 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
 
-# o journal .axjournal.json (assinado Ed25519, ortogonal ao #h3_) é
-# produzido pela sessão de negociação/swarm (Fases 30/32/34) e pode ser
-# passado de volta como proveniência ao briefing:
-axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#total_final' --journal <arquivo.axjournal.json>
+# budget abaixo do P0+header: ERR_CONTEXT_BUDGET_TOO_SMALL, fail-closed, sem corte silencioso:
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 50 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
 ```
 
 ## 28 — Edição cirúrgica add_guard
