@@ -556,6 +556,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#practical-examples-30-real-use-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples (30 real use cases)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#explicitly-out-of-scope-for-the-09x-series" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7904,6 +7915,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#practical-examples-30-real-use-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples (30 real use cases)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#explicitly-out-of-scope-for-the-09x-series" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8245,6 +8267,34 @@ They return only with evidence, phase by phase.</p>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>python3<span class="w"> </span>-m<span class="w"> </span>axiomc.cli<span class="w"> </span>run<span class="w"> </span>examples/numeric_fuel_domains/finance_settlement.ax<span class="w"> </span>--ints<span class="o">=</span><span class="m">100</span>.00
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>python3<span class="w"> </span>-B<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>tests<span class="w"> </span>-p<span class="w"> </span><span class="s2">"test_*.py"</span><span class="w"> </span>-v
 </code></pre></div>
+<h2 id="practical-examples-30-real-use-cases">Practical examples (30 real use cases)<a class="headerlink" href="#practical-examples-30-real-use-cases" title="Permanent link">&para;</a></h2>
+<p>Thirty executable capsules in
+<a href="https://github.com/verticecyber/AXIOM-0/tree/main/examples/casos_de_uso"><code>examples/casos_de_uso/</code></a>
+— one per language point — each verified through the full
+<code>axiom check</code> CLI path (static/policy/profile gates + Z3) and indexed
+by <a href="https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/manifest.json"><code>manifest.json</code></a>:</p>
+<ul>
+<li><strong>Fundamentals:</strong> bounded add/sub/div/max/clamp/mean with contracts.</li>
+<li><strong>Limits &amp; overflow:</strong> bounded multiply, an overflow-rejected sum
+  with its SMT witness, absolute value, monotonic accumulator.</li>
+<li><strong>Flow &amp; loops:</strong> sign/age-band/discount selection by arithmetic
+  masks, loops with <code>INV</code>/<code>DECREASES</code> termination proofs.</li>
+<li><strong>Types:</strong> <code>Record</code> CONSTRUCT/PROJECT, Approved/Rejected unions,
+  fixed-scale <code>Decimal&lt;2&gt;</code> money, bit-field extraction.</li>
+<li><strong>Composition:</strong> <code>CALL</code> between proved nodes, <code>@cap</code> audit effects,
+  <code>?hole</code> contracts, local channels, embedded <code>TEST</code> vectors.</li>
+<li><strong>Agent workflows:</strong> context briefing + signed journal, verified
+  surgical edits, Z3-assisted negotiation (anti-bluff), and the
+  content-addressed <code>#h3_</code> registry.</li>
+</ul>
+<p>Try one:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/casos_de_uso/01_soma_limitada.ax<span class="w"> </span>--json
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>axiom<span class="w"> </span>run<span class="w"> </span>examples/casos_de_uso/15_soma_ate_n.ax<span class="w"> </span>--ints<span class="w"> </span><span class="m">10</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/casos_de_uso/08_soma_transbordante_rejeitada.ax<span class="w"> </span>--json<span class="w">   </span><span class="c1"># correct rejection, with witness</span>
+</code></pre></div>
+<p>The <a href="https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/">generated documentation</a>
+presents every case with its real problem, exact source, verification
+command and proved guarantee.</p>
 <p>The toolchain also exposes an MCP server (<code>axiom mcp</code>) so agents can
 check capsules, run them, generate scoped GBNF grammars and synthesize
 constants without leaving their loop.</p>
