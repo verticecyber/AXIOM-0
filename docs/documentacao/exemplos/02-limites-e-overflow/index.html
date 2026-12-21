@@ -7781,7 +7781,7 @@
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    %soma = ADD [a, b]
 <a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    RET %soma
 </code></pre></div>
-<p><strong>Verificar:</strong> <code>axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json</code> → esperado <code>REJECTED</code>.</p>
+<p><strong>Verificar:</strong> <code>axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json</code> → esperado <code>PARTIAL_REJECTED</code>.</p>
 <p><strong>O que a prova garante.</strong> O verificador rejeita com SMT_ARITH_OVERFLOW_CHECK e uma testemunha concreta (a=6899514627776313310, b=6953558821021546021) que transborda o ADD — nada é executado em produção sem prova.</p>
 <p><strong>Pontos da linguagem:</strong> <code>overflow Int64 (trap 1005)</code>, <code>testemunha SMT</code>, <code>fail-closed</code>.</p>
 <p><strong>Experimente.</strong> Copie a testemunha do delta para um TEST e veja a execução denunciar o overflow; depois restitua limites seguros na PRE.</p>

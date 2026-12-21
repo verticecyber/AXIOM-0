@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/agents/</loc>
@@ -18,7 +18,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/indice-projeto/</loc>
@@ -518,7 +518,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase35/ax-phase35-001-relatorio/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase35/prompt-validacao-f35/</loc>
@@ -594,7 +594,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/status/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/visao-geral/</loc>
@@ -602,7 +602,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/01-fundamentos-inteiros/</loc>
@@ -610,7 +610,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/02-limites-e-overflow/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/03-fluxo-e-lacos/</loc>
@@ -622,11 +622,11 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/05-composicao-e-sistema/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/06-ferramentas-e-fluxos/</loc>
-         <lastmod>2026-12-20</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/</loc>
