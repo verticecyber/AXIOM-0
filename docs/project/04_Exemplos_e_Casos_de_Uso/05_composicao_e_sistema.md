@@ -1,6 +1,6 @@
 # Composição e sistema
 
-CALL entre nós provados, capabilities auditadas, buracos ?hole com contrato, canais locais e testes embutidos na SPEC.
+CALL entre nós provados, capabilities auditadas (com a policy do arquiteto entregue junto), buracos ?hole com contrato, canais locais e testes embutidos na SPEC.
 
 ## 22 — Composição de nós via CALL
 
@@ -70,9 +70,9 @@ CALL entre nós provados, capabilities auditadas, buracos ?hole com contrato, ca
     RET total
 ```
 
-**Verificar:** `axiom check examples/casos_de_uso/23_cap_auditoria.ax --json` → esperado `PROVED`.
+**Verificar:** `axiom check examples/casos_de_uso/23_cap_auditoria.ax --json --policy examples/casos_de_uso/audit_policy.axpolicy.json --allow-unsigned-policy` → esperado `PROVED`.
 
-**O que a prova garante.** A capability declara exatamente Record permitido e Delete/NetworkExternal negados; o nó mantém CAPS mínimos e a prova do retorno.
+**O que a prova garante.** A capability declara exatamente Record permitido e Delete/NetworkExternal negados; o nó mantém CAPS mínimos e a prova do retorno. Sem a policy do arquiteto a CLI recusa com POLICY_REQUIRED antes de provar.
 
 **Pontos da linguagem:** `@cap ALLOW/DENY`, `CAPS`, `CALL efeito`.
 
@@ -121,13 +121,13 @@ CALL entre nós provados, capabilities auditadas, buracos ?hole com contrato, ca
 **Problema real.** Passar um valor por um canal interno (fila) preservando a faixa provada de ponta a ponta.
 
 ```axiom
-!AXIOM v0.1 @core
+!AXIOM v0.1 @async
 
 @node #eco_via_canal
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency<=2ms, Mem<=4KB]
+  BUDGET: [Latency<=2ms, Mem<=4KB, Queue<=4]
   SPEC:
     PRE: x >= 0 AND x <= 1000000
     POST: OUT >= 0 AND OUT <= 1000000

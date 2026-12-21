@@ -1,6 +1,6 @@
 # Casos de uso reais
 
-Trinta exemplos práticos e executáveis, um por ponto da linguagem. Cada arquivo `.ax` está em `examples/casos_de_uso/` do repositório, é verificado pelo pipeline SMT real no teste da Fase 35 e aparece aqui com o código-fonte exato.
+Trinta exemplos práticos e executáveis, um por ponto da linguagem. Cada arquivo `.ax` está em `examples/casos_de_uso/` do repositório, é verificado pelo caminho completo da CLI (estático/policy/perfil + SMT) no teste da Fase 35 e aparece aqui com o código-fonte exato. O status exibido é o agregado que a CLI devolve em `axiom check --json`.
 
 ```bash
 # verificar um caso (status agregado no JSON)
@@ -10,9 +10,9 @@ axiom check examples/casos_de_uso/01_soma_limitada.ax --json
 axiom run examples/casos_de_uso/01_soma_limitada.ax --ints 40,2
 ```
 
-Leitura honesta: PROVED significa prova Z3 da POST sob a PRE para todos os valores — não apenas os TESTs. REJECTED nestes exemplos é comportamento correto e documentado (overflow alcançável e spec contraditória), nunca erro da ferramenta.
+Leitura honesta: PROVED significa prova Z3 da POST sob a PRE para todos os valores — não apenas os TESTs. PARTIAL_REJECTED nestes exemplos é comportamento correto e documentado (overflow alcançável e spec contraditória), nunca erro da ferramenta.
 
-| # | Caso | Grupo | Status esperado |
+| # | Caso | Grupo | Status esperado (CLI) |
 |---|---|---|---|
 | [01](./01-fundamentos-inteiros.md) | [Soma com limites declarados](./01-fundamentos-inteiros.md) | fundamentos | PROVED |
 | [02](./01-fundamentos-inteiros.md) | [Subtração que nunca fica negativa](./01-fundamentos-inteiros.md) | fundamentos | PROVED |
@@ -21,7 +21,7 @@ Leitura honesta: PROVED significa prova Z3 da POST sob a PRE para todos os valor
 | [05](./01-fundamentos-inteiros.md) | [Clamp de percentual entre 0 e 100](./01-fundamentos-inteiros.md) | fundamentos | PROVED |
 | [06](./01-fundamentos-inteiros.md) | [Média inteira de dois valores](./01-fundamentos-inteiros.md) | fundamentos | PROVED |
 | [07](./02-limites-e-overflow.md) | [Multiplicação com teto provado](./02-limites-e-overflow.md) | limites | PROVED |
-| [08](./02-limites-e-overflow.md) | [Soma que transborda: rejeição provada](./02-limites-e-overflow.md) | limites | REJECTED |
+| [08](./02-limites-e-overflow.md) | [Soma que transborda: rejeição provada](./02-limites-e-overflow.md) | limites | PARTIAL_REJECTED |
 | [09](./02-limites-e-overflow.md) | [Valor absoluto por seleção aritmética](./02-limites-e-overflow.md) | limites | PROVED |
 | [10](./02-limites-e-overflow.md) | [Acumulador monotônico](./02-limites-e-overflow.md) | limites | PROVED |
 | [11](./02-limites-e-overflow.md) | [Divisão por zero vira rejeição sentinela](./02-limites-e-overflow.md) | limites | PROVED |
@@ -42,5 +42,5 @@ Leitura honesta: PROVED significa prova Z3 da POST sob a PRE para todos os valor
 | [26](./05-composicao-e-sistema.md) | [Vetores de teste na SPEC](./05-composicao-e-sistema.md) | composicao | PROVED |
 | [27](./06-ferramentas-e-fluxos.md) | [Contexto para agente + journal de proveniência](./06-ferramentas-e-fluxos.md) | ferramentas | PROVED |
 | [28](./06-ferramentas-e-fluxos.md) | [Edição cirúrgica add_guard](./06-ferramentas-e-fluxos.md) | ferramentas | PROVED |
-| [29](./06-ferramentas-e-fluxos.md) | [Spec impossível negociada (anti-bluff)](./06-ferramentas-e-fluxos.md) | ferramentas | REJECTED |
+| [29](./06-ferramentas-e-fluxos.md) | [Spec impossível negociada (anti-bluff)](./06-ferramentas-e-fluxos.md) | ferramentas | PARTIAL_REJECTED |
 | [30](./06-ferramentas-e-fluxos.md) | [Publicação endereçada por conteúdo (#h3_)](./06-ferramentas-e-fluxos.md) | ferramentas | PROVED |

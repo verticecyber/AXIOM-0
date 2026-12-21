@@ -12,11 +12,15 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
+import subprocess
+
 from axiomc.lexer_parser import parse_l1
 from axiomc.smt_verifier import verify_program_smt
 
 EXAMPLES_DIR = os.path.join(REPO_ROOT, "examples", "casos_de_uso")
 PAGES_DIR = os.path.join(REPO_ROOT, "docs", "project", "04_Exemplos_e_Casos_de_Uso")
+POLICY_PATH = os.path.join(EXAMPLES_DIR, "audit_policy.axpolicy.json")
+AXIOM_BIN = os.path.join(REPO_ROOT, "axiom")
 
 
 def _manifest():
@@ -39,19 +43,30 @@ class TestPhase35Examples(unittest.TestCase):
                                   "tipos", "composicao", "ferramentas"})
         for c in cases:
             self.assertTrue(c["points"], c["id"])
-            self.assertIn(c["expected"], ("PROVED", "REJECTED"), c["id"])
+            self.assertIn(c["expected"], ("PROVED", "PARTIAL_REJECTED"), c["id"])
 
     def test_every_example_verifies_with_declared_status(self):
+        # BF35-PEER-01: verification goes through the FULL CLI path
+        # (static/policy/profile gates + SMT), exactly as the pages
+        # instruct the reader to run — not the SMT pipeline alone.
         for c in _manifest()["cases"]:
             path = os.path.join(EXAMPLES_DIR, c["file"])
             self.assertTrue(os.path.isfile(path), c["file"])
             with open(path, encoding="utf-8") as fh:
-                prog = parse_l1(fh.read())
-            results = verify_program_smt(prog)
-            self.assertTrue(results, c["id"])
-            for r in results:
-                self.assertEqual(str(r.status), c["expected"],
-                                 f"{c['id']} {r.node_name}: {(r.delta_report or '')[:300]}")
+                parse_l1(fh.read())  # the file parses (CLI re-checks below)
+            argv = [sys.executable, AXIOM_BIN, "check", path, "--json"]
+            if c.get("needs_policy"):
+                argv += ["--policy", POLICY_PATH, "--allow-unsigned-policy"]
+            proc = subprocess.run(argv, capture_output=True, text=True,
+                                  timeout=180, cwd=REPO_ROOT)
+            payload = json.loads(proc.stdout)
+            self.assertEqual(str(payload["status"]), c["expected"],
+                             f"{c['id']}: {payload.get('stage')} "
+                             f"{str(payload.get('error') or payload.get('deltas') or '')[:300]}")
+            if c["expected"] == "PROVED":
+                self.assertEqual(proc.returncode, 0, c["id"])
+            else:
+                self.assertEqual(proc.returncode, 1, c["id"])
 
     def test_docs_pages_carry_exact_sources(self):
         pages = ""
@@ -59,11 +74,32 @@ class TestPhase35Examples(unittest.TestCase):
             if name.endswith(".md"):
                 with open(os.path.join(PAGES_DIR, name), encoding="utf-8") as fh:
                     pages += fh.read() + "\n"
+        cmd23 = ("axiom check examples/casos_de_uso/23_cap_auditoria.ax --json "
+                 "--policy examples/casos_de_uso/audit_policy.axpolicy.json "
+                 "--allow-unsigned-policy")
         for c in _manifest()["cases"]:
             with open(os.path.join(EXAMPLES_DIR, c["file"]), encoding="utf-8") as fh:
                 src = fh.read().rstrip("\n")
-            self.assertIn(src, pages, f"docs drift for {c['file']}")
-            self.assertIn(f"axiom check examples/casos_de_uso/{c['file']}", pages)
+            self.assertIn(src, pages, f"docs drift (source) for {c['file']}")
+            # BF35 mandatory: every DISPLAYED manifest field is locked.
+            for field in ("title", "problem", "guarantee", "try"):
+                self.assertIn(c[field], pages,
+                              f"docs drift ({field}) for case {c['id']}")
+            for point in c["points"]:
+                self.assertIn(f"`{point}`", pages,
+                              f"docs drift (points) for case {c['id']}")
+            self.assertIn(f"esperado `{c['expected']}`", pages,
+                          f"docs drift (expected) for case {c['id']}")
+            if c.get("needs_policy"):
+                self.assertIn(cmd23, pages, "case 23 policy command missing")
+            else:
+                self.assertIn(f"axiom check examples/casos_de_uso/{c['file']} --json",
+                              pages)
+        for token in ("axiom context examples/casos_de_uso/27_contexto_e_jornal.ax",
+                      "axiom edit examples/casos_de_uso/28_edicao_guard.ax",
+                      "axiom negotiate --role server",
+                      "axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax"):
+            self.assertIn(token, pages, f"tool flow command missing: {token}")
         with open(os.path.join(PAGES_DIR, "00_indice.md"), encoding="utf-8") as fh:
             index = fh.read()
         for c in _manifest()["cases"]:

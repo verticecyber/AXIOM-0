@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "architect_did": "did:key:example-operator",
+  "caps": {
+    "#AuditLog": {
+      "allow": ["Record"],
+      "deny": ["Delete", "NetworkExternal"]
+    }
+  }
+}

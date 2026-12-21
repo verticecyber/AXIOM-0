@@ -20,12 +20,19 @@
   `docs/project/04_Exemplos_e_Casos_de_Uso/` (índice + 6 páginas de
   grupo) gerada a partir do manifesto e dos fontes `.ax` — o código
   exibido é o arquivo exato, travado por teste anti-drift.
-- **Verificação automatizada:** a suíte dedicada parseia e verifica
-  os 30 casos no pipeline SMT real com o status declarado no
-  manifesto (28 PROVED; 08 REJECTED por overflow alcançável; 29
-  REJECTED como módulo só com ?hole contraditório, negociável via
-  driver da Fase 34) e confere que cada fonte aparece literal nas
-  páginas.
+- **Verificação automatizada:** a suíte dedicada verifica os 30
+  casos pelo caminho completo da CLI (`axiom check`, gates
+  estático/policy/perfil + SMT) com o status agregado declarado no
+  manifesto — o status exibido é o que a CLI devolve: 28 PROVED
+  (o caso @cap com a policy entregue em
+  `examples/casos_de_uso/audit_policy.axpolicy.json` e o canal com
+  perfil `@async` + `Queue<=4`); 08 PARTIAL_REJECTED (overflow
+  alcançável com testemunha); 29 PARTIAL_REJECTED como módulo só
+  com ?hole contraditório, negociável via driver da Fase 34. Cada
+  fonte e cada campo exibido do manifesto (título, problema,
+  garantia, pontos, try, esperado) é travado por teste anti-drift,
+  e as páginas de ferramentas trazem os comandos reais executáveis
+  (context, edit+check, negotiate, pkg publish/resolve).
 
 Sem novos opcodes e sem redefinição das Fases 26–34. Fora de escopo:
 runs live sob AX-EVAL-PROTO-001 (pendentes de endpoint/chaves) e

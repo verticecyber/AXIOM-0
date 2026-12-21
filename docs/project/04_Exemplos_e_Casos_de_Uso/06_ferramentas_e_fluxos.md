@@ -34,11 +34,26 @@ Os fluxos das Fases 30–34 sobre os mesmos exemplos: contexto/journal, edição
 
 **Verificar:** `axiom check examples/casos_de_uso/27_contexto_e_jornal.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** O nó está provado sob a SPEC do hole; o fluxo de ferramentas (context pack com orçamento e journal assinado) está detalhado na página do caso.
+**O que a prova garante.** O nó está provado sob a SPEC do hole; a página traz os comandos reais de axiom context (pack com orçamento e ledger) e do journal de proveniência.
 
 **Pontos da linguagem:** `axiom context`, `.axjournal.json`, `?hole + @node`.
 
 **Experimente.** Rode axiom context com orçamento mínimo e veja o ledger TRUNCATED: em vez de corte silencioso.
+
+**Fluxo real (contexto + journal).**
+
+```bash
+# briefing determinístico do alvo, com orçamento de tokens e ledger:
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 4000
+
+# com orçamento apertado o corte é declarado, nunca silencioso:
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 50
+
+# o journal .axjournal.json (assinado Ed25519, ortogonal ao #h3_) é
+# produzido pela sessão de negociação/swarm (Fases 30/32/34) e pode ser
+# passado de volta como proveniência ao briefing:
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#total_final' --journal <arquivo.axjournal.json>
+```
 
 ## 28 — Edição cirúrgica add_guard
 
@@ -63,11 +78,21 @@ Os fluxos das Fases 30–34 sobre os mesmos exemplos: contexto/journal, edição
 
 **Verificar:** `axiom check examples/casos_de_uso/28_edicao_guard.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** A edição é um operador tipado sobre a AST que reverifica well-formedness, estático e regressão — a página mostra o antes/depois com o comando real.
+**O que a prova garante.** A edição é um operador tipado sobre a AST que reverifica well-formedness, estático e regressão antes de emitir o L1 editado; a página traz o comando axiom edit real e o check do resultado.
 
 **Pontos da linguagem:** `axiom edit add_guard`, `álgebra de edição verificada`.
 
 **Experimente.** Aplique add_guard antes do DIV e reexecute axiom check na saída da edição.
+
+**Fluxo real (edição verificada).** Antes: o corpo é só o `DIV` (arquivo acima). Depois da edição, o guarda entra antes da instrução do fault-slice e o resultado é re-emitido:
+
+```bash
+axiom edit examples/casos_de_uso/28_edicao_guard.ax \
+  --op add_guard --node '#divisao_base' --before '%quociente' \
+  --cond 'd != 0' --else-ret 'Rejected(0)' -o /tmp/div_guarded.ax
+# a saída é um .ax completo e reverificado (well-formed + estático + regressão):
+axiom check /tmp/div_guarded.ax --json
+```
 
 ## 29 — Spec impossível negociada (anti-bluff)
 
@@ -87,13 +112,33 @@ Os fluxos das Fases 30–34 sobre os mesmos exemplos: contexto/journal, edição
     POST: OUT <= 500
 ```
 
-**Verificar:** `axiom check examples/casos_de_uso/29_negociacao_spec.ax --json` → esperado `REJECTED`.
+**Verificar:** `axiom check examples/casos_de_uso/29_negociacao_spec.ax --json` → esperado `PARTIAL_REJECTED`.
 
-**O que a prova garante.** Sozinho o arquivo é rejeitado (módulo sem @node executável); no fluxo negociado o worker refuta com prova reexecutada no Z3 do arquiteto — bluff custa quota. A página mostra o driver multi-processo real.
+**O que a prova garante.** Sozinho o arquivo é rejeitado na CLI como PARTIAL_REJECTED (módulo sem @node executável); no fluxo negociado o worker refuta com prova reexecutada no Z3 do arquiteto — bluff custa quota. A página traz o comando do driver multi-processo.
 
 **Pontos da linguagem:** `?hole contraditório`, `MSG_CHALLENGE_SPEC`, `axiom negotiate`.
 
 **Experimente.** Rode o par axiom negotiate sobre este arquivo e um cliente challenge: o arquiteto confirma a contradição antes de aceitar.
+
+**Fluxo real (negociação multi-processo).** O par abaixo usa PKI do operador (ver Fase 34); o resumo é a forma abreviada:
+
+```bash
+# arquiteto (servidor) — anuncia a porta efêmera em JSON:
+axiom negotiate --role server --source examples/casos_de_uso/29_negociacao_spec.ax \
+  --hole '#preco_final' --architect-did <DID_ARQ> --worker-did <DID_WRK> \
+  --trust trust_roots.json --signing-key arch.pem \
+  --cert srv.pem --key srv.key.pem --ca ca.pem --peer-cert cli.pem \
+  --journal-out server.axjournal.json --port 0
+
+# worker (cliente) — refuta a spec contraditória com prova Z3:
+axiom negotiate --role client --source examples/casos_de_uso/29_negociacao_spec.ax \
+  --hole '#preco_final' --architect-did <DID_ARQ> --worker-did <DID_WRK> \
+  --trust trust_roots.json --signing-key wrk.pem \
+  --cert cli.pem --key cli.key.pem --ca ca.pem --peer-cert srv.pem \
+  --host 127.0.0.1 --port <PORTA> --server-name localhost \
+  --action challenge --challenge-kind PRE_POST_CONTRADICTION \
+  --witness-json '{"x": 1}' --journal-out client.axjournal.json
+```
 
 ## 30 — Publicação endereçada por conteúdo (#h3_)
 
@@ -118,8 +163,19 @@ Os fluxos das Fases 30–34 sobre os mesmos exemplos: contexto/journal, edição
 
 **Verificar:** `axiom check examples/casos_de_uso/30_registro_publicacao.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** O nó está provado; a publicação endereçada por conteúdo e a assinatura Ed25519 do registry são exercitadas no comando da página.
+**O que a prova garante.** O nó está provado; a página traz os comandos reais axiom pkg publish/resolve pelo #h3_ endereçado por conteúdo.
 
 **Pontos da linguagem:** `registry`, `#h3_<32hex>`, `axiom pkg publish/resolve`.
 
 **Experimente.** Publique, resolva pelo #h3_ impresso e adulterar um byte do pacote deve ser detectado na resolução.
+
+**Fluxo real (publicação endereçada por conteúdo).**
+
+```bash
+# publica a cápsula provada e imprime o #pkg3_ e os #h3_ do fecho:
+axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry <dir>
+
+# resolve de volta pelo hash (a assinatura Ed25519 do pacote é conferida):
+axiom pkg resolve '#h3_<32hex>' --registry <dir>
+axiom pkg list --registry <dir>
+```

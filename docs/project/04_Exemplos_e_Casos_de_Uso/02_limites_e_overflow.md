@@ -51,7 +51,7 @@ Onde a linguagem morde: multiplicação limitada, soma que transborda rejeitada 
     RET %soma
 ```
 
-**Verificar:** `axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json` → esperado `REJECTED`.
+**Verificar:** `axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json` → esperado `PARTIAL_REJECTED`.
 
 **O que a prova garante.** O verificador rejeita com SMT_ARITH_OVERFLOW_CHECK e uma testemunha concreta (a=6899514627776313310, b=6953558821021546021) que transborda o ADD — nada é executado em produção sem prova.
 
