@@ -17,7 +17,11 @@ herdadas sem redefinição — não reabrir.
    Devem cobrir: zero links `raw/master` reais e zero
    `data-md-component="source"`/fetch de releases nos HTMLs; faixa
    `.ax-status-bar` presente e < 800 chars em toda página, sem o
-   ledger de 6 KB fora de `comece/status`; `llms.txt` gerado com os
+   ledger de 6 KB fora de `comece/status`; **todo href interno do
+   site gerado resolvido contra o filesystem (BF36-PEER-01:
+   zero quebrados — o resolvedor cobre barra, navegação e demais
+   links relativos/absolutos-do-site, com exclusões declaradas de
+   externos/mailto/âncora pura contadas)**; `llms.txt` gerado com os
    30 casos e URLs raw; blocos `.ax` destacados com texto plano
    idêntico byte a byte aos 30 fontes; badges presentes; exatamente
    um `<h1>` por página; `search_index.json` < 2,8 MB contendo

@@ -97,10 +97,23 @@ def render_compact_status_bar(selo: str, repo_rel_path: str, rel_to_root: str) -
     )
 
 
+def _url_depth(dst_rel: str) -> int:
+    """Depth of the OUTPUT url, never of the source .md path (F36 R1,
+    BF36-PEER-01): directory_urls adds one level per page file, so
+    'agentes/agents.md' serves at 'agentes/agents/' — depth 2, not 1.
+    The home page (index.md) and the arquivo index sit at their
+    directory levels."""
+    p = dst_rel[:-3] if dst_rel.endswith(".md") else dst_rel
+    if p == "index":
+        return 0
+    if p.endswith("/index"):
+        return p[: -len("/index")].count("/") + 1
+    return p.count("/") + 1
+
+
 def banner(src_rel: str, dst_rel: str = "") -> str:
     selo, quarantine = classify(src_rel)
-    depth = dst_rel.count("/")
-    rel_to_root = "../" * depth
+    rel_to_root = "../" * _url_depth(dst_rel)
     lines = [render_compact_status_bar(selo, src_rel, rel_to_root).rstrip("\n")]
     if quarantine:
         lines += [

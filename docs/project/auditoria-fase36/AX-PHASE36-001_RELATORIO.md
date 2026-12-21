@@ -51,4 +51,15 @@ Ambiente: Python 3.14.4, Node v22.20.0 (PATH explícito do nvm), gcc
 15.2.0, Z3 4.13.4. Os números finais da árvore publicada são
 reportados no relatório de entrega da rodada.
 
-A entrega não promove a fase.
+A entrega original foi `READY_FOR_REAUDIT`; a promoção não foi autoassinada.
+
+## Rodada corretiva (BF36-PEER-01, veredito R1 arquivado)
+
+A re-auditoria peer R1 sobre `946dd438` **reprovou** a rodada: os hrefs da barra compacta quebravam em 223 de 226 páginas (446 links) por off-by-one de profundidade — o builder contava separadores do caminho-fonte `.md`, mas a URL gerada tem um nível a mais por página. Correção aplicada nesta rodada, sobre `origin/main` (`4d3bdf79`, com ancestralidade conferida: `946dd438` e `4d3bdf79` contidos, nenhum commit além dos dois públicos):
+
+- **Profundidade pela URL de saída:** nova `_url_depth` em `scripts/build_documentacao.py` computa a profundidade da URL gerada (home = 0; `index.md` no seu diretório; demais páginas = segmentos do destino + 1 pelo `directory_urls`) — nunca do caminho-fonte. Escolha declarada: href relativo calculado da URL de saída.
+- **Contraprova permanente total:** `test_every_internal_href_resolves_against_filesystem` resolve **todo** href interno do site gerado contra o filesystem commitado (relativos a partir da URL da página; absolutos do site sob o prefixo `/AXIOM-0/documentacao/`), incluindo âncoras com caminho (path **e** id). Exclusões declaradas e contadas no teste: externos http(s), `mailto:`/`javascript:` e âncoras puras `#...`.
+- **Demonstração dos dois estados:** antes da correção o resolvedor reportou **446 hrefs quebrados** (ex.: `agentes/agents/index.html` → `../comece/status/` inexistente); depois da regeneração, **zero quebrados** em ~53,6 mil hrefs internos resolvidos.
+- Varredura por categoria no builder: nenhum outro ponto monta href por contagem de profundidade/concatenação de `../` (navegação/badges/llms/sitemap são do próprio MkDocs); o resolvedor cobre a superfície inteira, não só a barra.
+
+Veredito integral arquivado em `AX-PHASE36-002_VEREDITO_PEER_R1.md`. A fase permanece `READY_FOR_REAUDIT` sobre o novo HEAD corretivo; `CLOSED_VERIFIED` vedado até re-auditoria independente; Fase 37 PLANNED.

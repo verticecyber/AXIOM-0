@@ -16,6 +16,8 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 SITE_DIR = os.path.join(REPO_ROOT, "docs", "documentacao")
+from pathlib import Path as _Path
+SITE_DIR_PATH = _Path(SITE_DIR)
 EXAMPLES_DIR = os.path.join(REPO_ROOT, "examples", "casos_de_uso")
 
 
@@ -112,6 +114,69 @@ class TestPhase36SiteTruth(unittest.TestCase):
             text = _read(page)
             self.assertEqual(text.count("<h1"), 1,
                              f"{page}: h1_count={text.count('<h1')}")
+
+    def test_every_internal_href_resolves_against_filesystem(self):
+        # BF36-PEER-01 permanent counterproof: EVERY internal href in
+        # the generated site is resolved against the committed tree.
+        # Declared exclusions (counted, named): external http(s),
+        # mailto:, javascript:, pure anchors (#...). Site-absolute
+        # hrefs (/AXIOM-0/documentacao/...) resolve under that prefix;
+        # path anchors (page/#id) resolve the path AND the id.
+        import urllib.parse
+
+        excluded = {"external": 0, "anchor_only": 0}
+        checked = 0
+        broken = []
+        site_prefix = "/AXIOM-0/documentacao"
+        for page in _html_pages():
+            text = _read(page)
+            # Real anchors only: href="..." quoted inside code/prose
+            # (e.g. the R1 verdict quoting the broken example) is text,
+            # not a link — the peer's resolver resolves anchors.
+            for href in re.findall(r'<a\b[^>]*\bhref="([^"]+)"', text):
+                if href.startswith(("http://", "https://")):
+                    excluded["external"] += 1
+                    continue
+                if href.startswith(("mailto:", "javascript:")):
+                    excluded["external"] += 1
+                    continue
+                if href.startswith("#"):
+                    excluded["anchor_only"] += 1
+                    continue
+                parsed = urllib.parse.urlparse(href)
+                target = parsed.path
+                checked += 1
+                if target.startswith(site_prefix):
+                    rel = target[len(site_prefix):].lstrip("/")
+                    cand = SITE_DIR_PATH / rel
+                elif target.startswith("/"):
+                    broken.append((page, href, "foreign absolute"))
+                    continue
+                else:
+                    # Resolve against the SERVED url: dir/page/index.html
+                    # serves from dir/page/, so ../ climbs from page/.
+                    served_dir = _Path(page).parent
+                    resolved = (served_dir / target).resolve()
+                    try:
+                        resolved.relative_to(SITE_DIR_PATH.resolve())
+                    except ValueError:
+                        broken.append((page, href, "escapes site root"))
+                        continue
+                    cand = SITE_DIR_PATH / resolved.relative_to(
+                        SITE_DIR_PATH.resolve())
+                dest_file = cand if cand.is_file() else cand / "index.html"
+                if not dest_file.is_file():
+                    broken.append((page, href, f"missing {cand}"))
+                    continue
+                if parsed.fragment:
+                    dest_text = _read(dest_file)
+                    if f'id="{parsed.fragment}"' not in dest_text \
+                            and f'name="{parsed.fragment}"' not in dest_text:
+                        broken.append((page, href, "anchor id missing"))
+        self.assertGreater(checked, 10000)
+        self.assertGreater(excluded["external"], 0)
+        self.assertEqual(broken, [],
+                         f"{len(broken)} broken internal hrefs; first: {broken[:3]}")
 
     def test_search_index_small_and_tokenized(self):
         path = os.path.join(SITE_DIR, "search", "search_index.json")
