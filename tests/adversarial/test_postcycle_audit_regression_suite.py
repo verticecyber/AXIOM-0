@@ -229,14 +229,29 @@ class TestPostCycleAudit(unittest.TestCase):
 
         status = read("docs/study/status.html")
         self.assertNotIn("Released, not started", status)
-        # Phases 27-29 legitimately read Planned; 21-25 must not.
+        # F36 truth sync: 17-35 Closed (Verified), F36 READY_FOR_REAUDIT,
+        # F37 Planned; no stale corrective-round or Planned leftovers.
         self.assertNotIn("21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Planned</td>", status)
         self.assertNotIn("22 · AX-NATIVE-SAFE</td><td>Native compiler memory safety</td><td>Planned</td>", status)
+        self.assertNotIn("corrective round 8 in progress", status)
+        self.assertNotIn("27 · AX-FUZZ-PROPERTY</td><td>Fuzz requires an output property</td><td>Planned</td>", status)
+        self.assertNotIn("28 · AX-FIRST-CONTACT</td><td>Executable quickstart, typed receipts</td><td>Planned</td>", status)
+        self.assertNotIn("29 · AX-DIAGNOSTICS</td><td>Localized LSP diagnostics</td><td>Planned</td>", status)
         for row in (
             "<td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Closed</td>",
             "<td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td>Closed, Round 2 (live runs pending external execution)</td>",
+            "<td>26 · AX-TIER-FIDELITY</td>",
+            "<td>35 · AX-DOC-EXAMPLES</td><td>Complete documentation and thirty real use cases</td><td>Closed (Verified)</td>",
+            "<td>36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>READY_FOR_REAUDIT</td>",
+            "<td>37</td><td>—</td><td>Planned</td>",
         ):
             self.assertIn(row, status)
+        live_llms = read("docs/llms.txt")
+        self.assertNotIn("may lag", live_llms)
+        self.assertNotIn("generated 2026-12-13", live_llms)
+        self.assertIn("Phases 17-35 CLOSED_VERIFIED", live_llms)
+        self.assertIn("documentacao/llms.txt", live_llms)
+        self.assertIn("documentacao/exemplos/00-indice/", live_llms)
         agents = read("docs/study/agents.html")
         self.assertNotIn("and it is not closed", agents)
         self.assertNotIn("has not started", agents)

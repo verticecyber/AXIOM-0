@@ -23,6 +23,8 @@ quarentena dos documentos da baseline v2.0.0, gera a navegação e roda
 from __future__ import annotations
 
 import argparse
+import html as _html
+import json
 import os
 import re
 import shutil
@@ -68,12 +70,38 @@ def classify(src_rel: str) -> tuple[str, bool]:
     return "evidência", False
 
 
-def banner(src_rel: str) -> str:
+STATUS_COMPACT = "Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT"
+
+
+def render_compact_status_bar(selo: str, repo_rel_path: str, rel_to_root: str) -> str:
+    """One-line status/source bar injected at the top of every page (F36).
+
+    rel_to_root: "" on the home page, "../" at one level, "../../" at two.
+    The full STATUS_LINE ledger lives only on comece/status/.
+    """
+    status_href = f"{rel_to_root}comece/status/"
+    llms_href = f"{rel_to_root}llms.txt"
+    blob_url = f"https://github.com/verticecyber/AXIOM-0/blob/main/{repo_rel_path}"
+    short_path = repo_rel_path
+    if len(short_path) > 48:
+        short_path = "…/" + short_path.split("/")[-1]
+    return (
+        f'<div class="ax-status-bar" data-search-exclude>'
+        f'<span class="ax-status-bar__selo">{_html.escape(selo)}</span>'
+        f'<span class="ax-status-bar__sep" aria-hidden="true">·</span>'
+        f'<a class="ax-status-bar__link" href="{status_href}">{_html.escape(STATUS_COMPACT)}</a>'
+        f'<span class="ax-status-bar__sep" aria-hidden="true">·</span>'
+        f'<a class="ax-status-bar__src" href="{blob_url}" rel="noopener">Fonte: <code>{_html.escape(short_path)}</code></a>'
+        f'<a class="ax-status-bar__ai" href="{llms_href}">AI-only</a>'
+        f'</div>\n\n'
+    )
+
+
+def banner(src_rel: str, dst_rel: str = "") -> str:
     selo, quarantine = classify(src_rel)
-    lines = [
-        f'!!! info "Selo: {selo} · Fonte no repositório: `{src_rel}`"',
-        f"    Status atual do projeto: {STATUS_LINE}",
-    ]
+    depth = dst_rel.count("/")
+    rel_to_root = "../" * depth
+    lines = [render_compact_status_bar(selo, src_rel, rel_to_root).rstrip("\n")]
     if quarantine:
         lines += [
             "",
@@ -150,13 +178,37 @@ def normalize_sitemap_dates(sitemap_path, url_to_src: dict, date_for_src,
     sitemap_path.write_text(new, encoding="utf-8")
 
 
+def _normalize_h1(text: str) -> str:
+    """Exactly one '# ' heading per staged page (F36 a11y): keep the
+    first real H1, demote later ones outside fenced code to '## '.
+    The source files in the repo are never mutated."""
+    out = []
+    in_fence = False
+    seen = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            out.append(line)
+            continue
+        if not in_fence and line.startswith("# "):
+            if seen:
+                out.append("#" + line)
+            else:
+                seen = True
+                out.append(line)
+            continue
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def stage_markdown(src_rel: str, dst_rel: str, rewrites: dict | None = None):
     text = (ROOT / src_rel).read_text(encoding="utf-8", errors="replace")
     for old, new in (rewrites or {}).items():
         text = text.replace(old, new)
+    text = _normalize_h1(text)
     dst = STAGING / dst_rel
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(banner(src_rel) + text, encoding="utf-8")
+    dst.write_text(banner(src_rel, dst_rel) + text, encoding="utf-8")
     selo, _ = classify(src_rel)
     PAGES.append({"src": src_rel, "dst": dst_rel,
                   "title": title_of(text, Path(src_rel).stem), "selo": selo})
@@ -167,7 +219,7 @@ def stage_wrapped(src_rel: str, dst_rel: str, lang: str, search: bool = True):
     text = (ROOT / src_rel).read_text(encoding="utf-8", errors="replace")
     fence = "``````" if "`````" in text else "`````"
     front = "" if search else "---\nsearch:\n  exclude: true\n---\n\n"
-    body = (f"{front}# {Path(src_rel).name}\n\n{banner(src_rel)}"
+    body = (f"{front}# {Path(src_rel).name}\n\n{banner(src_rel, dst_rel)}"
             f"{fence}{lang}\n{text}\n{fence}\n")
     dst = STAGING / dst_rel
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -308,6 +360,8 @@ def main() -> int:
         "(SITE_BLUEPRINT.md)": "(../projeto/site-blueprint.md)",
     })
 
+    _write_source_override()
+
     # assets SVG
     for svg in (ROOT / "docs" / "assets").glob("*.svg"):
         dst = STAGING / "assets" / svg.name
@@ -317,6 +371,16 @@ def main() -> int:
     # ---- home + índice do arquivo completo (gerados)
     write_home()
     write_arquivo_index(arquivo_pages)
+
+    # F36 a11y: exactly one H1 per generated page. stage_markdown
+    # already normalized its pages; wrapped/historical staged pages
+    # (written before banner()) get the same pass here, sources in
+    # the repo are never mutated.
+    for _staged in sorted(STAGING.rglob("*.md")):
+        _txt = _staged.read_text(encoding="utf-8", errors="replace")
+        _new = _normalize_h1(_txt)
+        if _new != _txt:
+            _staged.write_text(_new, encoding="utf-8")
 
     # ---- CSS sóbrio
     css = STAGING / "assets" / "axiom.css"
@@ -336,6 +400,14 @@ def main() -> int:
     r = subprocess.run(cmd, cwd=ROOT, env=build_env)
     if r.returncode != 0:
         return r.returncode
+    _postprocess_html(output)
+    _write_llms_txt(output)
+    _purge_overrides(output)
+    _ovr = output / "overrides"
+    if _ovr.exists():
+        shutil.rmtree(_ovr)
+    _fix_h1_counts(output)
+
     # Enxuga o artefato commitado: sem sourcemaps nem sitemap gzip
     # (binário não sobe pelo conector; sitemap.xml texto permanece).
     for junk in list(output.rglob("*.map")) + [output / "sitemap.xml.gz",
@@ -417,11 +489,26 @@ theme:
   language: pt-BR
   favicon: assets/banner.svg
   font: false
+  custom_dir: {STAGING / "overrides"}
   palette:
-    scheme: default
-    primary: white
-    accent: blue grey
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: white
+      accent: blue grey
+      toggle:
+        icon: material/weather-night
+        name: Alternar para o modo escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: blue grey
+      toggle:
+        icon: material/weather-sunny
+        name: Alternar para o modo claro
   features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.path
     - navigation.sections
     - navigation.top
     - navigation.footer
@@ -431,10 +518,10 @@ theme:
     - search.highlight
     - search.share
     - content.code.copy
-    - content.action.view
 plugins:
   - search:
       lang: [pt, en]
+      separator: '[^\\s\\u200b\\-_,#.:;!?\\[\\](){{}}<>0-9]+'
 markdown_extensions:
   - admonition
   - attr_list
@@ -469,6 +556,26 @@ nav:
 """
 
 
+SOURCE_OVERRIDE = """<div class="md-header__source">
+  <a href="{{ config.repo_url }}" title="Abrir repositório no GitHub" class="md-source" rel="noopener">
+    <div class="md-source__icon md-icon">
+      {% set icon = config.theme.icon.repo or "fontawesome/brands/github" %}
+      {% include ".icons/" ~ icon ~ ".svg" %}
+    </div>
+    <div class="md-source__repository">
+      {{ config.repo_name }}
+    </div>
+  </a>
+</div>
+"""
+
+
+def _write_source_override() -> None:
+    dst = STAGING / "overrides" / "partials" / "source.html"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(SOURCE_OVERRIDE, encoding="utf-8")
+
+
 EXTRA_CSS = """/* AXIOM-0 docs — minimalista, sóbrio, sério (direção do mantenedor). */
 :root {
   --md-primary-fg-color: #ffffff;
@@ -498,7 +605,312 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo,
 .md-typeset .admonition.warning { border-left-color: #8a6d1f; }
 a:focus-visible, button:focus-visible {
   outline: 2px solid #3d4a57; outline-offset: 2px; }
+
+/* === AXIOM-0 Editorial Palette (Light & Dark, Fase 36) === */
+:root,
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #1a1a18;
+  --md-primary-bg-color: #faf9f5;
+  --md-accent-fg-color: #2c4a6e;
+  --md-default-bg-color: #faf9f5;
+  --md-default-fg-color: #1a1a18;
+  --md-code-bg-color: #f1efe8;
+  --md-code-fg-color: #1e242b;
+  --ax-border: #dcd8cc;
+  --ax-surface: #f3f1ea;
+  --ax-muted: #525049;
+  --ax-proved-bg: #e3f3e8;
+  --ax-proved-fg: #14532d;
+  --ax-proved-bd: #86efac;
+  --ax-rej-bg: #fde8e8;
+  --ax-rej-fg: #7f1d1d;
+  --ax-rej-bd: #fca5a5;
+  --ax-syn-kw: #1d4ed8;
+  --ax-syn-dec: #7c2d12;
+  --ax-syn-fn: #0f766e;
+  --ax-syn-var: #6d28d9;
+  --ax-syn-type: #9a3412;
+  --ax-syn-op: #0369a1;
+  --ax-syn-num: #b45309;
+  --ax-syn-str: #15803d;
+  --ax-syn-cmt: #57534e;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #141518;
+  --md-primary-bg-color: #e8e6e1;
+  --md-accent-fg-color: #7cb3f0;
+  --md-default-bg-color: #141518;
+  --md-default-fg-color: #e8e6e1;
+  --md-code-bg-color: #1d2026;
+  --md-code-fg-color: #e2e8f0;
+  --ax-border: #2e323b;
+  --ax-surface: #1b1e24;
+  --ax-muted: #a1a6b3;
+  --ax-proved-bg: #112e1d;
+  --ax-proved-fg: #86efac;
+  --ax-proved-bd: #166534;
+  --ax-rej-bg: #351417;
+  --ax-rej-fg: #fca5a5;
+  --ax-rej-bd: #991b1b;
+  --ax-syn-kw: #93c5fd;
+  --ax-syn-dec: #fdba74;
+  --ax-syn-fn: #5eead4;
+  --ax-syn-var: #d8b4fe;
+  --ax-syn-type: #fca5a5;
+  --ax-syn-op: #7dd3fc;
+  --ax-syn-num: #fcd34d;
+  --ax-syn-str: #86efac;
+  --ax-syn-cmt: #94a3b8;
+}
+
+/* === Compact 1-line Status & Provenance Bar === */
+.ax-status-bar {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 0.4rem 0.65rem; padding: 0.45rem 0.75rem; margin: 0 0 1.25rem 0;
+  background: var(--ax-surface); border: 1px solid var(--ax-border);
+  border-radius: 6px; font-size: 0.76rem; line-height: 1.4; color: var(--ax-muted);
+}
+.ax-status-bar__selo { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--md-default-fg-color); }
+.ax-status-bar__src code { font-size: 0.72rem; word-break: break-all; }
+.ax-status-bar__ai {
+  margin-left: auto; padding: 0.12rem 0.5rem;
+  border: 1px solid var(--ax-border); border-radius: 999px;
+  font-weight: 600; white-space: nowrap;
+}
+@media (max-width: 600px) { .ax-status-bar__ai { margin-left: 0; } }
+
+/* === Status Badges === */
+.md-typeset code.ax-badge {
+  display: inline-block; padding: 0.12em 0.5em; border-radius: 4px;
+  font-weight: 700; font-size: 0.78em; letter-spacing: 0.02em; border: 1px solid transparent;
+}
+.md-typeset code.ax-badge--proved { background: var(--ax-proved-bg); color: var(--ax-proved-fg); border-color: var(--ax-proved-bd); }
+.md-typeset code.ax-badge--rejected { background: var(--ax-rej-bg); color: var(--ax-rej-fg); border-color: var(--ax-rej-bd); }
+
+/* === AXIOM Syntax Highlighting === */
+.highlight .kn, .highlight .kr, .highlight .kp { color: var(--ax-syn-kw); font-weight: 600; }
+.highlight .nd { color: var(--ax-syn-dec); font-weight: 600; }
+.highlight .nf { color: var(--ax-syn-fn); font-weight: 600; }
+.highlight .nv { color: var(--ax-syn-var); }
+.highlight .kt { color: var(--ax-syn-type); font-weight: 600; }
+.highlight .ow, .highlight .o { color: var(--ax-syn-op); font-weight: 600; }
+.highlight .mi { color: var(--ax-syn-num); }
+.highlight .s2 { color: var(--ax-syn-str); }
+.highlight .c1 { color: var(--ax-syn-cmt); font-style: italic; }
+
+/* === Safe Horizontal Scroll for Code & Tables === */
+.md-typeset pre > code { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.md-typeset__scrollwrap { margin: 1em 0; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.md-typeset__table { display: block; max-width: 100%; overflow-x: auto; }
+@media (max-width: 600px) {
+  .md-typeset table:not([class]) { font-size: 0.76rem; }
+  .md-typeset table:not([class]) th,
+  .md-typeset table:not([class]) td { padding: 0.45rem 0.5rem; word-break: normal; overflow-wrap: break-word; }
+}
+.md-typeset [id] { scroll-margin-top: 4.5rem; }
 """
+
+
+def _axiom_lexer_class():
+    """Embedded Pygments lexer for .ax blocks (zero new deps, F36)."""
+    from pygments.lexer import RegexLexer, words
+    from pygments.token import Comment, Keyword, Name, Number, Operator, Punctuation, String, Text
+
+    class AxiomLexer(RegexLexer):
+        name = "AXIOM-0"
+        aliases = ["axiom", "ax"]
+        tokens = {
+            "root": [
+                (r"//[^\n]*", Comment.Single),
+                (r'"(?:\\.|[^"\\])*"', String.Double),
+                (r"!AXIOM\b", Keyword.Namespace),
+                (r"@[A-Za-z_][A-Za-z0-9_]*", Name.Decorator),
+                (r"\?[A-Za-z_][A-Za-z0-9_]*", Keyword.Pseudo),
+                (r"#[A-Za-z0-9_]+", Name.Function),
+                (r"%[A-Za-z_][A-Za-z0-9_]*", Name.Variable),
+                (words((
+                    "IN", "OUT", "CAPS", "BUDGET", "SPEC", "PRE", "POST",
+                    "TEST", "BODY", "INV", "DECREASES", "GUARD", "ELSE",
+                    "RET", "CALL", "CONSTRUCT", "PROJECT", "MATCH", "WHILE",
+                    "LOOP", "CHAN", "SEND", "RECV", "POLICY",
+                ), suffix=r"\b"), Keyword.Reserved),
+                (words((
+                    "ADD", "SUB", "MUL", "DIV", "MOD", "GT", "LT", "GE", "LE",
+                    "EQ", "NE", "AND", "OR", "NOT", "BAND", "BOR", "BXOR",
+                    "DADD", "DSUB", "DMUL", "DDIV",
+                ), suffix=r"\b"), Operator.Word),
+                (words((
+                    "Int64", "Int32", "Bool", "Decimal", "Record", "Union",
+                    "Enum", "Approved", "Rejected",
+                ), suffix=r"\b"), Keyword.Type),
+                (r"-?\b\d+(?:\.\d+)?\b", Number.Integer),
+                (r"=>|<=|>=|!=|==|[=+\-*/<>]", Operator),
+                (r"[\[\](){}:,.]", Punctuation),
+                (r"[A-Za-z_][A-Za-z0-9_.]*", Name),
+                (r"\s+", Text.Whitespace),
+            ]
+        }
+
+    return AxiomLexer
+
+
+_PRE_RE = re.compile(
+    r"<pre><span></span><code>(.*?)</code></pre>", re.S)
+_LINENO_RE = re.compile(r'<a id="__codelineno-[^"]*"[^>]*></a>')
+
+
+def _strip_tags(fragment: str) -> str:
+    return re.sub(r"</?[A-Za-z][^>]*>", "", fragment)
+
+
+def _postprocess_html(output: Path) -> None:
+    _highlight_blocks(output)
+    _fix_404_h1(output)
+
+
+_H1_RE = re.compile(r"<h1(\s[^>]*)?>", re.I)
+
+
+def _purge_overrides(output: Path) -> None:
+    """MkDocs copies custom_dir into the output; the override partial
+    is build machinery, not site content — remove the copy."""
+    ovr = output / "overrides"
+    if ovr.exists():
+        shutil.rmtree(ovr)
+
+
+def _fix_h1_counts(output: Path) -> None:
+    """Demote surplus <h1> to <h2> in generated HTML (historical docs
+    embed many H1s as content; staging sources stay untouched)."""
+    for page in sorted(output.rglob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        hits = list(_H1_RE.finditer(text))
+        if len(hits) <= 1:
+            continue
+        out = []
+        last = 0
+        for idx, m in enumerate(hits):
+            out.append(text[last:m.start()])
+            out.append(m.group(0) if idx == 0
+                       else "<h2" + (m.group(1) or "") + ">")
+            last = m.end()
+        out.append(text[last:])
+        new = "".join(out)
+        # Swap closing tags after the first heading, in order.
+        parts = new.split("</h1>")
+        if len(parts) > 2:
+            new = parts[0] + "</h1>" + "</h2>".join(parts[1:])
+        page.write_text(new, encoding="utf-8")
+
+
+def _fix_404_h1(output: Path) -> None:
+    """The Material 404 template renders neither a status bar nor an
+    <h1>; inject both so every generated page carries exactly one h1
+    and the compact bar (F36 a11y)."""
+    p404 = output / "404.html"
+    if not p404.exists():
+        return
+    t = p404.read_text(encoding="utf-8")
+    bar = render_compact_status_bar("—", "docs/documentacao/404.html", "")
+    if 'class="ax-status-bar"' not in t:
+        t = t.replace(
+            '<article class="md-content__inner md-typeset">',
+            '<article class="md-content__inner md-typeset">\n' + bar.rstrip("\n"),
+            1)
+    if "<h1" not in t:
+        t = t.replace(
+            '<article class="md-content__inner md-typeset">',
+            '<article class="md-content__inner md-typeset">\n'
+            '<h1 id="404-not-found">404 — Página não encontrada</h1>',
+            1)
+    p404.write_text(t, encoding="utf-8")
+
+
+def _highlight_blocks(output: Path) -> None:
+    """Highlight .ax code blocks (text preserved byte-for-byte), badge
+    status codes on example pages, and assert DOM text parity (F36)."""
+    from pygments import highlight as pyg_highlight
+    from pygments.formatters import HtmlFormatter
+
+    lexer_cls = _axiom_lexer_class()
+    formatter = HtmlFormatter(nowrap=True)
+    manifest_src = {}
+    man_path = ROOT / "examples" / "casos_de_uso" / "manifest.json"
+    if man_path.exists():
+        for c in json.loads(man_path.read_text(encoding="utf-8"))["cases"]:
+            src = (ROOT / "examples" / "casos_de_uso" / c["file"]).read_text(
+                encoding="utf-8")
+            manifest_src[src.rstrip("\n")] = c["file"]
+    checked = 0
+    for page in sorted(output.rglob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        changed = False
+
+        def _sub(m: re.Match) -> str:
+            nonlocal changed, checked
+            inner = _LINENO_RE.sub("", m.group(1))
+            plain = _html.unescape(_strip_tags(inner))
+            if not plain.startswith("!AXIOM"):
+                return m.group(0)
+            highlighted = pyg_highlight(plain, lexer_cls(), formatter)
+            if _html.unescape(_strip_tags(highlighted)) != plain:
+                raise RuntimeError(f"highlight parity broken in {page}")
+            checked += 1
+            changed = True
+            return f'<pre><span></span><code>{highlighted}</code></pre>'
+
+        text = _PRE_RE.sub(_sub, text)
+        if "exemplos/" in page.as_posix():
+            new = text.replace(
+                "<code>PROVED</code>", '<code class="ax-badge ax-badge--proved">PROVED</code>')
+            new = new.replace(
+                "<code>PARTIAL_REJECTED</code>",
+                '<code class="ax-badge ax-badge--rejected">PARTIAL_REJECTED</code>')
+            new = new.replace(
+                "<code>REJECTED</code>",
+                '<code class="ax-badge ax-badge--rejected">REJECTED</code>')
+            if new != text:
+                changed = True
+                text = new
+        if changed:
+            page.write_text(text, encoding="utf-8")
+    if manifest_src and checked < len(manifest_src):
+        raise RuntimeError(
+            f"highlighted {checked} .ax blocks but manifest has "
+            f"{len(manifest_src)} cases")
+
+
+def _write_llms_txt(output: Path) -> None:
+    """AI-only plain-text index emitted at <output>/llms.txt (F36)."""
+    base = "https://verticecyber.github.io/AXIOM-0/documentacao"
+    raw = "https://raw.githubusercontent.com/verticecyber/AXIOM-0/main"
+    lines = [
+        "# AXIOM-0 — llms.txt (AI-only, sem chrome)",
+        "",
+        "Intent as Contract. Proof as Compiler. Linguagem de cápsulas SSA",
+        "com prova formal QF_BV no Z3 (0.9.0-alpha research preview).",
+        f"Status: {STATUS_COMPACT}.",
+        "Regra de leitura: PROVED é prova Z3 da POST sob a PRE para todos",
+        "os valores; fase só fecha CLOSED_VERIFIED após re-auditoria",
+        "peer independente reexecutar a matriz de ataque.",
+        "",
+        "## Seções (HTML | fonte raw)",
+    ]
+    for p in PAGES:
+        url = _page_url_path(p["dst"])
+        lines.append(f"- {p['title']} | {base}/{url} | {raw}/{p['src']}")
+    lines += ["", "## Casos de uso (examples/casos_de_uso/manifest.json)"]
+    man_path = ROOT / "examples" / "casos_de_uso" / "manifest.json"
+    if man_path.exists():
+        for c in json.loads(man_path.read_text(encoding="utf-8"))["cases"]:
+            rel = f"examples/casos_de_uso/{c['file']}"
+            cmd = f"axiom check {rel} --json"
+            if c.get("needs_policy"):
+                cmd += " --policy examples/casos_de_uso/audit_policy.axpolicy.json --allow-unsigned-policy"
+            lines.append(
+                f"- {c['id']} {c['title']} [{c['group']}] esperado {c['expected']} | "
+                f"{cmd} | {raw}/{rel}")
+    (output / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def write_home() -> None:
@@ -508,16 +920,16 @@ def write_home() -> None:
 **Intent as Contract. Proof as Compiler.** Documentação completa da
 linguagem e do protocolo inter-agentes AXIOM-0, no padrão de manual de
 linguagem: comece aqui, referência, verificação, governança e o arquivo
-completo `AX-*`, indexado e pesquisável. Direção visual do mantenedor:
-minimalista, sóbrio, sério.
+completo `AX-*`, indexado e pesquisável.
 
 !!! info "Status honesto, sem maquiagem"
-    {STATUS_LINE} Ressalvas declaradas: uma falha operacional de
-    latência de cache em WSL `/mnt/c` (`test_phase3`, 5,78ms vs teto de
-    5,0ms), workflows de CI ainda não ativados no caminho real,
-    linhagem dos zips do Drive não verificável a partir do clone e
-    ataque em runtime ao `.cache_secret` não executado. Fonte única:
-    [Status e remediação](comece/status.md).
+    {STATUS_COMPACT}. O ledger completo de auditorias vive em
+    [Status e remediação](comece/status.md). Ressalvas declaradas: uma
+    falha operacional de latência de cache em WSL `/mnt/c`
+    (`test_phase3`, 5,78ms vs teto de 5,0ms), workflows de CI ainda não
+    ativados no caminho real, linhagem dos zips do Drive não verificável
+    a partir do clone e ataque em runtime ao `.cache_secret` não
+    executado.
 
 ## Como esta documentação está organizada
 
@@ -525,13 +937,14 @@ minimalista, sóbrio, sério.
 | :--- | :--- | :--- |
 | [Comece aqui](comece/visao-geral.md) | Visão geral, quickstart, status, README, contribuição e segurança | normativo |
 | [Linguagem](linguagem/isa-reference.md) | ISA e gramática de cápsulas, dados algébricos, domínios numéricos e fuel, GBNF tipado | normativo |
+| [Exemplos práticos (30 casos executáveis)](exemplos/00-indice.md) | Trinta casos de uso reais verificados pela CLI completa, um por ponto da linguagem | normativo |
 | [Referência da linguagem e ISA](referencia/spec-v0-9-semantic-draft.md) | Spec semântica v0.9 vigente, primer, gramática GBNF e especificações `AX-*` | normativo / histórico |
 | [Verificação formal](verificacao/security.md) | Modelo de segurança, QF_BV bit-preciso, multi-teoria/CEGIS, evals e benchmarks | normativo + evidência |
-| [Taint & Capabilities](arquivo/index.md) | Trilha completa da Fase 20: relatórios das rodadas 1–4, prompts de re-auditoria e veredito externo | evidência |
+| [Taint & Capabilities](taint/ax-phase20-004-veredito-r4.md) | Trilha completa da Fase 20: relatórios das rodadas 1–4, prompts de re-auditoria e veredito externo | evidência |
 | [Runtime e backends](runtime/autonomous-multi-backend.md) | Backends, FFI/Wasm, async/streams, registry/net/replay, swarm e lens | normativo |
 | [Agentes: MCP, LSP e protocolo](agentes/mcp-lsp-query.md) | Interface para agentes, notas operacionais e `llms.txt` | normativo |
-| [Governança e auditoria](arquivo/index.md) | `AX-GOV-001`, ADRs, manifesto, paper e auditoria adversarial da v2.0.0 | governança / evidência |
-| [Projeto e roadmap](arquivo/index.md) | Plano mestre, blueprint do site e workflows de CI | plano |
+| [Governança e auditoria](governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0.md) | `AX-GOV-001`, ADRs, manifesto, paper e auditoria adversarial da v2.0.0 | governança / evidência |
+| [Projeto e roadmap](projeto/site-blueprint.md) | Plano mestre, blueprint do site e workflows de CI | plano |
 | [Arquivo completo AX-*](arquivo/index.md) | Todos os documentos e artefatos do projeto, indexados por fonte | todos os selos |
 
 ## Selos de cada página
@@ -554,11 +967,16 @@ commitado pode sair. Busca no topo indexa todas as páginas, exceto
 patches e logs brutos do arquivo, que ficam fora do índice de propósito
 e acessíveis pelo [índice completo](arquivo/index.md).
 """
-    (STAGING / "index.md").write_text(text, encoding="utf-8")
+    _bar = render_compact_status_bar("normativo", "docs/documentacao/index.md", "")
+    (STAGING / "index.md").write_text(_bar + text, encoding="utf-8")
 
 
 def write_arquivo_index(arquivo_pages: list[dict]) -> None:
+    # arquivo/index.md sits one level deep: status links go up one level.
+    _bar = render_compact_status_bar("histórico — arquivo", "scripts/build_documentacao.py", "../")
     lines = [
+        _bar.rstrip("\n"),
+        "",
         "# Arquivo completo AX-* — índice",
         "",
         "Todos os documentos e artefatos de documentação do repositório,",
@@ -566,7 +984,7 @@ def write_arquivo_index(arquivo_pages: list[dict]) -> None:
         "topo para texto completo (patches e logs brutos ficam fora do",
         "índice de busca, mas estão listados e acessíveis aqui).",
         "",
-        f"Status atual: {STATUS_LINE}",
+        f"Status atual: {STATUS_COMPACT} (ledger completo: [Status e remediação](../comece/status.md))",
         "",
         "| Documento | Selo | Fonte no repositório |",
         "| :--- | :--- | :--- |",

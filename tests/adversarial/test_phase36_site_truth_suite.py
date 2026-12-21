@@ -1,0 +1,142 @@
+"""Phase 36 (AX-SITE-TRUTH-AND-AI-FIRST): the generated site tells one
+truth — no broken raw/master links, no releases/latest fetch, a
+compact status bar instead of the 6KB banner, working search tokens,
+highlighted .ax blocks with byte-identical text, badges, one <h1>
+per page, and the generated AI-only llms.txt index.
+"""
+import html as _html
+import json
+import os
+import re
+import sys
+import unittest
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+SITE_DIR = os.path.join(REPO_ROOT, "docs", "documentacao")
+EXAMPLES_DIR = os.path.join(REPO_ROOT, "examples", "casos_de_uso")
+
+
+def _html_pages():
+    out = []
+    for dirpath, _dirs, files in os.walk(SITE_DIR):
+        for name in files:
+            if name.endswith(".html"):
+                out.append(os.path.join(dirpath, name))
+    return sorted(out)
+
+
+def _read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+class TestPhase36SiteTruth(unittest.TestCase):
+    def test_no_broken_master_links_or_github_api_fetch(self):
+        pages = _html_pages()
+        self.assertGreater(len(pages), 200)
+        for page in pages:
+            text = _read(page)
+            # No broken LINK to the nonexistent master branch escapes;
+            # a historical mention in prose (PLAN describing the fix)
+            # is text, not an href, and stays.
+            self.assertNotIn('href="https://github.com/verticecyber/AXIOM-0/raw/master', text, page)
+            self.assertNotIn('href="https://raw.githubusercontent.com/verticecyber/AXIOM-0/master', text, page)
+            # Real artifacts only: a prose mention in the PLAN (code
+            # element describing the fix) is not the attribute/fetch.
+            self.assertNotIn('<div data-md-component="source">', text, page)
+            self.assertNotIn('data-md-component="source" data-md-state=', text, page)
+            self.assertNotIn("api.github.com/repos/verticecyber/AXIOM-0/releases", text, page)
+
+    def test_compact_status_bar_everywhere_and_small(self):
+        for page in _html_pages():
+            text = _read(page)
+            self.assertIn('class="ax-status-bar"', text, page)
+            m = re.search(r'<div class="ax-status-bar".*?</div>', text, re.S)
+            self.assertIsNotNone(m, page)
+            self.assertLess(len(m.group(0)), 800, page)
+            self.assertIn("comece/status/", text, page)
+            self.assertIn("llms.txt", text, page)
+            # The old injected banner ("Status atual do projeto: <6KB
+            # ledger>") must never ride along; authored references to
+            # the same verdict in historical content are legitimate.
+            self.assertNotIn("Status atual do projeto: Fases 17", text, page)
+
+    def test_llms_txt_generated_with_all_cases(self):
+        path = os.path.join(SITE_DIR, "llms.txt")
+        self.assertTrue(os.path.isfile(path))
+        text = _read(path)
+        self.assertGreater(len(text), 1000)
+        self.assertIn("Fases 17–35 CLOSED_VERIFIED", text)
+        self.assertIn("Fase 36 READY_FOR_REAUDIT", text)
+        with open(os.path.join(EXAMPLES_DIR, "manifest.json"), encoding="utf-8") as fh:
+            cases = json.load(fh)["cases"]
+        self.assertEqual(len(cases), 30)
+        for c in cases:
+            self.assertIn(f"examples/casos_de_uso/{c['file']}", text, c["id"])
+            self.assertIn(
+                f"https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/"
+                f"examples/casos_de_uso/{c['file']}", text, c["id"])
+
+    def test_ax_blocks_highlighted_with_exact_text_parity(self):
+        with open(os.path.join(EXAMPLES_DIR, "manifest.json"), encoding="utf-8") as fh:
+            cases = json.load(fh)["cases"]
+        sources = {}
+        for c in cases:
+            with open(os.path.join(EXAMPLES_DIR, c["file"]), encoding="utf-8") as fh:
+                sources[fh.read().rstrip("\n")] = c["file"]
+        found = {}
+        for page in _html_pages():
+            if "/exemplos/" not in page.replace(os.sep, "/"):
+                continue
+            text = _read(page)
+            for m in re.finditer(r"<pre>(?:<span></span>)?<code>(.*?)</code></pre>", text, re.S):
+                inner = re.sub(r'<a id="__codelineno-[^"]*"[^>]*></a>', "", m.group(1))
+                plain = _html.unescape(re.sub(r"</?[A-Za-z][^>]*>", "", inner)).strip()
+                if plain.replace("\r\n", "\n") in sources:
+                    found[plain.replace("\r\n", "\n")] = (page, "<span" in inner)
+        self.assertEqual(len(found), 30,
+                         f"highlighted .ax blocks found: {len(found)}/30")
+        for src, (page, has_span) in found.items():
+            self.assertTrue(has_span, f"{sources[src]} in {page} has no highlight spans")
+
+    def test_badges_and_exactly_one_h1(self):
+        exemplos = [p for p in _html_pages()
+                    if "/exemplos/" in p.replace(os.sep, "/")]
+        joined = "\n".join(_read(p) for p in exemplos)
+        self.assertIn('class="ax-badge ax-badge--proved"', joined)
+        self.assertIn('class="ax-badge ax-badge--rejected"', joined)
+        for page in _html_pages():
+            text = _read(page)
+            self.assertEqual(text.count("<h1"), 1,
+                             f"{page}: h1_count={text.count('<h1')}")
+
+    def test_search_index_small_and_tokenized(self):
+        path = os.path.join(SITE_DIR, "search", "search_index.json")
+        size = os.path.getsize(path)
+        self.assertLess(size, 2800000, f"search_index.json is {size} bytes")
+        index = _read(path)
+        for token in ("casos_de_uso", "journal_exemplo", "#h3_",
+                      "DECREASES", "PARTIAL_REJECTED", "TRUNCATED"):
+            self.assertIn(token, index, token)
+
+    def test_study_and_llms_surfaces_synced(self):
+        status = _read(os.path.join(REPO_ROOT, "docs", "study", "status.html"))
+        for needle in ("35 · AX-DOC-EXAMPLES", "36 · AX-SITE-TRUTH-AND-AI-FIRST",
+                       "READY_FOR_REAUDIT", ">37</td>"):
+            self.assertIn(needle, status)
+        for stale in ("corrective round 8 in progress", "may lag"):
+            self.assertNotIn(stale, status)
+        self.assertIn('placeholder="Search"', status)
+        live = _read(os.path.join(REPO_ROOT, "docs", "llms.txt"))
+        self.assertIn("Phases 17-35 CLOSED_VERIFIED", live)
+        self.assertNotIn("may lag", live)
+        root_llms = _read(os.path.join(REPO_ROOT, "llms.txt"))
+        self.assertIn("axiom negotiate", root_llms)
+        self.assertIn("examples/casos_de_uso/", root_llms)
+
+
+if __name__ == "__main__":
+    unittest.main()

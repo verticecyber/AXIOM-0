@@ -1,10 +1,18 @@
 # AXIOM-0 (`0.9.0-alpha` Research Preview)
 
 > Experimental contract-checked SSA capsule DSL and bounded linear-arena C11 runtime. Not a general-purpose replacement for Python or Rust.
+> Status: Phases 17-35 CLOSED_VERIFIED; Phase 36 (AX-SITE-TRUTH-AND-AI-FIRST) READY_FOR_REAUDIT; Phase 37 PLANNED.
 
 ## Core Commands (`0.9.0-alpha`)
-- `axiom check <file.ax> [--json]` -> Parse, static capability/taint check, and solver/test check.
-- `axiom run <file.ax> --ints=...` -> Compile and execute via C11 Zero-GC Arena runtime.
+- `axiom check <file.ax> [--json]` -> Parse, static capability/taint/profile check, and solver/test check (full CLI path; aggregate status in JSON).
+- `axiom run <file.ax> --ints=...` -> Compile and execute via C11 Zero-GC Arena runtime; unproved modules fail with a typed REJECTED receipt (rc=1).
 - `axiom build --target c11|x86_64|wasm <file.ax>` -> Build capsule artifact (`aarch64|wgsl|cuda` require `--experimental-target`).
-- `axiom mcp` -> Local JSON-RPC 2.0 MCP server.
+- `axiom context <file.ax> --target '#hole' [--budget-tokens N] [--journal j.axjournal.json]` -> Deterministic `!AXIOM-CONTEXT v0.1` briefing with a mandatory TRUNCATED: ledger (fail-closed `ERR_CONTEXT_BUDGET_TOO_SMALL` below the P0 floor).
+- `axiom edit <file.ax> --op add_guard --node '#n' ...` -> Verified surgical edit algebra (well-formed + static + regression re-checked before emitting L1).
+- `axiom mcp` -> Local JSON-RPC 2.0 MCP server over stdio (real subprocess clients supported).
+- `axiom negotiate --role server|client ...` -> Multi-process Z3-assisted negotiation over real mTLS (operator PKI files, peer certificate pinned by fingerprint).
+- `axiom pkg publish|resolve|list` -> Content-addressed `#h3_` package registry (Merkle SHA-256 integrity).
 - Normative semantics & `0.9.x` out-of-scope boundaries: `spec/SPEC_v0.9_Semantic_Draft.md`.
+
+## Practical examples (Phase 35)
+Thirty executable use cases in `examples/casos_de_uso/` (one per language point), indexed by `examples/casos_de_uso/manifest.json` and verified through the full `axiom check` CLI path in `tests/adversarial/test_phase35_examples_suite.py`. Start at `examples/casos_de_uso/01_soma_limitada.ax`.
