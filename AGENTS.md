@@ -1,6 +1,6 @@
 # AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)
 
-Status: Phases 17-35 `CLOSED_VERIFIED`; Phase 36 (`AX-SITE-TRUTH-AND-AI-FIRST`) `READY_FOR_REAUDIT`; Phase 37 `PLANNED`. Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded.
+Status: Phases 17-36 `CLOSED_VERIFIED`; Phase 37 `PLANNED`. Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded.
 
 1. Read `spec/SPEC_v0.9_Semantic_Draft.md` for the normative `Int64`, `UInt*`, `Decimal<0..6>`, `Float32/64`, taint, and error-code (`1001..1021`) semantics.
 2. Connect via `axiom mcp` for local capsule checking (`axiom_check`), C11 execution (`axiom_run`), scoped GBNF (`axiom_scoped_gbnf`), CEGIS constant synthesis (`axiom_synth`), workspace graph operations (`axiom_graph_*`), context briefing (`axiom_context_pack`), verified surgical edits (`axiom_edit_*`) and shadow simulation (`axiom_simulate`).

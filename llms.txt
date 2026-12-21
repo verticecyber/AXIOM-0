@@ -1,7 +1,7 @@
 # AXIOM-0 (`0.9.0-alpha` Research Preview)
 
 > Experimental contract-checked SSA capsule DSL and bounded linear-arena C11 runtime. Not a general-purpose replacement for Python or Rust.
-> Status: Phases 17-35 CLOSED_VERIFIED; Phase 36 (AX-SITE-TRUTH-AND-AI-FIRST) READY_FOR_REAUDIT; Phase 37 PLANNED.
+> Status: Phases 17-36 CLOSED_VERIFIED; Phase 37 PLANNED.
 
 ## Core Commands (`0.9.0-alpha`)
 - `axiom check <file.ax> [--json]` -> Parse, static capability/taint/profile check, and solver/test check (full CLI path; aggregate status in JSON).

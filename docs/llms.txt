@@ -1,7 +1,7 @@
 # AXIOM-0
 
 > Capsule language. Research preview v0.9.0-alpha. The browser playground checks shape only and never prints PROVED.
-> Status: Phases 17-35 CLOSED_VERIFIED; Phase 36 (AX-SITE-TRUTH-AND-AI-FIRST) READY_FOR_REAUDIT; Phase 37 PLANNED.
+> Status: Phases 17-36 CLOSED_VERIFIED; Phase 37 PLANNED.
 
 - Study manual: https://verticecyber.github.io/AXIOM-0/study/overview.html
 - Status: https://verticecyber.github.io/AXIOM-0/study/status.html

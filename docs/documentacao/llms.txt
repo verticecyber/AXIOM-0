@@ -2,7 +2,7 @@
 
 Intent as Contract. Proof as Compiler. Linguagem de cápsulas SSA
 com prova formal QF_BV no Z3 (0.9.0-alpha research preview).
-Status: Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT.
+Status: Fases 17–36 CLOSED_VERIFIED · Fase 37 PLANNED.
 Regra de leitura: PROVED é prova Z3 da POST sob a PRE para todos
 os valores; fase só fecha CLOSED_VERIFIED após re-auditoria
 peer independente reexecutar a matriz de ataque.
@@ -213,6 +213,7 @@ peer independente reexecutar a matriz de ataque.
 - Prompt de validacao  Fase 35 (AX-DOC-EXAMPLES) | https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase35/prompt-validacao-f35/ | https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/docs/project/auditoria-fase35/PROMPT_VALIDACAO_F35.md
 - AX-PHASE36-001  Entrega da Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST) | https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase36/ax-phase36-001-relatorio/ | https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/docs/project/auditoria-fase36/AX-PHASE36-001_RELATORIO.md
 - Veredito peer  Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), rodada 1 | https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase36/ax-phase36-002-veredito-peer-r1/ | https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R1.md
+- Veredito peer  Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), re-auditoria R2 | https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase36/ax-phase36-002-veredito-peer-r2/ | https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md
 - Prompt de validacao  Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST) | https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase36/prompt-validacao-f36/ | https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/docs/project/auditoria-fase36/PROMPT_VALIDACAO_F36.md
 - Report  Auditoria adversarial pos-ciclo (HEAD 81b0af4) e correcoes | https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/ | https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/docs/project/auditoria-pos-ciclo/AX-POSTCYCLE-001_RELATORIO.md
 - Report da 2a emenda  Roadmap F2629 (pareceres sobre 946eee5) | https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda2-relatorio/ | https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md

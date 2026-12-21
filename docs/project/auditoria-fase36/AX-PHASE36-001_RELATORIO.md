@@ -63,3 +63,7 @@ A re-auditoria peer R1 sobre `946dd438` **reprovou** a rodada: os hrefs da barra
 - Varredura por categoria no builder: nenhum outro ponto monta href por contagem de profundidade/concatenação de `../` (navegação/badges/llms/sitemap são do próprio MkDocs); o resolvedor cobre a superfície inteira, não só a barra.
 
 Veredito integral arquivado em `AX-PHASE36-002_VEREDITO_PEER_R1.md`. A fase permanece `READY_FOR_REAUDIT` sobre o novo HEAD corretivo; `CLOSED_VERIFIED` vedado até re-auditoria independente; Fase 37 PLANNED.
+
+## Fechamento (reauditoria peer R2)
+
+A Fase 36 foi aprovada por reauditoria peer independente (R2) sobre o HEAD `87422bc9f3132019be34397a1f5dee6047ceef29` **sem correção obrigatória** e fechada `CLOSED_VERIFIED` na promoção; veredito integral em `AX-PHASE36-002_VEREDITO_PEER_R2.md` (clone completo, venv `--require-hashes`, Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4; resolvedor independente do peer: 52.976 hrefs internos, zero quebrados; suítes 165 OK; make test 478 + 345 OK; builder byte a byte idêntico). Limite declarado, sem suavização: deploy no GitHub Pages não verificado (a árvore gerada foi verificada byte a byte). Este relatório permanece como registro histórico da entrega `READY_FOR_REAUDIT` e da rodada corretiva — nada aqui foi reescrito.
