@@ -517,6 +517,14 @@
          <lastmod>2026-12-20</lastmod>
     </url>
     <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase35/ax-phase35-001-relatorio/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase35/prompt-validacao-f35/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/</loc>
          <lastmod>2026-12-14</lastmod>
     </url>
@@ -574,7 +582,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/quickstart/</loc>
-         <lastmod>2026-12-13</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/readme/</loc>
@@ -591,6 +599,34 @@
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/visao-geral/</loc>
          <lastmod>2026-12-13</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/01-fundamentos-inteiros/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/02-limites-e-overflow/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/03-fluxo-e-lacos/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/04-tipos-estruturados/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/05-composicao-e-sistema/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/06-ferramentas-e-fluxos/</loc>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/</loc>
