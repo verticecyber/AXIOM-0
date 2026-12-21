@@ -3962,6 +3962,8 @@
       
         
       
+        
+      
     
     
     
@@ -7607,6 +7609,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase36/ax-phase36-002-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), rodada 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase36/prompt-validacao-f36/" class="md-nav__link">
         
   
@@ -8298,7 +8328,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/REMEDIATION_STATUS_v0.9.0-alpha.md" rel="noopener">Fonte: <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code></a><a class="ax-status-bar__ai" href="../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/REMEDIATION_STATUS_v0.9.0-alpha.md" rel="noopener">Fonte: <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <h1 id="axiom-0-v090-alpha-adversarial-remediation-checklist-ax-plan-001-v51">AXIOM-0 <code>v0.9.0-alpha</code> Adversarial Remediation Checklist (<code>AX-PLAN-001 v5.1</code>)<a class="headerlink" href="#axiom-0-v090-alpha-adversarial-remediation-checklist-ax-plan-001-v51" title="Permanent link">&para;</a></h1>
 <p>Single source of truth for phase status, mirrored in <code>README.md</code> and the site (see <code>docs/project/SITE_BLUEPRINT.md</code>). Phases 17–25 are <code>CLOSED_VERIFIED</code> — Phase 20 closed by external re-audit approval of Round 4 on commit <code>c89b6b7</code> (2026-12-13), after Rounds 1–3 were rejected; Phase 21 (<code>AX-MERKLE-SEC</code>) closed by peer re-audit approval on commit <code>65d479f</code> (2026-12-14; 242 tests OK, 15 expected failures, exhaustive decoder fuzz with zero bypasses — verdict archived in <code>docs/project/auditoria-fase21/AX-PHASE21-001_VEREDITO_PEER.md</code>; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, and the <code>requirements.lock</code> incompleteness found by the auditor was fixed in the promotion commit); Phase 22 (<code>AX-NATIVE-SAFE</code>) closed by peer re-audit approval, round 2, on commit <code>71eab72</code> (2026-12-14; round 1 rejected with 2 executable blockers — vacuous <code>INTERVAL_VERIFIED</code> and prohibited-profile gate — both closed and re-audited with off-script variants; full suite 259 tests OK, 10 expected failures Phases 23–25; verdict archived in <code>docs/project/auditoria-fase22/AX-PHASE22-001_VEREDITO_PEER_R2.md</code>; declared caveat: same-family auditor, cross-family confirmation desirable as a note); Phase 23 (<code>AX-BACKEND-PARITY</code>) closed by peer re-audit approval on commit <code>3d03410</code> (2026-12-14; 265 tests OK, 7 expected failures Phases 24–25, auditor differential fuzz 600 cases with zero divergences — verdict archived in <code>docs/project/auditoria-fase23/AX-PHASE23-001_VEREDITO_PEER.md</code>; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, Wasm DDIV conservative intermediate trap accepted as documented fail-closed divergence, AArch64/GPU codegen-only without execution); Phase 24 (<code>AX-PROTO-ZERO-TRUST</code>) closed by peer re-audit approval, round 2, on commit <code>794aeed</code> (2026-12-14; round 1 rejected with one executable blocker — worker self-promotion to architect via self-minted root token — closed semantically by deriving the role from operator-configured architect issuer DIDs and re-audited with off-script variants; full suite 279 tests OK with 2 expected failures (Phase 25), auditor fuzz 2,000 vectors clean — verdict archived in <code>docs/project/auditoria-fase24/AX-PHASE24-001_VEREDITO_PEER_R2.md</code>; declared caveats: same-family auditor cross-family confirmation desirable as a note, localhost-only network scope in this round). Phase 25 (<code>AX-EVAL-REAL</code>) closed by peer re-audit approval, round 2, on commit <code>8103b9c</code> (2026-12-14; round 1 rejected with one executable blocker — a dead endpoint still emitted <code>empirical_claim=True</code> with <code>pass_at_2_pct=16.0</code> from the four deterministic special mechanisms counted in the live denominator; fixed by counting only standard tasks with a responded transport and at least one LLM-solved task, specials reported separately, and re-audited with off-script variants (dead endpoint, garbage-only fake, HTTP 500, invalid JSON, partial 5/21 control); full suite 297 tests OK with zero expected failures — the frozen matrix is entirely green — verdicts archived in <code>docs/project/auditoria-fase25/AX-PHASE25-001_VEREDITO_PEER_R1.md</code> and <code>_R2.md</code>; declared caveats: same-family auditor cross-family confirmation desirable as a note, and external execution still pending (live runs under AX-EVAL-PROTO-001 with a real endpoint, Rust arm with rustc, real cl100k counting with tiktoken — all fail-closed <code>unavailable</code> until executed; the published held-out set will need unpublished successor tasks for future live runs to count as held-out). The remediation cycle Phases 17–25 is complete. Post-cycle note (2026-12-14): a full adversarial audit on <code>81b0af4</code> confirmed three P0s (SMT <code>PROVED</code> without POST, <code>PROVED</code> with no feasible normal exit, C11 POST-truncation constant binary) and cache-symlink/site P1s; all reproduced before fixing and corrected with regressions in <code>tests/adversarial/test_postcycle_audit_regression_suite.py</code> (suite now 331 tests OK at Phase 26 delivery, 1 skipped for absent Node (playground JS execution); report in <code>docs/project/auditoria-pos-ciclo/AX-POSTCYCLE-001_RELATORIO.md</code>).</p>
@@ -8384,6 +8414,7 @@
 <p>Phase 36 was subsequently delivered <code>READY_FOR_REAUDIT</code> (below).</p>
 <h3 id="phase-36-delivery-ax-site-truth-and-ai-first">Phase 36 delivery (AX-SITE-TRUTH-AND-AI-FIRST)<a class="headerlink" href="#phase-36-delivery-ax-site-truth-and-ai-first" title="Permanent link">&para;</a></h3>
 <p>Phase 36 delivered <code>READY_FOR_REAUDIT</code> on the closed Phase 26–35 base, with zero new dependencies. The documentation builder no longer ships broken <code>raw/master</code> view links or the GitHub releases fetch (theme actions removed; source override without the component marker; overrides copy purged from output); the per-page 6.2KB status wall is now a compact one-line bar (full ledger only on the status page), shrinking the search index from 3,952,130 to ~2.5MB while the corrected separator makes <code>_</code>/<code>#</code> tokens (<code>casos_de_uso</code>, <code>#h3_</code>, <code>DECREASES</code>) actually searchable. <code>.ax</code> blocks are highlighted by an embedded Pygments lexer with byte-for-byte text parity asserted in the build; status badges, light+dark palette, mobile-safe tables/code and exactly one <code>&lt;h1&gt;</code> per page land with it. The long-stale live surfaces (<code>docs/study/status.html</code>, <code>docs/llms.txt</code>, root <code>llms.txt</code>, <code>AGENTS.md</code>) now agree with the repo status, and the build emits an AI-only <code>llms.txt</code>. The post-F35 honesty items are closed: cases 08/12/27/29/30 corrected, <code>axiom run</code> fails typed on unproved modules, overflow-domain notes, proved channel identity. Acceptance is locked by <code>tests/adversarial/test_phase36_site_truth_suite.py</code>. <code>CLOSED_VERIFIED</code> remains barred pending independent re-audit rerunning the site-truth probes on the published HEAD. Phase 37 remains PLANNED. Evidence: <code>docs/project/auditoria-fase36/AX-PHASE36-001_RELATORIO.md</code>.</p>
+<p><strong>BF36-PEER-01 corrective round (peer R1 verdict archived in <code>docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R1.md</code>):</strong> the R1 re-audit rejected the delivered status-bar links (446 broken internal hrefs; depth counted from the source <code>.md</code> path instead of the output URL). Fixed by computing bar depth from the generated URL (<code>_url_depth</code>) and locked by a permanent resolver test over <strong>every</strong> internal href in the generated site (declared exclusions counted). The resolver reported 446 broken on the pre-fix tree and zero after regeneration. The phase remains <code>READY_FOR_REAUDIT</code> on the corrective HEAD; promotion barred pending independent re-audit.</p>
 
 
 

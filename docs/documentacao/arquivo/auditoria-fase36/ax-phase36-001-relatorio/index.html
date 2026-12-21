@@ -16,7 +16,7 @@
         <link rel="prev" href="../../auditoria-fase35/prompt-validacao-f35/">
       
       
-        <link rel="next" href="../prompt-validacao-f36/">
+        <link rel="next" href="../ax-phase36-002-veredito-peer-r1/">
       
       
         
@@ -3356,6 +3356,8 @@
       
         
           
+        
+      
         
       
         
@@ -7338,10 +7340,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rodada-corretiva-bf36-peer-01-veredito-r1-arquivado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada corretiva (BF36-PEER-01, veredito R1 arquivado)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase36-002-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), rodada 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7766,6 +7807,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rodada-corretiva-bf36-peer-01-veredito-r1-arquivado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada corretiva (BF36-PEER-01, veredito R1 arquivado)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7792,7 +7844,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase36/AX-PHASE36-001_RELATORIO.md" rel="noopener">Fonte: <code>…/AX-PHASE36-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase36/AX-PHASE36-001_RELATORIO.md" rel="noopener">Fonte: <code>…/AX-PHASE36-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
 
 <h1 id="ax-phase36-001-entrega-da-fase-36-ax-site-truth-and-ai-first">AX-PHASE36-001 — Entrega da Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)<a class="headerlink" href="#ax-phase36-001-entrega-da-fase-36-ax-site-truth-and-ai-first" title="Permanent link">&para;</a></h1>
 <p><strong>Base:</strong> Fases 26–35 <code>CLOSED_VERIFIED</code> (F35 aprovada na reauditoria peer R2 sobre <code>348685d2d677a27aefa08cad8809c21df12c159e</code>, promoção em <code>befe87a9</code>)
@@ -7842,7 +7894,16 @@ runs live sob AX-EVAL-PROTO-001.</p>
 <p>Ambiente: Python 3.14.4, Node v22.20.0 (PATH explícito do nvm), gcc
 15.2.0, Z3 4.13.4. Os números finais da árvore publicada são
 reportados no relatório de entrega da rodada.</p>
-<p>A entrega não promove a fase.</p>
+<p>A entrega original foi <code>READY_FOR_REAUDIT</code>; a promoção não foi autoassinada.</p>
+<h2 id="rodada-corretiva-bf36-peer-01-veredito-r1-arquivado">Rodada corretiva (BF36-PEER-01, veredito R1 arquivado)<a class="headerlink" href="#rodada-corretiva-bf36-peer-01-veredito-r1-arquivado" title="Permanent link">&para;</a></h2>
+<p>A re-auditoria peer R1 sobre <code>946dd438</code> <strong>reprovou</strong> a rodada: os hrefs da barra compacta quebravam em 223 de 226 páginas (446 links) por off-by-one de profundidade — o builder contava separadores do caminho-fonte <code>.md</code>, mas a URL gerada tem um nível a mais por página. Correção aplicada nesta rodada, sobre <code>origin/main</code> (<code>4d3bdf79</code>, com ancestralidade conferida: <code>946dd438</code> e <code>4d3bdf79</code> contidos, nenhum commit além dos dois públicos):</p>
+<ul>
+<li><strong>Profundidade pela URL de saída:</strong> nova <code>_url_depth</code> em <code>scripts/build_documentacao.py</code> computa a profundidade da URL gerada (home = 0; <code>index.md</code> no seu diretório; demais páginas = segmentos do destino + 1 pelo <code>directory_urls</code>) — nunca do caminho-fonte. Escolha declarada: href relativo calculado da URL de saída.</li>
+<li><strong>Contraprova permanente total:</strong> <code>test_every_internal_href_resolves_against_filesystem</code> resolve <strong>todo</strong> href interno do site gerado contra o filesystem commitado (relativos a partir da URL da página; absolutos do site sob o prefixo <code>/AXIOM-0/documentacao/</code>), incluindo âncoras com caminho (path <strong>e</strong> id). Exclusões declaradas e contadas no teste: externos http(s), <code>mailto:</code>/<code>javascript:</code> e âncoras puras <code>#...</code>.</li>
+<li><strong>Demonstração dos dois estados:</strong> antes da correção o resolvedor reportou <strong>446 hrefs quebrados</strong> (ex.: <code>agentes/agents/index.html</code> → <code>../comece/status/</code> inexistente); depois da regeneração, <strong>zero quebrados</strong> em ~53,6 mil hrefs internos resolvidos.</li>
+<li>Varredura por categoria no builder: nenhum outro ponto monta href por contagem de profundidade/concatenação de <code>../</code> (navegação/badges/llms/sitemap são do próprio MkDocs); o resolvedor cobre a superfície inteira, não só a barra.</li>
+</ul>
+<p>Veredito integral arquivado em <code>AX-PHASE36-002_VEREDITO_PEER_R1.md</code>. A fase permanece <code>READY_FOR_REAUDIT</code> sobre o novo HEAD corretivo; <code>CLOSED_VERIFIED</code> vedado até re-auditoria independente; Fase 37 PLANNED.</p>
 
 
 
@@ -7895,13 +7956,13 @@ reportados no relatório de entrega da rodada.</p>
         
         
           
-          <a href="../prompt-validacao-f36/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Prompt de validação — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)">
+          <a href="../ax-phase36-002-veredito-peer-r1/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Veredito peer — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), rodada 1">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Prompt de validação — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)
+                Veredito peer — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), rodada 1
               </div>
             </div>
             <div class="md-footer__button md-icon">

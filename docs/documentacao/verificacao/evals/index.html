@@ -3650,6 +3650,8 @@
       
         
       
+        
+      
     
     
     
@@ -7295,6 +7297,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase36/ax-phase36-002-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), rodada 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase36/prompt-validacao-f36/" class="md-nav__link">
         
   
@@ -7703,7 +7733,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/evals.md" rel="noopener">Fonte: <code>docs/evals.md</code></a><a class="ax-status-bar__ai" href="../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/evals.md" rel="noopener">Fonte: <code>docs/evals.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <h1 id="internal-fault-injection-checks-evalsrun_evalspy">Internal Fault-Injection Checks (<code>evals/run_evals.py</code>)<a class="headerlink" href="#internal-fault-injection-checks-evalsrun_evalspy" title="Permanent link">&para;</a></h1>
 <p><code>evals/run_evals.py</code> and <code>evals/run_live_llm_evals.py --backend simulated</code> are <strong>deterministic internal compiler fault-injection checks</strong> over hand-written fixture pairs (no LLM is invoked in <code>simulated</code> mode, and Python/Rust columns in legacy fixtures are static annotations rather than executed compiler runs). Pre-registered live multi-LLM evaluation was delivered in Phase 25 (<code>evals/heldout_eval.py</code>, protocol <code>AX-EVAL-PROTO-001</code>): independent held-out tasks, executed Python/Rust baselines, N&gt;=5 seeds, total-loop BPE accounting and raw JSONL logs. Live mode is fail-closed without an endpoint — simulated/internal runs emit no pass@k claim (P0-26).</p>
