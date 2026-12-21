@@ -1,0 +1,13 @@
+!AXIOM v0.1 @core
+
+@node #soma_transbordante
+  IN: [a: Int64, b: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= 0 AND a <= 9000000000000000000 AND b >= 0 AND b <= 9000000000000000000
+    POST: OUT >= 0 AND OUT <= 1000000
+  BODY:
+    %soma = ADD [a, b]
+    RET %soma

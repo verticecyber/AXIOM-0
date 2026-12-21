@@ -1,0 +1,18 @@
+!AXIOM v0.1 @core
+
+@node #faixa_etaria
+  IN: [idade: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: idade >= 0 AND idade <= 130
+    POST: OUT >= 0 AND OUT <= 2
+    TEST: [10] => 0
+    TEST: [15] => 1
+    TEST: [40] => 2
+  BODY:
+    %ge12 = GT [idade, 11]
+    %ge18 = GT [idade, 17]
+    %faixa = ADD [%ge12, %ge18]
+    RET %faixa

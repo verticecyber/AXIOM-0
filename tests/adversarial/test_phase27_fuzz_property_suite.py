@@ -221,8 +221,8 @@ class TestPhase27FuzzProperty(unittest.TestCase):
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("NO_OUTPUT_PROPERTY", _text, _name)
             self.assertIn("24abd7e", _text, _name)
-        self.assertIn("Fase 35 PLANNED", _surfaces["STATUS_LINE"])
-        self.assertIn("Fase 35 PLANNED", _surfaces["GOV"])
+        self.assertIn("Fase 36 PLANNED", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 36 PLANNED", _surfaces["GOV"])
         # The archived verdict quotes the stale README phrase as the
         # mandatory correction it imposed; it is evidence, not a claim.
         self.assertIn("CLOSED_VERIFIED", _verdict)
