@@ -71,8 +71,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
         self.assertTrue(os.path.isfile(path))
         text = _read(path)
         self.assertGreater(len(text), 1000)
-        self.assertIn("Fases 17–35 CLOSED_VERIFIED", text)
-        self.assertIn("Fase 36 READY_FOR_REAUDIT", text)
+        self.assertIn("Fases 17–36 CLOSED_VERIFIED", text)
+        self.assertNotIn("Fase 36 READY_FOR_REAUDIT", text)
         with open(os.path.join(EXAMPLES_DIR, "manifest.json"), encoding="utf-8") as fh:
             cases = json.load(fh)["cases"]
         self.assertEqual(len(cases), 30)
@@ -196,7 +196,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
             self.assertNotIn(stale, status)
         self.assertIn('placeholder="Search"', status)
         live = _read(os.path.join(REPO_ROOT, "docs", "llms.txt"))
-        self.assertIn("Phases 17-35 CLOSED_VERIFIED", live)
+        self.assertIn("Phases 17-36 CLOSED_VERIFIED", live)
+        self.assertNotIn("READY_FOR_REAUDIT", live)
         self.assertNotIn("may lag", live)
         root_llms = _read(os.path.join(REPO_ROOT, "llms.txt"))
         self.assertIn("axiom negotiate", root_llms)
@@ -219,7 +220,7 @@ class TestPhase36SiteTruth(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 36 ")]
+                       if ln.startswith("- [x] **Phase 36 ")]
         self.assertEqual(len(_rem_bullet), 1)
         _rem_section = _rem.split("### Phase 36 delivery (AX-SITE-TRUTH-AND-AI-FIRST)", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
@@ -227,7 +228,7 @@ class TestPhase36SiteTruth(unittest.TestCase):
         _plan_section = _plan.split("## Fase 36:", 1)[1]
         _gov = read("docs/project/00_Governanca_e_Auditoria/"
                     "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md")
-        _gov_current = _gov.split("Nota de Entrega da Fase 36", 1)[1]
+        _gov_current = _gov.split("Nota de Fechamento da Fase 36", 1)[1]
         _report = read("docs/project/auditoria-fase36/AX-PHASE36-001_RELATORIO.md")
         _surfaces = {"README": _readme_rows[0], "REMEDIATION bullet": _rem_bullet[0],
                      "REMEDIATION section": _rem_section, "PLAN": _plan_section,
@@ -236,18 +237,27 @@ class TestPhase36SiteTruth(unittest.TestCase):
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "aguardando aprovação", "awaiting owner approval",
-                   "Phase 36 remains PLANNED", "Fase 36 PLANNED")
+                   "Phase 36 remains PLANNED", "Fase 36 PLANNED",
+                   "Fase 36 permanece READY_FOR_REAUDIT",
+                   "Phase 36 remains READY_FOR_REAUDIT",
+                   "CLOSED_VERIFIED` barred", "CLOSED_VERIFIED` vedado",
+                   "F36 READY_FOR_REAUDIT", "Fase 36 READY_FOR_REAUDIT")
         for _name, _text in _surfaces.items():
+            if _name == "REPORT":
+                continue  # historical delivery record, never rewritten
             _low = _text.lower()
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("87422bc9f3132019be34397a1f5dee6047ceef29", _text, _name)
             self.assertIn("llms.txt", _text, _name)
         self.assertIn("Fase 37 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 37 PLANNED", _surfaces["GOV"])
         self.assertIn("search_index", _surfaces["REPORT"])
+        _verdict = read("docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md")
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("87422bc9f3132019be34397a1f5dee6047ceef29", _verdict)
 
 
 if __name__ == "__main__":

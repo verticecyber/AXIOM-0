@@ -242,16 +242,23 @@ class TestPostCycleAudit(unittest.TestCase):
             "<td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td>Closed, Round 2 (live runs pending external execution)</td>",
             "<td>26 · AX-TIER-FIDELITY</td>",
             "<td>35 · AX-DOC-EXAMPLES</td><td>Complete documentation and thirty real use cases</td><td>Closed (Verified)</td>",
-            "<td>36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>READY_FOR_REAUDIT</td>",
+            "<td>36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>Closed (Verified)</td>",
             "<td>37</td><td>—</td><td>Planned</td>",
         ):
             self.assertIn(row, status)
         live_llms = read("docs/llms.txt")
         self.assertNotIn("may lag", live_llms)
         self.assertNotIn("generated 2026-12-13", live_llms)
-        self.assertIn("Phases 17-35 CLOSED_VERIFIED", live_llms)
+        self.assertIn("Phases 17-36 CLOSED_VERIFIED", live_llms)
         self.assertIn("documentacao/llms.txt", live_llms)
         self.assertIn("documentacao/exemplos/00-indice/", live_llms)
+        # F36 promotion hardening: no active READY leak on live surfaces.
+        for _surf in ("docs/llms.txt", "llms.txt", "AGENTS.md"):
+            self.assertNotIn("READY_FOR_REAUDIT", read(_surf), _surf)
+        # No F36-as-READY leak (the generic protocol term in prose is
+        # legitimate documentation of the lifecycle, not a status).
+        self.assertNotIn("36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>READY_FOR_REAUDIT</td>", status)
+        self.assertNotIn("Phase 36 (AX-SITE-TRUTH-AND-AI-FIRST) is delivered READY_FOR_REAUDIT", status)
         agents = read("docs/study/agents.html")
         self.assertNotIn("and it is not closed", agents)
         self.assertNotIn("has not started", agents)
