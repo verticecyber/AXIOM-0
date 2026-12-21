@@ -60,6 +60,8 @@
   
     
     
+      
+    
     
     
     
@@ -116,7 +118,33 @@
     </div>
     
       
+        <form class="md-header__option" data-md-component="palette">
+  
     
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey"  aria-label="Alternar para o modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Alternar para o modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="blue-grey"  aria-label="Alternar para o modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Alternar para o modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -169,15 +197,17 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    verticecyber/AXIOM-0
-  </div>
-</a>
+        <div class="md-header__source">
+  <a href="https://github.com/verticecyber/AXIOM-0" title="Abrir repositório no GitHub" class="md-source" rel="noopener">
+    <div class="md-source__icon md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </div>
+    <div class="md-source__repository">
+      verticecyber/AXIOM-0
+    </div>
+  </a>
+</div>
       </div>
     
   </nav>
@@ -215,15 +245,17 @@
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    verticecyber/AXIOM-0
-  </div>
-</a>
+      <div class="md-header__source">
+  <a href="https://github.com/verticecyber/AXIOM-0" title="Abrir repositório no GitHub" class="md-source" rel="noopener">
+    <div class="md-source__icon md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </div>
+    <div class="md-source__repository">
+      verticecyber/AXIOM-0
+    </div>
+  </a>
+</div>
     </div>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -3098,6 +3130,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -3114,6 +3164,158 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#audit-provenance-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit &amp; Provenance Metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#chapter-1-reproducible-build-installation-guide-linux-macos-docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chapter 1: Reproducible Build &amp; Installation Guide (Linux, macOS &amp; Docker)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-host-toolchain-prerequisites-virtual-environment-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1. Host Toolchain Prerequisites &amp; Virtual Environment Setup
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1. Host Toolchain Prerequisites &amp; Virtual Environment Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#required-system-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required System Packages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clean-virtual-environment-installation-linux-macos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clean Virtual Environment Installation (Linux / macOS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-create-and-activate-an-isolated-python-virtual-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Create and activate an isolated Python virtual environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-upgrade-packaging-primitives-and-install-axiom-0-with-z3-smt-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Upgrade packaging primitives and install AXIOM-0 with Z3 SMT support
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-verify-cli-entrypoint-and-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Verify CLI entrypoint and version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expected-output-axiom-200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expected output: axiom 2.0.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-verify-embedded-zero-shot-cognitive-primer-ll1-gbnf-grammar-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verify embedded zero-shot cognitive primer &amp; LL(1) GBNF grammar resolution
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Verify embedded zero-shot cognitive primer &amp; LL(1) GBNF grammar resolution">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#12-building-auditing-the-out-of-tree-pep-427-wheel-axiom0-200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2. Building &amp; Auditing the Out-of-Tree PEP-427 Wheel (axiom0-2.0.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -3334,6 +3536,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -7231,6 +7437,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase36/ax-phase36-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE36-001 — Entrega da Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase36/prompt-validacao-f36/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de validação — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -7587,6 +7849,147 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#audit-provenance-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit &amp; Provenance Metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#chapter-1-reproducible-build-installation-guide-linux-macos-docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chapter 1: Reproducible Build &amp; Installation Guide (Linux, macOS &amp; Docker)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-host-toolchain-prerequisites-virtual-environment-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1. Host Toolchain Prerequisites &amp; Virtual Environment Setup
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1. Host Toolchain Prerequisites &amp; Virtual Environment Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#required-system-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required System Packages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clean-virtual-environment-installation-linux-macos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clean Virtual Environment Installation (Linux / macOS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-create-and-activate-an-isolated-python-virtual-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Create and activate an isolated Python virtual environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-upgrade-packaging-primitives-and-install-axiom-0-with-z3-smt-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Upgrade packaging primitives and install AXIOM-0 with Z3 SMT support
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-verify-cli-entrypoint-and-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Verify CLI entrypoint and version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expected-output-axiom-200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expected output: axiom 2.0.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-verify-embedded-zero-shot-cognitive-primer-ll1-gbnf-grammar-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verify embedded zero-shot cognitive primer &amp; LL(1) GBNF grammar resolution
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Verify embedded zero-shot cognitive primer &amp; LL(1) GBNF grammar resolution">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#12-building-auditing-the-out-of-tree-pep-427-wheel-axiom0-200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2. Building &amp; Auditing the Out-of-Tree PEP-427 Wheel (axiom0-2.0.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7596,6 +7999,12 @@
           
             <div class="md-content" data-md-component="content">
               
+                
+
+
+
+
+              
               <article class="md-content__inner md-typeset">
                 
                   
@@ -7603,20 +8012,10 @@
 
   
   
-    
-      
-    
-    <a href="https://github.com/verticecyber/AXIOM-0/raw/master/docs/projeto/ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook.md" title="Exibir fonte desta página" class="md-content__button md-icon">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
-    </a>
-  
 
 
-<div class="admonition info">
-<p class="admonition-title">Selo: histórico — baseline v2.0.0 quarentenada · Fonte no repositório: <code>docs/project/01_Planejamento_e_Roadmap/AX-DOC-004_v2.0.0_OpenSource_Release_Verification_and_Operations_Playbook.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 CLOSED_VERIFIED nesta publicação (AX-FIRST-CONTACT): aprovada por reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5 (clone completo, suíte dedicada 7 OK; make test 373 + 240 OK exit 0 zero skips; F24+F26 54 OK sob -W error::ResourceWarning; ./axiom 100755, recibos tipados e mapa de versões conferidos pelo peer). Parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. Fase 29 CLOSED_VERIFIED nesta publicação (AX-DIAGNOSTICS, AX-LSP-SMT-001): aprovada por reauditoria peer independente do HEAD c9be9b4fdf2b80882329795c46de15c5adcaf06f (clone completo, suítes F29+F26+F27+F28 72 OK; make test 385 + 252 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; BF29-PEER-01 do CONSTRUCT fechado). Parecer: docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md. Fase 30 CLOSED_VERIFIED nesta publicação (AX-CONTEXT-JOURNAL, ERR_CONTEXT_BUDGET_TOO_SMALL): aprovada por reauditoria peer independente do HEAD 1ed7f85ea11072268841b601761b01b628e9ef79 (clone completo, suítes F30+F29+F26+F27+F28 84 OK; make test 397 + 264 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; sweep de orçamento e journal reexecutados pelo peer). Parecer: docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md. Fase 31 CLOSED_VERIFIED nesta publicação (AX-EDIT-ALGEBRA, SUGGESTED_EDIT_OP): aprovada por reauditoria peer independente do HEAD 6164fcd74b519910e2fab93360af87148f65d949 (clone completo, suítes F31+F30+F29+F26+F27+F28 97 OK; make test 410 + 277 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; rejeições de worker/token e adulteração de clearance reexecutadas pelo peer). Parecer: docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md. Fase 32 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE, ERR_INVALID_CHALLENGE_PROOF): aprovada por reauditoria peer independente R2 do HEAD 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 (parecer: docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md); máquina de estados de negociação !AXIOM-MSG v0.3 in-process, canal autenticado modelado por flag (authenticated_channel=True), transporte mTLS real (handshake TLS/validação de certificado) fora do escopo da Fase 32, verificação zero-trust de CHALLENGE_SPEC no Z3 do arquiteto com quota anti-bluff, counter-budget com fill provado, escalação ?ask estruturada e revisão de política assinada registrada no journal. Limites do veredito R2: sem canal mTLS real, Pages não verificado, resíduos declarados fora do critério; Fase 33 CLOSED_VERIFIED nesta publicação (AX-TRANSPORT-REAL): aprovada por reauditoria peer independente R2 do HEAD 4c30ed3b29c379fe2e4a260eaf70d7a9e136939d (parecer: docs/project/auditoria-fase33/AX-PHASE33-002_VEREDITO_PEER_R2.md); canal mTLS real TLS&gt;=1.3 com CERT_REQUIRED e binding por SHA-256 do certificado do peer vinculado ao DID (verify_peer_binding fail-closed antes de qualquer frame), negociação bilateral sobre socket TLS com binding registrado no journal (generator.channel), e cliente MCP real subprocesso stdio (initialize/tools/list/tools/call contra axiom mcp). As cinco correções obrigatórias do R2 foram aplicadas nesta promoção (validador único de escalação, paths PEM tipados, timeout MCP validado, MtlsBinding fechado por construção). Limites do veredito R2: PKI efêmera de loopback, par TLS em threads, MCP contra o servidor do próprio repo, Pages não verificado, runs live pendentes; Fase 34 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE-MP): aprovada por reauditoria peer independente R1 do HEAD 5c2fda961913719a1f7f291a340bd925374d3794 (parecer: docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md); negociação bilateral entre processos separados sobre mTLS TCP real com PKI do operador e binding cunhado nas duas pontas (verify_peer_binding), driver axiom negotiate com journal assinado do arquiteto; Fases 26–33 CLOSED_VERIFIED herdadas. Limites do veredito R1: sem garantia de freshness cross-session (frames sem nonce além do target; replay de challenge/accept da mesma spec aceito, sem ganho de privilégio), repointing de binding via object.<strong>setattr</strong> falha na validação por snapshot (introspecção/token privado permanece resíduo in-process declarado), processos loopback na mesma máquina, Pages não verificado, runs live pendentes; Fase 35 CLOSED_VERIFIED nesta publicação (AX-DOC-EXAMPLES): aprovada por reauditoria peer independente R2 do HEAD 348685d2d677a27aefa08cad8809c21df12c159e (parecer: docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md); documentação completa atualizada inclusive no site, com seção Exemplos práticos e 30 casos de uso reais executáveis em examples/casos_de_uso/ verificados pela CLI completa ponto a ponto da linguagem e travados por manifesto (fontes, comandos de fluxo e status do índice); Fases 26–34 CLOSED_VERIFIED herdadas. Limites do veredito R2: deploy no Pages não verificado, fluxo negotiate coberto pela suíte F34; Fase 36 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
-</div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">histórico — baseline v2.0.0 quarentenada</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/01_Planejamento_e_Roadmap/AX-DOC-004_v2.0.0_OpenSource_Release_Verification_and_Operations_Playbook.md" rel="noopener">Fonte: <code>…/AX-DOC-004_v2.0.0_OpenSource_Release_Verification_and_Operations_Playbook.md</code></a><a class="ax-status-bar__ai" href="../llms.txt">AI-only</a></div>
+
 <div class="admonition warning">
 <p class="admonition-title">Quarentena v2.0.0 — claims históricas não vigentes</p>
 <p>Este documento pertence à baseline <code>v2.0.0</code> rebaixada pela
@@ -7628,7 +8027,7 @@ página de Status e <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code>.</p>
 <!-- Exported from Google Drive: AX-DOC-004_v2.0.0_OpenSource_Release_Verification_and_Operations_Playbook | modified 2026-12-12T23:00:16.841Z | text export, formatting simplified -->
 
 <h1 id="ax-doc-004-axiom-0-open-source-release-verification-operations-playbook-v200-ga">AX-DOC-004: AXIOM-0 Open-Source Release, Verification &amp; Operations Playbook (v2.0.0 GA)<a class="headerlink" href="#ax-doc-004-axiom-0-open-source-release-verification-operations-playbook-v200-ga" title="Permanent link">&para;</a></h1>
-<h1 id="audit-provenance-metadata">Audit &amp; Provenance Metadata<a class="headerlink" href="#audit-provenance-metadata" title="Permanent link">&para;</a></h1>
+<h2 id="audit-provenance-metadata">Audit &amp; Provenance Metadata<a class="headerlink" href="#audit-provenance-metadata" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -7675,7 +8074,7 @@ página de Status e <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code>.</p>
 </tr>
 </tbody>
 </table>
-<h1 id="chapter-1-reproducible-build-installation-guide-linux-macos-docker">Chapter 1: Reproducible Build &amp; Installation Guide (Linux, macOS &amp; Docker)<a class="headerlink" href="#chapter-1-reproducible-build-installation-guide-linux-macos-docker" title="Permanent link">&para;</a></h1>
+<h2 id="chapter-1-reproducible-build-installation-guide-linux-macos-docker">Chapter 1: Reproducible Build &amp; Installation Guide (Linux, macOS &amp; Docker)<a class="headerlink" href="#chapter-1-reproducible-build-installation-guide-linux-macos-docker" title="Permanent link">&para;</a></h2>
 <p>This playbook provides exact, reproducible commands for building, verifying, packaging, benchmarking, and publishing the AXIOM-0 v2.0.0 GA open-source distribution (120 files, dual-licensed under Apache-2.0 OR MIT). Every command is synchronized directly against the Makefile, Dockerfile, .github/workflows/*.yml, and Python packaging scripts in the frozen v2.0.0 GA monorepo.</p>
 <h2 id="11-host-toolchain-prerequisites-virtual-environment-setup">1.1. Host Toolchain Prerequisites &amp; Virtual Environment Setup<a class="headerlink" href="#11-host-toolchain-prerequisites-virtual-environment-setup" title="Permanent link">&para;</a></h2>
 <p>AXIOM-0 v2.0.0 GA supports Linux (x86_64 and aarch64) and macOS (x86_64 and Apple Silicon arm64) across Python 3.10, 3.11, and 3.12 (verified in .github/workflows/ci.yml).</p>
@@ -7690,15 +8089,18 @@ página de Status e <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code>.</p>
 </ul>
 <h3 id="clean-virtual-environment-installation-linux-macos">Clean Virtual Environment Installation (Linux / macOS)<a class="headerlink" href="#clean-virtual-environment-installation-linux-macos" title="Permanent link">&para;</a></h3>
 <p>h</p>
-<h1 id="1-create-and-activate-an-isolated-python-virtual-environment">1. Create and activate an isolated Python virtual environment<a class="headerlink" href="#1-create-and-activate-an-isolated-python-virtual-environment" title="Permanent link">&para;</a></h1>
-<p>python3 -m venv .venvsource .venv/bin/activate</p>
-<h1 id="2-upgrade-packaging-primitives-and-install-axiom-0-with-z3-smt-support">2. Upgrade packaging primitives and install AXIOM-0 with Z3 SMT support<a class="headerlink" href="#2-upgrade-packaging-primitives-and-install-axiom-0-with-z3-smt-support" title="Permanent link">&para;</a></h1>
-<p>python -m pip install --upgrade pip wheel setuptools build twinepython -m pip install ".[smt]"</p>
-<h1 id="3-verify-cli-entrypoint-and-version">3. Verify CLI entrypoint and version<a class="headerlink" href="#3-verify-cli-entrypoint-and-version" title="Permanent link">&para;</a></h1>
+<h2 id="1-create-and-activate-an-isolated-python-virtual-environment">1. Create and activate an isolated Python virtual environment<a class="headerlink" href="#1-create-and-activate-an-isolated-python-virtual-environment" title="Permanent link">&para;</a></h2>
+<p>python3 -m venv .venv
+source .venv/bin/activate</p>
+<h2 id="2-upgrade-packaging-primitives-and-install-axiom-0-with-z3-smt-support">2. Upgrade packaging primitives and install AXIOM-0 with Z3 SMT support<a class="headerlink" href="#2-upgrade-packaging-primitives-and-install-axiom-0-with-z3-smt-support" title="Permanent link">&para;</a></h2>
+<p>python -m pip install --upgrade pip wheel setuptools build twine
+python -m pip install ".[smt]"</p>
+<h2 id="3-verify-cli-entrypoint-and-version">3. Verify CLI entrypoint and version<a class="headerlink" href="#3-verify-cli-entrypoint-and-version" title="Permanent link">&para;</a></h2>
 <p>axiom --version</p>
-<h1 id="expected-output-axiom-200">Expected output: axiom 2.0.0<a class="headerlink" href="#expected-output-axiom-200" title="Permanent link">&para;</a></h1>
-<h1 id="4-verify-embedded-zero-shot-cognitive-primer-ll1-gbnf-grammar-resolution">4. Verify embedded zero-shot cognitive primer &amp; LL(1) GBNF grammar resolution<a class="headerlink" href="#4-verify-embedded-zero-shot-cognitive-primer-ll1-gbnf-grammar-resolution" title="Permanent link">&para;</a></h1>
-<p>axiom primer | head -n 5axiom grammar | head -n 5</p>
+<h2 id="expected-output-axiom-200">Expected output: axiom 2.0.0<a class="headerlink" href="#expected-output-axiom-200" title="Permanent link">&para;</a></h2>
+<h2 id="4-verify-embedded-zero-shot-cognitive-primer-ll1-gbnf-grammar-resolution">4. Verify embedded zero-shot cognitive primer &amp; LL(1) GBNF grammar resolution<a class="headerlink" href="#4-verify-embedded-zero-shot-cognitive-primer-ll1-gbnf-grammar-resolution" title="Permanent link">&para;</a></h2>
+<p>axiom primer | head -n 5
+axiom grammar | head -n 5</p>
 <p></p>
 <h3 id="12-building-auditing-the-out-of-tree-pep-427-wheel-axiom0-200">1.2. Building &amp; Auditing the Out-of-Tree PEP-427 Wheel (<code>axiom0-2.0.0</code>)<a class="headerlink" href="#12-building-auditing-the-out-of-tree-pep-427-wheel-axiom0-200" title="Permanent link">&para;</a></h3>
 <p>To guarantee that <code>pip install axiom0</code> works in any out-of-tree working directory without access to the Git repository root, <code>MANIFEST.in</code> and <code>axiomc/resources.py</code> bundle four critical data artifacts directly inside <code>axiomc/data/</code>:
@@ -7708,12 +8110,12 @@ página de Status e <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code>.</p>
 4. <code>axiomc/data/axiom0_v0.1.gbnf</code> (official strict <code>LL(1)</code> GBNF grammar).</p>
 <p>Execute the following commands to build and verify the source distribution (<code>sdist</code>) and PEP-427 wheel in an isolated <code>/tmp</code> directory:</p>
 <p>```bash</p>
-<h1 id="build-wheel-and-sdist-via-makefile-setuptools">Build wheel and sdist via Makefile / setuptools<a class="headerlink" href="#build-wheel-and-sdist-via-makefile-setuptools" title="Permanent link">&para;</a></h1>
+<h2 id="build-wheel-and-sdist-via-makefile-setuptools">Build wheel and sdist via Makefile / setuptools<a class="headerlink" href="#build-wheel-and-sdist-via-makefile-setuptools" title="Permanent link">&para;</a></h2>
 <p>make clean
 python3 setup.py sdist bdist_wheel</p>
-<h1 id="inspect-wheel-contents-to-confirm-bundled-c11-runtime-native-compiler-and-specs">Inspect wheel contents to confirm bundled C11 runtime, native compiler, and specs<a class="headerlink" href="#inspect-wheel-contents-to-confirm-bundled-c11-runtime-native-compiler-and-specs" title="Permanent link">&para;</a></h1>
+<h2 id="inspect-wheel-contents-to-confirm-bundled-c11-runtime-native-compiler-and-specs">Inspect wheel contents to confirm bundled C11 runtime, native compiler, and specs<a class="headerlink" href="#inspect-wheel-contents-to-confirm-bundled-c11-runtime-native-compiler-and-specs" title="Permanent link">&para;</a></h2>
 <p>python3 -m zipfile -l dist/axiom0-2.0.0-py3-none-any.whl | grep -E "axiom_rt.h|axiom_native.c|AXIOM_PRIMER.txt|axiom0_v0.1.gbnf"</p>
-<h1 id="out-of-tree-smoke-test-executes-outside-the-repository-root">Out-of-tree smoke test (executes outside the repository root!)<a class="headerlink" href="#out-of-tree-smoke-test-executes-outside-the-repository-root" title="Permanent link">&para;</a></h1>
+<h2 id="out-of-tree-smoke-test-executes-outside-the-repository-root">Out-of-tree smoke test (executes outside the repository root!)<a class="headerlink" href="#out-of-tree-smoke-test-executes-outside-the-repository-root" title="Permanent link">&para;</a></h2>
 <p>TMP_VENV="$(mktemp -d)"
 python3 -m venv "$TMP_VENV/venv"
 "$TMP_VENV/venv/bin/pip" install --no-cache-dir dist/axiom0-2.0.0-py3-none-any.whl
@@ -7728,34 +8130,34 @@ rm -rf "$TMP_VENV"</p>
 <p>axiom-native compiles from a single strict C11 translation unit (native/axiom_native.c) with zero external third-party libraries:</p>
 <p># Build via Makefile (equivalent to: axiom build-compiler -o axiom-native --strip)
 make native-compiler</p>
-<h1 id="verify-binary-size-150-kb-ceiling-80360-bytes-on-linux-x86_64-glibc-and-startup">Verify binary size (&lt; 150 KB ceiling; ~80,360 bytes on Linux x86_64 glibc) and startup<a class="headerlink" href="#verify-binary-size-150-kb-ceiling-80360-bytes-on-linux-x86_64-glibc-and-startup" title="Permanent link">&para;</a></h1>
+<h2 id="verify-binary-size-150-kb-ceiling-80360-bytes-on-linux-x86_64-glibc-and-startup">Verify binary size (&lt; 150 KB ceiling; ~80,360 bytes on Linux x86_64 glibc) and startup<a class="headerlink" href="#verify-binary-size-150-kb-ceiling-80360-bytes-on-linux-x86_64-glibc-and-startup" title="Permanent link">&para;</a></h2>
 <p>ls -lh axiom-native
 ./axiom-native --version</p>
-<h1 id="expected-output">Expected output:<a class="headerlink" href="#expected-output" title="Permanent link">&para;</a></h1>
-<h1 id="axiom-native-200-zero-toolchain-autonomous-compiler-x86_64-aarch64-wasm-wgsl-cuda-l0v2">axiom-native 2.0.0 (zero-toolchain autonomous compiler: x86_64 + aarch64 + wasm + wgsl + cuda + l0v2)<a class="headerlink" href="#axiom-native-200-zero-toolchain-autonomous-compiler-x86_64-aarch64-wasm-wgsl-cuda-l0v2" title="Permanent link">&para;</a></h1>
-<h1 id="verify-dynamic-library-dependencies-only-standard-os-libc-present-zero-python-zero-z3-zero-llvm">Verify dynamic library dependencies (only standard OS libc present — zero Python, zero Z3, zero LLVM)<a class="headerlink" href="#verify-dynamic-library-dependencies-only-standard-os-libc-present-zero-python-zero-z3-zero-llvm" title="Permanent link">&para;</a></h1>
+<h2 id="expected-output">Expected output:<a class="headerlink" href="#expected-output" title="Permanent link">&para;</a></h2>
+<h2 id="axiom-native-200-zero-toolchain-autonomous-compiler-x86_64-aarch64-wasm-wgsl-cuda-l0v2">axiom-native 2.0.0 (zero-toolchain autonomous compiler: x86_64 + aarch64 + wasm + wgsl + cuda + l0v2)<a class="headerlink" href="#axiom-native-200-zero-toolchain-autonomous-compiler-x86_64-aarch64-wasm-wgsl-cuda-l0v2" title="Permanent link">&para;</a></h2>
+<h2 id="verify-dynamic-library-dependencies-only-standard-os-libc-present-zero-python-zero-z3-zero-llvm">Verify dynamic library dependencies (only standard OS libc present — zero Python, zero Z3, zero LLVM)<a class="headerlink" href="#verify-dynamic-library-dependencies-only-standard-os-libc-present-zero-python-zero-z3-zero-llvm" title="Permanent link">&para;</a></h2>
 <p>ldd ./axiom-native || otool -L ./axiom-native</p>
 <h2 id="14-reproducible-container-build-execution-dockerfile">1.4. Reproducible Container Build &amp; Execution (Dockerfile)<a class="headerlink" href="#14-reproducible-container-build-execution-dockerfile" title="Permanent link">&para;</a></h2>
 <p>The repository root includes a minimal python:3.11-slim Dockerfile installing gcc, libc6-dev, make, and the axiom0 package with ENTRYPOINT ["axiom"]:</p>
 <p># Build reproducible container image
 docker build -t axiom0:2.0.0 .</p>
-<h1 id="verify-cli-formal-verification-and-persistent-mcp-server-over-container-stdio">Verify CLI, formal verification, and persistent MCP server over container stdio<a class="headerlink" href="#verify-cli-formal-verification-and-persistent-mcp-server-over-container-stdio" title="Permanent link">&para;</a></h1>
+<h2 id="verify-cli-formal-verification-and-persistent-mcp-server-over-container-stdio">Verify CLI, formal verification, and persistent MCP server over container stdio<a class="headerlink" href="#verify-cli-formal-verification-and-persistent-mcp-server-over-container-stdio" title="Permanent link">&para;</a></h2>
 <p>docker run --rm axiom0:2.0.0 --version
 docker run --rm axiom0:2.0.0 primer
 docker run --rm -v "$PWD/examples:/workspace/examples:ro" axiom0:2.0.0 \
   check /workspace/examples/zero_trust_swarm/escrow_architect.ax --json</p>
-<h1 id="run-persistent-mcp-server-attached-to-an-external-agent-host-over-stdinstdout">Run persistent MCP server attached to an external agent host over stdin/stdout<a class="headerlink" href="#run-persistent-mcp-server-attached-to-an-external-agent-host-over-stdinstdout" title="Permanent link">&para;</a></h1>
+<h2 id="run-persistent-mcp-server-attached-to-an-external-agent-host-over-stdinstdout">Run persistent MCP server attached to an external agent host over stdin/stdout<a class="headerlink" href="#run-persistent-mcp-server-attached-to-an-external-agent-host-over-stdinstdout" title="Permanent link">&para;</a></h2>
 <p>docker run --rm -i -v "$PWD:/workspace" axiom0:2.0.0 mcp</p>
-<h1 id="chapter-2-quality-assurance-sanitizer-hardening-red-team-audit-reproduction">Chapter 2: Quality Assurance, Sanitizer Hardening &amp; Red-Team Audit Reproduction<a class="headerlink" href="#chapter-2-quality-assurance-sanitizer-hardening-red-team-audit-reproduction" title="Permanent link">&para;</a></h1>
+<h2 id="chapter-2-quality-assurance-sanitizer-hardening-red-team-audit-reproduction">Chapter 2: Quality Assurance, Sanitizer Hardening &amp; Red-Team Audit Reproduction<a class="headerlink" href="#chapter-2-quality-assurance-sanitizer-hardening-red-team-audit-reproduction" title="Permanent link">&para;</a></h2>
 <h2 id="21-executing-the-complete-116-test-suite-phase-showcases">2.1. Executing the Complete 116-Test Suite &amp; Phase Showcases<a class="headerlink" href="#21-executing-the-complete-116-test-suite-phase-showcases" title="Permanent link">&para;</a></h2>
 <p>The automated test suite spans unit, formal SMT, multi-backend silicon parity, distributed TCP Swarm, and adversarial Red-Team regression suites (tests/test_*.py). Always run with PYTHONDONTWRITEBYTECODE=1 and python -B to ensure clean reproducible imports:</p>
 <p># Run all 116 automated tests across all 16 engineering phases
 make test</p>
-<h1 id="equivalent-explicit-command">Equivalent explicit command:<a class="headerlink" href="#equivalent-explicit-command" title="Permanent link">&para;</a></h1>
+<h2 id="equivalent-explicit-command">Equivalent explicit command:<a class="headerlink" href="#equivalent-explicit-command" title="Permanent link">&para;</a></h2>
 <p>PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_*.py" -v</p>
-<h1 id="run-the-targeted-adversarial-red-team-v20-ai-first-verification-gate">Run the targeted Adversarial Red-Team &amp; v2.0 AI-First verification gate<a class="headerlink" href="#run-the-targeted-adversarial-red-team-v20-ai-first-verification-gate" title="Permanent link">&para;</a></h1>
+<h2 id="run-the-targeted-adversarial-red-team-v20-ai-first-verification-gate">Run the targeted Adversarial Red-Team &amp; v2.0 AI-First verification gate<a class="headerlink" href="#run-the-targeted-adversarial-red-team-v20-ai-first-verification-gate" title="Permanent link">&para;</a></h2>
 <p>make redteam</p>
-<h1 id="run-the-end-to-end-phase-16-v200-ga-multi-backend-l0-v2-showcase">Run the end-to-end Phase 16 (v2.0.0 GA) multi-backend &amp; L0 v2 showcase<a class="headerlink" href="#run-the-end-to-end-phase-16-v200-ga-multi-backend-l0-v2-showcase" title="Permanent link">&para;</a></h1>
+<h2 id="run-the-end-to-end-phase-16-v200-ga-multi-backend-l0-v2-showcase">Run the end-to-end Phase 16 (v2.0.0 GA) multi-backend &amp; L0 v2 showcase<a class="headerlink" href="#run-the-end-to-end-phase-16-v200-ga-multi-backend-l0-v2-showcase" title="Permanent link">&para;</a></h2>
 <p>make showcase
 
 Expected Baseline Result (Wave 1 Internal Validation): Ran 116 tests -&gt; OK (0 failures, 0 errors, 0 compiler warnings under -Wall -Wextra -Werror).</p>
@@ -7769,7 +8171,7 @@ gcc -std=c11 -O1 -g -fno-omit-frame-pointer \
 UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
 ./axiom-native-asan check examples/numeric_fuel_domains/multi_domain_showcase.ax --json</p>
 <p>rm -f axiom-native-asan</p>
-<h1 id="2-run-the-automated-c11-runtime-1000-iteration-async-pthreads-asanubsan-test-suites">2. Run the automated C11 runtime + 1,000-iteration @async pthreads ASan/UBSan test suites<a class="headerlink" href="#2-run-the-automated-c11-runtime-1000-iteration-async-pthreads-asanubsan-test-suites" title="Permanent link">&para;</a></h1>
+<h2 id="2-run-the-automated-c11-runtime-1000-iteration-async-pthreads-asanubsan-test-suites">2. Run the automated C11 runtime + 1,000-iteration @async pthreads ASan/UBSan test suites<a class="headerlink" href="#2-run-the-automated-c11-runtime-1000-iteration-async-pthreads-asanubsan-test-suites" title="Permanent link">&para;</a></h2>
 <p>ASAN_OPTIONS="detect_leaks=1:halt_on_error=1" \
 UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \
@@ -7802,19 +8204,19 @@ print(f"Audited {len(tracked)} text/source files in workspace.")
 assert len(tracked) &gt;= 100, "Incomplete repository tree!"
 print("HYGIENE CHECK PASSED: repository tree intact.")
 PY</p>
-<h1 id="chapter-3-empirical-benchmark-wave-2-external-llm-evaluation-protocol">Chapter 3: Empirical Benchmark &amp; Wave 2 External LLM Evaluation Protocol<a class="headerlink" href="#chapter-3-empirical-benchmark-wave-2-external-llm-evaluation-protocol" title="Permanent link">&para;</a></h1>
+<h2 id="chapter-3-empirical-benchmark-wave-2-external-llm-evaluation-protocol">Chapter 3: Empirical Benchmark &amp; Wave 2 External LLM Evaluation Protocol<a class="headerlink" href="#chapter-3-empirical-benchmark-wave-2-external-llm-evaluation-protocol" title="Permanent link">&para;</a></h2>
 <h2 id="31-reproducing-wave-1-deterministic-ci-benchmarks">3.1. Reproducing Wave 1 Deterministic CI Benchmarks<a class="headerlink" href="#31-reproducing-wave-1-deterministic-ci-benchmarks" title="Permanent link">&para;</a></h2>
 <p>AXIOM-0 ships three deterministic benchmark scripts that run offline in Continuous Integration with zero external API keys:</p>
 <p># 1. Token Density &amp; Cross-Agent O(1) Merkle Cache Benchmark
 make bench</p>
-<h1 id="runs-python3-b-benchmarksrun_benchmarkspy">Runs: python3 -B benchmarks/run_benchmarks.py<a class="headerlink" href="#runs-python3-b-benchmarksrun_benchmarkspy" title="Permanent link">&para;</a></h1>
-<h1 id="2-canonical-10-task-core-anti-slop-evaluation-suite-ax-eval-001">2. Canonical 10-Task Core Anti-Slop Evaluation Suite (AX-EVAL-001)<a class="headerlink" href="#2-canonical-10-task-core-anti-slop-evaluation-suite-ax-eval-001" title="Permanent link">&para;</a></h1>
+<h2 id="runs-python3-b-benchmarksrun_benchmarkspy">Runs: python3 -B benchmarks/run_benchmarks.py<a class="headerlink" href="#runs-python3-b-benchmarksrun_benchmarkspy" title="Permanent link">&para;</a></h2>
+<h2 id="2-canonical-10-task-core-anti-slop-evaluation-suite-ax-eval-001">2. Canonical 10-Task Core Anti-Slop Evaluation Suite (AX-EVAL-001)<a class="headerlink" href="#2-canonical-10-task-core-anti-slop-evaluation-suite-ax-eval-001" title="Permanent link">&para;</a></h2>
 <p>make evals</p>
-<h1 id="runs-python3-b-evalsrun_evalspy-markdown">Runs: python3 -B evals/run_evals.py --markdown<a class="headerlink" href="#runs-python3-b-evalsrun_evalspy-markdown" title="Permanent link">&para;</a></h1>
-<h1 id="3-25-task-multi-domain-v20-evaluation-suite-in-deterministic-ci-mode-ax-eval-002">3. 25-Task Multi-Domain v2.0 Evaluation Suite in Deterministic CI Mode (AX-EVAL-002)<a class="headerlink" href="#3-25-task-multi-domain-v20-evaluation-suite-in-deterministic-ci-mode-ax-eval-002" title="Permanent link">&para;</a></h1>
+<h2 id="runs-python3-b-evalsrun_evalspy-markdown">Runs: python3 -B evals/run_evals.py --markdown<a class="headerlink" href="#runs-python3-b-evalsrun_evalspy-markdown" title="Permanent link">&para;</a></h2>
+<h2 id="3-25-task-multi-domain-v20-evaluation-suite-in-deterministic-ci-mode-ax-eval-002">3. 25-Task Multi-Domain v2.0 Evaluation Suite in Deterministic CI Mode (AX-EVAL-002)<a class="headerlink" href="#3-25-task-multi-domain-v20-evaluation-suite-in-deterministic-ci-mode-ax-eval-002" title="Permanent link">&para;</a></h2>
 <p>make live-evals</p>
-<h1 id="runs-python3-b-evalsrun_live_llm_evalspy-backend-simulated-markdown">Runs: python3 -B evals/run_live_llm_evals.py --backend simulated --markdown<a class="headerlink" href="#runs-python3-b-evalsrun_live_llm_evalspy-backend-simulated-markdown" title="Permanent link">&para;</a></h1>
-<h1 id="optional-machine-readable-json-output">Optional machine-readable JSON output:<a class="headerlink" href="#optional-machine-readable-json-output" title="Permanent link">&para;</a></h1>
+<h2 id="runs-python3-b-evalsrun_live_llm_evalspy-backend-simulated-markdown">Runs: python3 -B evals/run_live_llm_evals.py --backend simulated --markdown<a class="headerlink" href="#runs-python3-b-evalsrun_live_llm_evalspy-backend-simulated-markdown" title="Permanent link">&para;</a></h2>
+<h2 id="optional-machine-readable-json-output">Optional machine-readable JSON output:<a class="headerlink" href="#optional-machine-readable-json-output" title="Permanent link">&para;</a></h2>
 <p>python3 -B evals/run_live_llm_evals.py --backend simulated --json &gt; ax_eval_002_wave1_ci.json
 
 Scientific Interpretation of --backend simulated (Wave 1): In simulated mode, evals/run_live_llm_evals.py deterministically verifies that (a) all 25/25 injected domain fault programs (E01..E25, spanning @core, @verified, @systems, @tensor, @finance, @async, @stochastic, and @multitheory) are caught statically/formally (slop_capture_pct = 100.0%), (b) all reference repair targets, CEGIS ?c_ syntheses (E22), zero-wildcard typed GBNF masks (E23), early UNSAT dead-branch prunes (E24), and 55-node live graph surgical upserts (E25) verify cleanly (pass_at_2_pct = 100.0%), and (c) static L2 token counts and L0 v2 byte sizes match the baseline (-70.1% tokens vs. reference Python 3, -76.5% vs. reference Rust, -39.0% bytes L0 v2 vs. L0 v1). It does not measure live stochastic LLM generation rates—that is the explicit purpose of Wave 2 below.</p>
@@ -7822,17 +8224,22 @@ Scientific Interpretation of --backend simulated (Wave 1): In simulated mode, ev
 <p>evals/run_live_llm_evals.py includes built-in HTTP connectors (_call_live_llm) for three live inference backends (llamacpp, ollama, and openai-compatible endpoints).</p>
 <h3 id="option-a-local-llamacpp-server-with-native-gbnf-constrained-decoding">Option A: Local llama.cpp Server with Native GBNF Constrained Decoding<a class="headerlink" href="#option-a-local-llamacpp-server-with-native-gbnf-constrained-decoding" title="Permanent link">&para;</a></h3>
 <p>llama-server supports grammar-constrained logit masking natively via the "grammar" JSON payload field:h</p>
-<h1 id="terminal-1-start-llamacpp-http-server-with-an-open-weight-coding-model-eg-qwen25-coder-7b-instruct-q4_k_m">Terminal 1: Start llama.cpp HTTP server with an open-weight coding model (e.g., Qwen2.5-Coder-7B-Instruct Q4_K_M)<a class="headerlink" href="#terminal-1-start-llamacpp-http-server-with-an-open-weight-coding-model-eg-qwen25-coder-7b-instruct-q4_k_m" title="Permanent link">&para;</a></h1>
-<p>./llama-server -m models/qwen2.5-coder-7b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 8080 -c 4096 --temp 0.0</p>
-<h1 id="terminal-2-execute-the-25-task-axiom-0-wave-2-live-evaluation">Terminal 2: Execute the 25-task AXIOM-0 Wave 2 live evaluation<a class="headerlink" href="#terminal-2-execute-the-25-task-axiom-0-wave-2-live-evaluation" title="Permanent link">&para;</a></h1>
-<p>PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py --backend llamacpp --endpoint http://127.0.0.1:8080/completion --model qwen2.5-coder-7b-instruct-q4_k_m --json &gt; wave2_llamacpp_qwen25_7b.json</p>
+<h2 id="terminal-1-start-llamacpp-http-server-with-an-open-weight-coding-model-eg-qwen25-coder-7b-instruct-q4_k_m">Terminal 1: Start llama.cpp HTTP server with an open-weight coding model (e.g., Qwen2.5-Coder-7B-Instruct Q4_K_M)<a class="headerlink" href="#terminal-1-start-llamacpp-http-server-with-an-open-weight-coding-model-eg-qwen25-coder-7b-instruct-q4_k_m" title="Permanent link">&para;</a></h2>
+<p>./llama-server -m models/qwen2.5-coder-7b-instruct-q4_k_m.gguf 
+--host 127.0.0.1 --port 8080 -c 4096 --temp 0.0</p>
+<h2 id="terminal-2-execute-the-25-task-axiom-0-wave-2-live-evaluation">Terminal 2: Execute the 25-task AXIOM-0 Wave 2 live evaluation<a class="headerlink" href="#terminal-2-execute-the-25-task-axiom-0-wave-2-live-evaluation" title="Permanent link">&para;</a></h2>
+<p>PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py 
+--backend llamacpp 
+--endpoint http://127.0.0.1:8080/completion 
+--model qwen2.5-coder-7b-instruct-q4_k_m 
+--json &gt; wave2_llamacpp_qwen25_7b.json</p>
 <p></p>
 <h4 id="option-b-local-ollama-runner">Option B: Local <code>Ollama</code> Runner<a class="headerlink" href="#option-b-local-ollama-runner" title="Permanent link">&para;</a></h4>
 <p>```bash</p>
-<h1 id="pull-model-and-record-exact-manifest-digest">Pull model and record exact manifest digest<a class="headerlink" href="#pull-model-and-record-exact-manifest-digest" title="Permanent link">&para;</a></h1>
+<h2 id="pull-model-and-record-exact-manifest-digest">Pull model and record exact manifest digest<a class="headerlink" href="#pull-model-and-record-exact-manifest-digest" title="Permanent link">&para;</a></h2>
 <p>ollama pull qwen2.5-coder:7b
 ollama show qwen2.5-coder:7b --modelfile</p>
-<h1 id="execute-wave-2-live-evaluation-against-ollama-generate-api">Execute Wave 2 live evaluation against Ollama generate API<a class="headerlink" href="#execute-wave-2-live-evaluation-against-ollama-generate-api" title="Permanent link">&para;</a></h1>
+<h2 id="execute-wave-2-live-evaluation-against-ollama-generate-api">Execute Wave 2 live evaluation against Ollama generate API<a class="headerlink" href="#execute-wave-2-live-evaluation-against-ollama-generate-api" title="Permanent link">&para;</a></h2>
 <p>PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \
   --backend ollama \
   --endpoint http://127.0.0.1:11434/api/generate \
@@ -7861,28 +8268,28 @@ ollama show qwen2.5-coder:7b --modelfile</p>
 <li>Wall-Clock Latency Decomposition: Separate LLM token-generation time (ms), GBNF mask computation time (ms), and AXIOM-0 check / Z3 / HiGHS verification time (ms).</li>
 <li>Complete Failure Taxonomy: Disclose all unsolved tasks categorized by failure stage (LL1_SYNTAX, STATIC_BOUNDARY, SMT_SPEC_CHECK, SPEC_TEST_VECTOR_CHECK, or TIMEOUT) without filtering or cherry-picking tasks.</li>
 </ul>
-<h1 id="chapter-4-git-github-releases-pypi-github-pages-deployment-playbook">Chapter 4: Git, GitHub Releases, PyPI &amp; GitHub Pages Deployment Playbook<a class="headerlink" href="#chapter-4-git-github-releases-pypi-github-pages-deployment-playbook" title="Permanent link">&para;</a></h1>
+<h2 id="chapter-4-git-github-releases-pypi-github-pages-deployment-playbook">Chapter 4: Git, GitHub Releases, PyPI &amp; GitHub Pages Deployment Playbook<a class="headerlink" href="#chapter-4-git-github-releases-pypi-github-pages-deployment-playbook" title="Permanent link">&para;</a></h2>
 <h2 id="41-extracting-ax-v2-001a-initializing-clean-git-history-signing-tag-v200">4.1. Extracting AX-V2-001A, Initializing Clean Git History &amp; Signing Tag v2.0.0<a class="headerlink" href="#41-extracting-ax-v2-001a-initializing-clean-git-history-signing-tag-v200" title="Permanent link">&para;</a></h2>
 <p>Starting from the frozen AX-V2-001A_v2.0.0_AXIOM0_Monorepo.zip release archive:</p>
 <p># 1. Extract the 120-file monorepo into a clean directory
 mkdir -p axiom0 &amp;&amp; cd axiom0
 unzip ../AX-V2-001A_v2.0.0_AXIOM0_Monorepo.zip</p>
-<h1 id="2-copy-the-4-official-english-documentation-volumes-ax-doc-001004-into-docs">2. Copy the 4 official English documentation volumes (AX-DOC-001..004) into docs/<a class="headerlink" href="#2-copy-the-4-official-english-documentation-volumes-ax-doc-001004-into-docs" title="Permanent link">&para;</a></h1>
+<h2 id="2-copy-the-4-official-english-documentation-volumes-ax-doc-001004-into-docs">2. Copy the 4 official English documentation volumes (AX-DOC-001..004) into docs/<a class="headerlink" href="#2-copy-the-4-official-english-documentation-volumes-ax-doc-001004-into-docs" title="Permanent link">&para;</a></h2>
 <p>mkdir -p docs/reference docs/architecture docs/protocols docs/operations</p>
-<h1 id="place-exported-markdown-files-at">Place exported Markdown files at:<a class="headerlink" href="#place-exported-markdown-files-at" title="Permanent link">&para;</a></h1>
-<h1 id="docsreferencelanguage-referencemd-ax-doc-001">docs/reference/language-reference.md          (AX-DOC-001)<a class="headerlink" href="#docsreferencelanguage-referencemd-ax-doc-001" title="Permanent link">&para;</a></h1>
-<h1 id="docsarchitecturecompiler-backends-runtimemd-ax-doc-002">docs/architecture/compiler-backends-runtime.md (AX-DOC-002)<a class="headerlink" href="#docsarchitecturecompiler-backends-runtimemd-ax-doc-002" title="Permanent link">&para;</a></h1>
-<h1 id="docsprotocolsai-dx-gbnf-mcp-swarmmd-ax-doc-003">docs/protocols/ai-dx-gbnf-mcp-swarm.md        (AX-DOC-003)<a class="headerlink" href="#docsprotocolsai-dx-gbnf-mcp-swarmmd-ax-doc-003" title="Permanent link">&para;</a></h1>
-<h1 id="docsoperationsrelease-and-evals-playbookmd-ax-doc-004">docs/operations/release-and-evals-playbook.md (AX-DOC-004)<a class="headerlink" href="#docsoperationsrelease-and-evals-playbookmd-ax-doc-004" title="Permanent link">&para;</a></h1>
-<h1 id="3-run-full-pre-tag-verification-gate-and-clean-build-artifacts">3. Run full pre-tag verification gate and clean build artifacts<a class="headerlink" href="#3-run-full-pre-tag-verification-gate-and-clean-build-artifacts" title="Permanent link">&para;</a></h1>
+<h2 id="place-exported-markdown-files-at">Place exported Markdown files at:<a class="headerlink" href="#place-exported-markdown-files-at" title="Permanent link">&para;</a></h2>
+<h2 id="docsreferencelanguage-referencemd-ax-doc-001">docs/reference/language-reference.md          (AX-DOC-001)<a class="headerlink" href="#docsreferencelanguage-referencemd-ax-doc-001" title="Permanent link">&para;</a></h2>
+<h2 id="docsarchitecturecompiler-backends-runtimemd-ax-doc-002">docs/architecture/compiler-backends-runtime.md (AX-DOC-002)<a class="headerlink" href="#docsarchitecturecompiler-backends-runtimemd-ax-doc-002" title="Permanent link">&para;</a></h2>
+<h2 id="docsprotocolsai-dx-gbnf-mcp-swarmmd-ax-doc-003">docs/protocols/ai-dx-gbnf-mcp-swarm.md        (AX-DOC-003)<a class="headerlink" href="#docsprotocolsai-dx-gbnf-mcp-swarmmd-ax-doc-003" title="Permanent link">&para;</a></h2>
+<h2 id="docsoperationsrelease-and-evals-playbookmd-ax-doc-004">docs/operations/release-and-evals-playbook.md (AX-DOC-004)<a class="headerlink" href="#docsoperationsrelease-and-evals-playbookmd-ax-doc-004" title="Permanent link">&para;</a></h2>
+<h2 id="3-run-full-pre-tag-verification-gate-and-clean-build-artifacts">3. Run full pre-tag verification gate and clean build artifacts<a class="headerlink" href="#3-run-full-pre-tag-verification-gate-and-clean-build-artifacts" title="Permanent link">&para;</a></h2>
 <p>make all
 make clean</p>
-<h1 id="4-initialize-git-repository-on-branch-main-and-create-signedannotated-commit-tag">4. Initialize Git repository on branch 'main' and create signed/annotated commit &amp; tag<a class="headerlink" href="#4-initialize-git-repository-on-branch-main-and-create-signedannotated-commit-tag" title="Permanent link">&para;</a></h1>
+<h2 id="4-initialize-git-repository-on-branch-main-and-create-signedannotated-commit-tag">4. Initialize Git repository on branch 'main' and create signed/annotated commit &amp; tag<a class="headerlink" href="#4-initialize-git-repository-on-branch-main-and-create-signedannotated-commit-tag" title="Permanent link">&para;</a></h2>
 <p>git init -b main
 git status --ignored   # Verify .gitignore excludes build/, dist/, .venv/, <strong>pycache</strong>/, *.so
 git add .
 git commit -m "release: AXIOM-0 v2.0.0 GA (AX-V2 — Pure Binary L0 v2, Autonomous Native Compiler, 6 Backends, 22 MCP Tools)"</p>
-<h1 id="create-annotated-or-gpgssh-signed-git-tag-s-release-tag-v200">Create annotated (or GPG/SSH-signed: git tag -s) release tag v2.0.0<a class="headerlink" href="#create-annotated-or-gpgssh-signed-git-tag-s-release-tag-v200" title="Permanent link">&para;</a></h1>
+<h2 id="create-annotated-or-gpgssh-signed-git-tag-s-release-tag-v200">Create annotated (or GPG/SSH-signed: git tag -s) release tag v2.0.0<a class="headerlink" href="#create-annotated-or-gpgssh-signed-git-tag-s-release-tag-v200" title="Permanent link">&para;</a></h2>
 <p>git tag -a v2.0.0 -m "AXIOM-0 v2.0.0 GA"</p>
 <h2 id="42-configuring-github-repository-ci-ciyml-pages-docsyml-tag-release-releaseyml">4.2. Configuring GitHub Repository, CI (ci.yml), Pages (docs.yml) &amp; Tag Release (release.yml)<a class="headerlink" href="#42-configuring-github-repository-ci-ciyml-pages-docsyml-tag-release-releaseyml" title="Permanent link">&para;</a></h2>
 <p>The monorepo contains three pre-configured GitHub Actions workflows under .github/workflows/:</p>
@@ -7902,24 +8309,24 @@ make clean
 python3 -m build   # or: python3 setup.py sdist bdist_wheel
 make native-compiler
 cp axiom-native dist/axiom-native-2.0.0-linux-x86_64</p>
-<h1 id="2-generate-cryptographic-sha-256-checksum-manifest-for-all-release-artifacts">2. Generate cryptographic SHA-256 checksum manifest for all release artifacts<a class="headerlink" href="#2-generate-cryptographic-sha-256-checksum-manifest-for-all-release-artifacts" title="Permanent link">&para;</a></h1>
+<h2 id="2-generate-cryptographic-sha-256-checksum-manifest-for-all-release-artifacts">2. Generate cryptographic SHA-256 checksum manifest for all release artifacts<a class="headerlink" href="#2-generate-cryptographic-sha-256-checksum-manifest-for-all-release-artifacts" title="Permanent link">&para;</a></h2>
 <p>(
   cd dist
   sha256sum axiom0-2.0.0-py3-none-any.whl axiom0-2.0.0.tar.gz axiom-native-2.0.0-linux-x86_64 &gt; SHA256SUMS.txt
   cat SHA256SUMS.txt
 )</p>
-<h1 id="3-validate-package-metadata-with-twine-and-stage-on-testpypi-first">3. Validate package metadata with twine and stage on TestPyPI first<a class="headerlink" href="#3-validate-package-metadata-with-twine-and-stage-on-testpypi-first" title="Permanent link">&para;</a></h1>
+<h2 id="3-validate-package-metadata-with-twine-and-stage-on-testpypi-first">3. Validate package metadata with twine and stage on TestPyPI first<a class="headerlink" href="#3-validate-package-metadata-with-twine-and-stage-on-testpypi-first" title="Permanent link">&para;</a></h2>
 <p>twine check dist/axiom0-2.0.0-py3-none-any.whl dist/axiom0-2.0.0.tar.gz
 twine upload --repository testpypi dist/axiom0-2.0.0-py3-none-any.whl dist/axiom0-2.0.0.tar.gz</p>
-<h1 id="4-publish-official-package-to-production-pypi-recommend-pypi-trusted-publisher-oidc-or-api-token">4. Publish official package to Production PyPI (recommend PyPI Trusted Publisher OIDC or API token)<a class="headerlink" href="#4-publish-official-package-to-production-pypi-recommend-pypi-trusted-publisher-oidc-or-api-token" title="Permanent link">&para;</a></h1>
+<h2 id="4-publish-official-package-to-production-pypi-recommend-pypi-trusted-publisher-oidc-or-api-token">4. Publish official package to Production PyPI (recommend PyPI Trusted Publisher OIDC or API token)<a class="headerlink" href="#4-publish-official-package-to-production-pypi-recommend-pypi-trusted-publisher-oidc-or-api-token" title="Permanent link">&para;</a></h2>
 <p>twine upload dist/axiom0-2.0.0-py3-none-any.whl dist/axiom0-2.0.0.tar.gz</p>
-<h1 id="5-attach-standalone-binary-checksums-and-official-release-notes-to-github-release-v200">5. Attach standalone binary, checksums, and official Release Notes to GitHub Release v2.0.0<a class="headerlink" href="#5-attach-standalone-binary-checksums-and-official-release-notes-to-github-release-v200" title="Permanent link">&para;</a></h1>
+<h2 id="5-attach-standalone-binary-checksums-and-official-release-notes-to-github-release-v200">5. Attach standalone binary, checksums, and official Release Notes to GitHub Release v2.0.0<a class="headerlink" href="#5-attach-standalone-binary-checksums-and-official-release-notes-to-github-release-v200" title="Permanent link">&para;</a></h2>
 <p>gh release upload v2.0.0 \
   dist/axiom-native-2.0.0-linux-x86_64 \
   dist/SHA256SUMS.txt \
   --clobber
 gh release edit v2.0.0 --title "AXIOM-0 v2.0.0 GA" --notes-file RELEASE_NOTES_v2.0.0.md</p>
-<h1 id="chapter-5-official-github-release-notes-axiom-0-v200-ga-copy-paste-ready">Chapter 5: Official GitHub Release Notes (AXIOM-0 v2.0.0 GA — Copy-Paste Ready)<a class="headerlink" href="#chapter-5-official-github-release-notes-axiom-0-v200-ga-copy-paste-ready" title="Permanent link">&para;</a></h1>
+<h2 id="chapter-5-official-github-release-notes-axiom-0-v200-ga-copy-paste-ready">Chapter 5: Official GitHub Release Notes (AXIOM-0 v2.0.0 GA — Copy-Paste Ready)<a class="headerlink" href="#chapter-5-official-github-release-notes-axiom-0-v200-ga-copy-paste-ready" title="Permanent link">&para;</a></h2>
 <p>The Markdown block below is ready to be saved verbatim as RELEASE_NOTES_v2.0.0.md and pasted directly into the GitHub v2.0.0 Release page. It adheres strictly to the project's scientific reporting standard (zero marketing hyperbole, exact verified capabilities, and explicit separation of Wave 1 internal validation from Wave 2 external evaluation).</p>
 <p># AXIOM-0 v2.0.0 GA</p>
 <p><strong>AXIOM-0</strong> is a statically typed, content-addressed, capability-isolated Static Single Assignment (SSA) programming language, formal verification toolchain, and Zero-GC execution runtime designed for machine synthesis, neuro-symbolic isolation, and multi-agent software engineering.</p>
@@ -7971,15 +8378,15 @@ gh release edit v2.0.0 --title "AXIOM-0 v2.0.0 GA" --notes-file RELEASE_NOTES_v2
 <h2 id="quickstart">Quickstart<a class="headerlink" href="#quickstart" title="Permanent link">&para;</a></h2>
 <p>```bash
 pip install "axiom0[smt]==2.0.0"</p>
-<h1 id="view-289-token-cognitive-primer-verify-an-example-capsule">View 289-token cognitive primer &amp; verify an example capsule<a class="headerlink" href="#view-289-token-cognitive-primer-verify-an-example-capsule" title="Permanent link">&para;</a></h1>
+<h2 id="view-289-token-cognitive-primer-verify-an-example-capsule">View 289-token cognitive primer &amp; verify an example capsule<a class="headerlink" href="#view-289-token-cognitive-primer-verify-an-example-capsule" title="Permanent link">&para;</a></h2>
 <p>axiom primer
 axiom check examples/zero_trust_swarm/escrow_architect.ax --json</p>
-<h1 id="build-standalone-zero-python-native-compiler-emit-a-freestanding-linux-x86-64-elf64-binary">Build standalone zero-Python native compiler &amp; emit a freestanding Linux x86-64 ELF64 binary<a class="headerlink" href="#build-standalone-zero-python-native-compiler-emit-a-freestanding-linux-x86-64-elf64-binary" title="Permanent link">&para;</a></h1>
+<h2 id="build-standalone-zero-python-native-compiler-emit-a-freestanding-linux-x86-64-elf64-binary">Build standalone zero-Python native compiler &amp; emit a freestanding Linux x86-64 ELF64 binary<a class="headerlink" href="#build-standalone-zero-python-native-compiler-emit-a-freestanding-linux-x86-64-elf64-binary" title="Permanent link">&para;</a></h2>
 <p>axiom build-compiler -o axiom-native --strip
 ./axiom-native check examples/numeric_fuel_domains/multi_domain_showcase.ax</p>
-<h1 id="start-persistent-22-tool-mcp-server-for-autonomous-coding-agents">Start persistent 22-tool MCP server for autonomous coding agents<a class="headerlink" href="#start-persistent-22-tool-mcp-server-for-autonomous-coding-agents" title="Permanent link">&para;</a></h1>
+<h2 id="start-persistent-22-tool-mcp-server-for-autonomous-coding-agents">Start persistent 22-tool MCP server for autonomous coding agents<a class="headerlink" href="#start-persistent-22-tool-mcp-server-for-autonomous-coding-agents" title="Permanent link">&para;</a></h2>
 <p>axiom mcp</p>
-<h1 id="license">License<a class="headerlink" href="#license" title="Permanent link">&para;</a></h1>
+<h2 id="license">License<a class="headerlink" href="#license" title="Permanent link">&para;</a></h2>
 <p>Dual-licensed under Apache License, Version 2.0 (LICENSE-APACHE) or MIT License (LICENSE-MIT), at your option.</p>
 <p></p>
 <h2 id="chapter-6-post-release-governance-vulnerability-handling-wave-2-roadmap">Chapter 6: Post-Release Governance, Vulnerability Handling &amp; Wave 2 Roadmap<a class="headerlink" href="#chapter-6-post-release-governance-vulnerability-handling-wave-2-roadmap" title="Permanent link">&para;</a></h2>
@@ -8118,7 +8525,7 @@ axiom check examples/zero_trust_swarm/escrow_architect.ax --json</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.path", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>

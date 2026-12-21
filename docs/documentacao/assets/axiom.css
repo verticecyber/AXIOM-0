@@ -27,3 +27,106 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo,
 .md-typeset .admonition.warning { border-left-color: #8a6d1f; }
 a:focus-visible, button:focus-visible {
   outline: 2px solid #3d4a57; outline-offset: 2px; }
+
+/* === AXIOM-0 Editorial Palette (Light & Dark, Fase 36) === */
+:root,
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #1a1a18;
+  --md-primary-bg-color: #faf9f5;
+  --md-accent-fg-color: #2c4a6e;
+  --md-default-bg-color: #faf9f5;
+  --md-default-fg-color: #1a1a18;
+  --md-code-bg-color: #f1efe8;
+  --md-code-fg-color: #1e242b;
+  --ax-border: #dcd8cc;
+  --ax-surface: #f3f1ea;
+  --ax-muted: #525049;
+  --ax-proved-bg: #e3f3e8;
+  --ax-proved-fg: #14532d;
+  --ax-proved-bd: #86efac;
+  --ax-rej-bg: #fde8e8;
+  --ax-rej-fg: #7f1d1d;
+  --ax-rej-bd: #fca5a5;
+  --ax-syn-kw: #1d4ed8;
+  --ax-syn-dec: #7c2d12;
+  --ax-syn-fn: #0f766e;
+  --ax-syn-var: #6d28d9;
+  --ax-syn-type: #9a3412;
+  --ax-syn-op: #0369a1;
+  --ax-syn-num: #b45309;
+  --ax-syn-str: #15803d;
+  --ax-syn-cmt: #57534e;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #141518;
+  --md-primary-bg-color: #e8e6e1;
+  --md-accent-fg-color: #7cb3f0;
+  --md-default-bg-color: #141518;
+  --md-default-fg-color: #e8e6e1;
+  --md-code-bg-color: #1d2026;
+  --md-code-fg-color: #e2e8f0;
+  --ax-border: #2e323b;
+  --ax-surface: #1b1e24;
+  --ax-muted: #a1a6b3;
+  --ax-proved-bg: #112e1d;
+  --ax-proved-fg: #86efac;
+  --ax-proved-bd: #166534;
+  --ax-rej-bg: #351417;
+  --ax-rej-fg: #fca5a5;
+  --ax-rej-bd: #991b1b;
+  --ax-syn-kw: #93c5fd;
+  --ax-syn-dec: #fdba74;
+  --ax-syn-fn: #5eead4;
+  --ax-syn-var: #d8b4fe;
+  --ax-syn-type: #fca5a5;
+  --ax-syn-op: #7dd3fc;
+  --ax-syn-num: #fcd34d;
+  --ax-syn-str: #86efac;
+  --ax-syn-cmt: #94a3b8;
+}
+
+/* === Compact 1-line Status & Provenance Bar === */
+.ax-status-bar {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 0.4rem 0.65rem; padding: 0.45rem 0.75rem; margin: 0 0 1.25rem 0;
+  background: var(--ax-surface); border: 1px solid var(--ax-border);
+  border-radius: 6px; font-size: 0.76rem; line-height: 1.4; color: var(--ax-muted);
+}
+.ax-status-bar__selo { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--md-default-fg-color); }
+.ax-status-bar__src code { font-size: 0.72rem; word-break: break-all; }
+.ax-status-bar__ai {
+  margin-left: auto; padding: 0.12rem 0.5rem;
+  border: 1px solid var(--ax-border); border-radius: 999px;
+  font-weight: 600; white-space: nowrap;
+}
+@media (max-width: 600px) { .ax-status-bar__ai { margin-left: 0; } }
+
+/* === Status Badges === */
+.md-typeset code.ax-badge {
+  display: inline-block; padding: 0.12em 0.5em; border-radius: 4px;
+  font-weight: 700; font-size: 0.78em; letter-spacing: 0.02em; border: 1px solid transparent;
+}
+.md-typeset code.ax-badge--proved { background: var(--ax-proved-bg); color: var(--ax-proved-fg); border-color: var(--ax-proved-bd); }
+.md-typeset code.ax-badge--rejected { background: var(--ax-rej-bg); color: var(--ax-rej-fg); border-color: var(--ax-rej-bd); }
+
+/* === AXIOM Syntax Highlighting === */
+.highlight .kn, .highlight .kr, .highlight .kp { color: var(--ax-syn-kw); font-weight: 600; }
+.highlight .nd { color: var(--ax-syn-dec); font-weight: 600; }
+.highlight .nf { color: var(--ax-syn-fn); font-weight: 600; }
+.highlight .nv { color: var(--ax-syn-var); }
+.highlight .kt { color: var(--ax-syn-type); font-weight: 600; }
+.highlight .ow, .highlight .o { color: var(--ax-syn-op); font-weight: 600; }
+.highlight .mi { color: var(--ax-syn-num); }
+.highlight .s2 { color: var(--ax-syn-str); }
+.highlight .c1 { color: var(--ax-syn-cmt); font-style: italic; }
+
+/* === Safe Horizontal Scroll for Code & Tables === */
+.md-typeset pre > code { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.md-typeset__scrollwrap { margin: 1em 0; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.md-typeset__table { display: block; max-width: 100%; overflow-x: auto; }
+@media (max-width: 600px) {
+  .md-typeset table:not([class]) { font-size: 0.76rem; }
+  .md-typeset table:not([class]) th,
+  .md-typeset table:not([class]) td { padding: 0.45rem 0.5rem; word-break: normal; overflow-wrap: break-word; }
+}
+.md-typeset [id] { scroll-margin-top: 4.5rem; }

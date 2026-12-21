@@ -60,6 +60,8 @@
   
     
     
+      
+    
     
     
     
@@ -116,7 +118,33 @@
     </div>
     
       
+        <form class="md-header__option" data-md-component="palette">
+  
     
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey"  aria-label="Alternar para o modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Alternar para o modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="blue-grey"  aria-label="Alternar para o modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Alternar para o modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -169,15 +197,17 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    verticecyber/AXIOM-0
-  </div>
-</a>
+        <div class="md-header__source">
+  <a href="https://github.com/verticecyber/AXIOM-0" title="Abrir repositório no GitHub" class="md-source" rel="noopener">
+    <div class="md-source__icon md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </div>
+    <div class="md-source__repository">
+      verticecyber/AXIOM-0
+    </div>
+  </a>
+</div>
       </div>
     
   </nav>
@@ -215,15 +245,17 @@
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/verticecyber/AXIOM-0" title="Ir para repositório" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    verticecyber/AXIOM-0
-  </div>
-</a>
+      <div class="md-header__source">
+  <a href="https://github.com/verticecyber/AXIOM-0" title="Abrir repositório no GitHub" class="md-source" rel="noopener">
+    <div class="md-source__icon md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </div>
+    <div class="md-source__repository">
+      verticecyber/AXIOM-0
+    </div>
+  </a>
+</div>
     </div>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -691,6 +723,17 @@
     <span class="md-ellipsis">
       
         Phase 35 closure (independent peer re-audit R2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-36-delivery-ax-site-truth-and-ai-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 36 delivery (AX-SITE-TRUTH-AND-AI-FIRST)
       
     </span>
   </a>
@@ -3635,6 +3678,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -7532,6 +7579,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase36/ax-phase36-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE36-001 — Entrega da Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase36/prompt-validacao-f36/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt de validação — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -8158,6 +8261,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#phase-36-delivery-ax-site-truth-and-ai-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 36 delivery (AX-SITE-TRUTH-AND-AI-FIRST)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8169,6 +8283,12 @@
           
             <div class="md-content" data-md-component="content">
               
+                
+
+
+
+
+              
               <article class="md-content__inner md-typeset">
                 
                   
@@ -8176,20 +8296,10 @@
 
   
   
-    
-      
-    
-    <a href="https://github.com/verticecyber/AXIOM-0/raw/master/docs/comece/status.md" title="Exibir fonte desta página" class="md-content__button md-icon">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
-    </a>
-  
 
 
-<div class="admonition info">
-<p class="admonition-title">Selo: evidência · Fonte no repositório: <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code></p>
-<p>Status atual do projeto: Fases 17–25 <code>CLOSED_VERIFIED</code>; Fase 26 <code>CLOSED_VERIFIED</code> após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 CLOSED_VERIFIED nesta publicação (AX-FIRST-CONTACT): aprovada por reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5 (clone completo, suíte dedicada 7 OK; make test 373 + 240 OK exit 0 zero skips; F24+F26 54 OK sob -W error::ResourceWarning; ./axiom 100755, recibos tipados e mapa de versões conferidos pelo peer). Parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. Fase 29 CLOSED_VERIFIED nesta publicação (AX-DIAGNOSTICS, AX-LSP-SMT-001): aprovada por reauditoria peer independente do HEAD c9be9b4fdf2b80882329795c46de15c5adcaf06f (clone completo, suítes F29+F26+F27+F28 72 OK; make test 385 + 252 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; BF29-PEER-01 do CONSTRUCT fechado). Parecer: docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md. Fase 30 CLOSED_VERIFIED nesta publicação (AX-CONTEXT-JOURNAL, ERR_CONTEXT_BUDGET_TOO_SMALL): aprovada por reauditoria peer independente do HEAD 1ed7f85ea11072268841b601761b01b628e9ef79 (clone completo, suítes F30+F29+F26+F27+F28 84 OK; make test 397 + 264 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; sweep de orçamento e journal reexecutados pelo peer). Parecer: docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md. Fase 31 CLOSED_VERIFIED nesta publicação (AX-EDIT-ALGEBRA, SUGGESTED_EDIT_OP): aprovada por reauditoria peer independente do HEAD 6164fcd74b519910e2fab93360af87148f65d949 (clone completo, suítes F31+F30+F29+F26+F27+F28 97 OK; make test 410 + 277 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; rejeições de worker/token e adulteração de clearance reexecutadas pelo peer). Parecer: docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md. Fase 32 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE, ERR_INVALID_CHALLENGE_PROOF): aprovada por reauditoria peer independente R2 do HEAD 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 (parecer: docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md); máquina de estados de negociação !AXIOM-MSG v0.3 in-process, canal autenticado modelado por flag (authenticated_channel=True), transporte mTLS real (handshake TLS/validação de certificado) fora do escopo da Fase 32, verificação zero-trust de CHALLENGE_SPEC no Z3 do arquiteto com quota anti-bluff, counter-budget com fill provado, escalação ?ask estruturada e revisão de política assinada registrada no journal. Limites do veredito R2: sem canal mTLS real, Pages não verificado, resíduos declarados fora do critério; Fase 33 CLOSED_VERIFIED nesta publicação (AX-TRANSPORT-REAL): aprovada por reauditoria peer independente R2 do HEAD 4c30ed3b29c379fe2e4a260eaf70d7a9e136939d (parecer: docs/project/auditoria-fase33/AX-PHASE33-002_VEREDITO_PEER_R2.md); canal mTLS real TLS&gt;=1.3 com CERT_REQUIRED e binding por SHA-256 do certificado do peer vinculado ao DID (verify_peer_binding fail-closed antes de qualquer frame), negociação bilateral sobre socket TLS com binding registrado no journal (generator.channel), e cliente MCP real subprocesso stdio (initialize/tools/list/tools/call contra axiom mcp). As cinco correções obrigatórias do R2 foram aplicadas nesta promoção (validador único de escalação, paths PEM tipados, timeout MCP validado, MtlsBinding fechado por construção). Limites do veredito R2: PKI efêmera de loopback, par TLS em threads, MCP contra o servidor do próprio repo, Pages não verificado, runs live pendentes; Fase 34 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE-MP): aprovada por reauditoria peer independente R1 do HEAD 5c2fda961913719a1f7f291a340bd925374d3794 (parecer: docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md); negociação bilateral entre processos separados sobre mTLS TCP real com PKI do operador e binding cunhado nas duas pontas (verify_peer_binding), driver axiom negotiate com journal assinado do arquiteto; Fases 26–33 CLOSED_VERIFIED herdadas. Limites do veredito R1: sem garantia de freshness cross-session (frames sem nonce além do target; replay de challenge/accept da mesma spec aceito, sem ganho de privilégio), repointing de binding via object.<strong>setattr</strong> falha na validação por snapshot (introspecção/token privado permanece resíduo in-process declarado), processos loopback na mesma máquina, Pages não verificado, runs live pendentes; Fase 35 CLOSED_VERIFIED nesta publicação (AX-DOC-EXAMPLES): aprovada por reauditoria peer independente R2 do HEAD 348685d2d677a27aefa08cad8809c21df12c159e (parecer: docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md); documentação completa atualizada inclusive no site, com seção Exemplos práticos e 30 casos de uso reais executáveis em examples/casos_de_uso/ verificados pela CLI completa ponto a ponto da linguagem e travados por manifesto (fontes, comandos de fluxo e status do índice); Fases 26–34 CLOSED_VERIFIED herdadas. Limites do veredito R2: deploy no Pages não verificado, fluxo negotiate coberto pela suíte F34; Fase 36 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.</p>
-</div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../comece/status/">Fases 17–35 CLOSED_VERIFIED · Fase 36 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/REMEDIATION_STATUS_v0.9.0-alpha.md" rel="noopener">Fonte: <code>REMEDIATION_STATUS_v0.9.0-alpha.md</code></a><a class="ax-status-bar__ai" href="../llms.txt">AI-only</a></div>
+
 <h1 id="axiom-0-v090-alpha-adversarial-remediation-checklist-ax-plan-001-v51">AXIOM-0 <code>v0.9.0-alpha</code> Adversarial Remediation Checklist (<code>AX-PLAN-001 v5.1</code>)<a class="headerlink" href="#axiom-0-v090-alpha-adversarial-remediation-checklist-ax-plan-001-v51" title="Permanent link">&para;</a></h1>
 <p>Single source of truth for phase status, mirrored in <code>README.md</code> and the site (see <code>docs/project/SITE_BLUEPRINT.md</code>). Phases 17–25 are <code>CLOSED_VERIFIED</code> — Phase 20 closed by external re-audit approval of Round 4 on commit <code>c89b6b7</code> (2026-12-13), after Rounds 1–3 were rejected; Phase 21 (<code>AX-MERKLE-SEC</code>) closed by peer re-audit approval on commit <code>65d479f</code> (2026-12-14; 242 tests OK, 15 expected failures, exhaustive decoder fuzz with zero bypasses — verdict archived in <code>docs/project/auditoria-fase21/AX-PHASE21-001_VEREDITO_PEER.md</code>; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, and the <code>requirements.lock</code> incompleteness found by the auditor was fixed in the promotion commit); Phase 22 (<code>AX-NATIVE-SAFE</code>) closed by peer re-audit approval, round 2, on commit <code>71eab72</code> (2026-12-14; round 1 rejected with 2 executable blockers — vacuous <code>INTERVAL_VERIFIED</code> and prohibited-profile gate — both closed and re-audited with off-script variants; full suite 259 tests OK, 10 expected failures Phases 23–25; verdict archived in <code>docs/project/auditoria-fase22/AX-PHASE22-001_VEREDITO_PEER_R2.md</code>; declared caveat: same-family auditor, cross-family confirmation desirable as a note); Phase 23 (<code>AX-BACKEND-PARITY</code>) closed by peer re-audit approval on commit <code>3d03410</code> (2026-12-14; 265 tests OK, 7 expected failures Phases 24–25, auditor differential fuzz 600 cases with zero divergences — verdict archived in <code>docs/project/auditoria-fase23/AX-PHASE23-001_VEREDITO_PEER.md</code>; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, Wasm DDIV conservative intermediate trap accepted as documented fail-closed divergence, AArch64/GPU codegen-only without execution); Phase 24 (<code>AX-PROTO-ZERO-TRUST</code>) closed by peer re-audit approval, round 2, on commit <code>794aeed</code> (2026-12-14; round 1 rejected with one executable blocker — worker self-promotion to architect via self-minted root token — closed semantically by deriving the role from operator-configured architect issuer DIDs and re-audited with off-script variants; full suite 279 tests OK with 2 expected failures (Phase 25), auditor fuzz 2,000 vectors clean — verdict archived in <code>docs/project/auditoria-fase24/AX-PHASE24-001_VEREDITO_PEER_R2.md</code>; declared caveats: same-family auditor cross-family confirmation desirable as a note, localhost-only network scope in this round). Phase 25 (<code>AX-EVAL-REAL</code>) closed by peer re-audit approval, round 2, on commit <code>8103b9c</code> (2026-12-14; round 1 rejected with one executable blocker — a dead endpoint still emitted <code>empirical_claim=True</code> with <code>pass_at_2_pct=16.0</code> from the four deterministic special mechanisms counted in the live denominator; fixed by counting only standard tasks with a responded transport and at least one LLM-solved task, specials reported separately, and re-audited with off-script variants (dead endpoint, garbage-only fake, HTTP 500, invalid JSON, partial 5/21 control); full suite 297 tests OK with zero expected failures — the frozen matrix is entirely green — verdicts archived in <code>docs/project/auditoria-fase25/AX-PHASE25-001_VEREDITO_PEER_R1.md</code> and <code>_R2.md</code>; declared caveats: same-family auditor cross-family confirmation desirable as a note, and external execution still pending (live runs under AX-EVAL-PROTO-001 with a real endpoint, Rust arm with rustc, real cl100k counting with tiktoken — all fail-closed <code>unavailable</code> until executed; the published held-out set will need unpublished successor tasks for future live runs to count as held-out). The remediation cycle Phases 17–25 is complete. Post-cycle note (2026-12-14): a full adversarial audit on <code>81b0af4</code> confirmed three P0s (SMT <code>PROVED</code> without POST, <code>PROVED</code> with no feasible normal exit, C11 POST-truncation constant binary) and cache-symlink/site P1s; all reproduced before fixing and corrected with regressions in <code>tests/adversarial/test_postcycle_audit_regression_suite.py</code> (suite now 331 tests OK at Phase 26 delivery, 1 skipped for absent Node (playground JS execution); report in <code>docs/project/auditoria-pos-ciclo/AX-POSTCYCLE-001_RELATORIO.md</code>).</p>
 <p>Phases 17 through 25 are completed and externally re-audited (<code>CLOSED_VERIFIED</code>); the remediation cycle is closed (external live-execution pendencies declared in the Phase 25 verdict remain pending):</p>
@@ -8212,7 +8322,8 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 32 (<code>AX-NEGOTIATE</code> — <code>CLOSED_VERIFIED</code>, peer R2):</strong> typed inter-agent negotiation assisted by Z3 (<code>axiomc/negotiation.py</code>, <code>!AXIOM-MSG v0.3</code> in-process; authenticated channel modelled by flag <code>authenticated_channel=True</code>, axucan2 Ed25519 delegation from Phase 24; real mTLS transport (TLS handshake/certificate validation) out of scope for Phase 32), extending the ?hole lifecycle with five auditable frames — <code>MSG_PROPOSE_SPEC</code> (signed <code>!AXIOM-CONTEXT</code>), <code>MSG_CHALLENGE_SPEC</code> (<code>WITNESS_OVERFLOW_REQUIRED</code> / <code>PRE_POST_CONTRADICTION</code> / <code>BUDGET_LOWER_BOUND_UNSAT</code> + witness (worker <code>.smt2</code> artifacts are discarded, never trusted and never persisted in the accepted record), independently re-executed by the architect's Z3 within 2s via the spec-derived obligation; unconfirmed refutations rejected as <code>ERR_INVALID_CHALLENGE_PROOF</code> and counted against the worker quota, fail-closed anti-bluff), <code>MSG_COUNTER_BUDGET</code> (fill proven 100% PRE⇒POST before quoting a larger envelope, with DECREASES/telemetry evidence), <code>MSG_ESCALATE_UNCERTAIN</code> (structured <code>?ask</code> suspending synthesis until signed disambiguation), and <code>MSG_ACCEPT_POLICY</code> (signed architect revision recorded in the journal with the motivating challenge proof, or rejection closing the delegation). Deterministic internal benchmark <code>evals/run_negotiation_evals.py</code> measures formal detection and token economy vs blind retries (no LLM claim). Acceptance locked by <code>tests/adversarial/test_phase32_negotiation_suite.py</code>. Closed by independent peer re-audit R2 on HEAD <code>69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2</code> (verdict: <code>docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md</code>); declared limits: no real mTLS channel (in-process session), GitHub Pages not verified, declared residuals out of criterion. Phase 33 was subsequently closed as <code>CLOSED_VERIFIED</code> (entry below).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 33 (<code>AX-TRANSPORT-REAL</code> — <code>CLOSED_VERIFIED</code>, peer R2):</strong> real mTLS transport (<code>axiomc/mtls_channel.py</code>): TLS &gt;= 1.3 contexts with mandatory peer certificates (<code>CERT_REQUIRED</code>), handshake completed over TCP before any <code>!AXIOM-MSG</code> frame, and peer binding by SHA-256 fingerprint of the DER certificate tied to the expected DID (<code>verify_peer_binding</code>, fingerprint-&gt;DID map; no certificate, foreign CA or mismatched fingerprint fails closed before any frame). The Phase 32 negotiation runs bilaterally over the TLS socket via <code>receive_frame</code> (signature, closed envelope, sender DID and state verified before any transition; bluff challenges received over the wire cost the same quota strike) with the binding recorded in the journal (<code>generator.channel</code>); wire counters carry the fill source and are re-proven PRE⇒POST before any transition (missing/oversized/hash-mismatched/unproved wire counters consume worker quota strikes), every received frame is bound to the session hole (and to the proposed context hash, with types checked before hashing), and <code>tls_binding</code> is accepted only socket-minted and immutable (<code>MtlsBinding</code>, loose dicts refused). The local counter/escalation paths share the same typed guards (non-string or oversized fills, non-dict question schemas and empty policy clauses refused before any signing or mutation), TLS context creation failures surface as typed <code>MtlsChannelError</code>, and MCP client requests carry a hard timeout. Real MCP client (<code>axiomc/mcp_client.py</code>) spawning <code>axiom mcp</code> as a subprocess and speaking JSON-RPC 2.0 over stdio (<code>initialize</code>/<code>tools/list</code>/<code>tools/call</code>) against the real server process, no in-process calls. Acceptance locked by <code>tests/adversarial/test_phase33_transport_suite.py</code>. Closed by independent peer re-audit R2 on HEAD <code>4c30ed3b29c379fe2e4a260eaf70d7a9e136939d</code> (verdict: <code>docs/project/auditoria-fase33/AX-PHASE33-002_VEREDITO_PEER_R2.md</code>), carrying its five mandatory promotion corrections; declared limits: ephemeral loopback PKI, Pages not verified, live runs pending endpoint/keys. Phase 34 was subsequently closed as <code>CLOSED_VERIFIED</code> (entry below).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 34 (<code>AX-NEGOTIATE-MP</code> — <code>CLOSED_VERIFIED</code>, peer R1):</strong> real multi-process negotiation (<code>axiomc/negotiation_mp.py</code>, CLI <code>axiom negotiate --role server|client</code>) closing the Phase 33 declared limit of a TLS pair in threads on one machine: architect server process and worker client process exchange the full Phase 32 protocol over real mTLS TCP with operator PKI files, each side pinning the peer certificate fingerprint to the expected DID (<code>verify_peer_binding</code> before any frame; Phases 26–33 <code>CLOSED_VERIFIED</code> inherited). Challenge/counter/escalation actions are re-verified by the architect process (Z3 proof, fill proof, target/context binding, quota strikes) before any transition; the architect journal is Ed25519-signed with the minted <code>generator.channel</code> binding and the client journal records the peer channel unsigned. Typed CLI contract: JSON summary on stdout, typed JSON error on stderr with rc=2 and no journal on handshake/binding/proof failure. Acceptance locked by <code>tests/adversarial/test_phase34_multiproc_suite.py</code>. Closed by independent peer re-audit R1 on HEAD <code>5c2fda961913719a1f7f291a340bd925374d3794</code> (verdict: <code>docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md</code>), carrying its three mandatory promotion corrections; declared freshness limit: no nonce or cross-session binding beyond target (challenge/accept replay for the same spec accepted; signer already authenticated, no privilege gain, no freshness guarantee), and minted-binding <code>object.__setattr__</code> repointing fails snapshot validation (private-token introspection remains the declared in-process residual). Phase 35 was subsequently closed as <code>CLOSED_VERIFIED</code> (entry below).</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 35 (<code>AX-DOC-EXAMPLES</code> — <code>CLOSED_VERIFIED</code>, peer R2):</strong> complete documentation refresh including the generated site, built around thirty real executable use cases in <code>examples/casos_de_uso/</code> (<code>manifest.json</code> source of truth), one per language point: integer fundamentals (bounded add/sub/div/max/clamp/mean), limits and overflow (bounded mul, overflow-rejected sum with SMT witness, absolute, monotonic accumulator, sentinel division), flow (sign, age bands, progressive discount, loops with INV/DECREASES/Steps), types (Record CONSTRUCT/PROJECT, Approved/Rejected union, Decimal money, bit masks), composition (CALL between proved nodes, @cap audit effect, ?hole contract consumed by a node, local channel, embedded TEST vectors) and tool workflows (context pack + signed journal, verified surgical edit, negotiation anti-bluff over a contradictory spec, content-addressed <code>#h3_</code> registry). Every capsule is verified through the full CLI path (<code>axiom check</code>, static/policy/profile gates + SMT) with its manifest-declared aggregate status (proved and intentional <code>PARTIAL_REJECTED</code> rejections; the @cap case ships its architect policy file and is checked with <code>--policy</code>); the new site section “Exemplos práticos” (<code>docs/project/04_Exemplos_e_Casos_de_Uso/</code>) carries the exact <code>.ax</code> sources and every displayed manifest field, drift-locked by the dedicated suite, including the real tool-flow commands for the context/edit/negotiate/registry cases. Acceptance locked by <code>tests/adversarial/test_phase35_examples_suite.py</code>. Closed by independent peer re-audit R2 on HEAD <code>348685d2d677a27aefa08cad8809c21df12c159e</code> (verdict: <code>docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md</code>), carrying its two mandatory promotion corrections; declared limits: GitHub Pages deploy not verified (generated tree byte-verified), negotiate flow covered for real by the Phase 34 suite. Phase 36 remains PLANNED.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <strong>Phase 35 (<code>AX-DOC-EXAMPLES</code> — <code>CLOSED_VERIFIED</code>, peer R2):</strong> complete documentation refresh including the generated site, built around thirty real executable use cases in <code>examples/casos_de_uso/</code> (<code>manifest.json</code> source of truth), one per language point: integer fundamentals (bounded add/sub/div/max/clamp/mean), limits and overflow (bounded mul, overflow-rejected sum with SMT witness, absolute, monotonic accumulator, sentinel division), flow (sign, age bands, progressive discount, loops with INV/DECREASES/Steps), types (Record CONSTRUCT/PROJECT, Approved/Rejected union, Decimal money, bit masks), composition (CALL between proved nodes, @cap audit effect, ?hole contract consumed by a node, local channel, embedded TEST vectors) and tool workflows (context pack + signed journal, verified surgical edit, negotiation anti-bluff over a contradictory spec, content-addressed <code>#h3_</code> registry). Every capsule is verified through the full CLI path (<code>axiom check</code>, static/policy/profile gates + SMT) with its manifest-declared aggregate status (proved and intentional <code>PARTIAL_REJECTED</code> rejections; the @cap case ships its architect policy file and is checked with <code>--policy</code>); the new site section “Exemplos práticos” (<code>docs/project/04_Exemplos_e_Casos_de_Uso/</code>) carries the exact <code>.ax</code> sources and every displayed manifest field, drift-locked by the dedicated suite, including the real tool-flow commands for the context/edit/negotiate/registry cases. Acceptance locked by <code>tests/adversarial/test_phase35_examples_suite.py</code>. Closed by independent peer re-audit R2 on HEAD <code>348685d2d677a27aefa08cad8809c21df12c159e</code> (verdict: <code>docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md</code>), carrying its two mandatory promotion corrections; declared limits: GitHub Pages deploy not verified (generated tree byte-verified), negotiate flow covered for real by the Phase 34 suite. Phase 36 was subsequently delivered <code>READY_FOR_REAUDIT</code> (bullet below).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Phase 36 (<code>AX-SITE-TRUTH-AND-AI-FIRST</code> — <code>READY_FOR_REAUDIT</code>, not promoted):</strong> single truth on the live site and a real AI-only surface, with zero new dependencies (<code>requirements.lock</code> untouched). Builder: <code>content.action.view</code> removed (no more broken <code>raw/master</code> links); source override without data-md-component="source" (no <code>releases/latest</code> fetch, no star/fork counters; overrides copy purged from output); the 6.2KB status wall per page replaced by a compact one-line status/provenance bar (full ledger only on <code>comece/status/</code>); embedded Pygments <code>.ax</code> lexer applied post-build with byte-for-byte text parity asserted; status badges, light+dark palette, mobile-safe code/tables, exactly one <code>&lt;h1&gt;</code> per page (404 included); search separator preserving <code>_</code>/<code>#</code> tokens (index shrank from 3,952,130 to ~2.5MB); generated <code>llms.txt</code> AI-only index. Live surfaces synced: <code>docs/study/status.html</code> (17–35 Closed (Verified), F36 READY_FOR_REAUDIT, F37 Planned; short mobile search placeholder), <code>docs/llms.txt</code>, root <code>llms.txt</code>, <code>AGENTS.md</code>. Post-F35 honesty: cases 08/12/27/29/30 corrected (real journal hashes with both budget behaviors executed, real witness parameter <code>base</code> with valid shell variables, Merkle-only integrity claim for the registry flow, no fixed solver witness), <code>axiom run</code> typed rejection (rc=1, no traceback), overflow-domain notes, proved <code>OUT == x</code> channel post. Acceptance locked by <code>tests/adversarial/test_phase36_site_truth_suite.py</code>. Gate: <code>READY_FOR_REAUDIT</code> → external re-audit reruns the site-truth probes (PLAN §16 Fase 36); <code>CLOSED_VERIFIED</code> barred pending it. Phase 37 remains PLANNED.</li>
 </ul>
 <h3 id="phase-26-r11-validation">Phase 26 R11 validation<a class="headerlink" href="#phase-26-r11-validation" title="Permanent link">&para;</a></h3>
 <p>The final make test gate passed with 350 main-discovery tests and 217 adversarial-discovery tests, zero failures and zero skips (Python 3.14.4, Node v22.20.0, gcc 15.2.0, Z3 4.13.4). The first integrated run exposed a QF_BV-Decimal128 timeout at 2000 ms; the per-obligation timeout now matches the existing 5000 ms capsule ceiling and remains fail-closed. Phase 26 is still READY_FOR_REAUDIT; CLOSED_VERIFIED remains barred pending independent re-audit; Phase 27 remains PLANNED.</p>
@@ -8270,6 +8381,9 @@
 <p>Phase 35 delivered on the closed Phase 26–34 base and subsequently closed <code>CLOSED_VERIFIED</code> by independent peer re-audit R2 on HEAD <code>348685d2d677a27aefa08cad8809c21df12c159e</code>: a complete documentation refresh including the generated site, anchored on thirty real executable use cases in <code>examples/casos_de_uso/</code> driven by <code>manifest.json</code> (one per language point — integer fundamentals, limits/overflow with an SMT-witnessed rejection, flow and loops with INV/DECREASES, Record/union/Decimal/bit types, CALL/@cap/?hole/channel composition, embedded TEST vectors, and the context+journal, surgical-edit, negotiation and registry workflows). Every capsule is parsed and verified by the real SMT pipeline with its manifest-declared status, proved and intentional rejections alike; the new “Exemplos práticos” site section carries the exact <code>.ax</code> sources, drift-locked by <code>tests/adversarial/test_phase35_examples_suite.py</code>. <code>CLOSED_VERIFIED</code> was granted only after independent peer re-audit R2 (HEAD <code>348685d2d677a27aefa08cad8809c21df12c159e</code>; verdict archived in <code>docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md</code>). Phase 36 remains PLANNED. Evidence: <code>docs/project/auditoria-fase35/AX-PHASE35-001_RELATORIO.md</code>.</p>
 <h3 id="phase-35-closure-independent-peer-re-audit-r2">Phase 35 closure (independent peer re-audit R2)<a class="headerlink" href="#phase-35-closure-independent-peer-re-audit-r2" title="Permanent link">&para;</a></h3>
 <p>Independent peer re-audit <strong>approved</strong> Phase 35 on published HEAD <code>348685d2d677a27aefa08cad8809c21df12c159e</code> (complete clone, venv <code>--require-hashes</code>, Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4) and closed it as <code>CLOSED_VERIFIED</code> in this publication. Verdict archived in <code>docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md</code>. Peer evidence on <code>348685d2</code>: suites F35+F34+F33+F32+F31+F30+F29+F26+F27+F28 154 OK; <code>make test</code> 467 + 334 OK zero skips; F24+F26+F33+F34+F35 90 OK under <code>-W error::ResourceWarning</code>; builder strict rc=0 byte-identical. The promotion carries the two mandatory R2 corrections (case-27 journal prints the real <code>TRUNCATED:</code> ledger at budget 1000 and fails closed at 50, both executed by the suite; exact tool-flow commands and per-case index status lines drift-locked against the manifest) locked by additive counterproofs in the Phase 35 suite; any count above the R2 numbers on the promotion HEAD comes from those additive tests only. Declared limits, unsoftened: GitHub Pages deploy not verified (the generated tree is byte-verified); the negotiate flow is covered for real by the Phase 34 suite. Phase 36 remains PLANNED.</p>
+<p>Phase 36 was subsequently delivered <code>READY_FOR_REAUDIT</code> (below).</p>
+<h3 id="phase-36-delivery-ax-site-truth-and-ai-first">Phase 36 delivery (AX-SITE-TRUTH-AND-AI-FIRST)<a class="headerlink" href="#phase-36-delivery-ax-site-truth-and-ai-first" title="Permanent link">&para;</a></h3>
+<p>Phase 36 delivered <code>READY_FOR_REAUDIT</code> on the closed Phase 26–35 base, with zero new dependencies. The documentation builder no longer ships broken <code>raw/master</code> view links or the GitHub releases fetch (theme actions removed; source override without the component marker; overrides copy purged from output); the per-page 6.2KB status wall is now a compact one-line bar (full ledger only on the status page), shrinking the search index from 3,952,130 to ~2.5MB while the corrected separator makes <code>_</code>/<code>#</code> tokens (<code>casos_de_uso</code>, <code>#h3_</code>, <code>DECREASES</code>) actually searchable. <code>.ax</code> blocks are highlighted by an embedded Pygments lexer with byte-for-byte text parity asserted in the build; status badges, light+dark palette, mobile-safe tables/code and exactly one <code>&lt;h1&gt;</code> per page land with it. The long-stale live surfaces (<code>docs/study/status.html</code>, <code>docs/llms.txt</code>, root <code>llms.txt</code>, <code>AGENTS.md</code>) now agree with the repo status, and the build emits an AI-only <code>llms.txt</code>. The post-F35 honesty items are closed: cases 08/12/27/29/30 corrected, <code>axiom run</code> fails typed on unproved modules, overflow-domain notes, proved channel identity. Acceptance is locked by <code>tests/adversarial/test_phase36_site_truth_suite.py</code>. <code>CLOSED_VERIFIED</code> remains barred pending independent re-audit rerunning the site-truth probes on the published HEAD. Phase 37 remains PLANNED. Evidence: <code>docs/project/auditoria-fase36/AX-PHASE36-001_RELATORIO.md</code>.</p>
 
 
 
@@ -8360,7 +8474,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.path", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
