@@ -150,6 +150,39 @@ python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --
 python3 -B -m unittest discover -s tests -p "test_*.py" -v
 ```
 
+## Practical examples (30 real use cases)
+
+Thirty executable capsules in
+[`examples/casos_de_uso/`](https://github.com/verticecyber/AXIOM-0/tree/main/examples/casos_de_uso)
+— one per language point — each verified through the full
+`axiom check` CLI path (static/policy/profile gates + Z3) and indexed
+by [`manifest.json`](https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/manifest.json):
+
+- **Fundamentals:** bounded add/sub/div/max/clamp/mean with contracts.
+- **Limits & overflow:** bounded multiply, an overflow-rejected sum
+  with its SMT witness, absolute value, monotonic accumulator.
+- **Flow & loops:** sign/age-band/discount selection by arithmetic
+  masks, loops with `INV`/`DECREASES` termination proofs.
+- **Types:** `Record` CONSTRUCT/PROJECT, Approved/Rejected unions,
+  fixed-scale `Decimal<2>` money, bit-field extraction.
+- **Composition:** `CALL` between proved nodes, `@cap` audit effects,
+  `?hole` contracts, local channels, embedded `TEST` vectors.
+- **Agent workflows:** context briefing + signed journal, verified
+  surgical edits, Z3-assisted negotiation (anti-bluff), and the
+  content-addressed `#h3_` registry.
+
+Try one:
+
+```bash
+axiom check examples/casos_de_uso/01_soma_limitada.ax --json
+axiom run examples/casos_de_uso/15_soma_ate_n.ax --ints 10
+axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json   # correct rejection, with witness
+```
+
+The [generated documentation](https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/)
+presents every case with its real problem, exact source, verification
+command and proved guarantee.
+
 The toolchain also exposes an MCP server (`axiom mcp`) so agents can
 check capsules, run them, generate scoped GBNF grammars and synthesize
 constants without leaving their loop.
