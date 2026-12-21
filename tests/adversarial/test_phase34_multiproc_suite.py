@@ -375,7 +375,7 @@ class TestPhase34Multiproc(unittest.TestCase):
         self.assertEqual(len(_readme_rows), 1)
         _rem = read("REMEDIATION_STATUS_v0.9.0-alpha.md")
         _rem_bullet = [ln for ln in _rem.splitlines()
-                       if ln.startswith("- [ ] **Phase 34 ")]
+                       if ln.startswith("- [x] **Phase 34 ")]
         self.assertEqual(len(_rem_bullet), 1)
         _rem_section = _rem.split("### Phase 34 delivery (AX-NEGOTIATE-MP)", 1)[1]
         _plan = read("docs/project/01_Planejamento_e_Roadmap/"
@@ -392,19 +392,26 @@ class TestPhase34Multiproc(unittest.TestCase):
         _banned = ("uncommitted", "unpushed", "not committed", "not yet committed",
                    "sem commit/push", "ainda não foi commitada", "permanece local",
                    "remains local", "aguardando aprovação", "awaiting owner approval",
-                   "Phase 34 remains PLANNED", "Fase 34 PLANNED")
+                   "Phase 34 remains PLANNED", "Fase 34 PLANNED",
+                   "Fase 34 permanece READY_FOR_REAUDIT",
+                   "Phase 34 remains READY_FOR_REAUDIT",
+                   "CLOSED_VERIFIED` barred", "CLOSED_VERIFIED` vedado")
         for _name, _text in _surfaces.items():
             _low = _text.lower()
             for _phrase in _banned:
                 self.assertNotIn(_phrase.lower(), _low,
                                  f"{_name} stale/pending claim: {_phrase}")
-            self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("CLOSED_VERIFIED", _text, _name)
+            self.assertIn("5c2fda961913719a1f7f291a340bd925374d3794", _text, _name)
             self.assertIn("verify_peer_binding", _text, _name)
             self.assertIn("negotiate", _text, _name)
+            self.assertIn("freshness", _text, _name)
         self.assertIn("Fase 35 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("Fase 35 PLANNED", _surfaces["GOV"])
         self.assertIn("axiom negotiate", _surfaces["REPORT"])
+        _verdict = read("docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md")
+        self.assertIn("CLOSED_VERIFIED", _verdict)
+        self.assertIn("5c2fda961913719a1f7f291a340bd925374d3794", _verdict)
 
 
 if __name__ == "__main__":

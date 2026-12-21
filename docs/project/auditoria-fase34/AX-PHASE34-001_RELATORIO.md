@@ -1,7 +1,7 @@
 # AX-PHASE34-001 — Entrega da Fase 34 (AX-NEGOTIATE-MP)
 
 **Base:** Fases 26–33 `CLOSED_VERIFIED` (F33 aprovada na reauditoria peer R2 sobre `4c30ed3b29c379fe2e4a260eaf70d7a9e136939d`, promoção em `aad5386`)
-**Estado:** Fase 34 `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` vedado até reauditoria independente; Fase 35 PLANNED.
+**Estado:** Fase 34 `CLOSED_VERIFIED` por reauditoria peer independente R1 do HEAD `5c2fda961913719a1f7f291a340bd925374d3794` (veredito: `AX-PHASE34-002_VEREDITO_PEER_R1.md`); Fase 35 PLANNED.
 **Escopo:** aberto por decisão do dono em 2026-12-20, fechando o limite declarado da Fase 33 (par TLS em threads na mesma máquina). Sem novos opcodes.
 
 ## Escopo entregue (`axiomc/negotiation_mp.py`, CLI `axiom negotiate`)
@@ -44,4 +44,10 @@ Ambiente: Python 3.14.4, Node v22.20.0 (PATH explícito do nvm), gcc
 15.2.0, Z3 4.13.4. Os números finais da árvore publicada são
 reportados no relatório de entrega da rodada.
 
-A entrega não promove a fase.
+A entrega original foi `READY_FOR_REAUDIT`; a promoção não foi autoassinada.
+
+## Fechamento (reauditoria peer R1)
+
+A Fase 34 foi aprovada por reauditoria peer independente (R1) sobre o HEAD `5c2fda961913719a1f7f291a340bd925374d3794` e fechada `CLOSED_VERIFIED` nesta publicação; veredito integral arquivado em `AX-PHASE34-002_VEREDITO_PEER_R1.md` (clone completo, venv `--require-hashes`, Python 3.12.3, Node v24.22.1, gcc 13.3.0, Z3 4.13.4). Evidência do peer sobre `5c2fda9`: suítes F34+F33+F32+F31+F30+F29+F26+F27+F28 148 OK; make test 461 + 328 OK, zero skips; F24+F26+F33+F34 84 OK sob `-W error::ResourceWarning`; builder byte a byte idêntico. A promoção carrega as três correções obrigatórias do R1: contexto do propose conferido contra o context pack local da sessão receptora antes de transicionar (fontes divergentes falham nas três ações, rc=2, sem journals), preflight de `--journal-out` nas duas roles antes do handshake, e validação por snapshot dos campos do `MtlsBinding` cunhado — tudo travado por contraprovas aditivas nas suítes F33/F34 (contagens acima das do veredito R1 vêm só dessas contraprovas).
+
+Limites declarados do veredito R1, sem suavização: frames não carregam nonce nem vínculo cross-session além do target — replay cross-session de challenge da mesma spec e replay de accept são aceitos (o signatário já está autenticado no canal mTLS; sem ganho de privilégio, mas sem garantia de freshness); repointing de binding cunhado via `object.__setattr__` falha na validação por snapshot, mas forja por introspecção/token privado permanece o resíduo in-process deliberado da família F26; processos separados na mesma máquina via loopback TCP; PKI do operador; Pages não verificado; runs live sob AX-EVAL-PROTO-001 pendentes de endpoint/chaves.
