@@ -34,7 +34,7 @@ Os fluxos das Fases 30–34 sobre os mesmos exemplos: contexto/journal, edição
 
 **Verificar:** `axiom check examples/casos_de_uso/27_contexto_e_jornal.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** O nó está provado sob a SPEC do hole; com o journal de exemplo entregue, budget de 1000 tokens produz o ledger TRUNCATED: de verdade (974/1000) e budget de 50 falha fechado com ERR_CONTEXT_BUDGET_TOO_SMALL — os dois comportamentos são executados e travados pela suíte.
+**O que a prova garante.** O nó está provado sob a SPEC do hole; com o journal de exemplo entregue, budget de 1000 tokens produz o ledger TRUNCATED: de verdade (932/1000) e budget de 50 falha fechado com ERR_CONTEXT_BUDGET_TOO_SMALL — os dois comportamentos são executados e travados pela suíte.
 
 **Pontos da linguagem:** `axiom context`, `.axjournal.json`, `?hole + @node`.
 
@@ -46,7 +46,7 @@ Os fluxos das Fases 30–34 sobre os mesmos exemplos: contexto/journal, edição
 # briefing completo com a proveniência do journal (sem teto apertado):
 axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 4000 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
 
-# budget intermediário: o pack imprime 974/1000 e o ledger TRUNCATED: declara o que ficou de fora:
+# budget intermediário: o pack imprime 932/1000 e o ledger TRUNCATED: declara o que ficou de fora:
 axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 1000 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
 
 # budget abaixo do P0+header: ERR_CONTEXT_BUDGET_TOO_SMALL, fail-closed, sem corte silencioso:
@@ -118,25 +118,31 @@ axiom check /tmp/div_guarded.ax --json
 
 **Experimente.** Rode o par axiom negotiate sobre este arquivo e um cliente challenge: o arquiteto confirma a contradição antes de aceitar.
 
-**Fluxo real (negociação multi-processo).** O par abaixo usa PKI do operador (ver Fase 34); o resumo é a forma abreviada:
+**Fluxo real (negociação multi-processo).** Pré-requisitos de PKI do operador: uma CA, um certificado de servidor (SAN `localhost`/127.0.0.1), um de cliente, o ecossistema de chaves Ed25519 de arquiteto/worker e `trust_roots.json` com as duas raízes (a pasta de exemplo da Fase 34 mostra a montagem completa):
 
 ```bash
-# arquiteto (servidor) — anuncia a porta efêmera em JSON:
+DID_ARQ="<did-do-arquiteto>"
+DID_WRK="<did-do-worker>"
+PORTA=0   # o servidor anuncia a porta efêmera em JSON na primeira linha
+
+# arquiteto (servidor) — anuncia a porta em JSON:
 axiom negotiate --role server --source examples/casos_de_uso/29_negociacao_spec.ax \
-  --hole '#preco_final' --architect-did <DID_ARQ> --worker-did <DID_WRK> \
+  --hole '#preco_final' --architect-did "$DID_ARQ" --worker-did "$DID_WRK" \
   --trust trust_roots.json --signing-key arch.pem \
   --cert srv.pem --key srv.key.pem --ca ca.pem --peer-cert cli.pem \
-  --journal-out server.axjournal.json --port 0
+  --journal-out server.axjournal.json --port "$PORTA"
 
-# worker (cliente) — refuta a spec contraditória com prova Z3:
+# worker (cliente) — refuta a spec contraditória; o witness usa o nome REAL do parâmetro (base):
 axiom negotiate --role client --source examples/casos_de_uso/29_negociacao_spec.ax \
-  --hole '#preco_final' --architect-did <DID_ARQ> --worker-did <DID_WRK> \
+  --hole '#preco_final' --architect-did "$DID_ARQ" --worker-did "$DID_WRK" \
   --trust trust_roots.json --signing-key wrk.pem \
   --cert cli.pem --key cli.key.pem --ca ca.pem --peer-cert srv.pem \
-  --host 127.0.0.1 --port <PORTA> --server-name localhost \
+  --host 127.0.0.1 --port "$PORTA" --server-name localhost \
   --action challenge --challenge-kind PRE_POST_CONTRADICTION \
-  --witness-json '{"x": 1}' --journal-out client.axjournal.json
+  --witness-json '{"base": 1}' --journal-out client.axjournal.json
 ```
+
+Comportamento exato do driver: cada ponta anuncia/resume `state` no JSON final; o witness é validado pelo cliente honesto localmente (nome inexistente falha a prova local) e, mesmo de um cliente cru que assine o frame direto no socket, o arquiteto **reexecuta a contradição no próprio Z3** e recusa com `ERR_INVALID_CHALLENGE_PROOF` (strike) — o anti-bluff vale no processo real.
 
 ## 30 — Publicação endereçada por conteúdo (#h3_)
 
@@ -161,19 +167,22 @@ axiom negotiate --role client --source examples/casos_de_uso/29_negociacao_spec.
 
 **Verificar:** `axiom check examples/casos_de_uso/30_registro_publicacao.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** O nó está provado; a página traz os comandos reais axiom pkg publish/resolve pelo #h3_ endereçado por conteúdo.
+**O que a prova garante.** O nó está provado; a página traz os comandos reais axiom pkg publish/resolve. A integridade do pacote publicado é por endereço de conteúdo Merkle SHA-256 (#h3_/#pkg3_): o comando demonstrado NÃO assina Ed25519 (signature vazia no pacote de exemplo), portanto não se promete verificação Ed25519 neste fluxo.
 
 **Pontos da linguagem:** `registry`, `#h3_<32hex>`, `axiom pkg publish/resolve`.
 
 **Experimente.** Publique, resolva pelo #h3_ impresso e adulterar um byte do pacote deve ser detectado na resolução.
 
-**Fluxo real (publicação endereçada por conteúdo).**
+**Fluxo real (publicação endereçada por conteúdo).** A integridade aqui é por endereço de conteúdo Merkle SHA-256 (`#h3_`/`#pkg3_`): o comando abaixo **não** assina Ed25519 (o pacote de exemplo sai com `signature` vazia), então nenhuma verificação Ed25519 é prometida neste fluxo — quem precisar de assinatura usa a policy/trust roots do operador (Fases 20/21).
 
 ```bash
-# publica a cápsula provada e imprime o #pkg3_ e os #h3_ do fecho:
-axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry <dir>
+export REG_DIR=/tmp/axiom-registry
+export PKG_HASH='#h3_<hash-impresso-pelo-publish>'
 
-# resolve de volta pelo hash (a assinatura Ed25519 do pacote é conferida):
-axiom pkg resolve '#h3_<32hex>' --registry <dir>
-axiom pkg list --registry <dir>
+# publica a cápsula provada e imprime o #pkg3_ e os #h3_ do fecho:
+axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry "$REG_DIR"
+
+# resolve de volta pelo hash endereçado por conteúdo:
+axiom pkg resolve "$PKG_HASH" --registry "$REG_DIR"
+axiom pkg list --registry "$REG_DIR"
 ```

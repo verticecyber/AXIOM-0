@@ -414,7 +414,11 @@ def main(argv=None) -> int:
             print(wres.telemetry_text)
             return 0 if wres.tag == 0 else 1
         _pol = load_policy_file(args.policy, allow_unsigned_policy=args.allow_unsigned_policy, trusted_keys_path=args.trusted_keys) if args.policy else None
-        _, _, _, receipt = AxiomMerkleCache().invoke_node(prog, node_name=args.node, int_args=int_list, str_arg=args.str, policy=_pol, cap_handler=(lambda c, o, a0, a1: a0) if args.cap_handler == 'identity' else None, allow_mock_infer=args.allow_mock_infer)
+        try:
+            _, _, _, receipt = AxiomMerkleCache().invoke_node(prog, node_name=args.node, int_args=int_list, str_arg=args.str, policy=_pol, cap_handler=(lambda c, o, a0, a1: a0) if args.cap_handler == 'identity' else None, allow_mock_infer=args.allow_mock_infer)
+        except ValueError as _exc:
+            # Unproved module: typed receipt on stderr, rc=1 (never a traceback).
+            print(f"REJECTED: {_exc}", file=sys.stderr); return 1
         print(receipt)
     elif args.cmd == "lens":
         prog = parse_l1(src)

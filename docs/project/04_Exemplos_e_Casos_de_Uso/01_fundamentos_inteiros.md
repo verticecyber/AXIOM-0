@@ -25,7 +25,7 @@ Aritmética básica com contrato: cada nó declara PRE/POST e o Z3 prova a faixa
 
 **Verificar:** `axiom check examples/casos_de_uso/01_soma_limitada.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** Para todo a,b na PRE, a soma não transborda e fica entre 0 e 2000000 — provado no Z3, não testado só em exemplos.
+**O que a prova garante.** Para todo a,b na PRE, a soma não transborda e fica entre 0 e 2000000 — provado no Z3, não testado só em exemplos. Nota: o ADD só é livre de overflow dentro do domínio declarado na PRE; operandos próximos de Int64_MAX transbordam e são rejeitados (caso 08).
 
 **Pontos da linguagem:** `@node`, `IN/OUT Int64`, `PRE/POST`, `ADD`, `TEST`.
 
@@ -54,7 +54,7 @@ Aritmética básica com contrato: cada nó declara PRE/POST e o Z3 prova a faixa
 
 **Verificar:** `axiom check examples/casos_de_uso/02_subtracao_nao_negativa.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** A relação a >= b na PRE basta para provar OUT >= 0 para todos os valores, sem nenhum IF em tempo de execução.
+**O que a prova garante.** A relação a >= b na PRE basta para provar OUT >= 0 para todos os valores, sem nenhum IF em tempo de execução. Nota: o SUB [a, b] só é livre de overflow dentro do domínio declarado na PRE (a <= 1000000); fora dele, extremos como Int64_MIN disparam a trap de overflow.
 
 **Pontos da linguagem:** `SUB`, `PRE relacional (a >= b)`.
 
@@ -185,7 +185,7 @@ Aritmética básica com contrato: cada nó declara PRE/POST e o Z3 prova a faixa
 
 **Verificar:** `axiom check examples/casos_de_uso/06_media.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** Com entradas até 1000000 a soma cabe no Int64 e a média fica na mesma faixa — sem divisão por zero (divisor constante 2).
+**O que a prova garante.** Com entradas até 1000000 a soma cabe no Int64 e a média fica na mesma faixa — sem divisão por zero (divisor constante 2). Nota: o ADD intermediário só é livre de overflow dentro da PRE; operandos próximos de Int64_MAX transbordam e são rejeitados.
 
 **Pontos da linguagem:** `ADD+DIV composição local`, `truncamento`.
 

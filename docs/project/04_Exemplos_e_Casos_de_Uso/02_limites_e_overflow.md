@@ -53,7 +53,7 @@ Onde a linguagem morde: multiplicação limitada, soma que transborda rejeitada 
 
 **Verificar:** `axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json` → esperado `PARTIAL_REJECTED`.
 
-**O que a prova garante.** O verificador rejeita com SMT_ARITH_OVERFLOW_CHECK e uma testemunha concreta (a=6899514627776313310, b=6953558821021546021) que transborda o ADD — nada é executado em produção sem prova.
+**O que a prova garante.** O verificador rejeita com SMT_ARITH_OVERFLOW_CHECK e devolve uma testemunha concreta qualquer (a,b cuja soma excede INT64_MAX dentro da PRE; o solver pode devolver outro par a cada execução, p.ex. a=6899514627776313310, b=6953558821021546021) — nada é executado em produção sem prova.
 
 **Pontos da linguagem:** `overflow Int64 (trap 1005)`, `testemunha SMT`, `fail-closed`.
 
@@ -88,7 +88,7 @@ Onde a linguagem morde: multiplicação limitada, soma que transborda rejeitada 
 
 **Verificar:** `axiom check examples/casos_de_uso/09_absoluto.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** A seleção entre x e -x pela máscara LT prova OUT em [0,1000] para x em ±1000, inclusive nos TESTs negativos.
+**O que a prova garante.** A seleção entre x e -x pela máscara LT prova OUT em [0,1000] para x em ±1000, inclusive nos TESTs negativos. Nota: o SUB [0, x] só é livre de overflow dentro da PRE; x = Int64_MIN negaria para fora do Int64 e dispararia a trap.
 
 **Pontos da linguagem:** `LT máscara`, `SUB/MUL seleção`.
 

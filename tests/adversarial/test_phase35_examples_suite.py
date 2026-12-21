@@ -106,16 +106,21 @@ class TestPhase35Examples(unittest.TestCase):
                 "axiom negotiate --role server --source examples/casos_de_uso/29_negociacao_spec.ax",
                 "axiom negotiate --role client --source examples/casos_de_uso/29_negociacao_spec.ax",
                 "--action challenge --challenge-kind PRE_POST_CONTRADICTION",
-                "axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry <dir>",
-                "axiom pkg resolve '#h3_<32hex>' --registry <dir>"):
+                'axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry "$REG_DIR"',
+                'axiom pkg resolve "$PKG_HASH" --registry "$REG_DIR"'):
             self.assertIn(token, pages, f"tool flow command missing/drifted: {token}")
         # R2 mandatory: the index status line of every case is locked
         # against the manifest (PARTIAL_REJECTED -> PROVED must fail).
         with open(os.path.join(PAGES_DIR, "00_indice.md"), encoding="utf-8") as fh:
             index = fh.read()
+        import re as _re
         for c in _manifest()["cases"]:
-            self.assertIn(f"| {c['group']} | {c['expected']} |", index,
-                          f"index status drift for case {c['id']}")
+            self.assertRegex(
+                index,
+                _re.escape(f"[{c['id']}]") + r".*\|\s*"
+                + _re.escape(c["group"]) + r"\s*\|\s*"
+                + _re.escape(c["expected"]) + r"\s*\|",
+                f"index status drift for case {c['id']}")
 
     def test_case27_context_flows_execute_as_documented(self):
         # R2 mandatory item 1: execute the exact commands the page
@@ -130,7 +135,7 @@ class TestPhase35Examples(unittest.TestCase):
                               cwd=REPO_ROOT)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("TRUNCATED:", proc.stdout)
-        self.assertIn("BUDGET_TOKENS: 974 / 1000", proc.stdout)
+        self.assertIn("BUDGET_TOKENS: 932 / 1000", proc.stdout)
         proc = subprocess.run(base + ["--budget-tokens", "50"],
                               capture_output=True, text=True, timeout=120,
                               cwd=REPO_ROOT)
@@ -140,6 +145,19 @@ class TestPhase35Examples(unittest.TestCase):
             index = fh.read()
         for c in _manifest()["cases"]:
             self.assertIn(c["id"], index)
+
+    def test_axiom_run_unproved_module_typed_error_no_traceback(self):
+        # F36 item 4.1 (case 08): axiom run on an unproved module
+        # emits a typed REJECTED receipt on stderr with rc=1.
+        proc = subprocess.run(
+            [sys.executable, AXIOM_BIN, "run",
+             os.path.join(EXAMPLES_DIR, "08_soma_transbordante_rejeitada.ax"),
+             "--ints", "1,2"],
+            capture_output=True, text=True, timeout=300, cwd=REPO_ROOT)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("REJECTED:", proc.stderr)
+        self.assertIn("SMT_ARITH_OVERFLOW_CHECK", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
 
     def test_phase35_status_claims_describe_delivered_state(self):
         import importlib.util as _ilu

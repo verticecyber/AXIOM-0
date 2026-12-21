@@ -1,39 +1,314 @@
 {
   "format": "axjournal-v1",
-  "capsule_merkle_id": "#h3_00000000000000000000000000000000",
-  "generator": {"agent_did": "did:ax:worker", "model_id": "example-only", "temperature": 0.0, "seed": 0},
-  "context_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "capsule_merkle_id": "#h3_09b8e5f625754cfe3f06a7bdea4df9a2",
+  "generator": {
+    "agent_did": "did:ax:worker",
+    "model_id": "example-only",
+    "temperature": 0.0,
+    "seed": 0
+  },
+  "context_sha256": "7ea84de542157e062adcaa25ae26f8ab421da0d2d8cf88499a67f4c0cd7f23d6",
   "rejected_attempts": [
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_0", "z3_witness": {"x": 0}, "fault_slice": ["instruction_0 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_1", "z3_witness": {"x": 1}, "fault_slice": ["instruction_1 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_2", "z3_witness": {"x": 2}, "fault_slice": ["instruction_2 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_3", "z3_witness": {"x": 3}, "fault_slice": ["instruction_3 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_4", "z3_witness": {"x": 4}, "fault_slice": ["instruction_4 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_5", "z3_witness": {"x": 5}, "fault_slice": ["instruction_5 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_6", "z3_witness": {"x": 6}, "fault_slice": ["instruction_6 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_7", "z3_witness": {"x": 7}, "fault_slice": ["instruction_7 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_8", "z3_witness": {"x": 8}, "fault_slice": ["instruction_8 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_9", "z3_witness": {"x": 9}, "fault_slice": ["instruction_9 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_10", "z3_witness": {"x": 10}, "fault_slice": ["instruction_10 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_11", "z3_witness": {"x": 11}, "fault_slice": ["instruction_11 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_12", "z3_witness": {"x": 12}, "fault_slice": ["instruction_12 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_13", "z3_witness": {"x": 13}, "fault_slice": ["instruction_13 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_14", "z3_witness": {"x": 14}, "fault_slice": ["instruction_14 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_15", "z3_witness": {"x": 15}, "fault_slice": ["instruction_15 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_16", "z3_witness": {"x": 16}, "fault_slice": ["instruction_16 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_17", "z3_witness": {"x": 17}, "fault_slice": ["instruction_17 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_18", "z3_witness": {"x": 18}, "fault_slice": ["instruction_18 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_19", "z3_witness": {"x": 19}, "fault_slice": ["instruction_19 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_20", "z3_witness": {"x": 20}, "fault_slice": ["instruction_20 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_21", "z3_witness": {"x": 21}, "fault_slice": ["instruction_21 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_22", "z3_witness": {"x": 22}, "fault_slice": ["instruction_22 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_23", "z3_witness": {"x": 23}, "fault_slice": ["instruction_23 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_24", "z3_witness": {"x": 24}, "fault_slice": ["instruction_24 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_25", "z3_witness": {"x": 25}, "fault_slice": ["instruction_25 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_26", "z3_witness": {"x": 26}, "fault_slice": ["instruction_26 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_27", "z3_witness": {"x": 27}, "fault_slice": ["instruction_27 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_28", "z3_witness": {"x": 28}, "fault_slice": ["instruction_28 lots of padding text to consume tokens"]},
-    {"rejected_attempt_sha256": "abababababababababababababababababababababababababababababab", "delta_stage": "STAGE_29", "z3_witness": {"x": 29}, "fault_slice": ["instruction_29 lots of padding text to consume tokens"]}
+    {
+      "rejected_attempt_sha256": "7a57934b787813e44b694d3a07a10b6ec8073a21b2e4157cf7d99cd5c02f36fd",
+      "delta_stage": "SMT_ARITH_OVERFLOW_CHECK",
+      "z3_witness": {
+        "x": 0
+      },
+      "fault_slice": [
+        "%soma = ADD [acc_0, step_0] (volta 0 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "5610369da884382e2c7d7938ef8b19725b1a72c61fb0be4061bb65aedbe93140",
+      "delta_stage": "STATIC_BOUNDARY",
+      "z3_witness": {
+        "x": 1
+      },
+      "fault_slice": [
+        "%quociente = SUB [acc_1, step_1] (volta 1 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "78e3cdede44f1875ab564cc47b9364f088bcbeedba84278821c23709ee2a7f8c",
+      "delta_stage": "PROFILE_ISOLATION_CHECK",
+      "z3_witness": {
+        "x": 2
+      },
+      "fault_slice": [
+        "%total = MUL [acc_2, step_2] (volta 2 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "2d4c107bf72e1810ed6b72c15010951e4022cbaf1fa1a9b857d1dc6b38a2ae47",
+      "delta_stage": "SPEC_TEST_VECTOR_CHECK",
+      "z3_witness": {
+        "x": 3
+      },
+      "fault_slice": [
+        "%media = DIV [acc_3, step_3] (volta 3 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "c222ddf63429fc426f1e601e20308453f77a211453fa3f7f1c4c416b068ef983",
+      "delta_stage": "NO_OUTPUT_PROPERTY",
+      "z3_witness": {
+        "x": 4
+      },
+      "fault_slice": [
+        "%dif = GUARD [acc_4, step_4] (volta 4 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "05b17ceeb455f1ac41a85c9886b79af1c09262895be4a02ac9463b9d9d784df7",
+      "delta_stage": "POLICY_REQUIRED",
+      "z3_witness": {
+        "x": 5
+      },
+      "fault_slice": [
+        "%produto = LOOP [acc_5, step_5] (volta 5 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "ef8840173c427b4e02531655d9f1bea56cd096f29b281c13613d54b9cb740ae9",
+      "delta_stage": "ERR_INVALID_CHALLENGE_PROOF",
+      "z3_witness": {
+        "x": 6
+      },
+      "fault_slice": [
+        "%soma = ADD [acc_6, step_6] (volta 6 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "b34e205658f01ef4c3629a9e80b05cd0f83801d6f52a0c25a1df0cd52985a62b",
+      "delta_stage": "UNKNOWN_TIMEOUT",
+      "z3_witness": {
+        "x": 7
+      },
+      "fault_slice": [
+        "%quociente = SUB [acc_7, step_0] (volta 7 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "4ea0e4e997544d754b42a9301e9d3a348b2d9e91ff090a452785c568cbc3db2b",
+      "delta_stage": "SMT_ARITH_OVERFLOW_CHECK",
+      "z3_witness": {
+        "x": 8
+      },
+      "fault_slice": [
+        "%total = MUL [acc_8, step_1] (volta 8 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "f14d6915456947e608aae6df0cb12d2be59215668ccdccc858b909783e7691ff",
+      "delta_stage": "STATIC_BOUNDARY",
+      "z3_witness": {
+        "x": 9
+      },
+      "fault_slice": [
+        "%media = DIV [acc_9, step_2] (volta 9 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "df7ebd6b21978b1168b360834bb00393a4bf04db093a690a0bc3cc8e7bafc902",
+      "delta_stage": "PROFILE_ISOLATION_CHECK",
+      "z3_witness": {
+        "x": 10
+      },
+      "fault_slice": [
+        "%dif = GUARD [acc_10, step_3] (volta 10 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "bc56faf7b21ca4f75a911fa481e0527837eeadd3b8f849184b50af17cc7d15d3",
+      "delta_stage": "SPEC_TEST_VECTOR_CHECK",
+      "z3_witness": {
+        "x": 11
+      },
+      "fault_slice": [
+        "%produto = LOOP [acc_11, step_4] (volta 11 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "34a259fe1cf85e6cfd09563f7a38e6ae8710da0f607bbcce08ae6fd9e259d025",
+      "delta_stage": "NO_OUTPUT_PROPERTY",
+      "z3_witness": {
+        "x": 12
+      },
+      "fault_slice": [
+        "%soma = ADD [acc_12, step_5] (volta 12 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "6a23ca9da8b150cdc4d16f12187002fd4dfeb01d1d2d3c46dd75427117a422e8",
+      "delta_stage": "POLICY_REQUIRED",
+      "z3_witness": {
+        "x": 13
+      },
+      "fault_slice": [
+        "%quociente = SUB [acc_13, step_6] (volta 13 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "822128679c30c5f91e1e5430c7b91860e8d50694a94ad96ff342131f74122240",
+      "delta_stage": "ERR_INVALID_CHALLENGE_PROOF",
+      "z3_witness": {
+        "x": 14
+      },
+      "fault_slice": [
+        "%total = MUL [acc_14, step_0] (volta 14 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "215685bc0260d6ca170daee40f03b1081395b410cdf59227680c34fb7910999a",
+      "delta_stage": "UNKNOWN_TIMEOUT",
+      "z3_witness": {
+        "x": 15
+      },
+      "fault_slice": [
+        "%media = DIV [acc_15, step_1] (volta 15 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "8a11dd548a91ad46bd197830b1a0c684626f53133cd881113987d56296102050",
+      "delta_stage": "SMT_ARITH_OVERFLOW_CHECK",
+      "z3_witness": {
+        "x": 16
+      },
+      "fault_slice": [
+        "%dif = GUARD [acc_16, step_2] (volta 16 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "21ec0f91126467063781752c51ce9a885d28f017d76133925c7fc97a6dbf2be5",
+      "delta_stage": "STATIC_BOUNDARY",
+      "z3_witness": {
+        "x": 17
+      },
+      "fault_slice": [
+        "%produto = LOOP [acc_17, step_3] (volta 17 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "30669e059f1acc78b83c8e1b9800702c08ff77a044779f9a9dfea8d11a006533",
+      "delta_stage": "PROFILE_ISOLATION_CHECK",
+      "z3_witness": {
+        "x": 18
+      },
+      "fault_slice": [
+        "%soma = ADD [acc_18, step_4] (volta 18 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "d8ed076cdc5519fb915daa0c6d637eeb5972e107b22595088fb38b33d189c14f",
+      "delta_stage": "SPEC_TEST_VECTOR_CHECK",
+      "z3_witness": {
+        "x": 19
+      },
+      "fault_slice": [
+        "%quociente = SUB [acc_19, step_5] (volta 19 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "619a648abc131a222fa4fc714ce0c332fc3f4b4d0154cbb2094be05e3beabd69",
+      "delta_stage": "NO_OUTPUT_PROPERTY",
+      "z3_witness": {
+        "x": 20
+      },
+      "fault_slice": [
+        "%total = MUL [acc_20, step_6] (volta 20 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "7e9e157714aeb1ccce04e18a4ed709bb0a55c5acb42435d68131c8956425cf22",
+      "delta_stage": "POLICY_REQUIRED",
+      "z3_witness": {
+        "x": 21
+      },
+      "fault_slice": [
+        "%media = DIV [acc_21, step_0] (volta 21 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "eb91678bba08bbca2deb3d868613b551d46a9d2d4f1c8dd278a87704247c0179",
+      "delta_stage": "ERR_INVALID_CHALLENGE_PROOF",
+      "z3_witness": {
+        "x": 22
+      },
+      "fault_slice": [
+        "%dif = GUARD [acc_22, step_1] (volta 22 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "8dfd6c709dfd68fcc6a1e06e29c8be3579d1c60f0b629c5575037d48d8ab7727",
+      "delta_stage": "UNKNOWN_TIMEOUT",
+      "z3_witness": {
+        "x": 23
+      },
+      "fault_slice": [
+        "%produto = LOOP [acc_23, step_2] (volta 23 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "120832600cbcd3db2edb27b033614b966727a147dbc06e58b20bc3d68c50ece8",
+      "delta_stage": "SMT_ARITH_OVERFLOW_CHECK",
+      "z3_witness": {
+        "x": 24
+      },
+      "fault_slice": [
+        "%soma = ADD [acc_24, step_3] (volta 24 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "84dfda1168ace7919771b3560b23a790fbb54c9243ffb932577d50e5f195f54c",
+      "delta_stage": "STATIC_BOUNDARY",
+      "z3_witness": {
+        "x": 25
+      },
+      "fault_slice": [
+        "%quociente = SUB [acc_25, step_4] (volta 25 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "29893296f95188889dee915942dd1a9841819c2ef41fce69879085b7a456a884",
+      "delta_stage": "PROFILE_ISOLATION_CHECK",
+      "z3_witness": {
+        "x": 26
+      },
+      "fault_slice": [
+        "%total = MUL [acc_26, step_5] (volta 26 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "5b35440138ce6d03e42baefffd80037c926c8cdefa741a9aacb1819b6f02a73e",
+      "delta_stage": "SPEC_TEST_VECTOR_CHECK",
+      "z3_witness": {
+        "x": 27
+      },
+      "fault_slice": [
+        "%media = DIV [acc_27, step_6] (volta 27 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "6a60e3ee1b35152ffc2e6ba85004f2bf60ca5b5b5ce06afbcb89ee424ec5b506",
+      "delta_stage": "NO_OUTPUT_PROPERTY",
+      "z3_witness": {
+        "x": 28
+      },
+      "fault_slice": [
+        "%dif = GUARD [acc_28, step_0] (volta 28 do la\u00e7o do caso 15)"
+      ]
+    },
+    {
+      "rejected_attempt_sha256": "4e7c65bcab64ca18ae62d7b86ae593c15bb9b8973137ebba86e92a9465cb36e2",
+      "delta_stage": "POLICY_REQUIRED",
+      "z3_witness": {
+        "x": 29
+      },
+      "fault_slice": [
+        "%produto = LOOP [acc_29, step_1] (volta 29 do la\u00e7o do caso 15)"
+      ]
+    }
   ],
   "pinned_tests_lineage": [],
   "signer_did": "",

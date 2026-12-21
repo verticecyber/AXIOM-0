@@ -33,7 +33,7 @@ Seleção de valores por máscaras aritméticas (GT/LT valem 0/1) e laços com i
 
 **Pontos da linguagem:** `GT/LT máscaras`, `SUB de flags`.
 
-**Experimente.** Adicione um TEST com x=0: a execução confirma o caminho do meio que um IF ingênuo erraria.
+**Experimente.** Adicione TEST: [-1000000] => -1 e TEST: [1000000] => 1 (as fronteiras da PRE) ou relaxe a PRE para x <= 2000000 e veja a prova se manter.
 
 ## 13 — Faixa etária por comparação somada
 
@@ -132,7 +132,7 @@ Seleção de valores por máscaras aritméticas (GT/LT valem 0/1) e laços com i
 
 **Verificar:** `axiom check examples/casos_de_uso/15_soma_ate_n.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** INV mantém acc e i dentro das cotas a cada volta e DECREASES (n - i) prova terminação sob Steps<=50; TEST [10] => 55 confere.
+**O que a prova garante.** INV mantém acc e i dentro das cotas a cada volta e DECREASES (n - i) prova terminação sob Steps<=50; TEST [10] => 55 confere. (Fortalecer a POST para OUT <= n*50 foi tentado na F36 e não fechou limpo no Z3 dentro do budget — a POST provada acima é a declarada, sem inflação.)
 
 **Pontos da linguagem:** `LOOP`, `INV`, `DECREASES`, `BUDGET Steps`.
 

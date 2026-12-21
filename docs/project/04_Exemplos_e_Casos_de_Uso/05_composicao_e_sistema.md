@@ -130,7 +130,7 @@ CALL entre nós provados, capabilities auditadas (com a policy do arquiteto entr
   BUDGET: [Latency<=2ms, Mem<=4KB, Queue<=4]
   SPEC:
     PRE: x >= 0 AND x <= 1000000
-    POST: OUT >= 0 AND OUT <= 1000000
+    POST: OUT == x
     TEST: [42] => 42
   BODY:
     %canal = CHAN_NEW [2]
@@ -141,7 +141,7 @@ CALL entre nós provados, capabilities auditadas (com a policy do arquiteto entr
 
 **Verificar:** `axiom check examples/casos_de_uso/25_canal_local.ax --json` → esperado `PROVED`.
 
-**O que a prova garante.** O valor recebido é o enviado: a prova atravessa SEND/RECV com a mesma faixa [0,1000000].
+**O que a prova garante.** O valor recebido é exatamente o enviado: OUT == x provado através de SEND/RECV (o canal não transforma o valor), além da faixa [0,1000000].
 
 **Pontos da linguagem:** `CHAN_NEW`, `SEND`, `RECV`, `@async modelo mental`.
 

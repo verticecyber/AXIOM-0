@@ -7,7 +7,7 @@
   BUDGET: [Latency<=2ms, Mem<=4KB, Queue<=4]
   SPEC:
     PRE: x >= 0 AND x <= 1000000
-    POST: OUT >= 0 AND OUT <= 1000000
+    POST: OUT == x
     TEST: [42] => 42
   BODY:
     %canal = CHAN_NEW [2]
