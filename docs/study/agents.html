@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agents — AXIOM-0</title>
-<meta name="description" content="Check and run are usable today. A network of models exchanging proofs is phase 24, closed in the 0.9.0-alpha cycle: authenticated dispatch with axucan2 Ed25519 delegation and single-use replay ids.">
+<meta name="description" content="Write a capsule, check its contract, and read the result. Use the CLI first or call the same verifier from an MCP client.">
 <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/study/agents.html">
 <meta property="og:title" content="Agents — AXIOM-0">
-<meta property="og:description" content="Check and run are usable today. A network of models exchanging proofs is phase 24, closed in the 0.9.0-alpha cycle: authenticated dispatch with axucan2 Ed25519 delegation and single-use replay ids.">
+<meta property="og:description" content="Write a capsule, check its contract, and read the result. Use the CLI first or call the same verifier from an MCP client.">
 <meta property="og:url" content="https://verticecyber.github.io/AXIOM-0/study/agents.html">
 <meta property="og:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Agents — AXIOM-0">
-<meta name="twitter:description" content="Check and run are usable today. A network of models exchanging proofs is phase 24, closed in the 0.9.0-alpha cycle: authenticated dispatch with axucan2 Ed25519 delegation and single-use replay ids.">
+<meta name="twitter:description" content="Write a capsule, check its contract, and read the result. Use the CLI first or call the same verifier from an MCP client.">
 <meta name="twitter:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
-<link rel="stylesheet" href="../study/site.css?v=0d449494ff">
+<link rel="stylesheet" href="../study/site.css?v=41c507e774">
   <link rel="alternate" type="text/markdown" href="agents.md" title="Agent / Markdown version">
 <link rel="stylesheet" href="../agent-mode.css">
 </head>
@@ -103,19 +103,26 @@
     <p class="kicker">Machine</p>
     <div class="meta"><span class="seal evidence">Closed</span><span>4 min</span></div>
     <h1>Agents</h1>
-    <p class="lede">Check and run are usable today. A network of models exchanging proofs is phase 24, closed in the 0.9.0-alpha cycle: authenticated dispatch with axucan2 Ed25519 delegation and single-use replay ids.</p>
+    <p class="lede">Write a capsule, check its contract, and read the result. Use the CLI first or call the same verifier from an MCP client.</p>
     <p class="source">Source · docs/mcp-lsp-query.md · AGENTS.md</p>
-    <ul class="toc"><li><a href="#holes">Holes</a></li></ul>
-    <div class="body"><p>An agent should emit a whole capsule, ask <code>axiom check</code> (or the MCP tool of the same name), and repair from the delta. Scoped GBNF can mask illegal next tokens when the host sampler actually loads the grammar. Claude, Gemini, and GPT do not do that unless the operator wires it.</p>
+    <ul class="toc"><li><a href="#first-pass">First pass</a></li><li><a href="#holes">Holes</a></li></ul>
+    <div class="body">
+<h2 id="first-pass">First pass</h2>
+<ol>
+<li>Write a complete capsule, starting with the input types and contract. Use this <a href="../documentacao/agent-examples/01-01_soma_limitada.md" hreflang="pt">accepted example (PT)</a> as a template.</li>
+<li>Run <code>axiom check</code> or call the same verifier via MCP. The <a href="quickstart.md#expected-output">Quickstart</a> shows the commands and MCP handshake.</li>
+<li>If rejected, read the delta: identify the failed clause, witness and register chain. The <a href="../documentacao/agent-examples/08-08_soma_transbordante_rejeitada.md" hreflang="pt">overflow example (PT)</a> shows what to look for.</li>
+</ol>
+<p>Scoped GBNF can restrict generated syntax when the operator loads it in the sampler. Verification still runs in the toolchain.</p>
 <h2 id="holes">Holes</h2>
 <p><code>?hole</code> is an unimplemented contract. <code>@fill</code> is a body offered against it. A fill received over the network is authenticated only when the worker verifies its axucan2 token (Ed25519 delegation chain, single-use <code>jti</code>) before execution; unauthenticated dispatches are refused fail-closed. Legacy HMAC macaroons (axucan1.) verify for compatibility only and grant no public-key delegation.</p>
-<p class="callout warn">Prefer a file plus <code>axiom check</code> over any message envelope. The proof is the exit code and the delta, not the prose around them.</p></div>
+<p class="callout warn">Prefer a file plus <code>axiom check</code> over any message envelope. Read the reported tier and verdict. The delta explains a rejection.</p></div>
     <nav class="pager">
     <a href="backends.html"><small>Previous</small><strong>Backends</strong></a>
     <a href="governance.html"><small>Next</small><strong>How a phase closes</strong></a>
   </nav>
   </main>
 </div>
-<script src="site.js?v=0d449494ff"></script>
+<script src="site.js?v=41c507e774"></script>
 <script src="../agent-mode.js" defer></script>
 </body></html>

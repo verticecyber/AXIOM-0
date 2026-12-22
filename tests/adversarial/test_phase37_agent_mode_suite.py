@@ -581,6 +581,28 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("\ngit clone https://github.com/verticecyber/AXIOM-0.git\n", quick)
         self.assertIn("# Quickstart\n", quick)
 
+    def test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables(self):
+        md = (DOCS / "study" / "contracts.md").read_text(encoding="utf-8")
+        for expected in (
+            "`x > 0 AND x < 0`",
+            "- POST ",
+            "- INV ",
+            "- TEST ",
+            "| Tier | Means | May print PROVED |\n| --- | --- | --- |",
+        ):
+            self.assertIn(expected, md)
+        bundle = (DOCS / "llms-normative.txt").read_text(encoding="utf-8")
+        self.assertIn(md, bundle)
+        self.assertIn("| Line | Role |\n| --- | --- |",
+                      (DOCS / "study" / "capsule.md").read_text(encoding="utf-8"))
+        self.assertIn("| Target | In 0.9.0-alpha | Do not assume |\n| --- | --- | --- |",
+                      (DOCS / "study" / "backends.md").read_text(encoding="utf-8"))
+        self.assertIn("| Phase | Scope | Audited commit | Closed | State |\n| --- | --- | --- | --- | --- |",
+                      (DOCS / "study" / "status.md").read_text(encoding="utf-8"))
+        agents = (DOCS / "study" / "agents.md").read_text(encoding="utf-8")
+        for expected in ("accepted example (PT)", "Quickstart", "overflow example (PT)"):
+            self.assertIn(f"[{expected}](", agents)
+
     def test_quickstart_pins_commit_venv_and_executed_primer_mcp(self):
         pin = "fc2d7e128b4e4f55d87d07bb8e231e7b2a772811"
         pt = (DOCS / "quickstart.md").read_text(encoding="utf-8")

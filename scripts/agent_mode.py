@@ -7,10 +7,7 @@ normative bundle llms-normative.txt, study mirrors, and injects
 <link rel="alternate" type="text/markdown"> into every mirrored page.
 
 Determinism: sorted iteration, sort_keys JSON, no timestamps.
-Study mirrors are hand-maintained sources under docs/study/*.md
-generated once from the study HTML (see docs/study/README-agent.md);
-this module only regenerates/verifies them deterministically from
-the study HTML bodies when invoked with --refresh-study.
+Study mirrors are regenerated from the maintained HTML bodies.
 """
 from __future__ import annotations
 
@@ -55,7 +52,7 @@ def _md_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace("|", "\\|")
 
 
-def _html_to_markdown(fragment: str) -> str:
+def _html_to_markdown(fragment: str, *, study_links: bool = False) -> str:
     """Convert the article body of a generated page to clean Markdown.
 
     Handles the subset MkDocs Material emits for this corpus:
@@ -68,16 +65,36 @@ def _html_to_markdown(fragment: str) -> str:
     # mirror: left in, it flattens to glued "[PreviousNext]" text.
     fragment = re.sub(r"<nav\b[^>]*>.*?</nav>", "", fragment, flags=re.S)
 
-    # Fenced blocks are placeholder-protected until the final tag
-    # strip: literal '<' in code (Steps<=16, x < 1000000) would
-    # otherwise be eaten as a "<...>" tag span.
-    _blocks: list = []
+    # Decoded text must stay out of the remaining HTML passes. For
+    # example, "&lt;" decoded inside a list item is a comparator, not
+    # the start of a tag that can consume the next items.
+    fragments: list[str] = []
+
+    def protect(markdown: str) -> str:
+        index = len(fragments)
+        fragments.append(markdown)
+        return f"\x00MD{index}\x00"
+
+    def code_span(match: re.Match) -> str:
+        text = _clean(match.group(1))
+        ticks = max((len(run) for run in re.findall(r"`+", text)), default=0)
+        delimiter = "`" * (ticks + 1)
+        padding = " " if text.startswith("`") or text.endswith("`") else ""
+        return protect(f"{delimiter}{padding}{text}{padding}{delimiter}")
+
+    def inline(source: str) -> str:
+        source = re.sub(r"<code\b[^>]*>(.*?)</code>", code_span, source, flags=re.S)
+        if study_links:
+            source = re.sub(
+                r'<a\b[^>]*href="([^"]*)"[^>]*>(.*?)</a>',
+                lambda match: protect(f"[{_clean(match.group(2))}]({_html.unescape(match.group(1))})"),
+                source, flags=re.S)
+        return _clean(source)
 
     def _code(m: re.Match) -> str:
         inner = re.sub(r'<a id="__codelineno-[^"]*"[^>]*></a>', "", m.group(1))
         plain = _html.unescape(_TAG_RE.sub("", inner))
-        _blocks.append(f"```\n{plain.rstrip()}\n```")
-        return f"\n\n\x00BLOCK{len(_blocks) - 1}\x00\n\n"
+        return "\n\n" + protect(f"```\n{plain.rstrip()}\n```") + "\n\n"
 
     fragment = _CODEBLOCK_RE.sub(_code, fragment)
     # Study pages use <figure class="code"><pre><code> (no highlight
@@ -87,41 +104,47 @@ def _html_to_markdown(fragment: str) -> str:
         _code, fragment, flags=re.S)
     fragment = re.sub(r"<pre><code>(.*?)</code></pre>", _code, fragment, flags=re.S)
 
-    # Tables: rows to pipe lines.
     def _table(m: re.Match) -> str:
         rows = []
-        for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", m.group(1), re.S):
-            cells = [_clean(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
+        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", m.group(1), re.S):
+            cells = [_md_escape(_clean(c)) for c in
+                     re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", tr, re.S)]
             if cells:
-                rows.append("| " + " | ".join(_md_escape(c) for c in cells) + " |")
-        return "\n" + "\n".join(rows) + "\n"
+                rows.append(cells)
+        if not rows:
+            return ""
+        width = max(map(len, rows))
+        rows.insert(1, ["---"] * width)
+        table = "\n".join("| " + " | ".join(row + [""] * (width - len(row))) + " |"
+                          for row in rows)
+        return "\n\n" + protect(table) + "\n\n"
 
     fragment = re.sub(r"<table[^>]*>(.*?)</table>", _table, fragment, flags=re.S)
 
     def _head(m: re.Match) -> str:
         level = int(m.group(1))
         text = _clean(m.group(2)).replace("¶", "").strip()
-        return f"\n{'#' * level} {text}\n"
+        return f"\n{'#' * level} {protect(text)}\n"
 
     fragment = _H_RE.sub(_head, fragment)
 
     def _para(m: re.Match) -> str:
-        text = _clean(m.group(1))
-        return f"\n{text}\n" if text else "\n"
+        text = inline(m.group(1))
+        return f"\n{protect(text)}\n" if text else "\n"
 
     fragment = _P_RE.sub(_para, fragment)
 
     def _item(m: re.Match) -> str:
-        text = _clean(m.group(1))
-        return f"- {text}\n" if text else ""
+        text = inline(m.group(1))
+        return f"- {protect(text)}\n" if text else ""
 
     fragment = _LI_RE.sub(_item, fragment)
 
     # Inline code and links survive as text; images/links keep their text.
-    fragment = re.sub(r"<code[^>]*>(.*?)</code>", lambda m: f"`{_clean(m.group(1))}`",
+    fragment = re.sub(r"<code[^>]*>(.*?)</code>", code_span,
                       fragment, flags=re.S)
     fragment = re.sub(r'<a[^>]*href="([^"]*)"[^>]*>(.*?)</a>',
-                      lambda m: f"[{_clean(m.group(2))}]({m.group(1)})",
+                      lambda m: protect(f"[{_clean(m.group(2))}]({_html.unescape(m.group(1))})"),
                       fragment, flags=re.S)
     fragment = _TAG_RE.sub("", fragment)
     fragment = _html.unescape(fragment)
@@ -132,8 +155,8 @@ def _html_to_markdown(fragment: str) -> str:
             continue
         out.append(ln)
     result = "\n".join(out).strip() + "\n"
-    for i, block in enumerate(_blocks):
-        result = result.replace(f"\x00BLOCK{i}\x00", block)
+    for index in reversed(range(len(fragments))):
+        result = result.replace(f"\x00MD{index}\x00", fragments[index])
     return result
 
 
@@ -265,13 +288,17 @@ def inject_copy_controls(output: pathlib.Path, status_compact: str) -> None:
         md_href = pathlib.PurePosixPath(pathlib.os.path.relpath(mirror, page.parent)).as_posix()
         depth = len(page.relative_to(output).parent.parts)
         root_prefix = "../" * depth
-        nav = (f'<nav class="agent-mode" aria-label="Agent reading mode"><a href="{md_href}">Markdown</a> | '
-               f'<a href="{root_prefix}agent-index.json">Agent index</a> | '
-               f'<a href="{root_prefix}llms-normative.txt">Normative bundle</a> | '
-               f'<a href="{root_prefix}llms.txt">llms.txt</a> | '
-               f'<a href="{root_prefix}agent-mode/index.html">Agent mode</a>'
-               f'<button type="button" data-agent-copy="{md_href}" hidden>Copy Markdown</button>'
-               f'<span data-agent-copy-status aria-live="polite"></span></nav>')
+        is_agent_page = rel == "agent-mode/index.html"
+        if is_agent_page:
+            nav = ""
+        else:
+            nav = (f'<nav class="agent-mode" aria-label="Modo de leitura para agentes"><a href="{md_href}">Markdown</a> | '
+                   f'<a href="{root_prefix}agent-index.json">Manifesto</a> | '
+                   f'<a href="{root_prefix}llms-normative.txt">Pacote normativo</a> | '
+                   f'<a href="{root_prefix}llms.txt">llms.txt</a> | '
+                   f'<a href="{root_prefix}agent-mode/index.html">Modo Agente</a>'
+                   f'<button type="button" data-agent-copy="{md_href}" hidden>Copiar Markdown</button>'
+                   f'<span data-agent-copy-status aria-live="polite"></span></nav>')
         text = re.sub(r'<nav class="agent-mode"[^>]*>.*?</nav>', "", text, flags=re.S)
         text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + nav, text, count=1, flags=re.I)
         script_src = root_prefix + "agent-mode.js"
@@ -280,7 +307,7 @@ def inject_copy_controls(output: pathlib.Path, status_compact: str) -> None:
         css_href = root_prefix + "agent-mode.css"
         text = re.sub(r'<link rel="stylesheet" href="[^"]*agent-mode\.css">\s*', "", text)
         text = text.replace("</head>", f'<link rel="stylesheet" href="{css_href}">\n</head>', 1)
-        if 'class="ax-status-bar"' not in text:
+        if not is_agent_page and 'class="ax-status-bar"' not in text:
             status_bar = (
                 f'<div class="ax-status-bar" data-search-exclude>'
                 f'<span class="ax-status-bar__selo">AXIOM-0</span>'
@@ -334,7 +361,7 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
         lede_m = re.search(r'<p class="lede">(.*?)</p>', main_html, re.S)
         lede = _clean(lede_m.group(1)) if lede_m else ""
         body_m = re.search(r'<div class="body">(.*)', main_html, re.S)
-        body = _html_to_markdown(body_m.group(1) if body_m else main_html)
+        body = _html_to_markdown(body_m.group(1) if body_m else main_html, study_links=True)
         body = f"# {title}\n\n{lede}\n\n{body}" if lede else f"# {title}\n\n{body}"
         full = _front_matter(title, "normative", "en", f"docs/study/{page.name}", f"study/{page.name}") + body
         md.write_text(full, encoding="utf-8")
@@ -556,9 +583,17 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>Modo Agente — AXIOM-0</title>'
         '<link rel="alternate" type="text/markdown" href="index.md" title="Agent / Markdown version">'
+        '<link rel="icon" href="../../favicon.svg" type="image/svg+xml">'
+        '<link rel="stylesheet" href="../../study/site.css">'
         '<link rel="stylesheet" href="../agent-mode.css"></head><body>'
-        '<main class="agent-mode-page"><h1>Modo Agente do AXIOM-0</h1>'
-        f'<p class="agent-mode-status">{_html.escape(status_compact)}</p>'
+        '<a class="skip" href="#content">Ir ao conteúdo</a>'
+        '<header class="top"><div class="wrap bar">'
+        '<a class="word" href="https://verticecyber.github.io/AXIOM-0/">AXIOM-0</a>'
+        '<span class="slash" aria-hidden="true">/</span>'
+        '<a href="https://verticecyber.github.io/AXIOM-0/study/overview.html" hreflang="en">Manual (EN)</a>'
+        '<a href="../">Documentação (PT)</a></div></header>'
+        '<main class="agent-mode-page" id="content"><h1>Modo Agente do AXIOM-0</h1>'
+        f'<div class="ax-status-bar"><a class="ax-status-bar__link" href="../comece/status/">{_html.escape(status_compact)}</a></div>'
         '<p>Use o manifesto para selecionar documentos por camada e orçamento. '
         'O pacote normativo reúne o estudo, as referências ativas e os 30 exemplos; '
         'o arquivo de auditoria histórica fica fora do pacote.</p>'
@@ -568,20 +603,20 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         'forma e nunca imprime <code>PROVED</code>), pacote estável publicado '
         '(pesquisa 0.9.0-alpha, instale do checkout) nem I/O geral '
         '(efeitos só via <code>@extern</code>/<code>@cap</code> do hospedeiro).</p>'
-        '<nav class="agent-mode-endpoints" aria-label="Endpoints para agentes">'
+        '<nav class="agent-mode agent-mode-endpoints" aria-label="Endpoints para agentes">'
         '<a href="../llms.txt">Roteador llms.txt</a>'
         '<a href="../agent-index.json">Manifesto JSON</a>'
         '<a href="../llms-normative.txt">Pacote normativo</a>'
-        '<a href="https://verticecyber.github.io/AXIOM-0/study/overview.md">Manual de estudo Markdown</a>'
-        '<a href="https://verticecyber.github.io/AXIOM-0/study/quickstart.html">Quickstart de estudo</a>'
+        '<a href="https://verticecyber.github.io/AXIOM-0/study/overview.md">Manual em Markdown (EN)</a>'
+        '<a href="https://verticecyber.github.io/AXIOM-0/study/quickstart.html">Quickstart (EN)</a>'
         '<a href="../exemplos/00-indice/">Trinta exemplos</a>'
         '<a href="index.md">Esta página em Markdown</a>'
         '</nav>'
-        '<h2>Instrução para outro agente (visível e selecionável)</h2>'
+        '<h2>Instrução para outro agente</h2>'
         f'<pre class="agent-mode-instruction"><code>{_html.escape(instruction)}</code></pre>'
         '<p><button type="button" data-agent-copy-value="' + _html.escape(instruction, quote=True) + '" hidden>Copiar instrução</button>'
         '<span data-agent-copy-status aria-live="polite"></span></p>'
-        '<h2>Esta página</h2><p><button type="button" data-agent-copy="index.md" hidden>Copiar Markdown limpo</button>'
+        '<p><button type="button" data-agent-copy="index.md" hidden>Copiar Markdown limpo</button>'
         '<span data-agent-copy-status aria-live="polite"></span></p>'
         '</main><script src="../agent-mode.js" defer></script></body></html>\n'
     )
@@ -716,6 +751,7 @@ def run(output: pathlib.Path, pages: list, status_compact: str) -> dict:
         ".agent-mode [aria-live],.agent-mode-page [aria-live]{font-family:\"IBM Plex Mono\",ui-monospace,monospace;"
         "font-size:.75rem;color:#6e675d;display:inline-block;margin-left:.5rem;vertical-align:middle}"
         ".agent-mode--study{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem;border-bottom:1px solid #e3dcd0;background:#fbfaf6}"
+        ".agent-mode--landing{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem}"
         ".agent-mode--docs{margin:0;padding:.45rem 0;border-bottom:1px solid #e3dcd0}"
         ".agent-mode-page{max-width:54rem;margin:clamp(1rem,4vw,3rem) auto;padding:clamp(1rem,4vw,2rem);"
         "line-height:1.6;color:#1c1915;background:#f4f1ea;font-family:\"IBM Plex Sans\",ui-sans-serif,system-ui,sans-serif}"
@@ -723,8 +759,9 @@ def run(output: pathlib.Path, pages: list, status_compact: str) -> dict:
         "border-radius:3px;font-family:\"IBM Plex Mono\",ui-monospace,monospace}"
         ".agent-mode-page code{font-family:\"IBM Plex Mono\",ui-monospace,monospace;background:#f0ebe3;"
         "padding:.05em .3em;border-radius:3px}"
-        ".agent-mode-endpoints{display:flex;flex-wrap:wrap;gap:.65rem 1rem}"
-        ".agent-mode-status{border-left:3px solid #e3dcd0;padding-left:.75rem;color:#5f584e}"
+        ".agent-mode-endpoints{gap:.65rem 1rem;padding:.65rem 0;border-block:1px solid #e3dcd0}"
+        ".agent-mode-page .agent-mode-endpoints a{color:#5f584e;text-decoration:underline;text-underline-offset:3px}"
+        ".agent-mode-page .ax-status-bar{border-left:3px solid #e3dcd0;padding-left:.75rem;color:#5f584e}"
         "@media(max-width:600px){.agent-mode{align-items:flex-start}.agent-mode-page{margin:.5rem auto;padding:1rem}}\n"
     )
     (docs_root / "agent-mode.js").write_text(script, encoding="utf-8")

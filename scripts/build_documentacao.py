@@ -261,6 +261,7 @@ def main() -> int:
     PAGES.clear()
 
     # ---- Comece aqui
+    _write_landing_mirror()
     stage_markdown("docs/index.md", "comece/visao-geral.md", {
         "(quickstart.md)": "(quickstart.md)",
         "(isa-reference.md)": "(../linguagem/isa-reference.md)",
@@ -896,12 +897,10 @@ def _highlight_blocks(output: Path) -> None:
             f"{len(manifest_src)} cases")
 
 
-def _run_agent_mode(output: Path) -> None:
-    """Generate the agent surfaces after the deterministic MkDocs build."""
-    sys.path.insert(0, str(ROOT / "scripts"))
+def _write_landing_mirror() -> None:
+    """Refresh the source consumed by MkDocs before it stages any pages."""
     import agent_mode
 
-    agent_mode.run(output, PAGES, STATUS_COMPACT)
     landing_html = ROOT / "docs" / "index.html"
     landing_md = ROOT / "docs" / "index.md"
     landing_text = landing_html.read_text(encoding="utf-8")
@@ -914,23 +913,34 @@ def _run_agent_mode(output: Path) -> None:
     landing_md.write_text(
         agent_mode._front_matter(landing_title, "normative", "en", "docs/index.html", "index.html") + landing_body,
         encoding="utf-8")
+
+
+def _run_agent_mode(output: Path) -> None:
+    """Generate the agent surfaces after the deterministic MkDocs build."""
+    import agent_mode
+
+    agent_mode.run(output, PAGES, STATUS_COMPACT)
+    landing_html = ROOT / "docs" / "index.html"
+    landing_md = ROOT / "docs" / "index.md"
+    landing_text = landing_html.read_text(encoding="utf-8")
+    landing_title = agent_mode._title_of(landing_md.read_text(encoding="utf-8"), "AXIOM-0")
     # Remove remnants from a previous run before inserting one canonical set.
     landing_text = re.sub(r"^[ \t]*<link rel=\"alternate\" type=\"text/markdown\"[^>]*>[ \t]*(?:\r?\n)?", "", landing_text, flags=re.M)
     landing_text = re.sub(r"^[ \t]*<link rel=\"stylesheet\" href=\"agent-mode\.css\">[ \t]*(?:\r?\n)?", "", landing_text, flags=re.M)
     landing_text = re.sub(r"^[ \t]*<script src=\"[^\"]*agent-mode\.js\" defer></script>[ \t]*(?:\r?\n)?", "", landing_text, flags=re.M)
-    landing_text = re.sub(r"(?ms)^[ \t]*<nav class=\"agent-mode\"[^>]*>.*?</nav>[ \t]*(?:\r?\n)?", "", landing_text)
+    landing_text = re.sub(r"(?ms)^[ \t]*<nav class=\"agent-mode[^\"]*\"[^>]*>.*?</nav>[ \t]*(?:\r?\n)?", "", landing_text)
     landing_text = re.sub(r"(?:\n[ \t]*){3,}", "\n\n", landing_text)
     landing_tag = "<link rel=\"alternate\" type=\"text/markdown\" href=\"index.md\" title=\"Agent / Markdown version\">"
     landing_text = re.sub(r"[ \t]*</head>", "  " + landing_tag + "\n<link rel=\"stylesheet\" href=\"agent-mode.css\">\n</head>", landing_text, count=1)
     landing_controls = (
-        "<nav class=\"agent-mode\" aria-label=\"Agent reading mode\">"
+        "<nav class=\"agent-mode agent-mode--landing\" aria-label=\"Agent reading mode\">"
         "<a href=\"index.md\">Markdown</a> | <a href=\"agent-index.json\">Agent index</a> | "
         "<a href=\"llms-normative.txt\">Normative bundle</a> | <a href=\"llms.txt\">llms.txt</a> | "
-        "<a href=\"documentacao/agent-mode/index.html\">Modo Agente</a> "
-        "<button type=\"button\" data-agent-copy=\"index.md\" hidden>Copiar Markdown</button>"
+        "<a href=\"documentacao/agent-mode/index.html\">Agent mode (PT)</a> "
+        "<button type=\"button\" data-agent-copy=\"index.md\" hidden>Copy Markdown</button>"
         "<span data-agent-copy-status aria-live=\"polite\"></span></nav>"
     )
-    landing_text = re.sub(r"(<body\b[^>]*>)[ \t]*(?:\r?\n)?", lambda m: m.group(1) + "\n" + landing_controls + "\n", landing_text, count=1, flags=re.I)
+    landing_text = landing_text.replace("</header>", "</header>\n" + landing_controls, 1)
     landing_text = re.sub(r"[ \t]*</body>", "<script src=\"agent-mode.js\" defer></script>\n</body>", landing_text, count=1)
     landing_text = re.sub(r"(?:\n[ \t]*){3,}", "\n\n", landing_text)
     landing_html.write_text(landing_text, encoding="utf-8")
