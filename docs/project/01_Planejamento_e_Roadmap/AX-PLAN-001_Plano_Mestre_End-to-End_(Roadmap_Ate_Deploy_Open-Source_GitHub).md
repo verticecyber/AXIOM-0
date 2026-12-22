@@ -368,3 +368,151 @@ Governado por AX-ADR-002, este ciclo permanece CONGELADO até que o núcleo (Fas
 - **Superfícies:** llms.txt sincronizado em raiz do repositório, raiz do Pages e documentação; agent-index.json versionado; pacote llms-normative.txt; Markdown alternativo para landing, estudo e todas as páginas HTML de conteúdo; os trinta casos .ax; página Modo Agente com endpoints e instrução copiável.
 - **Aceite verificável:** manifesto valida schema, paths, contagens, bytes, SHA-256 e tokens aproximados por caracteres; alternates e hrefs internos resolvem; os 30 blocos .ax preservam bytes; bundle exclui páginas de arquivo e respeita o orçamento de bytes; UI mantém links sem JavaScript e habilita cópia após carregar o script; duas gerações limpas produzem árvores idênticas; builder strict e regressões F35/F36/postcycle passam sem skip.
 - **Limites:** publicação/deploy ao GitHub Pages e leitura direta do clipboard do sistema operacional não integram a validação local. Ver evidência e comandos em docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md. Fase 38 PLANNED.
+
+## Ciclo de expansão FUBU: Fases 38–44
+
+**Base de planejamento:** `2acad717e4500b7444ebfafc3d9fae61506c3738`.
+
+- **Fase 37:** `CLOSED_VERIFIED` no HEAD auditado indicado acima. Esse parecer é o registro histórico da fase.
+- **Rodada de refinamento FUBU do site:** `READY_FOR_REAUDIT` sobre `2acad717`. Evidência em `docs/project/auditoria-fase37/AX-PHASE37-005_REFINO_FUBU.md`. O parecer dessa rodada informa o aceite de adoção da F38.
+- **Fase 38:** `PLANNED`, próxima fase da sequência. A abertura depende de decisão do dono, HEAD de partida e critérios de aceite registrados. Os estados publicados seguem o ledger de `REMEDIATION_STATUS_v0.9.0-alpha.md`.
+
+### Meta da v1
+
+Um agente partindo do manual público consegue obter a toolchain, abrir um workspace, criar uma aplicação com vários pacotes, provar seus contratos críticos, mudar um componente de forma localizada e recuperar o estado e os efeitos após uma interrupção. O operador consegue revisar o contrato, instalar um release anterior, restaurar ou reconciliar estado e entender a fronteira da garantia.
+
+Projeto complexo de referência: **controlador de orçamento de ferramentas MCP**, com adaptador de host pequeno e ledger de reservas. Segundo workload, sem dependência de rede pública: **processador de lotes de reconciliação** com registros tipados, fila limitada, reconstrução de checkpoint e upgrade de esquema. O segundo é uma prova de que a API de projeto funciona fora do proxy. Pode compartilhar bibliotecas e harness, mas tem domínio e regras próprios.
+
+#### Modelo de implementação
+
+- **Núcleo AXIOM:** transformações tipadas, políticas explícitas, contratos, algoritmos limitados por recursos e transições determinísticas para os mesmos dados de entrada.
+- **Host:** autenticação, persistência efetiva, execução de efeitos externos, agendamento e observação. Limites, erros, conversão de tipos e autoridade do host aparecem no contrato de fronteira.
+- **Garantia do conjunto:** prova para as propriedades efetivamente codificadas, testes para as fronteiras e observação operacional para disponibilidade, latência e recovery. Um resultado do núcleo não promove automaticamente a camada externa.
+- **Suporte inicial:** C11 em Linux x86_64 como alvo operacional primário. Wasm para perfil puro e portátil declarado, com a matriz por recurso. Linux ARM64 e os demais alvos entram na matriz quando tiverem prova de build e execução real compatível com a promessa. Os protótipos existentes continuam identificados pelo tier e pelo alvo.
+
+### Ordem e dependências
+
+| Fase | Estado | Entrega própria | Depende de | Proveniência na proposta |
+| --- | --- | --- | --- | --- |
+| 38 | `PLANNED` | Primeira adoção, instalação compatível e projeto de referência básico | Base atual e avaliação independente do refinamento | F38 + fatia inicial da instalação e do dogfood |
+| 39 | `PLANNED` | Ciclo local do agente, recibo de prova e corpus inicial | 38 | F39 + pin e VCs mínimos de F42 |
+| 40 | `PLANNED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
+| 41 | `PLANNED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
+| 42 | `PLANNED` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
+| 43 | `PLANNED` | Piloto hospedado opcional e medição live | 39, 42 e janela própria | F43, separada do caminho de lançamento local |
+| 44 | `PLANNED` | Dois pilotos de projeto e aceite técnico da v1 | 42 | F44, com dogfood incremental desde a F38 |
+
+A F43 pode correr em paralelo ao piloto local da F44 após a F42. Os IDs identificam os entregáveis propostos e o gate de dependência, não uma autorização para abrir todas as fases.
+
+### Contrato transversal de entrega
+
+1. **Na abertura:** registrar revisão, fenômeno a corrigir, perfil e alvo, premissas, limites mensuráveis, critérios mínimos, corte e proprietário de cada item adiado. Definir classe de evidência por alegação: prova, execução local, teste de integração, simulação ou observação operacional. Para cada gate, declare um caso positivo e um controle que deve reprovar.
+2. **Ao gastar 75% das rodadas:** calcular `ceil(0,75 × limite)`. Cortar somente itens marcados fora do entregável mínimo. Se um item mínimo continuar bloqueado no teto, registrar `BLOCKED` no relatório, preservar o vermelho e pedir decisão de escopo. O contador inclui tentativas com mudança da implementação submetida a uma nova janela de reauditoria. Reexecutar o mesmo HEAD em outro runner é evidência adicional daquela tentativa. Limite de rodada organiza trabalho; a garantia não muda por prazo.
+3. **Recibos:** fixar input, perfil, ambiente, artefato e saída. Separar status de fase, resultado formal por sujeito, publicação e aceitação do operador. Fechamento `CLOSED_VERIFIED` depende de reexecução independente da versão indicada. O executor entrega `READY_FOR_REAUDIT`.
+4. **Distinguir limites:** compilador/solver, runtime de cápsula, capacidades do host, custo de modelo e custo de serviço. Orçamento formal de passos não vale como limite de dinheiro, latência ou memória de terceiros. Registre o modo de falha e quem aplica cada teto.
+5. **Mudança de superfície:** para cada fase, explicite quem controla entrada, qual fronteira confere a autoridade, qual artefato contém o efeito, o que acontece em resultado incerto e o que permanece como hipótese do host. Fechamento condiciona a hipótese ao perfil testado.
+6. **Rollback e recuperação:** commits de software e lock podem ser revertidos por identidade. Para estado, testar restore, leitura de versão anterior ou migração progressiva. Para efeito externo, usar reconciliação ou compensação declarada. Autoridade de release e publicidade passa pelo dono.
+
+#### Métrica FUBU estável
+
+Congele tarefas e versões do harness **antes da medição**. Três degraus: primeira prova, manutenção multiarquivo e recuperação/migração de aplicação. O agente recebe URL raiz ou `llms.txt`, requisitos do exercício e ferramentas explicitamente liberadas. Sem histórico da sessão testada, sem solução de referência no contexto e sem assistência humana durante a tentativa. Percurso positivo pode consultar a documentação e a CLI. A prova que encerra a tarefa usa a propriedade da tarefa no sujeito correto, validada por oráculo separado do agente.
+
+| Campo | Definição operacional |
+| --- | --- |
+| `TTFP_s` e `TTFP_tokens` | Tempo de parede e tokens de modelo até o primeiro `PROVED` **do artefato da tarefa**. Reporte entrada e saída separadas e a fonte da contagem. Amostras sem sucesso entram como limite atingido. Não contam como zero ou desaparecem da média. |
+| `Repair_Turns` | Mutações submetidas após o diagnóstico inicial até passar no mesmo contrato. Contagem separada de tool calls e chamadas do solver. Inclua casos não resolvidos, estados finais e o custo. |
+| `Discovery_Failures` | URLs necessárias com falha de resolução, status errado, cadeia inadequada, idioma inesperado ou seção/artefato faltante. `HTTP_404_Count` permanece como submétrica. |
+| `Task_Completion` | Resultado por etapa e percentuais brutos: instalação, validação, execução, atualização, retomada e dependência humana. |
+| `Reverify_Cone` | Quantos nós/pacotes foram invalidados e quantos foram reexecutados, obrigações concluídas, cache cold/warm e tempo. |
+| `Recovery` | Tempo até retomar, efeitos reconciliados, divergência contábil, ações pendentes, duplicatas do efeito observado e intervenções do operador. |
+
+Use painel fixo para comparação longitudinal e conjunto reservado para avaliação, com os IDs e os dados revelados depois da rodada. Exiba os resultados por modelo/versão, adaptador, proporção de sucesso, cache, ambiente e limite. Uma proposta inicial é pelo menos **10 tentativas por tarefa e perfil** no piloto de medição, com todos os logs e p50/p95 acompanhados de contagem. Isso estabelece orçamento e variação, sem alegação estatística forte. Mocks têm utilidade para regressão e ficam fora do placar live. Os limites absolutos de custo/tempo de release são fechados com o baseline, antes da execução que decidirá a v1.
+
+## Fase 38: Adoção e trilha reproduzível
+
+**Estado: `PLANNED`.**
+
+**Entregar.** Absorver a rodada de fidelidade/site pelo parecer independente do HEAD publicado. Green de instalação em ambiente limpo no piso escolhido, teste de CLI/MCP e checks de documentação em CI de PR. Trava de comparadores, código e tabelas dos capítulos ativos e pacote normativo. Sonda de agente frio v1. Primeiro pacote do proxy com política pura de reserva e decisão, driver local e fixture de pedidos. Criar a segunda trilha mínima de lote puro para evitar overfit no proxy.
+
+**Gate.** Da raiz do Pages, sem mapa secreto, localizar contratos, instalar da fonte pinada, demonstrar uma cápsula inédita comprovada e uma rejeição de POST com testemunha. Dois builds do site idênticos. Medir todos os endpoints do contrato público. Mutar um destino e omitir uma cláusula do espelho derruba seus gates. Em runner do mínimo anunciado, `axiom primer`, `axiom check` e handshake MCP funcionam. Em ambiente abaixo do mínimo, a instalação falha de forma explicada, ou há suporte deliberado e testado. O harness registra um pacote de baseline com versões e resultados, inclusive falhas.
+
+**Limite de 3 rodadas.** Cortáveis: social preview, topics, Discussions e embelezamento. Núcleo: instalação verdadeira, descoberta, paridade dos documentos normativos e baseline. A fronteira é a fidelidade publicada e CI de PR. Ajustes de administração do GitHub só contam com readback externo.
+
+## Fase 39: Loop local do agente e proveniência mínima da prova
+
+**Estado: `PLANNED`.**
+
+**Entregar.** Unificar a experiência que já usa grammar/scoped GBNF, context pack, step-check, edit e LSP, mantendo entrada por CLI e MCP. Perfil de sampler explícito e serialização de gramática estável dentro da versão. Deltas JSON versionados com código, fase, origem e span quando conhecidos, subject, obrigação, motivo observado e exemplos de diagnóstico. Patches tipados com origem, revisão esperada e escopo. Classificação distinta para refutado, orçamento atingido, operação não suportada, erro de infraestrutura e diagnóstico inconclusivo. Nenhuma heurística de atribuição de causa vira fato.
+
+**Prova.** Fixar engine, build, perfil de encoding, configuração e limites registrados. Corpus inicial das obrigações reais do proxy, lote e famílias numéricas de suporte. O recibo carrega a identidade da obrigação, a propriedade, o veredito e o ambiente. `UNKNOWN` preserva o estado inconclusivo. Sugestões de lema ou patch exigem nova verificação. Oracle em subprocesso local com prazo de parede, memória, limite de entrada e cancelamento observável. Container é opção de execução com perfil explicitado.
+
+**Gate.** Para exemplos gerados pelo sampler suportado, executar o parse real e registrar denominador de aceitação por perfil. Provar que gramática, CLI e MCP concordam na mesma revisão/escopo. Rodar controles aceito, refutado e work budget esgotado. O resultado inconclusivo não traz prova e o processo encerra dentro do limite externo. Uma tentativa de aplicar patch em revisão antiga falha com mensagem estruturada. O agente repara um delta do projeto no orçamento acordado no baseline e o harness exibe todos os resultados.
+
+**Limite de 5 rodadas.** Cortáveis: síntese automática de lemas e mais adaptadores de sampler. Núcleo: receipt reproduzível, distinção de estados, aplicação com pré-condição de revisão e contenção local. Resíduo: um granulado de localização pode ser “obrigação” em vez de “átomo”, quando não houver evidência para o último.
+
+## Fase 40: Workspace multipacote, composição e atualização
+
+**Estado: `PLANNED`.**
+
+**Entregar.** Manifesto declarativo, lock transitivo, imports explícitos, namespace de símbolos estável, grafo de dependências e diagnóstico de ciclo. Edições do agente por transação de workspace: calcular impacto, selecionar cone, checar pré-condições e publicar um snapshot atômico. Reuso offline de artefatos verificados, verificando identidade e política. Não criar um comando novo para cada operação se `graph`, `pkg`, `context` e `edit` puderem convergir sob uma interface de projeto.
+
+**Contrato de módulo.** Provar pré-condição de chamada e usar garantia pública do callee sob hipóteses explícitas, incluindo tipos, efeitos, erros e limites. Associar evidência a identidade do artefato, da fronteira, dos inputs e do contexto de prova correspondente. Alteração de contrato invalida dependentes relevantes. A versão antiga permanece resolvível durante a migração de callers e de consumidores. Portões separados para compatibilidade de contrato, comportamento observável quando requerido, compatibilidade de ABI e migração de dados na F41.
+
+**Gate.** Montar o projeto de referência com pelo menos **3 pacotes publicados localmente, 2 consumidores e uma dependência transitiva**. Congelar resolução, trocar versão disponível na origem e reconstruir offline com mesmo lock. Alteração interna com contrato provado preserva os resultados relevantes do consumidor com cone medido. Alteração de fronteira revalida chamadores. Rejeitar upgrade que estreite PRE, enfraqueça garantia no domínio antigo, amplie efeitos ou deixe obrigação inconclusiva. Um upgrade válido passa. Após recusa, hashes do lock e snapshot anterior são iguais. Um fixture maior, por exemplo 100 cápsulas, registra tamanho de cone, trabalho do solver e latência cold/warm. Métrica observada substitui promessa genérica de tempo constante.
+
+**Limite de 5 rodadas.** Cortáveis: registry público multiusuário, dependências opcionais complexas, resolução ampla de ranges e múltiplas edições simultâneas de autoridades. Núcleo: versão explícita, lock offline, impacto preciso, prova de substituição delimitada e escolha reversível. A fronteira confia no ambiente de prova e no verificador definido no receipt.
+
+## Fase 41: Capabilities, execução estruturada e estado recuperável
+
+**Estado: `PLANNED`.**
+
+**Entregar.** ABI de host versionada com modo de erro, origem do dado, ownership e tetos de memória e contagem. Primeiro perfil real: stdin/stdout ou adaptador local de processo, relógio monotônico injetado e persistência confinada ao workspace da aplicação. Acrescentar rede com destinos declarados quando exigida pelo piloto, usando a infraestrutura existente. O operador fornece recursos com ciclo de vida explícito: quem abre, encerra, libera e como um cancelamento atravessa a fronteira. Tempo de parede, deadlines e relógio injetado são variáveis auditáveis separadas. Use a sequência determinística como insumo de replay e uma fonte de entropia própria do host para operações em produção.
+
+**Durabilidade.** Ledger, chave idempotente, número de sequência, formato/schema de estado, outbox/registro de intenção e procedimento de recuperação. No proxy: estados preparado, emitido, concluído, falhou de forma conhecida e resultado incerto. Aplicação do limite no estado comprovado e execução/sincronização testadas sob concorrência. Apoiadores externos com resultado material precisam de confirmação ou reconciliação. Fallback disciplinado quando não implementam idempotência. Piloto começa com substitutos controlados, depois fronteira de processo e banco local reais. Claims de captura e execução live são mantidos separados.
+
+**Gate.** Em dois processos, provocar interrupção controlada antes de envio, após emissão antes de confirmação e após confirmação antes da finalização. Retomar por ID. Repetição de pedido sob chave conhecida preserva reserva, efeito observado e total. Em downstream sem consulta, o caso fica pendente e nenhuma repetição é emitida automaticamente. Encher fila limitada, cancelar supervisor e comprovar que filhos/handles/sockets registrados foram liberados no limite acertado. Migrar estado persistido sintético versão anterior e validar invariantes e recuperação. A operação com capability omitida resulta em recusa observável sem efeito. Limitações do host e cobertura da própria prova ficam no receipt.
+
+**Limite de 6 rodadas.** Cortáveis: atores dinâmicos, mais fornecedores de rede, entropia como capability pública e generalização para vários bancos. Núcleo: fila limitada, cancelamento, timeout, estado recuperável, perfil de efeitos limitado e validação de fronteira.
+
+## Fase 42: Biblioteca mínima, instalação e release candidata
+
+**Estado: `PLANNED`.**
+
+**Entregar.** Coleção da stdlib pequena e que já tenha consumidor no projeto: Bytes/Slice de vida útil explícita, buffer limitado, fila circular, mapa fixo e contabilidade decimal conforme escopo. Quando o portador for um adaptador host, identifique a propriedade testada e seu limite. Para cada função marcada formal, declare PRE, POST, erro observável, complexidade/modelo de recursos e alvos que suportam a garantia. Começar pelas rotas usáveis, evitar generalizar removendo checagens em runtime.
+
+**Distribuição.** Wheel ou artefato equivalente e OCI minimal, pacote reprodutível a partir de fontes e lock, verificação de proveniência de release, SBOM, matriz de suporte e política de compatibilidade de IR, ABI, contrato, wire e dados persistidos. Trilha de upgrade/offline e restore. Comparar corpus de VCs entre ambientes independentes. Ao propor mudança de engine, publicar transições de resultado, tempo e recurso. Distinguir formas de witness não canônicas de mudanças reais de garantia.
+
+**Gate.** Instalar no piso declarado e em mais uma configuração limpa suportada sem checkout de código. Comparar digest no escopo de distribuição que promete reprodutibilidade e receipts de verificação no escopo semântico. Fluxo cold usa lock e suporte declarado. Smoke C11 e Wasm no perfil prometido e controle negativo de recurso não suportado. O exemplo novo deve usar a stdlib entregue. Reportar todas as funções e propriedades formais claims, com contraprovas de borda. Exercitar instalação da candidata, execução e volta à anterior com dados de teste. Build offline a partir do espelho de dependências previsto quando anunciado.
+
+**Limite de 3 rodadas.** Cortáveis: plataformas sem runner confirmado, estruturas de baixo uso, UI de release. Núcleo: instalação limpa, estabilidade observável da prova e compatibilidade de projeto. Desempenho e distribuição devem ter escopos de suporte independentes.
+
+## Fase 43: Serviço hospedado opcional e avaliação com modelos live
+
+**Estado: `PLANNED`.**
+
+**Entregar somente se aprovado o piloto de serviço.** Começar com acesso limitado a funções puras de verificação, orçamento por usuário/projeto, backpressure, isolamento por worker, limite de bytes/memória/prazo e métrica de rejeição com backpressure. Especificar retenção verificável de logs, payloads, dumps, métricas, backups e observabilidade, com controles do operador. Recibos de serviço por identidade de tarefa e configuração. Benchmarks live podem usar o oracle local com modelos autorizados. Não dependem de endpoint público.
+
+**Gate.** Carga sintética legítima em ambiente próprio, saturação sob taxa limitada, cancelamento e medição de custo observado. Requisições excedentes são recusadas antes do trabalho caro e um job não observa os dados de outro. Validação independente da assinatura dos recibos e reexecução amostral das obrigações. Sonda a frio e held-out com resultados por modelo revisados quanto a dependência do operador. Pedido oneroso ou dado proprietário requer autorização e política de retenção previamente aprovadas. Sem essas premissas, o serviço fica em backlog e a F44 local segue.
+
+**Limite de 4 rodadas.** Cortáveis: UI pública, publicação aberta e diversidade de regiões/modelos. Núcleo quando admitida: isolamento, custo controlado e evidência de retenção. Escopo de ameaça: serviço compartilhado e fronteira de dados, sem afirmar disponibilidade além da janela/volume medidos.
+
+## Fase 44: Dogfood e decisão técnica de v1
+
+**Estado: `PLANNED`.**
+
+**Entregar.** Piloto local do proxy MCP e do processador de lotes em processos reais e com estado durável. Ambos reaproveitam a toolchain e o lock e precisam sofrer uma mudança depois de prontos. Pelo menos uma alteração de política com upgrade válido, um upgrade recusado, uma retomada após falha e uma migração de dados real sobre o store do piloto. Usar uma ferramenta HTTP de teste administrada pelo operador antes de qualquer integração sensível. No proxy, autorização para ferramenta, reserva e orçamento são verificações diferentes. O operador precisa poder desligar o efeito, manter acesso ao ledger e exportar a evidência.
+
+**Gate.** A partir de um release limpo, reproduzir o pacote das duas aplicações e executar testes integrados com versões de dependência congeladas. No piloto do proxy, cumprir quotas antes de emitir efeito, manter a soma de reservas e gastos dentro do limite, recuperar a janela de incerteza e não repetir automaticamente efeito sem chave. No piloto de lotes, preservar integridade e contagem por chave através de atualização de esquema e interrupção. Sessão fria cria e prova uma política inédita, explica a mudança e não precisa editar host, gravar privilégios ou alterar o lock à mão. Auditor mede casos positivos, negativos e pendentes com ambiente e custo. Encerrar a fase com observações e limites dos dois pilotos. Disponibilidade de endpoint público e metas comerciais ficam em decisões próprias.
+
+**Limite de 6 rodadas.** Cortáveis: plugins, multi-tenant público, integrações financeiras reais e deploy em plataforma adicional. Núcleo: dois workloads implementáveis, recuperação, edição no projeto e plano operacional de desativação.
+
+## Quadro de decisões do ciclo de expansão
+
+| Próxima decisão | Recomendação | Critério que pode contrariá-la |
+| --- | --- | --- |
+| Piso e plataforma inicial | Declarar Python 3.11 ou superior após CI limpo no mínimo escolhido, C11 Linux x86_64 como primeiro alvo de aplicação. | A instalação do menor Python não resolve dependências, ou a execução da aplicação exige outro alvo primário. Publicar somente matriz observada. |
+| Superfície de projeto | Começar com manifesto simples e lock exato em registry local, sobre o grafo, ferramentas e perfis existentes. | Um projeto com três pacotes não pode manter nomes, versões e invalidação sem uma extensão de representação. Especificar só essa extensão. |
+| API hospedada | Opcional depois da distribuição, com admissão do operador. | A evidência mostra que uso local é insuficiente para a tarefa ou para a avaliação, e isolamento/custo são aprovados e testáveis. |
+| Forma de release v1 | Aderir ao conjunto de garantias dos dois pilotos e ao âmbito de suporte testado. | Se os pilotos não operam com recuperação de estado, capacidades explícitas e experiência autônoma do agente, a condição técnica da v1 não foi atendida. |
+
+A revisão prioriza implementação complexa já nas primeiras fases e transforma as entregas tardias em consolidação do que o projeto estiver exigindo na prática.
