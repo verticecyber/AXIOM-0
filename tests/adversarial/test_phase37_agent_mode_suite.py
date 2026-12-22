@@ -97,7 +97,7 @@ class TestPhase37AgentMode(unittest.TestCase):
                 r'<link rel="alternate" type="text/markdown" href="([^"]+)"',
                 text)
             self.assertIsNotNone(match, str(page))
-            self.assertIn('class="agent-mode"', text, str(page))
+            self.assertIn('class="agent-mode', text, str(page))
             self.assertIn("aria-label=", text, str(page))
             self.assertIn("name=\"viewport\"", text, str(page))
             href = urllib.parse.urlparse(match.group(1))
@@ -260,8 +260,8 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
   await handlers.click({target: {closest: () => valueButton}});
   await handlers.click({target: {closest: () => markdownButton}});
   assert.deepStrictEqual(copied, ["INSTRUCTION", "# CLEAN MARKDOWN"]);
-  assert.strictEqual(statusValue.textContent, "Copiado.");
-  assert.strictEqual(statusMarkdown.textContent, "Copiado.");
+  assert.strictEqual(statusValue.textContent, "Copied.");
+  assert.strictEqual(statusMarkdown.textContent, "Copied.");
 })().then(() => process.exit(0)).catch(error => { console.error(error); process.exit(1); });
 """
         result = subprocess.run([node, "-e", harness, str(js_path)],
@@ -278,7 +278,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             text = page.read_text(encoding="utf-8")
             self.assertEqual(text.count("agent-mode.css"), 1, page.name)
             self.assertEqual(text.count('rel="alternate" type="text/markdown"'), 1, page.name)
-            self.assertEqual(text.count('class="agent-mode"'), 1, page.name)
+            self.assertEqual(text.count('class="agent-mode '), 1, page.name)
             self.assertEqual(text.count("agent-mode.js"), 1, page.name)
 
     def test_builder_twice_leaves_tree_clean(self):

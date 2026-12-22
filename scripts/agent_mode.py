@@ -218,7 +218,7 @@ def inject_alternates(output: pathlib.Path, mirrors: list) -> None:
                     f'<a href="{root_prefix}agent-index.json">Agent index</a> | '
                     f'<a href="{root_prefix}llms-normative.txt">Normative bundle</a> | '
                     f'<a href="{root_prefix}llms.txt">llms.txt</a> | '
-                    f'<a href="{root_prefix}agent-mode/index.html">Modo Agente</a></nav>')
+                    f'<a href="{root_prefix}agent-mode/index.html">Agent mode</a></nav>')
         if 'class="agent-mode"' not in text:
             text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + controls, text, count=1, flags=re.I)
         page.write_text(text, encoding="utf-8")
@@ -244,8 +244,8 @@ def inject_copy_controls(output: pathlib.Path, status_compact: str) -> None:
                f'<a href="{root_prefix}agent-index.json">Agent index</a> | '
                f'<a href="{root_prefix}llms-normative.txt">Normative bundle</a> | '
                f'<a href="{root_prefix}llms.txt">llms.txt</a> | '
-               f'<a href="{root_prefix}agent-mode/index.html">Modo Agente</a>'
-               f'<button type="button" data-agent-copy="{md_href}" hidden>Copiar Markdown</button>'
+               f'<a href="{root_prefix}agent-mode/index.html">Agent mode</a>'
+               f'<button type="button" data-agent-copy="{md_href}" hidden>Copy Markdown</button>'
                f'<span data-agent-copy-status aria-live="polite"></span></nav>')
         text = re.sub(r'<nav class="agent-mode"[^>]*>.*?</nav>', "", text, flags=re.S)
         text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + nav, text, count=1, flags=re.I)
@@ -310,16 +310,22 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
         text = re.sub(r'[ \t]*<link rel="alternate" type="text/markdown"[^>]*>\n?', "", text)
         text = re.sub(r'[ \t]*<link rel="stylesheet" href="[^"]*agent-mode\.css">\n?', "", text)
         text = text.replace("</head>", f"  {tag}\n<link rel=\"stylesheet\" href=\"../agent-mode.css\">\n</head>", 1)
+        # Study pages are lang="en": sentence-case EN labels; the
+        # utility bar sits immediately BELOW the editorial header
+        # (after </header>), inside the same wrap width/padding.
         controls = (
-            f'<nav class="agent-mode" aria-label="Agent reading mode">'
+            f'<nav class="agent-mode agent-mode--study" aria-label="Agent reading mode">'
             f'<a href="{md.name}">Markdown</a> | <a href="../agent-index.json">Agent index</a> | '
             f'<a href="../llms-normative.txt">Normative bundle</a> | <a href="../llms.txt">llms.txt</a> | '
-            f'<a href="../documentacao/agent-mode/index.html">Modo Agente</a> | '
-            f'<button type="button" data-agent-copy="{md.name}" hidden>Copiar Markdown</button>'
+            f'<a href="../documentacao/agent-mode/index.html">Agent mode</a> | '
+            f'<button type="button" data-agent-copy="{md.name}" hidden>Copy Markdown</button>'
             f'<span data-agent-copy-status aria-live="polite"></span></nav>'
         )
-        text = re.sub(r'[ \t]*<nav class="agent-mode"[^>]*>.*?</nav>\n?', "", text, flags=re.S)
-        text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + controls, text, count=1, flags=re.I)
+        text = re.sub(r'[ \t]*<nav class="agent-mode[^>]*>.*?</nav>\n?', "", text, flags=re.S)
+        if "</header>" in text:
+            text = text.replace("</header>", "</header>\n" + controls, 1)
+        else:
+            text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + controls, text, count=1, flags=re.I)
         text = re.sub(r'[ \t]*<script src="[^"]*agent-mode\.js" defer></script>\n?', "", text)
         text = text.replace("</body>", '<script src="../agent-mode.js" defer></script>\n</body>', 1)
         page.write_text(text, encoding="utf-8")
@@ -540,24 +546,53 @@ def run(output: pathlib.Path, pages: list, status_compact: str) -> dict:
     }
     write_agent_index(output, entries, status_compact, counts)
     docs_root = ROOT / "docs"
+    # Feedback language follows the PAGE language (items B/E): EN
+    # pages get English transient states, PT pages keep Portuguese.
     script = (
         "document.addEventListener('DOMContentLoaded', () => { "
         "document.querySelectorAll('[data-agent-copy], [data-agent-copy-value]').forEach(button => { button.hidden = false; }); });\n"
         "document.addEventListener('click', async (event) => { "
         "const button = event.target.closest('[data-agent-copy], [data-agent-copy-value]'); if (!button) return; "
         "const status = button.parentElement.querySelector('[data-agent-copy-status]'); "
+        "const pt = (((document.documentElement || {}).lang) || '').toLowerCase().startsWith('pt'); "
+        "const original = button.textContent; "
         "try { let value = button.dataset.agentCopyValue; if (value === undefined) { "
         "const response = await fetch(button.dataset.agentCopy); if (!response.ok) throw new Error('fetch failed'); "
         "value = await response.text(); } await navigator.clipboard.writeText(value); "
-        "if (status) status.textContent = 'Copiado.'; } "
-        "catch (_) { if (status) status.textContent = 'Cópia indisponível; use o link Markdown.'; } });\n"
+        "if (status) status.textContent = pt ? 'Copiado.' : 'Copied.'; "
+        "button.textContent = pt ? 'Copiado' : 'Copied'; "
+        "setTimeout(() => { button.textContent = original; }, 1600); } "
+        "catch (_) { if (status) status.textContent = pt ? 'Cópia indisponível; use o link Markdown.' : 'Copy failed; use the Markdown link.'; "
+        "button.textContent = pt ? 'Cópia falhou' : 'Copy failed'; "
+        "setTimeout(() => { button.textContent = original; }, 1600); } });\n"
     )
+    # Tokens reused literally from docs/study/site.css (editorial):
+    # bg #f4f1ea/#fbfaf6, text #1c1915, muted #5f584e/#6e675d, border
+    # #e3dcd0, focus #7c2f24, mono IBM Plex Mono, radius 3px, wrap
+    # width min(72rem,100%) padding 0 1rem. No new hex values.
     css = (
-        ".agent-mode{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;margin:.5rem 0 1rem;padding:.45rem 0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);font-size:.84rem}"
-        ".agent-mode a{color:inherit}.agent-mode button,.agent-mode-page button{font:inherit;border:1px solid currentColor;border-radius:.3rem;padding:.25rem .6rem;background:transparent;color:inherit;cursor:pointer}"
-        ".agent-mode button:focus-visible,.agent-mode-page button:focus-visible,.agent-mode a:focus-visible{outline:2px solid currentColor;outline-offset:2px}"
-        ".agent-mode [aria-live],.agent-mode-page [aria-live]{font-size:.8rem;display:inline-block;margin-left:.5rem;vertical-align:middle}.agent-mode-page{max-width:54rem;margin:clamp(1rem,4vw,3rem) auto;padding:clamp(1rem,4vw,2rem);line-height:1.6}"
-        ".agent-mode-page pre{white-space:pre-wrap;overflow-wrap:anywhere}.agent-mode-endpoints{display:flex;flex-wrap:wrap;gap:.65rem 1rem}.agent-mode-status{border-left:.2rem solid currentColor;padding-left:.75rem}"
+        ".agent-mode{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;"
+        "font-family:\"IBM Plex Mono\",ui-monospace,monospace;font-size:.75rem;line-height:1.5;color:#6e675d}"
+        ".agent-mode a{color:inherit;text-decoration:none}"
+        ".agent-mode a:hover{color:#1c1915;text-decoration:underline;text-underline-offset:3px}"
+        ".agent-mode button,.agent-mode-page button{font-family:\"IBM Plex Mono\",ui-monospace,monospace;"
+        "font-size:.75rem;line-height:1.5;border:1px solid #e3dcd0;border-radius:3px;padding:.15rem .45rem;"
+        "background:transparent;color:#5f584e;cursor:pointer;min-width:7.5em}"
+        ".agent-mode button:hover,.agent-mode-page button:hover{color:#1c1915}"
+        ".agent-mode button:focus-visible,.agent-mode-page button:focus-visible,.agent-mode a:focus-visible,"
+        ".agent-mode-page a:focus-visible{outline:2px solid #7c2f24;outline-offset:2px}"
+        ".agent-mode [aria-live],.agent-mode-page [aria-live]{font-family:\"IBM Plex Mono\",ui-monospace,monospace;"
+        "font-size:.75rem;color:#6e675d;display:inline-block;margin-left:.5rem;vertical-align:middle}"
+        ".agent-mode--study{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem;border-bottom:1px solid #e3dcd0;background:#fbfaf6}"
+        ".agent-mode--docs{margin:0;padding:.45rem 0;border-bottom:1px solid #e3dcd0}"
+        ".agent-mode-page{max-width:54rem;margin:clamp(1rem,4vw,3rem) auto;padding:clamp(1rem,4vw,2rem);"
+        "line-height:1.6;color:#1c1915;background:#f4f1ea;font-family:\"IBM Plex Sans\",ui-sans-serif,system-ui,sans-serif}"
+        ".agent-mode-page pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0ebe3;padding:.9rem 1rem;"
+        "border-radius:3px;font-family:\"IBM Plex Mono\",ui-monospace,monospace}"
+        ".agent-mode-page code{font-family:\"IBM Plex Mono\",ui-monospace,monospace;background:#f0ebe3;"
+        "padding:.05em .3em;border-radius:3px}"
+        ".agent-mode-endpoints{display:flex;flex-wrap:wrap;gap:.65rem 1rem}"
+        ".agent-mode-status{border-left:3px solid #e3dcd0;padding-left:.75rem;color:#5f584e}"
         "@media(max-width:600px){.agent-mode{align-items:flex-start}.agent-mode-page{margin:.5rem auto;padding:1rem}}\n"
     )
     (docs_root / "agent-mode.js").write_text(script, encoding="utf-8")
