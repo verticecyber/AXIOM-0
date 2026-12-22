@@ -8,7 +8,7 @@ html: documentacao/arquivo/auditoria-fase26/ax-phase26-011-rodada10-relatorio/in
 
 # AX-PHASE26-011 — Correção da rodada 10
 
-Errata (rodada 11, 2026-12-16): a linha de estado abaixo descreve o instante pré-publicação. A correção da rodada 10 foi publicada em cb8f853 e reprovada pela reauditoria peer (BF26-R10-PEER-01/02); ver VEREDITO_F26_PEER_R10.md.
+Errata (rodada 11, 2026-12-16): a linha de estado abaixo descreve o instante pré-publicação. A correção da rodada 10 foi publicada em `cb8f853` e reprovada pela reauditoria peer (BF26-R10-PEER-01/02); ver `VEREDITO_F26_PEER_R10.md`.
 
 Data: 2026-12-16 HEAD-base: 796c5de30d1f8c9af5296b58dc30e43abe002533 Estado: R10 local no checkout; sem commit/push e sem promoção. Fase 26: READY_FOR_REAUDIT; CLOSED_VERIFIED vedado. Fase 27 PLANNED.
 

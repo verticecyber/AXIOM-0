@@ -8,7 +8,7 @@ html: documentacao/arquivo/auditoria-fase26/ax-phase26-000-design/index.html
 
 # Design — Fase 26 (AX-TIER-FIDELITY)
 
-Baseline: 9b09cc2 (3ª emenda do roadmap aprovada pelo dono em 2026-12-15; abertura autorizada). Status máximo do executor: READY_FOR_REAUDIT — promoção só por re-auditoria externa.
+Baseline: `9b09cc2` (3ª emenda do roadmap aprovada pelo dono em 2026-12-15; abertura autorizada). Status máximo do executor: `READY_FOR_REAUDIT` — promoção só por re-auditoria externa.
 
 ## Divergência prompt × PLAN (registrada, PLAN vence)
 
@@ -16,9 +16,9 @@ O prompt de abertura ainda cita a "barreira E" e a não-promovibilidade enquanto
 
 ## Condições de abertura (conferidas)
 
-- Emendas 946eee5/ccced89/9b09cc2 aprovadas pelo dono, incluindo listagem PLANNED no README/REMEDIATION e a regra do guard como escrita na 3ª emenda.
+- Emendas `946eee5`/`ccced89`/`9b09cc2` aprovadas pelo dono, incluindo listagem PLANNED no README/REMEDIATION e a regra do guard como escrita na 3ª emenda.
 
-- Abertura em 15 dez autorizada pelo dono após validação peer da 3ª emenda sobre 9b09cc2.
+- Abertura em 15 dez autorizada pelo dono após validação peer da 3ª emenda sobre `9b09cc2`.
 
 - Correção obrigatória 1 (README listar 27–29): já cumprida desde a 1ª emenda (linhas 103–106 conferidas no HEAD); nada órfão.
 
@@ -26,21 +26,21 @@ O prompt de abertura ainda cita a "barreira E" e a não-promovibilidade enquanto
 
 ## Escopo (PLAN §10 item 10 como emendado, A–G + B-01–B-06 + V2-01–V2-03)
 
-- Varredura PROVED recursiva em axiomc/** + backend C, com teste automatizado e allowlist por ocorrência/contexto justificada; cada status com PROVED SMT-gated ou renomeado (SYNTHESIZED_STATIC_ONLY, ALL_GATES_PASSED).
+- Varredura `PROVED` recursiva em `axiomc/**` + backend C, com teste automatizado e allowlist por ocorrência/contexto justificada; cada status com `PROVED` SMT-gated ou renomeado (`SYNTHESIZED_STATIC_ONLY`, `ALL_GATES_PASSED`).
 
-- Guard mínimo F-02 (NO_OUTPUT_PROPERTY) na fonte do fuzz do verificador: recusa antes de aceitar/publicar nas cinco superfícies; Fase 27 herda sem redefinir.
+- Guard mínimo F-02 (`NO_OUTPUT_PROPERTY`) na fonte do fuzz do verificador: recusa antes de aceitar/publicar nas cinco superfícies; Fase 27 herda sem redefinir.
 
-- Definições fechadas na 26: properties_checked (avaliadas de fato) separado de properties_instrumented (compiladas); assurance_kind ∈ {formal, bounded_sampling, runtime_check} por cápsula; contadores por garantia/cápsula, nunca somados entre unidades distintas.
+- Definições fechadas na 26: `properties_checked` (avaliadas de fato) separado de `properties_instrumented` (compiladas); `assurance_kind` ∈ {formal, bounded_sampling, runtime_check} por cápsula; contadores por garantia/cápsula, nunca somados entre unidades distintas.
 
-- Agregados homogêneo/misto + regra de lote: PROVED só todo formal; VERIFIED_FUZZ_BOUNDED homogêneo fuzz; VERIFIED_RUNTIME_CHECKED só com run observado (properties_checked > 0), senão RUNTIME_GUARDED; VERIFIED_MIXED_TIERS só com >1 garantia distinta; PARTIAL_REJECTED/INCONCLUSIVE_PARTIAL com precedência sobre sucesso; graph_commit com assurances_present + regra explícita.
+- Agregados homogêneo/misto + regra de lote: `PROVED` só todo formal; `VERIFIED_FUZZ_BOUNDED` homogêneo fuzz; `VERIFIED_RUNTIME_CHECKED` só com run observado (`properties_checked > 0`), senão `RUNTIME_GUARDED`; `VERIFIED_MIXED_TIERS` só com >1 garantia distinta; `PARTIAL_REJECTED`/`INCONCLUSIVE_PARTIAL` com precedência sobre sucesso; graph_commit com `assurances_present` + regra explícita.
 
-- Superfícies: MCP check/run/build/graph (status por cápsula, verification_status separado de BUILT, proofs[] só com obrigação SMT codificada — asserts presentes, reexecutável, hash conferido — resto em verification_artifacts proved=false), equivalência (EQUIV_FUZZ_BOUNDED), registry (publish_status aditivo + legado status=PUBLISHED depreciado, consumidor legado/novo), LSP (diagnóstico informativo de tier), CLI (agregado honesto), synth/swarm/net_swarm/lens (varredura), TLS ResourceWarning como subentrega separada não-mascarável.
+- Superfícies: MCP check/run/build/graph (status por cápsula, `verification_status` separado de `BUILT`, `proofs[]` só com obrigação SMT codificada — asserts presentes, reexecutável, hash conferido — resto em `verification_artifacts proved=false`), equivalência (`EQUIV_FUZZ_BOUNDED`), registry (`publish_status` aditivo + legado `status=PUBLISHED` depreciado, consumidor legado/novo), LSP (diagnóstico informativo de tier), CLI (agregado honesto), synth/swarm/net_swarm/lens (varredura), TLS ResourceWarning como subentrega separada não-mascarável.
 
-- Docs gerada: regenerar docs/documentacao/ nesta entrega (dono/momento declarados na emenda), antes de qualquer promoção.
+- Docs gerada: regenerar `docs/documentacao/` nesta entrega (dono/momento declarados na emenda), antes de qualquer promoção.
 
 ## Fora de escopo
 
-Semântica completa do F-02 além do guard (Fase 27), recibos/ quickstart/exemplos (Fase 28), spans LSP detalhados (Fase 29), remoção do campo legado status, qualquer CLOSED_VERIFIED.
+Semântica completa do F-02 além do guard (Fase 27), recibos/ quickstart/exemplos (Fase 28), spans LSP detalhados (Fase 29), remoção do campo legado `status`, qualquer `CLOSED_VERIFIED`.
 
 ## Ambiente
 

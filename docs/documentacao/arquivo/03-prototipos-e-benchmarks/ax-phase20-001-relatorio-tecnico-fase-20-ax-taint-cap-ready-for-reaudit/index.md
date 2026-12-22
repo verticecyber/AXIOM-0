@@ -13,6 +13,7 @@ Status: READY_FOR_REAUDIT (não CLOSED_VERIFIED; fechamento exige re-auditoria e
 ## IDs alegados fechados
 
 | ID | Fechamento | Teste |
+| --- | --- | --- |
 | P0-08 | GATE tautológico/Conf=0 rejeitado (Z3 anti-tautologia + piso) | matriz test_P0_08 + suíte F20 |
 | P0-08b | Conf>=0.0/0.5/0.94 abaixo do piso @infer rejeitado; 0.95 passa | test_p0_08b_conf_below_infer_floor_rejected_and_good_gate_passes |
 | P0-09 | Taint de retorno interprocedural (helper/@extern) bloqueado; RET tainted sem OUT origin = erro | matriz test_P0_09 |

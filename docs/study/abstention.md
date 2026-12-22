@@ -10,6 +10,6 @@ html: study/abstention.html
 
 If the model does not know, the type should say so. A scalar OUT cannot smuggle an Escalated result.
 
-Escalated and Union[Ok, Uncertain] exist so a capsule can refuse. They are not a side door around POST. Returning Escalated from a capsule whose output is a plain Int64 is rejected. Using a union as if it were a scalar, without an exhaustive MATCH, is rejected.
+`Escalated` and `Union[Ok, Uncertain]` exist so a capsule can refuse. They are not a side door around `POST`. Returning `Escalated` from a capsule whose output is a plain `Int64` is rejected. Using a union as if it were a scalar, without an exhaustive `MATCH`, is rejected.
 
 Program-counter taint matters too. A return that sits under a tainted condition, or a hole that requests capabilities under a tainted condition, is not a pure result. The condition is part of the flow.

@@ -25,6 +25,7 @@ Alvo examinado: repositório verticecyber/AXIOM-0, origin/main, HEAD 72d9a2960f0
 ## Execuções e resultados brutos
 
 | Comando / execução | Resultado observado |
+| --- | --- |
 | test_builder_sitemap_lastmod_is_reproducible + test_generated_docs_match_builder_output | 2 testes, 5.612 s, OK |
 | F26 isolada: unittest discover em test_phase26_tier_fidelity_suite.py | 40 testes, 18.424 s, OK |
 | make test PYTHON=.venv/bin/python | suíte principal 353 testes, 337.239 s, OK; suíte adversarial 220 testes, 176.450 s, OK; zero falhas e zero skips |

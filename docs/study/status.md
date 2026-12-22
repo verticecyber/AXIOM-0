@@ -10,9 +10,10 @@ html: study/status.html
 
 Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.
 
-An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase READY_FOR_REAUDIT. Only an external re-execution may mark it CLOSED_VERIFIED.
+An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase `READY_FOR_REAUDIT`. Only an external re-execution may mark it `CLOSED_VERIFIED`.
 
 | Phase | Scope | Audited commit | Closed | State |
+| --- | --- | --- | --- | --- |
 | 17 · AX-TRUTH | Quarantine and honest status | — | 2026-12-14* | Closed (Verified) |
 | 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | — | 2026-12-14* | Closed (Verified) |
 | 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | — | 2026-12-14* | Closed (Verified) |

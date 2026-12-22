@@ -31,6 +31,7 @@ A nota técnica OLHAR_DE_USUARIO_IA_AXIOM0.md avaliou a AXIOM-0 sob o ponto de v
 Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fases 17–25) — respeitando inclusive o pedido explícito do próprio Muse para congelar a expansão de opcodes e cortar backends de vitrine — as propostas foram divididas em dois blocos estritos:
 
 | Proposta do Utilizador IA (Muse) | Decisão Arquitetural | Alocação no Roadmap (AX-PLAN-001 v5.2) | Impacto na ISA (Opcodes) |
+| --- | --- | --- | --- |
 | 5. Registradores SSA semânticos (%net_payout) + De Bruijn restrito ao binário + proteção por linha | ADR-002.1 |  |  |
 | Cortes: Fim de expansão de opcodes e fim de backends como vitrine | ADR-002.1 |  |  |
 | 2. "Não sei" como valor tipado (abstenção calibrada e escalação estruturada) | ADR-002.2 |  |  |
@@ -49,7 +50,7 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - Decisão Adotada:
 
-- Na Fase 18 (AX-PARSE-SAFE): A superfície textual L1 adota registradores SSA semânticos nomeados (%[a-z][a-z0-9_]{0,31}, ex.: %net_payout, %tax_cents), enquanto a indexação posicional canónica De Bruijn fica 100% restrita ao formato binário AX0\x03 (Fase 21) para preservar equivalência alfa em #h3_.
+- Na Fase 18 (AX-PARSE-SAFE): A superfície textual L1 adota registradores SSA semânticos nomeados (%[a-z][a-z0-9_]{0,31}, ex.: %net_payout, %tax_cents), enquanto a indexação posicional canónica De Bruijn fica 100% restrita ao formato binário AX0\x03 (Fase 21) para preservar equivalência alfa em #h3_<32hex>.
 
 - Trava Global de ISA: Nenhum novo opcode será adicionado entre as Fases 18 e 28. Funcionalidades reutilizáveis entram como pacotes/cápsulas verificadas sobre a ISA existente.
 
@@ -97,9 +98,9 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - Decisão Adotada:
 
-- Diário Estruturado Assinado (.axjournal.json): Cada pacote/cápsula pode ser acompanhado por um sidecar JSON canónico assinado em Ed25519 contendo: identidade do gerador (agent_did, model_id, temperature, seed), context_sha256 do !AXIOM-CONTEXT utilizado, lista de tentativas rejeitadas (attempt_hash, stage, witness, delta_digest) e mapeamento causal pinned_test -> source_failure_id. Por residir fora da árvore Merkle semântica AX0\x03, duas IAs distintas que sintetizem a mesma função continuam convergindo para o mesmíssimo #h3_ sem perder a memória histórica auditável.
+- Diário Estruturado Assinado (.axjournal.json): Cada pacote/cápsula pode ser acompanhado por um sidecar JSON canónico assinado em Ed25519 contendo: identidade do gerador (agent_did, model_id, temperature, seed), context_sha256 do !AXIOM-CONTEXT utilizado, lista de tentativas rejeitadas (attempt_hash, stage, witness, delta_digest) e mapeamento causal pinned_test -> source_failure_id. Por residir fora da árvore Merkle semântica AX0\x03, duas IAs distintas que sintetizem a mesma função continuam convergindo para o mesmíssimo #h3_<32hex> sem perder a memória histórica auditável.
 
-- Desfragmentação de Perfis (!AXIOM v1.0): Unificação dos 9 perfis num cabeçalho único !AXIOM v1.0, movendo a ativação de teorias e efeitos para metadados explícitos por cápsula (THEORY: [Int64, Decimal], CAPS: [...], BUDGET: [...]), com tradutor automático lossless axiom migrate para módulos !AXIOM v0.1.
+- Desfragmentação de Perfis (!AXIOM v1.0): Unificação dos 9 perfis num cabeçalho único !AXIOM v1.0, movendo a ativação de teorias e efeitos para metadados explícitos por cápsula (THEORY: [Int64, Decimal<2>], CAPS: [...], BUDGET: [...]), com tradutor automático lossless axiom migrate para módulos !AXIOM v0.1.
 
 - Impacto Mensurável (IA & Hardware): Zero repetição de caminhos já refutados pelo Z3 entre sessões de agentes distintos e eliminação de 100% das falhas de PROFILE_ISOLATION_CHECK causadas por cabeçalho de módulo errado.
 
@@ -133,8 +134,24 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - Impacto Mensurável (IA & Hardware): Barreira dry-run 100% determinística para agentes autónomos operarem sobre capacidades críticas sem risco de efeito colateral irreversível por alucinação semântica plausível.
 
-- Alternativas Descartadas: Sandboxing apenas por containers SO (Docker/seccomp) tocando réplicas reais pesadas. Motivo: Lento para loop interno de agente (
+- Alternativas Descartadas: Sandboxing apenas por containers SO (Docker/seccomp) tocando réplicas reais pesadas. Motivo: Lento para loop interno de agente (< 5 ms requerido) e não produz rastro semântico tipado ao nível de @cap.
 
 ## ADR-002.7 — Negociação Multi-Agente Tipada Assistida por Z3 (!AXIOM-MSG v0.3 — Fase 32)
 
-- Contexto e Gargalo: Num enxame real de modelos heterogéneos, o contrato inicial escrito por um modelo Arquiteto pode ser matematicamente irrealizável (PRE fraca demais para garantir POST sem overflow Int64, ou BUDGET: [Steps
+- Contexto e Gargalo: Num enxame real de modelos heterogéneos, o contrato inicial escrito por um modelo Arquiteto pode ser matematicamente irrealizável (PRE fraca demais para garantir POST sem overflow Int64, ou BUDGET: [Steps<=10] insuficiente). Num protocolo puramente DISPATCH_HOLE / SUBMIT_FILL, o Worker fica preso em retry cego fadado ao fracasso.
+
+- Decisão Adotada: Na Fase 32 (AX-NEGOTIATE), o protocolo !AXIOM-MSG (já sobre mTLS 1.3 + axucan2. Ed25519 da Fase 24) ganha 5 primitivas tipadas de negociação verificadas pelo solver:
+
+- MSG_PROPOSE_SPEC: Arquiteto propõe contrato ?hole + política + orçamento.
+
+- MSG_CHALLENGE_SPEC: Worker contesta o contrato anexando uma prova formal verificável pelo Z3 — seja um witness concreto x onde PRE(x) exige overflow para atingir POST, seja uma refutação UNSAT de PRE ∧ BODY_constraints ∧ POST. O nó do Arquiteto valida a prova no Z3 antes de aceitar a contestação (zero bluff ou preguiça de Worker).
+
+- MSG_COUNTER_BUDGET: Worker apresenta implementação provada em PRE/POST mas solicita ajuste explícito de envelope (Steps, Mem, Latency) com telemetria/prova de custo mínimo.
+
+- MSG_ESCALATE_UNCERTAIN: Worker devolve abstenção estruturada (ADR-002.2) com pergunta tipada e opções finitas quando a especificação é sub-determinada.
+
+- MSG_ACCEPT_POLICY: Arquiteto assina a revisão de contrato/orçamento em Ed25519, atualizando o grafo transacional e o .axjournal.json.
+
+- Impacto Mensurável (IA & Hardware): Elimina loops mortos de retry em especificações defeituosas do Arquiteto, convertendo discordância estatística entre modelos em contraexemplos Z3 verificáveis em milissegundos.
+
+- Alternativas Descartadas: Negociação em linguagem natural livre via chat entre agentes. Motivo: Vulnerável a prompt injection inter-agentes, alto custo de tokens e ausência de verificação formal contra Workers preguiçosos (reward-hacking).

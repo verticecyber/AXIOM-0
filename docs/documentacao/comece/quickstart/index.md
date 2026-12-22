@@ -8,7 +8,7 @@ html: documentacao/comece/quickstart/index.html
 
 # 5-Minute Quickstart
 
-Requer Python 3.10 ou mais novo (requires-python >=3.10 no pyproject.toml). O checkout é pinado no commit fc2d7e128b4e4f55d87d07bb8e231e7b2a772811 para as saídas abaixo reproduzirem exatamente. A suíte dedicada também requer Node.js no PATH. No Windows, ative o venv com .venv\Scripts\Activate.ps1.
+Requer Python 3.10 ou mais novo (`requires-python >=3.10` no `pyproject.toml`). O checkout é pinado no commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` para as saídas abaixo reproduzirem exatamente. A suíte dedicada também requer Node.js no PATH. No Windows, ative o venv com `.venv\Scripts\Activate.ps1`.
 
 ```
 git clone https://github.com/verticecyber/AXIOM-0.git
@@ -23,9 +23,9 @@ axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
 python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
 ```
 
-No exemplo financeiro, o check termina em PROVED e o run devolve 115.00.
+No exemplo financeiro, o check termina em `PROVED` e o run devolve `115.00`.
 
-Saída esperada da suíte dedicada no commit pinado (tempo varia): Ran 17 tests seguido de OK. A suíte exige Node.js no PATH (um smoke test de cópia usa node). Primer e handshake MCP executados:
+Saída esperada da suíte dedicada no commit pinado (tempo varia): `Ran 17 tests` seguido de `OK`. A suíte exige Node.js no PATH (um smoke test de cópia usa `node`). Primer e handshake MCP executados:
 
 ```
 !AXIOM-PRIMER v0.1 (Zero-Shot Cognitive Bootloader) — AUTO-GENERATED from compiler tables; spec/AXIOM_PRIMER.txt is a regeneration of axiomc.resources.generate_primer_text(), do not edit by hand.
@@ -41,7 +41,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | axi
 
 ## Exemplos práticos reais
 
-Trinta casos de uso executáveis — um por ponto da linguagem (aritmética com contrato, overflow rejeitado com testemunha, laços com invariante, registros/uniões/Decimal, composição, capabilities e os fluxos de contexto, edição, negociação e registro) — ficam em examples/casos_de_uso/ com manifesto em examples/casos_de_uso/manifest.json:
+Trinta casos de uso executáveis — um por ponto da linguagem (aritmética com contrato, overflow rejeitado com testemunha, laços com invariante, registros/uniões/Decimal, composição, capabilities e os fluxos de contexto, edição, negociação e registro) — ficam em `examples/casos_de_uso/` com manifesto em `examples/casos_de_uso/manifest.json`:
 
 ```
 axiom check examples/casos_de_uso/01_soma_limitada.ax --json
@@ -53,7 +53,7 @@ A seção Exemplos práticos deste site apresenta cada caso com problema real, c
 
 ## Saída esperada (copiável)
 
-Sucesso — axiom check examples/casos_de_uso/01_soma_limitada.ax --json termina com código 0:
+Sucesso — `axiom check examples/casos_de_uso/01_soma_limitada.ax --json` termina com código 0:
 
 ```
 {
@@ -79,7 +79,7 @@ Sucesso — axiom check examples/casos_de_uso/01_soma_limitada.ax --json termina
 }
 ```
 
-Rejeição correta — axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json termina com código 1, status PARTIAL_REJECTED no lote e uma testemunha de overflow no delta:
+Rejeição correta — `axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json` termina com código 1, `status` `PARTIAL_REJECTED` no lote e uma testemunha de overflow no delta:
 
 ```
 {
@@ -106,7 +106,7 @@ Rejeição correta — axiom check examples/casos_de_uso/08_soma_transbordante_r
 }
 ```
 
-Execução — axiom run examples/casos_de_uso/01_soma_limitada.ax --ints "40,2" termina com código 0. A linha OUTCOME é estável; CACHE e LATENCY variam entre execuções:
+Execução — `axiom run examples/casos_de_uso/01_soma_limitada.ax --ints "40,2"` termina com código 0. A linha `OUTCOME` é estável; `CACHE` e `LATENCY` variam entre execuções:
 
 ```
 !AXIOM-TELEMETRY v0.1

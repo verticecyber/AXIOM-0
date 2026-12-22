@@ -28,6 +28,7 @@ One header, one node, a contract, a flat body, a single return. That is the whol
 ## Line by line
 
 | Line | Role |
+| --- | --- |
 | !AXIOM v0.1 @verified | Grammar version and module profile. v0.1 is frozen across this series. |
 | @node #increment | Capsule name. Hash identifiers, not file paths. |
 | IN / OUT | Types of the arguments and the result. |
@@ -39,6 +40,6 @@ One header, one node, a contract, a flat body, a single return. That is the whol
 
 ## Names, not numbers
 
-Registers may be semantic (%next, %gross_after_fee) or positional (%0). The canonical hash is alpha-normal. Prefer names. Positional registers are easy to swap after a handful of lines, which is exactly the error this syntax was meant to avoid.
+Registers may be semantic (`%next`, `%gross_after_fee`) or positional (`%0`). The canonical hash is alpha-normal. Prefer names. Positional registers are easy to swap after a handful of lines, which is exactly the error this syntax was meant to avoid.
 
-Indentation has no meaning. The leading keyword of each line is the parse decision. Comments start with //.
+Indentation has no meaning. The leading keyword of each line is the parse decision. Comments start with `//`.

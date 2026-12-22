@@ -8,14 +8,15 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-r
 
 # AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component Model Backend (AXIOM-0 v0.8.0)
 
-Audit Metadata * Artifact ID: AX-FFI-001 * Version: v0.8.0 (Phase 8 Complete) * Date: 2026-12-11 * Status: VALIDATED — 52/52 Automated Tests Passing in 31.65s (0 Warnings, 0 ASan/UBSan Errors, 100% English Audited) * Predecessors: AX-GOV-001 (v2.3), AX-PLAN-001 (v2.2), AX-DX-001 (v0.7.0), AX-CORE-001 (v0.6.0), AX-SEC-001 (v0.5.5) * Monorepo Archive: AX-FFI-001A_v0.8.0_AXIOM0_Monorepo.zip (72 files, 145910 bytes) * Drive-as-Git Plaintext Snapshot: AX-FFI-001B_v0.8.0_Source_Snapshot_Plaintext.md (476065 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer), SQLite 3.40.1, NumPy 1.26.3, SciPy 1.12.0, SymPy 1.6
+Audit Metadata * Artifact ID: AX-FFI-001 * Version: v0.8.0 (Phase 8 Complete) * Date: 2026-12-11 * Status: VALIDATED — 52/52 Automated Tests Passing in 31.65s (0 Warnings, 0 ASan/UBSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.3), `AX-PLAN-001` (v2.2), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-FFI-001A_v0.8.0_AXIOM0_Monorepo.zip` (72 files, 145910 bytes) * Drive-as-Git Plaintext Snapshot: `AX-FFI-001B_v0.8.0_Source_Snapshot_Plaintext.md` (476065 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer`), SQLite 3.40.1, NumPy 1.26.3, SciPy 1.12.0, SymPy 1.6
 
 ## 1. Phase 8 Deliverables Validated (Gap 1: Capability-FFI & Wasm/WASI)
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
-| Capability-FFI (@extern @cap) | ast_nodes.py, lexer_parser.py, ir.py (0xE000), gbnf_gen.py, static_analyzer.py, smt_verifier.py | Strict LL(1) @extern declarations enforcing CAP:, OP: (ALLOW/DENY), ABI: C\\\|WASI, C-safe SYMBOL:, and mandatory OUT: . Automatic  tainting blocks un-gated flows (direct or transitive) into effectful CALLs; SMT proves gated external returns and rejects loose GATE bounds with exact WITNESS. |
+| --- | --- | --- |
+| Capability-FFI (@extern @cap) | ast_nodes.py, lexer_parser.py, ir.py (0xE000), gbnf_gen.py, static_analyzer.py, smt_verifier.py | Strict LL(1) @extern declarations enforcing CAP:, OP: (ALLOW/DENY), ABI: C\\\|WASI, C-safe SYMBOL:, and mandatory OUT: <Type><Origin:External>. Automatic <Origin:External> tainting blocks un-gated flows (direct or transitive) into effectful CALLs; SMT proves gated external returns and rejects loose GATE bounds with exact WITNESS. |
 | Native C11 FFI Bridge (ASan/UBSan) | runtime/axiom_rt.h, axiomc/codegen_c.py, axiomc/telemetry.py, axiomc/merkle_cache.py | Added ax_extern_fn_t, AX_ERR_EXTERN_FAILED (1012), and extern_calls telemetry counter. Fail-closed trap when extern_bridge == NULL or FFI fails; verified under gcc -fsanitize=address,undefined with 0 errors. |
-| W3C WebAssembly 1.0 Binary Encoder + WAT + WASI .wit | axiomc/codegen_wasm.py (axiom build/run --target wasm, emit-wat, emit-wit) | Zero-dependency spec-compliant .wasm encoder (\\x00asm\\x01\\x00\\x00\\x00, LEB128, sections 1/2/3/5/6/7/10), bounded Zero-GC Linear Arena, capability-scoped (import "axiom:" ""), WAT disassembler, and WASI Component Model 0.2 .wit interface generator. |
+| W3C WebAssembly 1.0 Binary Encoder + WAT + WASI .wit | axiomc/codegen_wasm.py (axiom build/run --target wasm, emit-wat, emit-wit) | Zero-dependency spec-compliant .wasm encoder (\\x00asm\\x01\\x00\\x00\\x00, LEB128, sections 1/2/3/5/6/7/10), bounded Zero-GC Linear Arena, capability-scoped (import "axiom:<Cap>" "<symbol>"), WAT disassembler, and WASI Component Model 0.2 .wit interface generator. |
 | Sandboxed Wasm 1.0 Validator & Stack VM | axiomc/wasm_vm.py (AxiomWasmVM, parse_and_validate_wasm) | Byte-level structural validator + stack-machine VM enforcing fail-closed capability import isolation (WasmCapabilityDeniedError), bounded Linear Memory Arena traps (MEM_BUDGET_EXCEEDED), and !AXIOM-TELEMETRY v0.1 [WASM_VM]. |
 | Bit-for-Bit C11 === Wasm Parity & Real SQLite 3 Showcase | examples/capability_ffi_sqlite/ledger_ffi.ax, run_sqlite_ffi_demo.py | Exact same verified .ax capsule executes identically on Native C11 and WebAssembly 1.0 against a live SQLite 3 database (50000 - 7500 = 42500), blocks corrupted DB row (-999) via GATE, and matches C11 bit-for-bit across Record, Union/MATCH, DIV, @node->@node, and Slice/MAP/FILTER/FOLD. |
 | MCP & CLI Integration | axiomc/cli.py, axiomc/mcp_server.py | Added axiom build/run --target wasm, axiom emit-wat, axiom emit-wit, and 2 new MCP tools (axiom_build_wasm, axiom_run_wasm -> 10 MCP tools + 2 resources). |
@@ -203,146 +204,146 @@ OK
 
 ## 4. Complete v0.8.0 Monorepo Inventory (72 Files, 100% English)
 
-- .gitignore
+- `.gitignore`
 
-- AGENTS.md
+- `AGENTS.md`
 
-- CONTRIBUTING.md
+- `CONTRIBUTING.md`
 
-- Dockerfile
+- `Dockerfile`
 
-- LICENSE-APACHE
+- `LICENSE-APACHE`
 
-- LICENSE-MIT
+- `LICENSE-MIT`
 
-- MANIFEST.in
+- `MANIFEST.in`
 
-- Makefile
+- `Makefile`
 
-- README.md
+- `README.md`
 
-- RELEASE_CHECKLIST_v0.1.0-alpha.md
+- `RELEASE_CHECKLIST_v0.1.0-alpha.md`
 
-- SECURITY.md
+- `SECURITY.md`
 
-- axiom
+- `axiom`
 
-- llms.txt
+- `llms.txt`
 
-- mkdocs.yml
+- `mkdocs.yml`
 
-- pyproject.toml
+- `pyproject.toml`
 
-- setup.py
+- `setup.py`
 
-- .github/workflows/ci.yml
+- `.github/workflows/ci.yml`
 
-- .github/workflows/docs.yml
+- `.github/workflows/docs.yml`
 
-- .github/workflows/release.yml
+- `.github/workflows/release.yml`
 
-- axiomc/__init__.py
+- `axiomc/__init__.py`
 
-- axiomc/ast_nodes.py
+- `axiomc/ast_nodes.py`
 
-- axiomc/cli.py
+- `axiomc/cli.py`
 
-- axiomc/codegen_c.py
+- `axiomc/codegen_c.py`
 
-- axiomc/codegen_wasm.py
+- `axiomc/codegen_wasm.py`
 
-- axiomc/gbnf_gen.py
+- `axiomc/gbnf_gen.py`
 
-- axiomc/infer_bridge.py
+- `axiomc/infer_bridge.py`
 
-- axiomc/ir.py
+- `axiomc/ir.py`
 
-- axiomc/lens.py
+- `axiomc/lens.py`
 
-- axiomc/lexer_parser.py
+- `axiomc/lexer_parser.py`
 
-- axiomc/lsp_server.py
+- `axiomc/lsp_server.py`
 
-- axiomc/mcp_server.py
+- `axiomc/mcp_server.py`
 
-- axiomc/merkle_cache.py
+- `axiomc/merkle_cache.py`
 
-- axiomc/query_index.py
+- `axiomc/query_index.py`
 
-- axiomc/resources.py
+- `axiomc/resources.py`
 
-- axiomc/smt_verifier.py
+- `axiomc/smt_verifier.py`
 
-- axiomc/static_analyzer.py
+- `axiomc/static_analyzer.py`
 
-- axiomc/swarm.py
+- `axiomc/swarm.py`
 
-- axiomc/telemetry.py
+- `axiomc/telemetry.py`
 
-- axiomc/wasm_vm.py
+- `axiomc/wasm_vm.py`
 
-- axiomc/data/AXIOM_PRIMER.txt
+- `axiomc/data/AXIOM_PRIMER.txt`
 
-- axiomc/data/__init__.py
+- `axiomc/data/__init__.py`
 
-- axiomc/data/axiom0_v0.1.gbnf
+- `axiomc/data/axiom0_v0.1.gbnf`
 
-- axiomc/data/axiom_rt.h
+- `axiomc/data/axiom_rt.h`
 
-- benchmarks/run_benchmarks.py
+- `benchmarks/run_benchmarks.py`
 
-- docs/benchmarks.md
+- `docs/benchmarks.md`
 
-- docs/evals.md
+- `docs/evals.md`
 
-- docs/ffi-and-wasm.md
+- `docs/ffi-and-wasm.md`
 
-- docs/index.md
+- `docs/index.md`
 
-- docs/isa-reference.md
+- `docs/isa-reference.md`
 
-- docs/mcp-lsp-query.md
+- `docs/mcp-lsp-query.md`
 
-- docs/quickstart.md
+- `docs/quickstart.md`
 
-- docs/security.md
+- `docs/security.md`
 
-- docs/swarm-and-lens.md
+- `docs/swarm-and-lens.md`
 
-- evals/__init__.py
+- `evals/__init__.py`
 
-- evals/run_evals.py
+- `evals/run_evals.py`
 
-- evals/tasks.py
+- `evals/tasks.py`
 
-- examples/capability_ffi_sqlite/ledger_ffi.ax
+- `examples/capability_ffi_sqlite/ledger_ffi.ax`
 
-- examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py
+- `examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py`
 
-- examples/zero_trust_swarm/escrow_architect.ax
+- `examples/zero_trust_swarm/escrow_architect.ax`
 
-- examples/zero_trust_swarm/run_showcase.py
+- `examples/zero_trust_swarm/run_showcase.py`
 
-- runtime/axiom_rt.h
+- `runtime/axiom_rt.h`
 
-- spec/AXIOM_PRIMER.txt
+- `spec/AXIOM_PRIMER.txt`
 
-- spec/SPEC_v0.1_Language_Freeze.md
+- `spec/SPEC_v0.1_Language_Freeze.md`
 
-- spec/axiom0_v0.1.gbnf
+- `spec/axiom0_v0.1.gbnf`
 
-- tests/test_adversarial_redteam.py
+- `tests/test_adversarial_redteam.py`
 
-- tests/test_phase2_suite.py
+- `tests/test_phase2_suite.py`
 
-- tests/test_phase3_suite.py
+- `tests/test_phase3_suite.py`
 
-- tests/test_phase4_suite.py
+- `tests/test_phase4_suite.py`
 
-- tests/test_phase5_packaging_suite.py
+- `tests/test_phase5_packaging_suite.py`
 
-- tests/test_phase6_core_fubu_suite.py
+- `tests/test_phase6_core_fubu_suite.py`
 
-- tests/test_phase7_dx_evals_suite.py
+- `tests/test_phase7_dx_evals_suite.py`
 
-- tests/test_phase8_ffi_wasm_suite.py
+- `tests/test_phase8_ffi_wasm_suite.py`

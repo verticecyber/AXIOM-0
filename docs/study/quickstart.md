@@ -10,7 +10,7 @@ html: study/quickstart.html
 
 Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.
 
-Requires Python 3.10 or newer (requires-python >=3.10 in pyproject.toml). The dedicated suite also requires Node.js on PATH. The checkout is pinned to commit fc2d7e128b4e4f55d87d07bb8e231e7b2a772811 so the expected outputs below reproduce exactly; on Windows activate the venv with .venv\Scripts\Activate.ps1 instead of the POSIX line.
+Requires Python 3.10 or newer (`requires-python >=3.10` in `pyproject.toml`). The dedicated suite also requires Node.js on `PATH`. The checkout is pinned to commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` so the expected outputs below reproduce exactly; on Windows activate the venv with `.venv\Scripts\Activate.ps1` instead of the POSIX line.
 
 ```
 git clone https://github.com/verticecyber/AXIOM-0.git
@@ -26,9 +26,9 @@ python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
 
 ## What to read first
 
-axiom primer prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a GATE. It is a map, not the ISA. The grammar the sampler would enforce lives in spec/axiom0_v0.1.gbnf and axiom grammar --scoped.
+`axiom primer` prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a `GATE`. It is a map, not the ISA. The grammar the sampler would enforce lives in `spec/axiom0_v0.1.gbnf` and `axiom grammar --scoped`.
 
-axiom mcp exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints PROVED.
+`axiom mcp` exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints `PROVED`.
 
 ## Expected output
 
@@ -79,4 +79,4 @@ Ran 17 tests (elapsed time varies)
 OK
 ```
 
-The suite needs Node.js on PATH (one copy-control smoke test shells out to node).
+The suite needs Node.js on `PATH` (one copy-control smoke test shells out to `node`).

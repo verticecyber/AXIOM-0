@@ -8,4 +8,4 @@ html: documentacao/verificacao/benchmarks/index.html
 
 # Reproducible Benchmarks
 
-Run python3 benchmarks/run_benchmarks.py.
+Run `python3 benchmarks/run_benchmarks.py`.

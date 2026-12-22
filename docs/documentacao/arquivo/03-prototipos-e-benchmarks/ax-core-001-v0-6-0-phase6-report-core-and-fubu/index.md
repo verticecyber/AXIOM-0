@@ -8,16 +8,20 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-
 
 # AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & FUBU Anti-Slop Guarantees (AXIOM-0 v0.6.0)
 
-Audit Metadata * Artifact ID: AX-CORE-001 * Version: v0.6.0 (Phase 6 Complete) * Date: 2026-12-11 * Status: VALIDATED — 36/36 Automated Tests Passing in 23.93s (0 Warnings, 0 ASan/UBSan Errors) * Predecessors: AX-GOV-001 (v2.0), AX-PLAN-001 (v2.0), AX-SPEC-004, AX-SEC-001 * Monorepo Archive: AX-CORE-001_v0.6.0_AXIOM0_Monorepo.zip (55 files, 92546 bytes, 100% English audited) * Validation Environment: Python 3.10.16, GCC 12.2.0 (-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer), NumPy 1.26.3, SciPy 1.12.0 (HiGHS MILP), SymPy 1.6 (z3-solver wired automatically when installed)
+Audit Metadata * Artifact ID: AX-CORE-001 * Version: v0.6.0 (Phase 6 Complete) * Date: 2026-12-11 * Status: VALIDATED — 36/36 Automated Tests Passing in 23.93s (0 Warnings, 0 ASan/UBSan Errors) * Predecessors: `AX-GOV-001` (v2.0), `AX-PLAN-001` (v2.0), `AX-SPEC-004`, `AX-SEC-001` * Monorepo Archive: `AX-CORE-001_v0.6.0_AXIOM0_Monorepo.zip` (55 files, 92546 bytes, 100% English audited) * Validation Environment: Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer`), NumPy 1.26.3, SciPy 1.12.0 (HiGHS MILP), SymPy 1.6 (`z3-solver` wired automatically when installed)
 
 ## 1. All Phase 6 Gaps Closed (Zero Stubs Remaining in @core)
 
 | Gap Closed | Implementation in v0.6.0 | Verification Evidence |
+| --- | --- | --- |
 | Gap 8A: Real Algebraic Record | @type #Order BASE: Record[gross: Int64, tax: Int64] lowers to C11 typedef struct ax_rec_Order_t with static field validation and symbolic SMT tracking. | test_01_algebraic_record_struct_and_project_asan (ASan/UBSan, exec=1150) ✓ |
 | Gap 8B: Real Union/Enum + Exhaustive MATCH | Lowered to C11 ax_union_t + enum + switch (tag); missing variants rejected statically via MATCH_EXHAUSTIVENESS_CHECK. | test_02_algebraic_union_and_exhaustive_match (dispatches (75, 90, 0)) ✓ |
 | Gap 8C: Safe UTF-8 ax_str_t | Length-delimited ax_str_t + RFC-3629 ax_utf8_validate + Arena ax_str_concat_arena in runtime/axiom_rt.h; rejects overlong 0xC0 0xAF with AX_ERR_INVALID_UTF8. | test_03_safe_utf8_ax_str_t_boundary ✓ |
 | Gap 8D: @type RULE: in SMT | @type #PositiveBRL RULE: self >= 1 auto-injected into input PRE assumptions and mandatory output TYPE_RULE(#PositiveBRL) obligations. | test_04_type_rule_auto_injected_into_smt ✓ |
-| Gap 9: Compositional @node -> @node | CALL #callee [args] verified modularly via Assume-Guarantee SMT, forward-declared in C11, protected by DFS CALL_GRAPH_CYCLE_CHECK and callee.caps  expected vectors inside SPEC: block lazy CONST 0 reward-hackers (SPEC_TEST_VECTOR_CHECK) and trigger 1-turn auto-repair to DIV [gross, 100]. | test_08_spec_test_vectors_block_lazy_const0_reward_hacking ✓ |
+| Gap 9: Compositional @node -> @node | CALL #callee [args] verified modularly via Assume-Guarantee SMT, forward-declared in C11, protected by DFS CALL_GRAPH_CYCLE_CHECK and callee.caps <= caller.caps. | test_05_compositional_node_to_node_calls_and_cycle_rejection (exec=2750) ✓ |
+| Gap 10: Real z3.Solver() + Executable .smt2 + Exact Euclidean DIV | Wired _solve_lia_z3 alongside unbounded HiGHS MILP with exact linear Euclidean constant-divisor axiom ($k \\cdot q \\le \\text{num} \\land k \\cdot q \\ge \\text{num} - (k - 1)$); export_smtlib2 emits executable S-expression (assert ...) scripts (axiom smt2). | test_05, test_06_executable_smtlib2_export_and_z3_wiring, test_08 ✓ |
+| FUBU 13: Canonical Normal Form L0 | _desugar_val_to_canonical_ops desugars infix VAL to prefix opcodes with commutative operand sorting on ADD/MUL: SUB [a,b] === VAL x-y under #h_.... | test_07_canonical_normal_form_l0_eliminates_val_duality ✓ |
+| FUBU 14A: Anti-Reward-Hacking TEST: Vectors | Concrete TEST: [args] => expected vectors inside SPEC: block lazy CONST 0 reward-hackers (SPEC_TEST_VECTOR_CHECK) and trigger 1-turn auto-repair to DIV [gross, 100]. | test_08_spec_test_vectors_block_lazy_const0_reward_hacking ✓ |
 | FUBU 14B: Explicit ProofTier | TIER: SMT_PROVED (default fail-closed), TIER: FUZZ_100K (property fuzzing for non-linear w*h), and TIER: RUNTIME_CHECKED (C11 AX_ERR_POST_VIOLATED trap). | test_09_explicit_proof_tiers_fuzz_100k_and_runtime_checked ✓ |
 | FUBU 14C: Differential Refactoring @equiv | @equiv #old #new and axiom equiv prove semantic equivalence via SMT (UNSAT(out_a != out_b)) and reject buggy rewrites with exact WITNESS. | test_10_differential_refactoring_proof_equiv ✓ |
 
@@ -127,112 +131,112 @@ OK
 
 ## 3. Complete Monorepo Inventory (55 Files, 100% English)
 
-- .gitignore
+- `.gitignore`
 
-- AGENTS.md
+- `AGENTS.md`
 
-- CONTRIBUTING.md
+- `CONTRIBUTING.md`
 
-- Dockerfile
+- `Dockerfile`
 
-- LICENSE-APACHE
+- `LICENSE-APACHE`
 
-- LICENSE-MIT
+- `LICENSE-MIT`
 
-- MANIFEST.in
+- `MANIFEST.in`
 
-- Makefile
+- `Makefile`
 
-- README.md
+- `README.md`
 
-- SECURITY.md
+- `SECURITY.md`
 
-- axiom
+- `axiom`
 
-- llms.txt
+- `llms.txt`
 
-- mkdocs.yml
+- `mkdocs.yml`
 
-- pyproject.toml
+- `pyproject.toml`
 
-- setup.py
+- `setup.py`
 
-- .github/workflows/ci.yml
+- `.github/workflows/ci.yml`
 
-- .github/workflows/docs.yml
+- `.github/workflows/docs.yml`
 
-- .github/workflows/release.yml
+- `.github/workflows/release.yml`
 
-- axiomc/__init__.py
+- `axiomc/__init__.py`
 
-- axiomc/ast_nodes.py
+- `axiomc/ast_nodes.py`
 
-- axiomc/cli.py
+- `axiomc/cli.py`
 
-- axiomc/codegen_c.py
+- `axiomc/codegen_c.py`
 
-- axiomc/infer_bridge.py
+- `axiomc/infer_bridge.py`
 
-- axiomc/ir.py
+- `axiomc/ir.py`
 
-- axiomc/lens.py
+- `axiomc/lens.py`
 
-- axiomc/lexer_parser.py
+- `axiomc/lexer_parser.py`
 
-- axiomc/merkle_cache.py
+- `axiomc/merkle_cache.py`
 
-- axiomc/resources.py
+- `axiomc/resources.py`
 
-- axiomc/smt_verifier.py
+- `axiomc/smt_verifier.py`
 
-- axiomc/static_analyzer.py
+- `axiomc/static_analyzer.py`
 
-- axiomc/swarm.py
+- `axiomc/swarm.py`
 
-- axiomc/telemetry.py
+- `axiomc/telemetry.py`
 
-- axiomc/data/AXIOM_PRIMER.txt
+- `axiomc/data/AXIOM_PRIMER.txt`
 
-- axiomc/data/__init__.py
+- `axiomc/data/__init__.py`
 
-- axiomc/data/axiom0_v0.1.gbnf
+- `axiomc/data/axiom0_v0.1.gbnf`
 
-- axiomc/data/axiom_rt.h
+- `axiomc/data/axiom_rt.h`
 
-- benchmarks/run_benchmarks.py
+- `benchmarks/run_benchmarks.py`
 
-- docs/benchmarks.md
+- `docs/benchmarks.md`
 
-- docs/index.md
+- `docs/index.md`
 
-- docs/isa-reference.md
+- `docs/isa-reference.md`
 
-- docs/quickstart.md
+- `docs/quickstart.md`
 
-- docs/security.md
+- `docs/security.md`
 
-- docs/swarm-and-lens.md
+- `docs/swarm-and-lens.md`
 
-- examples/zero_trust_swarm/escrow_architect.ax
+- `examples/zero_trust_swarm/escrow_architect.ax`
 
-- examples/zero_trust_swarm/run_showcase.py
+- `examples/zero_trust_swarm/run_showcase.py`
 
-- runtime/axiom_rt.h
+- `runtime/axiom_rt.h`
 
-- spec/AXIOM_PRIMER.txt
+- `spec/AXIOM_PRIMER.txt`
 
-- spec/SPEC_v0.1_Language_Freeze.md
+- `spec/SPEC_v0.1_Language_Freeze.md`
 
-- spec/axiom0_v0.1.gbnf
+- `spec/axiom0_v0.1.gbnf`
 
-- tests/test_adversarial_redteam.py
+- `tests/test_adversarial_redteam.py`
 
-- tests/test_phase2_suite.py
+- `tests/test_phase2_suite.py`
 
-- tests/test_phase3_suite.py
+- `tests/test_phase3_suite.py`
 
-- tests/test_phase4_suite.py
+- `tests/test_phase4_suite.py`
 
-- tests/test_phase5_packaging_suite.py
+- `tests/test_phase5_packaging_suite.py`
 
-- tests/test_phase6_core_fubu_suite.py
+- `tests/test_phase6_core_fubu_suite.py`

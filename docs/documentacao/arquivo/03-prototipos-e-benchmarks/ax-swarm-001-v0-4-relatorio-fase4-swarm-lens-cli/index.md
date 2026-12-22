@@ -8,25 +8,28 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatori
 
 # AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidirecional & CLI Unificada (axiom)
 
-Metadados de Auditoria * ID do Artefato: AX-SWARM-001 * Versão: v0.4.0 (Entrega Oficial da Fase 4) * Data de Emissão: 10/12/2026 * Status: VALIDATED (20/20 Testes Automatizados Aprovados — Fases 2 + 3 + 4 Integradas) * Artefatos Predecessores: AX-GOV-001, AX-PLAN-001, AX-SPEC-004, AX-COMP-001, AX-RT-001 * Pacote de Código-Fonte: AX-SWARM-001_v0.4_Swarm_Lens_CLI.zip
+Metadados de Auditoria * ID do Artefato: AX-SWARM-001 * Versão: v0.4.0 (Entrega Oficial da Fase 4) * Data de Emissão: 10/12/2026 * Status: VALIDATED (20/20 Testes Automatizados Aprovados — Fases 2 + 3 + 4 Integradas) * Artefatos Predecessores: `AX-GOV-001`, `AX-PLAN-001`, `AX-SPEC-004`, `AX-COMP-001`, `AX-RT-001` * Pacote de Código-Fonte: `AX-SWARM-001_v0.4_Swarm_Lens_CLI.zip`
 
 ## 1. Design "AI-as-the-Client": Como um Enxame de Modelos Programa Sem Fricção e Sem Confiança Cega
 
-Quando múltiplos agentes de IA colaboram em Python, TypeScript ou Rust hoje, enfrentam três gargalos severos: 1. Explosão de Janela de Contexto: Cada Worker precisa ler dezenas de milhares de tokens do repositório para não quebrar contratos implícitos. 2. Confiança Cega ou Revisão Manual Lenta: Um agente menor ou externo pode alucinar um bug aritmético de borda ou injetar uma chamada não autorizada de exfiltração. 3. Atrito Humano  IA: Quando um humano altera uma regra de negócio, alguém precisa caçar manualmente quais funções ficaram inválidas.
+Quando múltiplos agentes de IA colaboram em Python, TypeScript ou Rust hoje, enfrentam três gargalos severos: 1. Explosão de Janela de Contexto: Cada Worker precisa ler dezenas de milhares de tokens do repositório para não quebrar contratos implícitos. 2. Confiança Cega ou Revisão Manual Lenta: Um agente menor ou externo pode alucinar um bug aritmético de borda ou injetar uma chamada não autorizada de exfiltração. 3. Atrito Humano <-> IA: Quando um humano altera uma regra de negócio, alguém precisa caçar manualmente quais funções ficaram inválidas.
 
-Na Fase 4 (v0.4.0), resolvemos esses três problemas estruturalmente:
+Na Fase 4 (`v0.4.0`), resolvemos esses três problemas estruturalmente:
 
-- Verificação Composicional Assume-Guarantee (Prova Antes dos Workers): O verify_program_smt prova matematicamente o esqueleto @node do Modelo Arquiteto usando apenas os contratos SPEC dos ?holes antes mesmo de qualquer Worker ser chamado.
+- Verificação Composicional Assume-Guarantee (Prova Antes dos Workers): O `verify_program_smt` prova matematicamente o esqueleto `@node` do Modelo Arquiteto usando apenas os contratos `SPEC` dos `?holes` antes mesmo de qualquer Worker ser chamado.
 
-- Fatiamento Mínimo de Contexto (extract_minimal_hole_slice_l1): Cada Worker recebe exclusivamente o contrato isolado do seu ?hole (236 caracteres / ~55 tokens no showcase real), sem enxergar capacidades sensíveis do sistema (como #EscrowVault).
+- Fatiamento Mínimo de Contexto (`extract_minimal_hole_slice_l1`): Cada Worker recebe exclusivamente o contrato isolado do seu `?hole` (236 caracteres / ~55 tokens no showcase real), sem enxergar capacidades sensíveis do sistema (como `#EscrowVault`).
 
-- Orquestrador Zero-Trust com Auto-Reparo !AXIOM-DELTA (axiomc/swarm.py): Despacha múltiplos Workers em paralelo (ThreadPoolExecutor), submete cada @fill ao Parser LL(1), ao Verificador de Capacidades/Taint e ao Solver SMT QF_LIA, bloqueia ataques e bugs matemáticos com contraexemplos WITNESS, auto-repara em 1 turno e funde tudo em binário nativo C11 Zero-GC com recibo !AXIOM-SWARM-RECEIPT v0.1.
+- Orquestrador Zero-Trust com Auto-Reparo `!AXIOM-DELTA` (`axiomc/swarm.py`): Despacha múltiplos Workers em paralelo (`ThreadPoolExecutor`), submete cada `@fill` ao Parser `LL(1)`, ao Verificador de Capacidades/Taint e ao Solver SMT `QF_LIA`, bloqueia ataques e bugs matemáticos com contraexemplos `WITNESS`, auto-repara em 1 turno e funde tudo em binário nativo C11 Zero-GC com recibo `!AXIOM-SWARM-RECEIPT v0.1`.
 
-- AXIOM Lens Bidirecional (axiomc/lens.py): Renderiza tanto o modo CONTRACT-ONLY AUDIT VIEW quanto a projeção De-SSA anotada com provas estáticas [FBIP 0-Copy In-Place ✓] vs [Safe Arena CoW] e tags epistêmicas. Quando um auditor humano aperta uma garantia (ensure v
+- `AXIOM Lens` Bidirecional (`axiomc/lens.py`): Renderiza tanto o modo `CONTRACT-ONLY AUDIT VIEW` quanto a projeção `De-SSA` anotada com provas estáticas `[FBIP 0-Copy In-Place ✓]` vs `[Safe Arena CoW]` e tags epistêmicas. Quando um auditor humano aperta uma garantia (`ensure v <= 25000`), o motor `reanchor_lens_edits` invalida automaticamente o hash do `BODY` antigo, extrai o contraexemplo SMT e emite o novo `?hole` de re-síntese.
+
+- CLI Unificada `./axiom` com Compilação para Binário Nativo ELF Standalone (`-o`): Além do cache compartilhado `.so`, `./axiom build app.ax -o app_bin` gera um executável ELF Linux C11 nativo autônomo (`Zero-GC`, zero dependência de Python em runtime).
 
 ## 2. Novos Módulos e Showcase Entregues (v0.4.0)
 
 | Arquivo | Papel Arquitetural |
+| --- | --- |
 | axiomc/swarm.py | Orquestrador Multi-Modelo Zero-Trust (SwarmOrchestrator, CallableSwarmWorker, LocalHTTPFillWorker para llama.cpp/Ollama, fatiador mínimo de ?hole e recibo !AXIOM-SWARM-RECEIPT). |
 | axiomc/lens.py | Motor bidirecional AXIOM Lens: projeção humana Contract-Only e De-SSA com mapa de calor FBIP/Epistêmico + re-ancoragem formal de edições humanas (reanchor_lens_edits). |
 | axiomc/smt_verifier.py | Evoluído para Prova Composicional Assume-Guarantee em chamadas HOLE (PRE check no chamador + POST guarantee assumida) e prova formal de todos os blocos @fill. |
@@ -101,14 +104,14 @@ capsule release_escrow(gross: Int64, tier_bonus: Int64, evidence: Str<Origin:Ext
 
 ## 4. Critério de Aceite da Fase 4 (Definition of Done)
 
-- Verificação formal composicional Assume-Guarantee (@node + ?hole + @fill).
+- Verificação formal composicional Assume-Guarantee (`@node` + `?hole` + `@fill`).
 
-- Orquestrador Swarm Multi-Modelo bloqueando escalonamento de privilégio (CAPABILITY_CHECK) e bug aritmético (SMT_SPEC_CHECK) com auto-reparo !AXIOM-DELTA em 1 turno.
+- Orquestrador Swarm Multi-Modelo bloqueando escalonamento de privilégio (`CAPABILITY_CHECK`) e bug aritmético (`SMT_SPEC_CHECK`) com auto-reparo `!AXIOM-DELTA` em 1 turno.
 
-- AXIOM Lens bidirecional (Contract-Only, De-SSA Heatmap e reanchor_lens_edits invalidando BODY obsoleto).
+- `AXIOM Lens` bidirecional (`Contract-Only`, `De-SSA Heatmap` e `reanchor_lens_edits` invalidando `BODY` obsoleto).
 
-- CLI unificada ./axiom gerando binários ELF C11 standalone autônomos (./axiom build -o).
+- CLI unificada `./axiom` gerando binários ELF C11 standalone autônomos (`./axiom build -o`).
 
 - 20/20 testes automatizados verdes (Fases 2 + 3 + 4).
 
-- Próximo Passo (Fase 5): Infraestrutura Open-Source 100% Gratuita — pyproject.toml (pip install), Makefile, Dockerfile, CI multi-OS no GitHub Actions (.github/workflows/ci.yml) e portal de documentação MkDocs Material / GitHub Pages.
+- Próximo Passo (Fase 5): Infraestrutura Open-Source 100% Gratuita — `pyproject.toml` (`pip install`), `Makefile`, `Dockerfile`, CI multi-OS no GitHub Actions (`.github/workflows/ci.yml`) e portal de documentação MkDocs Material / GitHub Pages.

@@ -53,6 +53,7 @@ Correção mínima: centralizar estados em enumeração/valores tipados e proibi
 ## Matriz da rodada corretiva 2
 
 | Item | Evidência independente | Julgamento |
+| --- | --- | --- |
 | BF26-01 residual — ocorrência repetida na mesma função | A suíte inclui injeção same-function/same-literal e passa; o inventário agora inclui ordinal por contexto | Aprovado para esta variante |
 | BF26-02 — marcador em .docs-build aninhado | Teste F26 cria marcador em axiomc/.docs-build e exige que Phase 5 o detecte; teste também confirma exclusão do staging na raiz | Aprovado |
 | BF26-02 — condição real com staging raiz presente | Gerador oficial criou staging; a suíte completa passou e registrou auditoria de 5103 arquivos, zero marcadores | Aprovado no checkout |
@@ -67,6 +68,7 @@ Correção mínima: centralizar estados em enumeração/valores tipados e proibi
 ## Números brutos e ambiente
 
 | Gate | Comando | Resultado |
+| --- | --- | --- |
 | Fase 26 | .venv/bin/python3 -m unittest tests.adversarial.test_phase26_tier_fidelity_suite | 30 testes OK em 7,690 s |
 | Fase 26, warnings estritos | .venv/bin/python3 -W error::ResourceWarning -m unittest tests.adversarial.test_phase26_tier_fidelity_suite | 30 testes OK em 7,251 s, sem warnings |
 | Fase 24, warnings estritos | .venv/bin/python3 -W error::ResourceWarning -m unittest tests.adversarial.test_phase24_zero_trust_suite | 14 testes OK em 5,065 s, sem warnings |

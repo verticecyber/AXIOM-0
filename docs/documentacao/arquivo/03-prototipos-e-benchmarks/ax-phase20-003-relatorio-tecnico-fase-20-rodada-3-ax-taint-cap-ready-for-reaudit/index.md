@@ -34,7 +34,11 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 - PRE-masking: cláusula PRE não parseável = fail-closed; pre_exprs nunca é descartado. Termos lineares (x + 0, 2*val - 1) são suportados no parser Z3 do GATE.
 
-- Intervalo degenerado [INT64_MIN+1, INT64_MAX-1] e simbólico sem bound provado sob PRE+policy: rejeitados. Intervalo simbólico com bound provado sob PRE (a>=0, b= 0"]): insuficiente, erro explícito.
+- Intervalo degenerado [INT64_MIN+1, INT64_MAX-1] e simbólico sem bound provado sob PRE+policy: rejeitados. Intervalo simbólico com bound provado sob PRE (a>=0, b<=100) continua aceito.
+
+- Nova largura máxima via policy: gate.max_declassify_width, default conservador 1_000_000_000 (documentado em axiomc/policy.py); operador pode alargar na policy assinada, cápsula nunca. Prova Z3 com duas cópias aceitas sob mesmo PRE/policy: largura do conjunto aceito ≤ limite e conjunto ⊆ required_bounds.
+
+- required_bounds de um lado só (["val >= 0"]): insuficiente, erro explícito.
 
 - Origin:Model exige Conf e intervalo; Conf>=0.95 AND val != c rejeitado. Record: cada campo referenciado exige intervalo próprio (lo+hi ou igualdade) com largura ≤ limite.
 
@@ -80,11 +84,13 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 ### Latência phase3 test_03
 
-- Cache hit não reexecuta análise: chave inclui hash da policy; manifest grava policy_hash + HMAC (segredo privado por cache-dir, 0600) ligando chave+policy+hash do .so. Hit em memória e em disco pulam analyze_program_static; análise roda uma vez só no miss. Medido solo: test_03 passa nas 3 execuções (assert build_ms
+- Cache hit não reexecuta análise: chave inclui hash da policy; manifest grava policy_hash + HMAC (segredo privado por cache-dir, 0600) ligando chave+policy+hash do .so. Hit em memória e em disco pulam analyze_program_static; análise roda uma vez só no miss. Medido solo: test_03 passa nas 3 execuções (assert build_ms < 5.0 sem afrouxamento).
+
+- Efeito colateral: P0-15 (cache plant pré-plantado) fechou antes da Fase 21 pelo HMAC do manifest; teste promovido de expectedFailure para teste normal, plantando na chave real atual.
 
 ## Migrações de legado (sem afrouxar asserções)
 
-- GATEs Conf-only / risk=0 AND val=0 AND risk=0).
+- GATEs Conf-only / risk<=N de um lado só em testes/exemplos/evals/benchmarks migrados para Conf+intervalo (val>=0 AND val<=100, risk>=0 AND risk<=N, invoice risk>=0).
 
 - Chamadores legados de analyze/GBNF/step/graph/registry/swarm/lens/synth/record/replay passaram a fornecer policy do operador explicitamente (fixtures tests/operator_fixture.py / examples/operator_policy.py; caps adversariais #R DeleteEverything e vault.ExportRawKeys continuam NÃO concedidos).
 

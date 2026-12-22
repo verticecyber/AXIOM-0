@@ -24,7 +24,11 @@ Status: READY_FOR_REAUDIT (rodada 2). Não promovido. Fase 21 segue bloqueada at
 
 ### P0-08 — GATE tautologias disfarçadas
 
-Anti-tautologia agora é por cláusula sob PRE + bounds Int64 (Z3: SAT(PRE ∧ ¬cláusula) obrigatório). Cláusula que não menciona o valor nem Conf é rejeitada como disfarce (x == 0, 1 == 1). Desclassificação External escalar exige intervalo (lower+upper ou igualdade); val != c sozinho rejeita. Bug de aliasing corrigido: nome do valor normalizado para val antes do Z3, então GATE u REQUIRE (u>=0 AND u=k exige k >= piso herdado. INFER 0.99 → ADD [%0,0] → GATE 0.95 rejeita; 0.99 passa. Teste r2 dedicado.
+Anti-tautologia agora é por cláusula sob PRE + bounds Int64 (Z3: SAT(PRE ∧ ¬cláusula) obrigatório). Cláusula que não menciona o valor nem Conf é rejeitada como disfarce (x == 0, 1 == 1). Desclassificação External escalar exige intervalo (lower+upper ou igualdade); val != c sozinho rejeita. Bug de aliasing corrigido: nome do valor normalizado para val antes do Z3, então GATE u REQUIRE (u>=0 AND u<=100) satisfaz required_bounds escritos sobre val. Evidência: testes r2 test_p0_08_disguised_tautologies_rejected, test_p0_08_gate_var_aliasing_against_policy_bounds.
+
+### P0-08b — piso Conf propaga
+
+conf_floor propaga por instruções derivadas (min dos operandos); GATE Conf>=k exige k >= piso herdado. INFER 0.99 → ADD [%0,0] → GATE 0.95 rejeita; 0.99 passa. Teste r2 dedicado.
 
 ### P0-09 / P1-15 — fluxo implícito interprocedural
 
@@ -36,7 +40,10 @@ gbnf_gen usa origin_of_type (alias transitivo e campo de Record), PERSIST_LOAD n
 
 ### P0-11 — anotação sem >
 
-Int64
+Int64<Origin:External é SyntaxErrorAxiom fail-closed no parser (anotação deve ser sufixo exato) e malformed_origin no analisador.
+
+### P0-12 — policy obrigatória e assinatura confiável
+
 - Policy obrigatória no caminho padrão (check_source/axiom check, MCP axiom_check, build_verified, axiom run c11/wasm, emit/build) sempre que há @cap ou GATE; sem policy = rejeição fail-closed.
 
 - ALLOW ∩ DENY no mesmo @cap rejeita na declaração.

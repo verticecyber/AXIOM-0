@@ -61,6 +61,7 @@ Efeito: @core recebe PROVED sem provar a pós-condição anunciada.
 Em axiomc/smt_verifier.py, verify_node_smt constrói obrigações e retorna PROVED sem exigir POST para @core. O gate de POST de @verified não cobre esse caminho.
 
 | SPEC | Resultado |
+| --- | --- |
 | vazio | PROVED; 1 obrigação; CLI rc=0 |
 | somente PRE | PROVED; 1 obrigação; CLI rc=0 |
 | somente INV: x == x | PROVED; 2 obrigações; CLI rc=0 |
@@ -92,7 +93,84 @@ Efeito: especificação “provada” sob guardas impossíveis.
     RET %0
 ```
 
-As guardas exigem x >= 0 e x  0 e  0 AND x  5 AND x ; limites simbólicos; teto de largura de declassificação; conf_floor por ADD/SEND/RECV; helpers de dois saltos e ordem superior; MAP, PAR_MAP, FILTER, FOLD; @cap concedida a si próprio; interseção ALLOW/DENY; Escalated e Union. Nenhuma divergência encontrada nas suítes.
+As guardas exigem x >= 0 e x < 0 simultaneamente. verify_program_smt retornou PROVED com duas obrigações. eval_node_concrete retornou REJECTED para x=-1, 0 e 1. C11 rejeitou a mesma fonte: “empty interval for 'x' ([0, -1]) - PRE/GUARD unsatisfiable”.
+
+Localização: axiomc/smt_verifier.py, _execute_qfbv_capsule ramo GUARD, aprox. linhas 668–681; retorno PROVED perto da 1255. Adiciona a condição verdadeira, mas não exige saída normal viável.
+
+Correção: PROVED requer ao menos uma execução normal viável após PRE e GUARD. Cobrir PRE insatisfatível, guards contraditórios, múltiplos ramos e todos os ramos Rejected.
+
+### AX-D-001 — P0 — truncamento C11 em POST: vira binário constante
+
+Efeito: prefixo incompleto passa por verificado e gera binário incompatível com a fonte.
+
+```
+!AXIOM v0.1 @core
+@node #n
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: []
+  SPEC:
+    PRE: x >= 0 AND x <= 10
+    POST: OUT >= 0
+  BODY:
+    %0 = VAL x
+    RET %0
+```
+
+Prefixo de 126 bytes termina em POST:. Prefixo de 127 bytes termina em POST mais espaço. Ambos passaram em check (rc=0, INTERVAL_VERIFIED), geraram ELF com build rc=0 e executaram 0, 5 e -1 como OK(val=0, err=0). O comando hash isolado também retorna rc=0; não é gate de prova.
+
+Foram testados todos os prefixos de 0 a 169 bytes da fonte de 170 bytes. Comprimentos 126 e 127 foram aceitos indevidamente; 169, que só remove a quebra de linha final, também foi aceito. Os demais foram rejeitados.
+
+Localização: native/axiom_native.c, ax_parse_source aprox. linhas 831–833 copia POST vazio e incrementa n_post; verificador só rejeita n_post==0 perto das linhas 1374–1376. Contagem aceita sem validar expressão.
+
+Correção: rejeitar POST vazio/truncado antes de incrementar contadores; regressar prefixos 126/127 e limites de PRE, BODY, RET e tokens. Reexecutar check, build e binários.
+
+### AX-C-001 — P1 — manifesto do cache segue symlink na escrita
+
+Efeito: quem puder plantar symlink no cache ativo pode fazer rebuild sobrescrever arquivo externo.
+
+PoC em cache temporário: criar entrada válida com AxiomMerkleCache.build_verified; criar canário externo KEEP-ME; remover manifesto e apontá-lo por symlink para o canário; reconstruir. Resultado: cache_hit=False, manifesto continuou symlink e canário externo foi substituído por JSON com cache_key, nodes, policy_hash e MAC.
+
+axiomc/merkle_cache.py lê com _read_bytes_nofollow perto da linha 120, mas rebuild abre manifest com open(man_p, "w") perto da linha 161, seguindo symlink. Teste separado para caminho .so substituiu o symlink pelo arquivo regular e deixou o alvo intacto.
+
+Condição: requer capacidade de plantar/trocar symlink em cache_dir. Cache padrão é privado, modo 0700, reduzindo exposição local usual; escrita arbitrária é reproduzível em diretório compartilhado, permissões incorretas ou corrida.
+
+Correção: escrita atômica sem seguir symlink, validação de diretório/componentes contra TOCTOU e repetição do canário externo.
+
+### AX-H-001 — P1 — status público não reflete repositório
+
+No site https://verticecyber.github.io/AXIOM-0/, fase 21 aparecia “Released, not started” e fases 22–25 “Planned”. docs/study/agents.html:39 dizia F24 não fechada; linha 44 dizia F24 não iniciada. README e REMEDIATION_STATUS_v0.9.0-alpha.md do commit auditado dizem fases 17–25 CLOSED_VERIFIED.
+
+Correção: alinhar e publicar status aprovado; conferir a página após atualização. Esta auditoria não publicou mudanças.
+
+### AX-H-002 — P2 — suite completa tem UNKNOWN_TIMEOUT intermitente
+
+make test com Python limpo executou 297 testes em 338,278 s: 1 falha, 0 erros, 0 expected failures. Falhou test_03_taint_launder_smt_fail_closed_and_l0_bitflip em tests/test_adversarial_redteam.py:40: esperava REJECTED para produto não linear e recebeu UNKNOWN_TIMEOUT.
+
+O mesmo teste isolado logo depois passou em 0,095 s. UNKNOWN_TIMEOUT é fail-closed; não houve falsa aceitação. O achado é instabilidade acumulada e não reprodução do status “297 OK”. Descoberta independente tests/adversarial passou 164 testes em 149,424 s.
+
+Correção: diagnosticar instabilidade, repetir com ambiente registrado e atualizar alegação com resultado bruto reproduzível.
+
+### AX-H-003 — P2 — playground detecta só uma forma de PRE impossível
+
+docs/study/site.js:40 tem regex para mesma variável comparada como > 0 e < 0. No Chrome, x > 0 AND x < 0 gerou aviso. x > 5 AND x < 3 mostrou “Shape is complete. This page does not prove it. Proof runs in axiom check, with Z3.”
+
+A página não declara PROVED e avisa que não faz prova, limitando risco; a promessa de detectar PRE impossível é mais ampla que a heurística.
+
+Correção: ampliar detector ou restringir promessa; validar no Chrome.
+
+## Resultados por área
+
+### A — parser, semântica e SMT
+
+POST falso, atom não suportado x =~ 0 e POST malformado foram rejeitados. Em contrapartida, os dois P0 são reproduzíveis e publicação aceitou programa sem POST. Python e C11 divergem para guards incompatíveis: PROVED versus rejeição fail-closed.
+
+Parecer A: falha de soundness. PROVED do caminho Python não é confiável até correção.
+
+### B — capacidades, taint, helpers e coleções
+
+Quatro suítes Fase 20: 12, 12, 21 e 14 testes, 59 no total. Casos: tautologias GATE disfarçadas; Record < e >; limites simbólicos; teto de largura de declassificação; conf_floor por ADD/SEND/RECV; helpers de dois saltos e ordem superior; MAP, PAR_MAP, FILTER, FOLD; @cap concedida a si próprio; interseção ALLOW/DENY; Escalated e Union. Nenhuma divergência encontrada nas suítes.
 
 Comparação gramática/opcodes: parser 58, _KNOWN_OPS 57; somente GBNF: nenhum; somente parser: RET, sintaxe de retorno e não opcode SSA. Gerador delega à análise estática. Evidência limitada, não cobertura total.
 
@@ -187,6 +265,7 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/axiom0-audit-81b0af45-20261214/venv/bin/python -B
 ```
 
 | Execução | Resultado |
+| --- | --- |
 | Subset nativo + matriz P0 | 51; 0 falhas |
 | Fase 18 | 9; passou |
 | Fase 19 | 9; passou |

@@ -45,11 +45,11 @@ Problema real. Reusar o cálculo de imposto aprovado em outro nó sem duplicar a
     RET %total
 ```
 
-Verificar: axiom check examples/casos_de_uso/22_composicao_call.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/22_composicao_call.ax --json` → esperado `PROVED`.
 
 O que a prova garante. O chamador prova seu contrato apoiado na POST do chamado (imposto_10 em [0,100000]) — composição com prova local dos dois lados.
 
-Pontos da linguagem: CALL #node, Assume-Guarantee, dois @node provados.
+Pontos da linguagem: `CALL #node`, `Assume-Guarantee`, `dois @node provados`.
 
 Experimente. Enfraqueca a POST do #imposto_10 e observe o #total_com_taxa perder a prova junto.
 
@@ -78,11 +78,11 @@ Problema real. Registrar um total num log de auditoria sem abrir mão da prova d
     RET total
 ```
 
-Verificar: axiom check examples/casos_de_uso/23_cap_auditoria.ax --json --policy examples/casos_de_uso/audit_policy.axpolicy.json --allow-unsigned-policy → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/23_cap_auditoria.ax --json --policy examples/casos_de_uso/audit_policy.axpolicy.json --allow-unsigned-policy` → esperado `PROVED`.
 
 O que a prova garante. A capability declara exatamente Record permitido e Delete/NetworkExternal negados; o nó mantém CAPS mínimos e a prova do retorno. Sem a policy do arquiteto a CLI recusa com POLICY_REQUIRED antes de provar.
 
-Pontos da linguagem: @cap ALLOW/DENY, CAPS, CALL efeito.
+Pontos da linguagem: `@cap ALLOW/DENY`, `CAPS`, `CALL efeito`.
 
 Experimente. Peça uma operação fora do ALLOW (ex.: Delete) e veja a fronteira estática/taint recusar.
 
@@ -116,11 +116,11 @@ Problema real. Delegar a taxa de entrega a um worker/swarm mantendo o total prov
     RET %total
 ```
 
-Verificar: axiom check examples/casos_de_uso/24_hole_e_no.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/24_hole_e_no.ax --json` → esperado `PROVED`.
 
 O que a prova garante. O nó prova OUT em [valor, valor+5000] apoiado apenas na SPEC do ?hole — quem preencher o buraco precisa satisfazer exatamente esse contrato.
 
-Pontos da linguagem: ?hole SPEC, HOLE, contrato do buraco.
+Pontos da linguagem: `?hole SPEC`, `HOLE`, `contrato do buraco`.
 
 Experimente. Preencha o buraco com um @fill que viole a POST do hole e veja a síntese/verificação recusar.
 
@@ -147,11 +147,11 @@ Problema real. Passar um valor por um canal interno (fila) preservando a faixa p
     RET %recebido
 ```
 
-Verificar: axiom check examples/casos_de_uso/25_canal_local.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/25_canal_local.ax --json` → esperado `PROVED`.
 
 O que a prova garante. O valor recebido é exatamente o enviado: OUT == x provado através de SEND/RECV (o canal não transforma o valor), além da faixa [0,1000000].
 
-Pontos da linguagem: CHAN_NEW, SEND, RECV, @async modelo mental.
+Pontos da linguagem: `CHAN_NEW`, `SEND`, `RECV`, `@async modelo mental`.
 
 Experimente. Envie outro registrador e ajuste a POST: o canal não transforma o valor, só o transporta.
 
@@ -178,10 +178,10 @@ Problema real. Documentar comportamento esperado em casos concretos (zero, meio,
     RET %dobro
 ```
 
-Verificar: axiom check examples/casos_de_uso/26_testes_embutidos.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/26_testes_embutidos.ax --json` → esperado `PROVED`.
 
 O que a prova garante. TESTs são executados na verificação (não substituem a prova): os três vetores conferem e a POST cobre todos os valores, não só os testados.
 
-Pontos da linguagem: TEST múltiplos, execução concreta, OBSERVED vs prova.
+Pontos da linguagem: `TEST múltiplos`, `execução concreta`, `OBSERVED vs prova`.
 
 Experimente. Altere um TEST esperado errado e veja a verificação rejeitar mesmo com a prova SMT verde — estágios distintos.

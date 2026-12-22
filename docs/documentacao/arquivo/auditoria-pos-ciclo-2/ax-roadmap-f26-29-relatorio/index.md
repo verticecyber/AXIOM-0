@@ -8,13 +8,14 @@ html: documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-relatorio/ind
 
 # Relatório da tarefa — Roadmap de correções Fases 26–29 (pós-ciclo)
 
-HEAD de partida: cf2609256da22222666cf9dd01589cff2646d31d ("Fix Node test harness stub…", sobre 8382273 pós-correções Luna). Natureza: somente roadmap/governança — nenhum código de produção alterado neste commit. Fases novas nascem PLANNED; nada promovido, nada fechado. A Fase 26 só abre após aprovação do dono do roadmap. Fontes (lidas inteiras): VALIDACAO_ADVERSARIAL_USO_AXIOM0.md (F-01–F-09, baseline 8382273) e AXIOM-0_NOVOS_ACHADOS_COLAPSO_DE_TIER.md (N-01–N-04, baseline cf26092), arquivados nesta pasta.
+HEAD de partida: `cf2609256da22222666cf9dd01589cff2646d31d` ("Fix Node test harness stub…", sobre `8382273` pós-correções Luna). Natureza: somente roadmap/governança — nenhum código de produção alterado neste commit. Fases novas nascem PLANNED; nada promovido, nada fechado. A Fase 26 só abre após aprovação do dono do roadmap. Fontes (lidas inteiras): `VALIDACAO_ADVERSARIAL_USO_AXIOM0.md` (F-01–F-09, baseline `8382273`) e `AXIOM-0_NOVOS_ACHADOS_COLAPSO_DE_TIER.md` (N-01–N-04, baseline `cf26092`), arquivados nesta pasta.
 
 ## 1. Reprodução no HEAD atual (confiança zero)
 
-Cada achado foi reexecutado em cf26092 (probes ad-hoc em /tmp, saídas abaixo resumidas) antes de planejar a fase dele:
+Cada achado foi reexecutado em `cf26092` (probes ad-hoc em `/tmp`, saídas abaixo resumidas) antes de planejar a fase dele:
 
 | ID | Reproduz | Evidência executada |
+| --- | --- | --- |
 | F-01 | Sim | MCP axiom_check de cápsula RUNTIME_CHECKED ⇒ agregado status=PROVED; idem FUZZ_BOUNDED sem propriedade. Records trazem tier/engine/obligations, mas sem campo status por cápsula. Controle CLI: check --json ⇒ RUNTIME_CHECKED_ONLY (CLI honesto) |
 | F-02 | Sim (c/ PRE ampla) | verify_program_smt de fuzz sem POST/INV/regra ⇒ FUZZ_BOUNDED_5K_OK, obligations_checked=5000, tests_passed=0. Com propriedade ⇒ mesmo status, tests_passed=1. MCP eleva a PROVED; registry publica |
 | F-03 | Sim (sondagem de adaptador) | Servidor MCP fresco + verify_program_smt substituído por UNKNOWN_TIMEOUT ⇒ resposta REJECTED/SMT_SPEC_CHECK. Declarado: sondagem sintética de contrato, sem timeout real do solver (como no relatório) |
@@ -33,13 +34,20 @@ Nenhum achado deixou de reproduzir. Nenhum defeito novo foi encontrado além dos
 
 ## 2. Conflitos e divergências declarados (reprodução vence)
 
-- Numeração (principal): o prompt pressupunha "25 fases" no plano, mas o AX-PLAN-001 §11/§12 já alocava 26/27/28 ao ciclo v0.10 (AX-CONTEXT-JOURNAL, AX-EDIT-ALGEBRA, AX-NEGOTIATE, detalhadas) e o ADR-002 registrava decisões "Na Fase 26/27/28". Resolução adotada: as corretivas ocupam 26–29 conforme a ordem pedida, e o ciclo v0.10 (congelado, nunca iniciado) é renumerado para 30–32 no PLAN §11/§12 e nas referências de fase do ADR-002 (conteúdo inalterado), com nota de renumeração nos dois documentos e mapa 26→30, 27→31, 28→32 no GOV. Changelogs históricos (GOV v5.4/v5.7) foram preservados como registro — leem-se com esse mapa.
+- Numeração (principal): o prompt pressupunha "25 fases" no plano, mas o `AX-PLAN-001` §11/§12 já alocava 26/27/28 ao ciclo v0.10 (AX-CONTEXT-JOURNAL, AX-EDIT-ALGEBRA, AX-NEGOTIATE, detalhadas) e o ADR-002 registrava decisões "Na Fase 26/27/28". Resolução adotada: as corretivas ocupam 26–29 conforme a ordem pedida, e o ciclo v0.10 (congelado, nunca iniciado) é renumerado para 30–32 no PLAN §11/§12 e nas referências de fase do ADR-002 (conteúdo inalterado), com nota de renumeração nos dois documentos e mapa 26→30, 27→31, 28→32 no GOV. Changelogs históricos (GOV v5.4/v5.7) foram preservados como registro — leem-se com esse mapa.
 
-- F-02/fuzz: com PRE estreita (±1000) meu primeiro probe deu REJECTED/FUZZ_INSUFFICIENT_SAMPLES (913
+- F-02/fuzz: com PRE estreita (`±1000`) meu primeiro probe deu `REJECTED/FUZZ_INSUFFICIENT_SAMPLES` (913 < 1000 amostras válidas) — comportamento correto do gate de amostras, não o defeito. Com PRE ampla (`±100000`, como na contraprova do relatório) reproduz `FUZZ_BOUNDED_5K_OK` sem propriedade. Sem impacto no achado.
+
+- F-01 (precisão): o record MCP já expõe `tier`, mas não `status` por cápsula; o defeito é o agregado `PROVED` + ausência do status.
+
+- F-03: timeout real de solver não reproduzido (sondagem sintética de adaptador, declarada nos dois relatórios).
+
+- Pack da manhã superado: o material de contexto do prompt (F21 não iniciada etc.) descreve a manhã de 14/12; o estado real no HEAD é pós-F25 + correções pós-ciclo Luna. Nada do desenho da F21 foi reutilizado como premissa.
 
 ## 3. Fases criadas (todas PLANNED, com gate de re-auditoria)
 
 | Fase | Codinome | IDs | Entrega central |
+| --- | --- | --- | --- |
 | 26 | AX-TIER-FIDELITY | F-01, F-03, N-01, N-02, N-03, N-04 | Status/tier por cápsula em MCP/graph/registry/LSP/equivalência; agregado honesto; UNKNOWN_TIMEOUT inconclusivo; publish qualificado; LSP informa tier fraco |
 | 27 | AX-FUZZ-PROPERTY | F-02 | Fuzz sem propriedade recusado na fonte (NO_OUTPUT_PROPERTY); properties_checked ≠ amostras; registry não publica sem propriedade |
 | 28 | AX-FIRST-CONTACT | F-04, F-05, F-07, F-08 | ./axiom executável/quickstart verificado; recibos por tipo com cru separado; exemplos SSA semântico; mapa de versões na entrada |
@@ -53,24 +61,24 @@ Ordem e dependências recomendadas: sequencial 26 → 27 → 28 → 29 (como ped
 
 - F-09 + rumo de linguagem (patch estruturado AST, diff semântico
 
-- shadow run, pacote de contexto com orçamento, negociação com abstenção): backlog sem fase, com casa futura nas renumeradas 30 (contexto), 31 (álgebra de edição/diff/sombra) e 32 (negociação) do ciclo v0.10 — sem data prometida, sem duplicar o OLHAR_DE_USUARIO_IA_AXIOM0.md arquivado; abertura exige métricas justificadoras (custo total do loop BPE do AX-EVAL-PROTO-001).
+- shadow run, pacote de contexto com orçamento, negociação com abstenção): backlog sem fase, com casa futura nas renumeradas 30 (contexto), 31 (álgebra de edição/diff/sombra) e 32 (negociação) do ciclo v0.10 — sem data prometida, sem duplicar o `OLHAR_DE_USUARIO_IA_AXIOM0.md` arquivado; abertura exige métricas justificadoras (custo total do loop BPE do AX-EVAL-PROTO-001).
 
-- Runtime sem POST: fora da Fase 27 por decisão de produto já declarada (relatório Luna §4): RUNTIME_CHECKED_ONLY é válido desde que as superfícies parem de chamá-lo de prova (Fase 26).
+- Runtime sem POST: fora da Fase 27 por decisão de produto já declarada (relatório Luna §4): `RUNTIME_CHECKED_ONLY` é válido desde que as superfícies parem de chamá-lo de prova (Fase 26).
 
 - Completion no LSP: fora da Fase 29 (não pedida nos achados; hover atual mantido).
 
-- Unificação !AXIOM v1.0: é a Fase 30 renumerada, não parte da Fase 28 (que só documenta o mapa das versões atuais).
+- Unificação `!AXIOM v1.0`: é a Fase 30 renumerada, não parte da Fase 28 (que só documenta o mapa das versões atuais).
 
 - Nenhum achado ficou sem fase: F-01–F-09 e N-01–N-04 têm cobertura acima; F-09 é o único deliberadamente em backlog.
 
 ## 5. Arquivos deste commit (docs-only)
 
-- AX-PLAN-001: §9 linhas 26–29, §10 itens 10–13 + título, §11/§12 renumerados para 30–32 com nota e pré-requisito atualizado.
+- `AX-PLAN-001`: §9 linhas 26–29, §10 itens 10–13 + título, §11/§12 renumerados para 30–32 com nota e pré-requisito atualizado.
 
-- AX-GOV-001: nota de roadmap pós-ciclo (26–29 PLANNED, gates, renumeração, backlog) após o fechamento da Fase 25.
+- `AX-GOV-001`: nota de roadmap pós-ciclo (26–29 PLANNED, gates, renumeração, backlog) após o fechamento da Fase 25.
 
-- AX-ADR-002: referências de fase 26/27/28 → 30/31/32 + nota.
+- `AX-ADR-002`: referências de fase 26/27/28 → 30/31/32 + nota.
 
-- docs/project/auditoria-pos-ciclo-2/: os dois relatórios-fonte arquivados + este relatório.
+- `docs/project/auditoria-pos-ciclo-2/`: os dois relatórios-fonte arquivados + este relatório.
 
-Nenhum arquivo de código de produção tocado; nenhum teste novo declarado (probes de reprodução foram ad-hoc em /tmp, saídas resumidas na §1). Status final das fases novas: PLANNED — a primeira fase abre somente após aprovação do dono do roadmap.
+Nenhum arquivo de código de produção tocado; nenhum teste novo declarado (probes de reprodução foram ad-hoc em `/tmp`, saídas resumidas na §1). Status final das fases novas: PLANNED — a primeira fase abre somente após aprovação do dono do roadmap.

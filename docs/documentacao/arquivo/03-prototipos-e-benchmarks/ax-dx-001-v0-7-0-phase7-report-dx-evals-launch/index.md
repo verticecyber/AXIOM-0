@@ -8,15 +8,19 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-re
 
 # AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decoder, Scoped GBNF, axiom query), Anti-Slop Evals & v0.1.0-alpha Public Launch Readiness
 
-Audit Metadata * Artifact ID: AX-DX-001 * Version: v0.7.0 (v0.1.0-alpha Public GitHub Release Candidate) * Date: 2026-12-11 * Status: VALIDATED — 44/44 Automated Tests Passing in 25.74s (0 Warnings, 0 ASan/UBSan Errors, 10/10 Anti-Slop Evals Passing) * Predecessors: AX-GOV-001 (v2.1), AX-PLAN-001 (v2.1), AX-CORE-001 (v0.6.0), AX-SEC-001 (v0.5.5) * Deployable Public Release Monorepo: AX-DX-001_v0.7.0_AXIOM0_v0.1.0-alpha_Monorepo.zip (66 files, 118821 bytes, 100% English audited) * Companion Anti-Slop Report: AX-EVAL-001_v0.7.0_AntiSlop_Eval_Report.md
+Audit Metadata * Artifact ID: AX-DX-001 * Version: v0.7.0 (`v0.1.0-alpha` Public GitHub Release Candidate) * Date: 2026-12-11 * Status: VALIDATED — 44/44 Automated Tests Passing in 25.74s (0 Warnings, 0 ASan/UBSan Errors, 10/10 Anti-Slop Evals Passing) * Predecessors: `AX-GOV-001` (v2.1), `AX-PLAN-001` (v2.1), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Deployable Public Release Monorepo: `AX-DX-001_v0.7.0_AXIOM0_v0.1.0-alpha_Monorepo.zip` (66 files, 118821 bytes, 100% English audited) * Companion Anti-Slop Report: `AX-EVAL-001_v0.7.0_AntiSlop_Eval_Report.md`
 
 ## 1. Phase 7 Deliverables Validated (Gaps 11, 15, 16 + Public Launch)
 
 | Component | Module / Command | Verified Behavior & Measured Metrics |
-| Bidirectional L2  L0 Codec | axiomc/ir.py (encode_l2_stream, decode_l2_stream) | 100% lossless round-trip preserving exact L0 Merkle hash (#h_...), CAPS, BUDGET, TIER, SPEC/TEST: and BODY; tampering with 1 opcode triggers L2 Merkle integrity mismatch. |
+| --- | --- | --- |
+| Bidirectional L2 <-> L0 Codec | axiomc/ir.py (encode_l2_stream, decode_l2_stream) | 100% lossless round-trip preserving exact L0 Merkle hash (#h_...), CAPS, BUDGET, TIER, SPEC/TEST: and BODY; tampering with 1 opcode triggers L2 Merkle integrity mismatch. |
 | Type-Directed Scoped GBNF | axiomc/gbnf_gen.py (axiom grammar --scoped) | Dynamically constrains LL(1) decoding strictly to in-scope defined SSA registers (%0..%k), parameter names, and granted CAPS operations; excludes DENY ops and disables CALL entirely in pure CAPS: [] scopes. |
 | Semantic Merkle Index | axiomc/query_index.py (axiom query) | Indexes workspace .ax files, deduplicates alpha-equivalent capsules across files automatically, filters by --in/--out/--caps/--tier/--spec/--hash, and emits ~20-token agent discovery cards (or --json). |
-| Persistent MCP Server | axiomc/mcp_server.py (axiom mcp) | JSON-RPC 2.0 (2024-11-05) over dual stdio transport (newline + Content-Length:), exposing 8 tools + 2 resources with hot AxiomMerkleCache delivering
+| Persistent MCP Server | axiomc/mcp_server.py (axiom mcp) | JSON-RPC 2.0 (2024-11-05) over dual stdio transport (newline + Content-Length:), exposing 8 tools + 2 resources with hot AxiomMerkleCache delivering < 5 ms warm axiom_check and native C11 axiom_run with zero cross-request state leakage. |
+| Real-Time LSP Server | axiomc/lsp_server.py (axiom lsp) | JSON-RPC 2.0 Content-Length: server publishing !AXIOM-DELTA diagnostics on didOpen/didChange, Markdown Merkle hover cards (textDocument/hover), and REPAIR_HOLE quick-fix codeActions. |
+| Anti-Slop Empirical Evals | evals/tasks.py, evals/run_evals.py (make evals) | 10 real LLM failure-mode tasks comparing AXIOM-0 vs Python 3 vs Rust: 100% static slop capture in AXIOM-0 (10/10) vs 20% Rust vs 0% Python, 100% pass@2 repair convergence, and 100% Zero-GC C11 -Werror build. |
+| Public GitHub Launch Kit | RELEASE_CHECKLIST_v0.1.0-alpha.md, README.md, llms.txt, AGENTS.md, docs/, .github/workflows/ | Complete v0.1.0-alpha release package with Dual Apache-2.0/MIT licenses, out-of-tree PEP-427 Wheel (axiom0-0.7.0), MkDocs Material site, and Multi-OS CI + ASan/UBSan + evals gates. |
 
 ## 2. Raw 44/44 Test Suite Output
 
@@ -77,6 +81,7 @@ REPAIR_HOLE:
 ## 1. Executive Scorecard (10 Real-World Failure-Mode Tasks)
 
 | Metric | Python 3 | Rust | AXIOM-0 (v0.7.0) |
+| --- | --- | --- | --- |
 | Static Slop/Bug Capture Rate | 0.0% | 20.0% | 100.0% (10/10) |
 | 1-Turn !AXIOM-DELTA Convergence (pass@2) | N/A | Manual | 100.0% (10/10) |
 | Zero-GC C11 -Werror Compilation Rate | N/A | Native | 100.0% (10/10) |
@@ -85,144 +90,148 @@ REPAIR_HOLE:
 ## 2. Per-Task Breakdown
 
 | Task | Failure Mode Injected | Py Caught? | Rust Caught? | AXIOM-0 Gate Stage | pass@2 + C11 | Verify (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
 | E01_negative_payout | Forgets floor at 0 when fee + discount > amount | No | No | SPEC_TEST_VECTOR_CHECK | PASS ✓ | 87.18 |
 | E02_div_by_zero | Divides by unguarded count == 0 | No | No | SMT_TOTAL_DIV_CHECK (HiGHS-QF_LIA-Exact) | PASS ✓ | 31.47 |
 | E03_prompt_injection_taint | Passes un-gated @infer output directly into effectful CALL | No | No | EPISTEMIC_TAINT_CHECK | PASS ✓ | 5.01 |
 | E04_non_exhaustive_match | Omits Free variant in MATCH arms | No | Yes | MATCH_EXHAUSTIVENESS_CHECK | PASS ✓ | 8.76 |
-| E05_reward_hacking_const0 | Lazy model emits CONST 0 to cheat weak range POST: 0 = 1 | No | No | SMT_SPEC_CHECK (HiGHS-QF_LIA-Exact) | PASS ✓ | 27.10 |
+| E05_reward_hacking_const0 | Lazy model emits CONST 0 to cheat weak range POST: 0 <= OUT <= 500 | No | No | SPEC_TEST_VECTOR_CHECK | PASS ✓ | 39.18 |
+| E06_capability_escalation | Calls forbidden DENY operation NetworkExternal from a pure capsule | No | No | CAPABILITY_CHECK | PASS ✓ | 18.53 |
+| E07_record_field_typo | Hallucinates nonexistent Record field taxes instead of tax | No | Yes | TYPE_CHECK | PASS ✓ | 35.50 |
+| E08_type_rule_violation | Subtracts fee without preserving @type #PositiveBRL RULE: self >= 1 | No | No | SMT_SPEC_CHECK (HiGHS-QF_LIA-Exact) | PASS ✓ | 27.10 |
 | E09_buggy_refactor_equiv | Refactors x + x + y into buggy 3 * a + b | No | No | EQUIV_SMT_CHECK (HiGHS-QF_LIA-Exact) | PASS ✓ | 66.34 |
 | E10_nonlinear_prooftier | Attempts non-linear w * h under strict linear SMT_PROVED without declaring tier | No | No | SMT_UNKNOWN_FAIL_CLOSED (HiGHS-QF_LIA-Exact) | PASS ✓ | 268.00 |
 
 ## 4. Complete v0.1.0-alpha Monorepo Inventory (66 Files, 100% English)
 
-- .gitignore
+- `.gitignore`
 
-- AGENTS.md
+- `AGENTS.md`
 
-- CONTRIBUTING.md
+- `CONTRIBUTING.md`
 
-- Dockerfile
+- `Dockerfile`
 
-- LICENSE-APACHE
+- `LICENSE-APACHE`
 
-- LICENSE-MIT
+- `LICENSE-MIT`
 
-- MANIFEST.in
+- `MANIFEST.in`
 
-- Makefile
+- `Makefile`
 
-- README.md
+- `README.md`
 
-- RELEASE_CHECKLIST_v0.1.0-alpha.md
+- `RELEASE_CHECKLIST_v0.1.0-alpha.md`
 
-- SECURITY.md
+- `SECURITY.md`
 
-- axiom
+- `axiom`
 
-- llms.txt
+- `llms.txt`
 
-- mkdocs.yml
+- `mkdocs.yml`
 
-- pyproject.toml
+- `pyproject.toml`
 
-- setup.py
+- `setup.py`
 
-- .github/workflows/ci.yml
+- `.github/workflows/ci.yml`
 
-- .github/workflows/docs.yml
+- `.github/workflows/docs.yml`
 
-- .github/workflows/release.yml
+- `.github/workflows/release.yml`
 
-- axiomc/__init__.py
+- `axiomc/__init__.py`
 
-- axiomc/ast_nodes.py
+- `axiomc/ast_nodes.py`
 
-- axiomc/cli.py
+- `axiomc/cli.py`
 
-- axiomc/codegen_c.py
+- `axiomc/codegen_c.py`
 
-- axiomc/gbnf_gen.py
+- `axiomc/gbnf_gen.py`
 
-- axiomc/infer_bridge.py
+- `axiomc/infer_bridge.py`
 
-- axiomc/ir.py
+- `axiomc/ir.py`
 
-- axiomc/lens.py
+- `axiomc/lens.py`
 
-- axiomc/lexer_parser.py
+- `axiomc/lexer_parser.py`
 
-- axiomc/lsp_server.py
+- `axiomc/lsp_server.py`
 
-- axiomc/mcp_server.py
+- `axiomc/mcp_server.py`
 
-- axiomc/merkle_cache.py
+- `axiomc/merkle_cache.py`
 
-- axiomc/query_index.py
+- `axiomc/query_index.py`
 
-- axiomc/resources.py
+- `axiomc/resources.py`
 
-- axiomc/smt_verifier.py
+- `axiomc/smt_verifier.py`
 
-- axiomc/static_analyzer.py
+- `axiomc/static_analyzer.py`
 
-- axiomc/swarm.py
+- `axiomc/swarm.py`
 
-- axiomc/telemetry.py
+- `axiomc/telemetry.py`
 
-- axiomc/data/AXIOM_PRIMER.txt
+- `axiomc/data/AXIOM_PRIMER.txt`
 
-- axiomc/data/__init__.py
+- `axiomc/data/__init__.py`
 
-- axiomc/data/axiom0_v0.1.gbnf
+- `axiomc/data/axiom0_v0.1.gbnf`
 
-- axiomc/data/axiom_rt.h
+- `axiomc/data/axiom_rt.h`
 
-- benchmarks/run_benchmarks.py
+- `benchmarks/run_benchmarks.py`
 
-- docs/benchmarks.md
+- `docs/benchmarks.md`
 
-- docs/evals.md
+- `docs/evals.md`
 
-- docs/index.md
+- `docs/index.md`
 
-- docs/isa-reference.md
+- `docs/isa-reference.md`
 
-- docs/mcp-lsp-query.md
+- `docs/mcp-lsp-query.md`
 
-- docs/quickstart.md
+- `docs/quickstart.md`
 
-- docs/security.md
+- `docs/security.md`
 
-- docs/swarm-and-lens.md
+- `docs/swarm-and-lens.md`
 
-- evals/__init__.py
+- `evals/__init__.py`
 
-- evals/run_evals.py
+- `evals/run_evals.py`
 
-- evals/tasks.py
+- `evals/tasks.py`
 
-- examples/zero_trust_swarm/escrow_architect.ax
+- `examples/zero_trust_swarm/escrow_architect.ax`
 
-- examples/zero_trust_swarm/run_showcase.py
+- `examples/zero_trust_swarm/run_showcase.py`
 
-- runtime/axiom_rt.h
+- `runtime/axiom_rt.h`
 
-- spec/AXIOM_PRIMER.txt
+- `spec/AXIOM_PRIMER.txt`
 
-- spec/SPEC_v0.1_Language_Freeze.md
+- `spec/SPEC_v0.1_Language_Freeze.md`
 
-- spec/axiom0_v0.1.gbnf
+- `spec/axiom0_v0.1.gbnf`
 
-- tests/test_adversarial_redteam.py
+- `tests/test_adversarial_redteam.py`
 
-- tests/test_phase2_suite.py
+- `tests/test_phase2_suite.py`
 
-- tests/test_phase3_suite.py
+- `tests/test_phase3_suite.py`
 
-- tests/test_phase4_suite.py
+- `tests/test_phase4_suite.py`
 
-- tests/test_phase5_packaging_suite.py
+- `tests/test_phase5_packaging_suite.py`
 
-- tests/test_phase6_core_fubu_suite.py
+- `tests/test_phase6_core_fubu_suite.py`
 
-- tests/test_phase7_dx_evals_suite.py
+- `tests/test_phase7_dx_evals_suite.py`

@@ -11,6 +11,7 @@ html: study/backends.html
 One reference runtime. Everything else is labeled by how much of it has actually executed.
 
 | Target | In 0.9.0-alpha | Do not assume |
+| --- | --- | --- |
 | C11 + axiom_rt.h | Primary. Checked 64-bit arithmetic, bounded arena. | A second silent semantics. |
 | x86_64 ELF64 | Active scalar subset, local calls. Differential parity closed in phase 23. | Bit-for-bit identity with C11 beyond that evidence. |
 | WebAssembly | Active. Int64 overflow and div-by-zero trap like C11. | Bit-for-bit parity. One documented DDIV case fails closed when an intermediate leaves Int64. |

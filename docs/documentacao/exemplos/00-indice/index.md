@@ -8,7 +8,7 @@ html: documentacao/exemplos/00-indice/index.html
 
 # Casos de uso reais
 
-Trinta exemplos práticos e executáveis, um por ponto da linguagem. Cada arquivo .ax está em examples/casos_de_uso/ do repositório, é verificado pelo caminho completo da CLI (estático/policy/perfil + SMT) no teste da Fase 35 e aparece aqui com o código-fonte exato. O status exibido é o agregado que a CLI devolve em axiom check --json.
+Trinta exemplos práticos e executáveis, um por ponto da linguagem. Cada arquivo `.ax` está em `examples/casos_de_uso/` do repositório, é verificado pelo caminho completo da CLI (estático/policy/perfil + SMT) no teste da Fase 35 e aparece aqui com o código-fonte exato. O status exibido é o agregado que a CLI devolve em `axiom check --json`.
 
 ```
 # verificar um caso (status agregado no JSON)
@@ -21,6 +21,7 @@ axiom run examples/casos_de_uso/01_soma_limitada.ax --ints 40,2
 Leitura honesta: PROVED significa prova Z3 da POST sob a PRE para todos os valores — não apenas os TESTs. PARTIAL_REJECTED nestes exemplos é comportamento correto e documentado (overflow alcançável e spec contraditória), nunca erro da ferramenta.
 
 | # | Caso | Grupo | Status esperado (CLI) |
+| --- | --- | --- | --- |
 | 01 | Soma com limites declarados | fundamentos | PROVED |
 | 02 | Subtração que nunca fica negativa | fundamentos | PROVED |
 | 03 | Divisão inteira com guarda | fundamentos | PROVED |

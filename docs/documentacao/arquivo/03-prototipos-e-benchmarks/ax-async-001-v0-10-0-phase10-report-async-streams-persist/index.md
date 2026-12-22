@@ -8,12 +8,17 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase
 
 # AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)
 
-Audit Metadata * Artifact ID: AX-ASYNC-001 * Version: v0.10.0 (Phase 10 Complete) * Date: 2026-12-12 * Status: VALIDATED — 68/68 Automated Tests Passing in 46.288s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: AX-GOV-001 (v2.5), AX-PLAN-001 (v2.4), AX-NUM-001 (v0.9.0), AX-FFI-001 (v0.8.0), AX-DX-001 (v0.7.0), AX-CORE-001 (v0.6.0), AX-SEC-001 (v0.5.5) * Monorepo Archive: AX-ASYNC-001A_v0.10.0_AXIOM0_Monorepo.zip (85 files, 196640 bytes) * Drive-as-Git Plaintext Snapshot: AX-ASYNC-001B_v0.10.0_Source_Snapshot_Plaintext.md (692385 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread), NumPy 1.26.3, SciPy 1.12.0, SymPy
+Audit Metadata * Artifact ID: AX-ASYNC-001 * Version: v0.10.0 (Phase 10 Complete) * Date: 2026-12-12 * Status: VALIDATED — 68/68 Automated Tests Passing in 46.288s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.5), `AX-PLAN-001` (v2.4), `AX-NUM-001` (v0.9.0), `AX-FFI-001` (v0.8.0), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-ASYNC-001A_v0.10.0_AXIOM0_Monorepo.zip` (85 files, 196640 bytes) * Drive-as-Git Plaintext Snapshot: `AX-ASYNC-001B_v0.10.0_Source_Snapshot_Plaintext.md` (692385 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread`), NumPy 1.26.3, SciPy 1.12.0, SymPy
 
 ## 1. Phase 10 Deliverables Validated (Gaps 3 & 4: @async Concurrency, Streams & Persistence)
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
-| Isolated @async Profile & Scoped GBNF | ast_nodes.py, lexer_parser.py, ir.py (0xE051..0xE058), gbnf_gen.py, static_analyzer.py | Keeps @core frozen; adds Stream, Task, Persist types and 8 L2 opcodes (SPAWN, AWAIT, CHAN_NEW, SEND, RECV, PERSIST_LOAD, PERSIST_STORE, PERSIST_DELTA) unlocked strictly by BUDGET: [Tasks ownership (STRUCTURED_CONCURRENCY_CHECK: zero orphan tasks, zero double-await, Tasks
+| --- | --- | --- |
+| Isolated @async Profile & Scoped GBNF | ast_nodes.py, lexer_parser.py, ir.py (0xE051..0xE058), gbnf_gen.py, static_analyzer.py | Keeps @core frozen; adds Stream, Task, Persist types and 8 L2 opcodes (SPAWN, AWAIT, CHAN_NEW, SEND, RECV, PERSIST_LOAD, PERSIST_STORE, PERSIST_DELTA) unlocked strictly by BUDGET: [Tasks<=N, Queue<=K, Persist<=MKB]. Lossless L0/L2 round-trip preserving exact Merkle hash. |
+| Structured Concurrency (Real POSIX pthreads) | static_analyzer.py, smt_verifier.py, runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py | Enforces linear Task<T> ownership (STRUCTURED_CONCURRENCY_CHECK: zero orphan tasks, zero double-await, Tasks<=N cap, child capability containment callee.caps <= parent.caps). Assume-Guarantee SMT proves SPAWN PRE and injects AWAIT POST. Native C11 runs real pthread_create/pthread_join with isolated child arenas and automatic structured cleanup on early error returns (verified under ASan/UBSan with 0 leaks). |
+| Bounded FIFO Streams & Backpressure | static_analyzer.py, smt_verifier.py, runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py | Static Queue<=K envelope (STREAM_BACKPRESSURE_CHECK), symbolic FIFO proof (SMT_STREAM_BACKPRESSURE_CHECK), Zero-GC Arena ring buffer (ax_stream_t) trapping deterministically with AX_ERR_BACKPRESSURE (1016) / AX_ERR_STREAM_EMPTY (1017) identically on C11 and WebAssembly 1.0. |
+| Hierarchical Transactional Persistence | runtime/axiom_rt.h (ax_persist_region_t, ax_tx_log_t), codegen_c.py, codegen_wasm.py, wasm_vm.py | Separates ephemeral Linear Arena from durable Persistent Region (BUDGET: [Persist<=MKB]). All PERSIST_STORE/PERSIST_DELTA writes stage into a shadow transaction log with read-your-own-writes, committing atomically on AX_TAG_OK (tx=1c/0r) and rolling back atomically on any GUARD/ERR/REJECTED trap (tx=0c/1r) with 0 dirty writes. |
+| 1,000-Call Continuous Load (ASan/LSan 0 Leaks) | examples/async_streams_persist/lru_counter_service.ax, stream_pipeline.ax, run_phase10_showcase.py | 1,000 continuous invocations under gcc -fsanitize=address,undefined -pthread produce exact persistent state (slot[0] == 7000) with 0 leaked bytes and bit-for-bit C11 Native === WebAssembly 1.0 parity across commit, rollback, and 200-call LRU load. |
 
 ## 2. Phase 10 Showcase Output (C11 Native pthreads === WebAssembly 1.0)
 
@@ -263,172 +268,172 @@ OK
 
 ## 4. Complete v0.10.0 Monorepo Inventory (85 Files, 100% English)
 
-- .github/workflows/ci.yml
+- `.github/workflows/ci.yml`
 
-- .github/workflows/docs.yml
+- `.github/workflows/docs.yml`
 
-- .github/workflows/release.yml
+- `.github/workflows/release.yml`
 
-- .gitignore
+- `.gitignore`
 
-- AGENTS.md
+- `AGENTS.md`
 
-- CONTRIBUTING.md
+- `CONTRIBUTING.md`
 
-- Dockerfile
+- `Dockerfile`
 
-- LICENSE-APACHE
+- `LICENSE-APACHE`
 
-- LICENSE-MIT
+- `LICENSE-MIT`
 
-- MANIFEST.in
+- `MANIFEST.in`
 
-- Makefile
+- `Makefile`
 
-- README.md
+- `README.md`
 
-- RELEASE_CHECKLIST_v0.1.0-alpha.md
+- `RELEASE_CHECKLIST_v0.1.0-alpha.md`
 
-- SECURITY.md
+- `SECURITY.md`
 
-- axiom
+- `axiom`
 
-- axiomc/__init__.py
+- `axiomc/__init__.py`
 
-- axiomc/ast_nodes.py
+- `axiomc/ast_nodes.py`
 
-- axiomc/cli.py
+- `axiomc/cli.py`
 
-- axiomc/codegen_c.py
+- `axiomc/codegen_c.py`
 
-- axiomc/codegen_wasm.py
+- `axiomc/codegen_wasm.py`
 
-- axiomc/data/AXIOM_PRIMER.txt
+- `axiomc/data/AXIOM_PRIMER.txt`
 
-- axiomc/data/__init__.py
+- `axiomc/data/__init__.py`
 
-- axiomc/data/axiom0_v0.1.gbnf
+- `axiomc/data/axiom0_v0.1.gbnf`
 
-- axiomc/data/axiom_rt.h
+- `axiomc/data/axiom_rt.h`
 
-- axiomc/gbnf_gen.py
+- `axiomc/gbnf_gen.py`
 
-- axiomc/infer_bridge.py
+- `axiomc/infer_bridge.py`
 
-- axiomc/ir.py
+- `axiomc/ir.py`
 
-- axiomc/lens.py
+- `axiomc/lens.py`
 
-- axiomc/lexer_parser.py
+- `axiomc/lexer_parser.py`
 
-- axiomc/lsp_server.py
+- `axiomc/lsp_server.py`
 
-- axiomc/mcp_server.py
+- `axiomc/mcp_server.py`
 
-- axiomc/merkle_cache.py
+- `axiomc/merkle_cache.py`
 
-- axiomc/multi_theory.py
+- `axiomc/multi_theory.py`
 
-- axiomc/query_index.py
+- `axiomc/query_index.py`
 
-- axiomc/resources.py
+- `axiomc/resources.py`
 
-- axiomc/smt_verifier.py
+- `axiomc/smt_verifier.py`
 
-- axiomc/static_analyzer.py
+- `axiomc/static_analyzer.py`
 
-- axiomc/swarm.py
+- `axiomc/swarm.py`
 
-- axiomc/telemetry.py
+- `axiomc/telemetry.py`
 
-- axiomc/wasm_vm.py
+- `axiomc/wasm_vm.py`
 
-- benchmarks/run_benchmarks.py
+- `benchmarks/run_benchmarks.py`
 
-- docs/async-streams-persist.md
+- `docs/async-streams-persist.md`
 
-- docs/benchmarks.md
+- `docs/benchmarks.md`
 
-- docs/evals.md
+- `docs/evals.md`
 
-- docs/ffi-and-wasm.md
+- `docs/ffi-and-wasm.md`
 
-- docs/index.md
+- `docs/index.md`
 
-- docs/isa-reference.md
+- `docs/isa-reference.md`
 
-- docs/mcp-lsp-query.md
+- `docs/mcp-lsp-query.md`
 
-- docs/numeric-and-fuel.md
+- `docs/numeric-and-fuel.md`
 
-- docs/quickstart.md
+- `docs/quickstart.md`
 
-- docs/security.md
+- `docs/security.md`
 
-- docs/swarm-and-lens.md
+- `docs/swarm-and-lens.md`
 
-- evals/__init__.py
+- `evals/__init__.py`
 
-- evals/run_evals.py
+- `evals/run_evals.py`
 
-- evals/tasks.py
+- `evals/tasks.py`
 
-- examples/async_streams_persist/lru_counter_service.ax
+- `examples/async_streams_persist/lru_counter_service.ax`
 
-- examples/async_streams_persist/run_phase10_showcase.py
+- `examples/async_streams_persist/run_phase10_showcase.py`
 
-- examples/async_streams_persist/stream_pipeline.ax
+- `examples/async_streams_persist/stream_pipeline.ax`
 
-- examples/capability_ffi_sqlite/ledger_ffi.ax
+- `examples/capability_ffi_sqlite/ledger_ffi.ax`
 
-- examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py
+- `examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py`
 
-- examples/numeric_fuel_domains/finance_settlement.ax
+- `examples/numeric_fuel_domains/finance_settlement.ax`
 
-- examples/numeric_fuel_domains/fuel_accumulator.ax
+- `examples/numeric_fuel_domains/fuel_accumulator.ax`
 
-- examples/numeric_fuel_domains/packet_header.ax
+- `examples/numeric_fuel_domains/packet_header.ax`
 
-- examples/numeric_fuel_domains/run_phase9_showcase.py
+- `examples/numeric_fuel_domains/run_phase9_showcase.py`
 
-- examples/numeric_fuel_domains/tensor_norm.ax
+- `examples/numeric_fuel_domains/tensor_norm.ax`
 
-- examples/zero_trust_swarm/escrow_architect.ax
+- `examples/zero_trust_swarm/escrow_architect.ax`
 
-- examples/zero_trust_swarm/run_showcase.py
+- `examples/zero_trust_swarm/run_showcase.py`
 
-- llms.txt
+- `llms.txt`
 
-- mkdocs.yml
+- `mkdocs.yml`
 
-- pyproject.toml
+- `pyproject.toml`
 
-- runtime/axiom_rt.h
+- `runtime/axiom_rt.h`
 
-- setup.py
+- `setup.py`
 
-- spec/AXIOM_PRIMER.txt
+- `spec/AXIOM_PRIMER.txt`
 
-- spec/SPEC_v0.1_Language_Freeze.md
+- `spec/SPEC_v0.1_Language_Freeze.md`
 
-- spec/axiom0_v0.1.gbnf
+- `spec/axiom0_v0.1.gbnf`
 
-- tests/test_adversarial_redteam.py
+- `tests/test_adversarial_redteam.py`
 
-- tests/test_phase10_async_streams_persist_suite.py
+- `tests/test_phase10_async_streams_persist_suite.py`
 
-- tests/test_phase2_suite.py
+- `tests/test_phase2_suite.py`
 
-- tests/test_phase3_suite.py
+- `tests/test_phase3_suite.py`
 
-- tests/test_phase4_suite.py
+- `tests/test_phase4_suite.py`
 
-- tests/test_phase5_packaging_suite.py
+- `tests/test_phase5_packaging_suite.py`
 
-- tests/test_phase6_core_fubu_suite.py
+- `tests/test_phase6_core_fubu_suite.py`
 
-- tests/test_phase7_dx_evals_suite.py
+- `tests/test_phase7_dx_evals_suite.py`
 
-- tests/test_phase8_ffi_wasm_suite.py
+- `tests/test_phase8_ffi_wasm_suite.py`
 
-- tests/test_phase9_numeric_fuel_suite.py
+- `tests/test_phase9_numeric_fuel_suite.py`

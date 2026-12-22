@@ -11,6 +11,7 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relato
 ## Metadados de Auditoria
 
 | Campo | Especificação |
+| --- | --- |
 | ID do Documento | AX-SYNTH-001 |
 | Versão do Toolchain | v1.2.0 (AX-SYNTH, Ciclo Evolucionário v2.0 AI-First) |
 | Data de Emissão | 12/12/2026 |
@@ -29,7 +30,7 @@ A Fase 14 (release v1.2.0 — AX-SYNTH) avança o Ciclo Evolucionário v2.0 AI-F
 
 - Perfil Composto @multitheory e Cláusula DOMAIN: (axiomc/ast_nodes.py, axiomc/lexer_parser.py, axiomc/static_analyzer.py): Adição de @multitheory em VALID_PROFILES, campo domain opcional em NodeDecl e HoleDecl e função determinística effective_domain() que resolve ou infere o domínio de cada cápsula preservando isolamento rigoroso contra contaminação cruzada interna (PROFILE_ISOLATION_CHECK).
 
-- Opcodes L2 de Domínio e Conversão Total de Fronteira: (0xE060–0xE063 em axiomc/ir.py, smt_verifier.py, codegen_c.py, codegen_wasm.py): Introdução de DOMAIN: (0xE060 / ), BV_TO_INT (0xE061 / ), INT_TO_DEC (0xE062 / ) e DEC_TO_FLOAT (0xE063 / ) com round-trip criptográfico sem perdas L0  L1  L2.
+- Opcodes L2 de Domínio e Conversão Total de Fronteira: (0xE060–0xE063 em axiomc/ir.py, smt_verifier.py, codegen_c.py, codegen_wasm.py): Introdução de DOMAIN: (0xE060 / ), BV_TO_INT (0xE061 / ), INT_TO_DEC (0xE062 / ) e DEC_TO_FLOAT (0xE063 / ) com round-trip criptográfico sem perdas L0 <-> L1 <-> L2.
 
 - Despacho Modular de Solvers & Paridade de Silício: Cada cápsula invoca seu solver especializado (QF_BV bit-blasting para @systems, QF_LIA-Decimal para @finance, Intervalos IEEE-754 para @tensor, Assume-Guarantee para @async/@stochastic) com propagação de escalas decimais nas chamadas cruzadas e paridade bit-a-bit C11 === WebAssembly 1.0 (0x5100 -> 256 -> 281,60 / 28160).
 
@@ -50,8 +51,11 @@ A Fase 14 (release v1.2.0 — AX-SYNTH) avança o Ciclo Evolucionário v2.0 AI-F
 ## 3. Resultados Empíricos de Validação & Showcase
 
 | Dimensão Verificada | Resultado Medido | Status |
+| --- | --- | --- |
 | Suíte Completa Acumulada (Fases 2 a 14 + Red-Team) | 100 / 100 testes aprovados em 97,44s (0 warnings -Werror) |  |
-| Novos Testes da Fase 14 (test_phase14_multitheory_synth_suite.py) | 8 / 8 testes aprovados (DAG híbrido, isolamento DOMAIN, CEGIS  err=1006 em 90 ns (C11 === Wasm) |  |
+| Novos Testes da Fase 14 (test_phase14_multitheory_synth_suite.py) | 8 / 8 testes aprovados (DAG híbrido, isolamento DOMAIN, CEGIS < 40ms, refinamento/UNSAT, DELTA v0.2 FAULT_SLICE+PINNED_TEST, Trap-Trace C11===Wasm+ASan, CLI+MCP 16 tools, Showcase v1.2.0) |  |
+| Harness Anti-Slop (evals/run_evals.py) | AXIOM-0 = 100,0% vs Rust = 20,0% vs Python = 0,0% \| pass@2 = 100,0% \| C11 = 100,0% |  |
+| Showcase examples/multitheory_synth/run_phase14_showcase.py | DAG híbrido @systems+@finance+@async C11=28160 === Wasm=28160; CEGIS sintetizou {?c_scale: 3, ?c_bias: 15} em 1 rodada (35,98 ms); Trap-Trace DIV(500,0) -> err=1006 em 90 ns (C11 === Wasm) |  |
 | Sanitizadores de Memória (ASan/UBSan 200x carga contínua) | 0 erros e 0 vazamentos em executável ELF standalone |  |
 | Empacotamento & Auditoria Open-Source | Wheel axiom0-1.2.0-py3-none-any.whl out-of-tree funcional \| 109 arquivos 100% em Inglês |  |
 

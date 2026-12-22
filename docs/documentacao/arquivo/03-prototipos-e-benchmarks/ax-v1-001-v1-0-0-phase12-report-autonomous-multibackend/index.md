@@ -8,12 +8,17 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-r
 
 # AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Wasm/GPU (AXIOM-0 v1.0.0)
 
-Audit Metadata * Artifact ID: AX-V1-001 * Version: v1.0.0 (Phase 12 Complete — All 12/12 Roadmap Phases Completed) * Date: 2026-12-12 * Status: VALIDATED — 84/84 Automated Tests Passing in 88.951s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: AX-GOV-001 (v2.7), AX-PLAN-001 (v2.6), AX-NET-001 (v0.11.0), AX-ASYNC-001 (v0.10.0), AX-NUM-001 (v0.9.0), AX-FFI-001 (v0.8.0), AX-DX-001 (v0.7.0), AX-CORE-001 (v0.6.0), AX-SEC-001 (v0.5.5) * Monorepo Archive: AX-V1-001A_v1.0.0_AXIOM0_Monorepo.zip (100 files, 284239 bytes) * Drive-as-Git Plaintext Snapshot: AX-V1-001B_v1.0.0_Source_Snapshot_Plaintext.md (1027865 bytes) * Validation Environment: Linux x86-64, Python 3.10.16, GCC 12.2.0 (-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread), GNU Binutils readelf/strip 2.40
+Audit Metadata * Artifact ID: AX-V1-001 * Version: v1.0.0 (Phase 12 Complete — All 12/12 Roadmap Phases Completed) * Date: 2026-12-12 * Status: VALIDATED — 84/84 Automated Tests Passing in 88.951s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.7), `AX-PLAN-001` (v2.6), `AX-NET-001` (v0.11.0), `AX-ASYNC-001` (v0.10.0), `AX-NUM-001` (v0.9.0), `AX-FFI-001` (v0.8.0), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-V1-001A_v1.0.0_AXIOM0_Monorepo.zip` (100 files, 284239 bytes) * Drive-as-Git Plaintext Snapshot: `AX-V1-001B_v1.0.0_Source_Snapshot_Plaintext.md` (1027865 bytes) * Validation Environment: Linux x86-64, Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread`), GNU Binutils `readelf`/`strip` 2.40
 
 ## 1. Phase 12 Deliverables Validated (Gap 12: Bootstrap Decoupling & Multi-Backend Silicon)
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
-| Autonomous Zero-Toolchain Single Binary | native/axiom_native.c, axiom build-compiler | Pure C11 autonomous compiler (~50.4 KB stripped
+| --- | --- | --- |
+| Autonomous Zero-Toolchain Single Binary | native/axiom_native.c, axiom build-compiler | Pure C11 autonomous compiler (~50.4 KB stripped << 20 MB DoD, ~1.6 ms startup << 10 ms DoD) with zero Python, zero SciPy, and zero external GCC/AS/LD at runtime. Includes FIPS 180-4 SHA-256, LL(1) parser, verifier + TEST: gate, direct x86-64 ELF64 emitter, direct WebAssembly 1.0 encoder, WGSL/CUDA emitters, and L0 transcoder. Verified 0 errors under ASan/UBSan. |
+| Direct x86-64 ELF64 Machine-Code Backend | axiomc/codegen_x86_64.py, axiom build --target x86_64 | Compiles verified AXIOM-0 AST directly into raw x86-64 machine instructions wrapped in a ~1.1–1.3 KB static Linux ELF64 executable (PT_LOAD at 0x400000, verified by readelf -h), with freestanding _start, decimal/0x hex CLI parser, hardware overflow (jo), div0, shift-OOB, and r12 fuel traps (ERR(val=0, err=1013)). |
+| Multi-Backend GPU Compute Kernels (WGSL + CUDA) | axiomc/codegen_gpu.py, axiom emit-wgsl, axiom emit-cuda | Emits bounds-checked WebGPU Shading Language (.wgsl, @compute @workgroup_size(64)) and NVIDIA CUDA C++ (.cu, extern "C" __global__ void) compute kernels with per-thread fuel-loop traps and div-by-zero guards (simulated and verified via host GCC C11 harness: 15,0\|55,0\|0,1013). |
+| 4-Way Silicon Parity | examples/autonomous_v1/run_phase12_showcase.py, tests/test_phase12_autonomous_v1_suite.py | Bit-for-bit identical outcomes across Autonomous axiom-native ELF64 === codegen_x86_64 ELF64 === Zero-GC C11 === WebAssembly 1.0 on @systems (20), @finance (11500), and fuel-bounded LOOP (55, trap 1013). |
+| Unified CLI & Persistent MCP (14 Tools) | axiomc/cli.py, axiomc/mcp_server.py | Adds --target x86_64\|wgsl\|cuda, emit-wgsl, emit-cuda, build-compiler, plus axiom_build_x86_64 and axiom_emit_gpu in axiom mcp (14 tools total). |
 
 ## 2. Phase 12 Showcase Output (Autonomous Binary & 4-Way Multi-Backend Parity)
 
@@ -322,202 +327,202 @@ OK
 
 ## 4. Complete v1.0.0 GA Monorepo Inventory (100 Files, 100% English)
 
-- .github/workflows/ci.yml
+- `.github/workflows/ci.yml`
 
-- .github/workflows/docs.yml
+- `.github/workflows/docs.yml`
 
-- .github/workflows/release.yml
+- `.github/workflows/release.yml`
 
-- .gitignore
+- `.gitignore`
 
-- AGENTS.md
+- `AGENTS.md`
 
-- CONTRIBUTING.md
+- `CONTRIBUTING.md`
 
-- Dockerfile
+- `Dockerfile`
 
-- LICENSE-APACHE
+- `LICENSE-APACHE`
 
-- LICENSE-MIT
+- `LICENSE-MIT`
 
-- MANIFEST.in
+- `MANIFEST.in`
 
-- Makefile
+- `Makefile`
 
-- README.md
+- `README.md`
 
-- RELEASE_CHECKLIST_v0.1.0-alpha.md
+- `RELEASE_CHECKLIST_v0.1.0-alpha.md`
 
-- SECURITY.md
+- `SECURITY.md`
 
-- axiom
+- `axiom`
 
-- axiomc/__init__.py
+- `axiomc/__init__.py`
 
-- axiomc/ast_nodes.py
+- `axiomc/ast_nodes.py`
 
-- axiomc/cli.py
+- `axiomc/cli.py`
 
-- axiomc/codegen_c.py
+- `axiomc/codegen_c.py`
 
-- axiomc/codegen_gpu.py
+- `axiomc/codegen_gpu.py`
 
-- axiomc/codegen_wasm.py
+- `axiomc/codegen_wasm.py`
 
-- axiomc/codegen_x86_64.py
+- `axiomc/codegen_x86_64.py`
 
-- axiomc/data/AXIOM_PRIMER.txt
+- `axiomc/data/AXIOM_PRIMER.txt`
 
-- axiomc/data/__init__.py
+- `axiomc/data/__init__.py`
 
-- axiomc/data/axiom0_v0.1.gbnf
+- `axiomc/data/axiom0_v0.1.gbnf`
 
-- axiomc/data/axiom_native.c
+- `axiomc/data/axiom_native.c`
 
-- axiomc/data/axiom_rt.h
+- `axiomc/data/axiom_rt.h`
 
-- axiomc/gbnf_gen.py
+- `axiomc/gbnf_gen.py`
 
-- axiomc/infer_bridge.py
+- `axiomc/infer_bridge.py`
 
-- axiomc/ir.py
+- `axiomc/ir.py`
 
-- axiomc/lens.py
+- `axiomc/lens.py`
 
-- axiomc/lexer_parser.py
+- `axiomc/lexer_parser.py`
 
-- axiomc/lsp_server.py
+- `axiomc/lsp_server.py`
 
-- axiomc/mcp_server.py
+- `axiomc/mcp_server.py`
 
-- axiomc/merkle_cache.py
+- `axiomc/merkle_cache.py`
 
-- axiomc/multi_theory.py
+- `axiomc/multi_theory.py`
 
-- axiomc/net_swarm.py
+- `axiomc/net_swarm.py`
 
-- axiomc/query_index.py
+- `axiomc/query_index.py`
 
-- axiomc/registry.py
+- `axiomc/registry.py`
 
-- axiomc/replay.py
+- `axiomc/replay.py`
 
-- axiomc/resources.py
+- `axiomc/resources.py`
 
-- axiomc/smt_verifier.py
+- `axiomc/smt_verifier.py`
 
-- axiomc/static_analyzer.py
+- `axiomc/static_analyzer.py`
 
-- axiomc/swarm.py
+- `axiomc/swarm.py`
 
-- axiomc/telemetry.py
+- `axiomc/telemetry.py`
 
-- axiomc/ucan.py
+- `axiomc/ucan.py`
 
-- axiomc/wasm_vm.py
+- `axiomc/wasm_vm.py`
 
-- benchmarks/run_benchmarks.py
+- `benchmarks/run_benchmarks.py`
 
-- docs/async-streams-persist.md
+- `docs/async-streams-persist.md`
 
-- docs/autonomous-multi-backend.md
+- `docs/autonomous-multi-backend.md`
 
-- docs/benchmarks.md
+- `docs/benchmarks.md`
 
-- docs/evals.md
+- `docs/evals.md`
 
-- docs/ffi-and-wasm.md
+- `docs/ffi-and-wasm.md`
 
-- docs/index.md
+- `docs/index.md`
 
-- docs/isa-reference.md
+- `docs/isa-reference.md`
 
-- docs/mcp-lsp-query.md
+- `docs/mcp-lsp-query.md`
 
-- docs/numeric-and-fuel.md
+- `docs/numeric-and-fuel.md`
 
-- docs/quickstart.md
+- `docs/quickstart.md`
 
-- docs/registry-net-replay.md
+- `docs/registry-net-replay.md`
 
-- docs/security.md
+- `docs/security.md`
 
-- docs/swarm-and-lens.md
+- `docs/swarm-and-lens.md`
 
-- evals/__init__.py
+- `evals/__init__.py`
 
-- evals/run_evals.py
+- `evals/run_evals.py`
 
-- evals/tasks.py
+- `evals/tasks.py`
 
-- examples/async_streams_persist/lru_counter_service.ax
+- `examples/async_streams_persist/lru_counter_service.ax`
 
-- examples/async_streams_persist/run_phase10_showcase.py
+- `examples/async_streams_persist/run_phase10_showcase.py`
 
-- examples/async_streams_persist/stream_pipeline.ax
+- `examples/async_streams_persist/stream_pipeline.ax`
 
-- examples/autonomous_v1/run_phase12_showcase.py
+- `examples/autonomous_v1/run_phase12_showcase.py`
 
-- examples/capability_ffi_sqlite/ledger_ffi.ax
+- `examples/capability_ffi_sqlite/ledger_ffi.ax`
 
-- examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py
+- `examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py`
 
-- examples/distributed_swarm_replay/run_phase11_showcase.py
+- `examples/distributed_swarm_replay/run_phase11_showcase.py`
 
-- examples/distributed_swarm_replay/shared_fee_lib.ax
+- `examples/distributed_swarm_replay/shared_fee_lib.ax`
 
-- examples/numeric_fuel_domains/finance_settlement.ax
+- `examples/numeric_fuel_domains/finance_settlement.ax`
 
-- examples/numeric_fuel_domains/fuel_accumulator.ax
+- `examples/numeric_fuel_domains/fuel_accumulator.ax`
 
-- examples/numeric_fuel_domains/packet_header.ax
+- `examples/numeric_fuel_domains/packet_header.ax`
 
-- examples/numeric_fuel_domains/run_phase9_showcase.py
+- `examples/numeric_fuel_domains/run_phase9_showcase.py`
 
-- examples/numeric_fuel_domains/tensor_norm.ax
+- `examples/numeric_fuel_domains/tensor_norm.ax`
 
-- examples/zero_trust_swarm/escrow_architect.ax
+- `examples/zero_trust_swarm/escrow_architect.ax`
 
-- examples/zero_trust_swarm/run_showcase.py
+- `examples/zero_trust_swarm/run_showcase.py`
 
-- llms.txt
+- `llms.txt`
 
-- mkdocs.yml
+- `mkdocs.yml`
 
-- native/axiom_native.c
+- `native/axiom_native.c`
 
-- pyproject.toml
+- `pyproject.toml`
 
-- runtime/axiom_rt.h
+- `runtime/axiom_rt.h`
 
-- setup.py
+- `setup.py`
 
-- spec/AXIOM_PRIMER.txt
+- `spec/AXIOM_PRIMER.txt`
 
-- spec/SPEC_v0.1_Language_Freeze.md
+- `spec/SPEC_v0.1_Language_Freeze.md`
 
-- spec/axiom0_v0.1.gbnf
+- `spec/axiom0_v0.1.gbnf`
 
-- tests/test_adversarial_redteam.py
+- `tests/test_adversarial_redteam.py`
 
-- tests/test_phase10_async_streams_persist_suite.py
+- `tests/test_phase10_async_streams_persist_suite.py`
 
-- tests/test_phase11_registry_net_replay_suite.py
+- `tests/test_phase11_registry_net_replay_suite.py`
 
-- tests/test_phase12_autonomous_v1_suite.py
+- `tests/test_phase12_autonomous_v1_suite.py`
 
-- tests/test_phase2_suite.py
+- `tests/test_phase2_suite.py`
 
-- tests/test_phase3_suite.py
+- `tests/test_phase3_suite.py`
 
-- tests/test_phase4_suite.py
+- `tests/test_phase4_suite.py`
 
-- tests/test_phase5_packaging_suite.py
+- `tests/test_phase5_packaging_suite.py`
 
-- tests/test_phase6_core_fubu_suite.py
+- `tests/test_phase6_core_fubu_suite.py`
 
-- tests/test_phase7_dx_evals_suite.py
+- `tests/test_phase7_dx_evals_suite.py`
 
-- tests/test_phase8_ffi_wasm_suite.py
+- `tests/test_phase8_ffi_wasm_suite.py`
 
-- tests/test_phase9_numeric_fuel_suite.py
+- `tests/test_phase9_numeric_fuel_suite.py`

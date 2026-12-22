@@ -13,6 +13,7 @@ Todos os documentos e artefatos de documentação do repositório, indexados por
 Status atual: Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
+| --- | --- | --- |
 | AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview) | normativo | AGENTS.md |
 | Code of Conduct | evidência | CODE_OF_CONDUCT.md |
 | Contributing to AXIOM-0 (0.9.0-alpha) | evidência | CONTRIBUTING.md |
@@ -217,6 +218,7 @@ Status atual: Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED (ledger completo:
 | Veredito peer — Fase 37 (AX-AGENT-MODE), rodada 1 | evidência | docs/project/auditoria-fase37/AX-PHASE37-002_VEREDITO_PEER_R1.md |
 | Veredito peer — Fase 37 (AX-AGENT-MODE), re-auditoria R2 | evidência | docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md |
 | Correção das fricções do site — rodada 2 | evidência | docs/project/auditoria-fase37/AX-PHASE37-004_FRICCOES_SITE_R2.md |
+| Refinamento do site e leitura FUBU | evidência | docs/project/auditoria-fase37/AX-PHASE37-005_REFINO_FUBU.md |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md |

@@ -91,6 +91,7 @@ Correção mínima: reconhecer macros function-like e registrar cada invocação
 Estes casos também emitem PROVED sem sítio, mas correspondem aos limites publicados na R6; não os classifico como novos bloqueadores desta rodada. Registrei-os para distinguir o limite aceito das lacunas acima.
 
 | Resíduo declarado | Probe executado | Resultado observado |
+| --- | --- | --- |
 | Python com parâmetro/valor não constante | def emit(suffix): return "PRO" + suffix, chamada com "VED" | Retorna/imprime PROVED; zero sítios. Reproduz o limite declarado. |
 | C token-pasting ## sem stringificação | CAT_RAW(P,V) produz PV, que expande para os literais "PRO" "VED" | Compila e imprime PROVED; zero sítios. Reproduz o limite declarado. |
 | C array de caracteres | const char s[] = {80,82,79,86,69,68,0}; puts(s); | Compila e imprime PROVED; zero sítios. Reproduz o limite declarado. |
@@ -101,6 +102,7 @@ Não executei probe separado de include condicional nesta rodada.
 ## Itens da R6 que passaram
 
 | Item | Evidência independente | Julgamento |
+| --- | --- | --- |
 | HEAD/árvore/remote | 6fb89757c118aed74791280a587657bf8cf5516d; status final main...origin/main, limpo. | Aprovado |
 | Fase 26 | python -m unittest tests.adversarial.test_phase26_tier_fidelity_suite: 32 testes, OK, nenhum skip. | Aprovado como suíte; insuficiente contra os novos casos acima |
 | Higiene F24 + F26 | -W error::ResourceWarning, discovery test_phase2[46]*.py: 46 testes, OK, zero warnings. | Aprovado nesse escopo |

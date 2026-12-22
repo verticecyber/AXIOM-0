@@ -8,13 +8,14 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11
 
 # AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM-MSG Swarm & Deterministic Record/Replay (AXIOM-0 v0.11.0)
 
-Audit Metadata * Artifact ID: AX-NET-001 * Version: v0.11.0 (Phase 11 Complete) * Date: 2026-12-12 * Status: VALIDATED — 76/76 Automated Tests Passing in 71.621s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: AX-GOV-001 (v2.6), AX-PLAN-001 (v2.5), AX-ASYNC-001 (v0.10.0), AX-NUM-001 (v0.9.0), AX-FFI-001 (v0.8.0), AX-DX-001 (v0.7.0), AX-CORE-001 (v0.6.0), AX-SEC-001 (v0.5.5) * Monorepo Archive: AX-NET-001A_v0.11.0_AXIOM0_Monorepo.zip (93 files, 230308 bytes) * Drive-as-Git Plaintext Snapshot: AX-NET-001B_v0.11.0_Source_Snapshot_Plaintext.md (807769 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread), NumPy 1.26.3, SciPy 1.12.0, SymPy
+Audit Metadata * Artifact ID: AX-NET-001 * Version: v0.11.0 (Phase 11 Complete) * Date: 2026-12-12 * Status: VALIDATED — 76/76 Automated Tests Passing in 71.621s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.6), `AX-PLAN-001` (v2.5), `AX-ASYNC-001` (v0.10.0), `AX-NUM-001` (v0.9.0), `AX-FFI-001` (v0.8.0), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-NET-001A_v0.11.0_AXIOM0_Monorepo.zip` (93 files, 230308 bytes) * Drive-as-Git Plaintext Snapshot: `AX-NET-001B_v0.11.0_Source_Snapshot_Plaintext.md` (807769 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread`), NumPy 1.26.3, SciPy 1.12.0, SymPy
 
 ## 1. Phase 11 Deliverables Validated (Gaps 6 & 7: Content-Addressed Distribution, Network Swarm & Replay)
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
-| Content-Addressed Merkle Registry | ast_nodes.py, lexer_parser.py, ir.py (0xE059), registry.py, axiom pkg | @import #h_ [AS #alias] / @import #pkg_ forbids mutable paths/tags. Enforces Proof-Before-Publish (LL(1) + Static + SMT) and Zero-Trust Fetch/Link (verifying 256-bit L0 SHA-256 and exact semantic #h_... capsule hash; 1-bit flip blocked). Includes HTTP server/client and transitive dependency linker. |
-| Delegable Cryptographic Capabilities (UCAN / Macaroons) | axiomc/ucan.py (UCANToken, attenuate_ucan, verify_ucan_chain, enforce_ucan_on_fill) | Keyless chained HMAC-SHA256 Macaroon caveats (axucan1.). Constant-time verification enforces strict monotonic attenuation (caps, allow, deny, budget, target_holes, exp), blocking audience replay, hop stripping, TTL extension, and capability/budget escalation. |
+| --- | --- | --- |
+| Content-Addressed Merkle Registry | ast_nodes.py, lexer_parser.py, ir.py (0xE059), registry.py, axiom pkg | @import #h_<12hex> [AS #alias] / @import #pkg_<16hex> forbids mutable paths/tags. Enforces Proof-Before-Publish (LL(1) + Static + SMT) and Zero-Trust Fetch/Link (verifying 256-bit L0 SHA-256 and exact semantic #h_... capsule hash; 1-bit flip blocked). Includes HTTP server/client and transitive dependency linker. |
+| Delegable Cryptographic Capabilities (UCAN / Macaroons) | axiomc/ucan.py (UCANToken, attenuate_ucan, verify_ucan_chain, enforce_ucan_on_fill) | Keyless chained HMAC-SHA256 Macaroon caveats (axucan1.<base64url>). Constant-time verification enforces strict monotonic attenuation (caps, allow, deny, budget, target_holes, exp), blocking audience replay, hop stripping, TTL extension, and capability/budget escalation. |
 | Distributed !AXIOM-MSG v0.1 Network Swarm | axiomc/net_swarm.py (AxiomWorkerNodeServer, AxiomDistributedSwarmClient, P2P L0 sync) | 44-byte deterministic binary framing (AXM1 + type + stream_id + length + SHA-256) over real TCP sockets. Proves Architect modularly first, dispatches minimal L1 hole slices + Scoped GBNF + attenuated UCAN tokens, blocks UCAN attacks & SMT math bugs over the wire, converges via 1-turn DELTA_REJECT, and replicates L0 capsules P2P. |
 | Deterministic Record & Bit-for-Bit Offline Replay | axiomc/replay.py, axiom record, axiom replay, MCP axiom_replay_verify | Records @infer (with logprobs), @extern (SQLite FFI), and @cap boundaries into a Merkle-chained .axtape.json tape with embedded L0 binary. Replays 100% offline (0 live DB / 0 LLM / 0 Net) across BOTH Zero-GC C11 Native and WebAssembly 1.0 with bit-for-bit parity and tamper detection. |
 | Unified CLI & MCP (12 Tools) | axiomc/cli.py, axiomc/mcp_server.py | Adds --registry, axiom pkg (publish\|resolve\|list\|verify), axiom record, axiom replay, plus axiom_pkg_publish & axiom_replay_verify in persistent axiom mcp. |
@@ -329,188 +330,188 @@ OK
 
 ## 4. Complete v0.11.0 Monorepo Inventory (93 Files, 100% English)
 
-- .github/workflows/ci.yml
+- `.github/workflows/ci.yml`
 
-- .github/workflows/docs.yml
+- `.github/workflows/docs.yml`
 
-- .github/workflows/release.yml
+- `.github/workflows/release.yml`
 
-- .gitignore
+- `.gitignore`
 
-- AGENTS.md
+- `AGENTS.md`
 
-- CONTRIBUTING.md
+- `CONTRIBUTING.md`
 
-- Dockerfile
+- `Dockerfile`
 
-- LICENSE-APACHE
+- `LICENSE-APACHE`
 
-- LICENSE-MIT
+- `LICENSE-MIT`
 
-- MANIFEST.in
+- `MANIFEST.in`
 
-- Makefile
+- `Makefile`
 
-- README.md
+- `README.md`
 
-- RELEASE_CHECKLIST_v0.1.0-alpha.md
+- `RELEASE_CHECKLIST_v0.1.0-alpha.md`
 
-- SECURITY.md
+- `SECURITY.md`
 
-- axiom
+- `axiom`
 
-- axiomc/__init__.py
+- `axiomc/__init__.py`
 
-- axiomc/ast_nodes.py
+- `axiomc/ast_nodes.py`
 
-- axiomc/cli.py
+- `axiomc/cli.py`
 
-- axiomc/codegen_c.py
+- `axiomc/codegen_c.py`
 
-- axiomc/codegen_wasm.py
+- `axiomc/codegen_wasm.py`
 
-- axiomc/data/AXIOM_PRIMER.txt
+- `axiomc/data/AXIOM_PRIMER.txt`
 
-- axiomc/data/__init__.py
+- `axiomc/data/__init__.py`
 
-- axiomc/data/axiom0_v0.1.gbnf
+- `axiomc/data/axiom0_v0.1.gbnf`
 
-- axiomc/data/axiom_rt.h
+- `axiomc/data/axiom_rt.h`
 
-- axiomc/gbnf_gen.py
+- `axiomc/gbnf_gen.py`
 
-- axiomc/infer_bridge.py
+- `axiomc/infer_bridge.py`
 
-- axiomc/ir.py
+- `axiomc/ir.py`
 
-- axiomc/lens.py
+- `axiomc/lens.py`
 
-- axiomc/lexer_parser.py
+- `axiomc/lexer_parser.py`
 
-- axiomc/lsp_server.py
+- `axiomc/lsp_server.py`
 
-- axiomc/mcp_server.py
+- `axiomc/mcp_server.py`
 
-- axiomc/merkle_cache.py
+- `axiomc/merkle_cache.py`
 
-- axiomc/multi_theory.py
+- `axiomc/multi_theory.py`
 
-- axiomc/net_swarm.py
+- `axiomc/net_swarm.py`
 
-- axiomc/query_index.py
+- `axiomc/query_index.py`
 
-- axiomc/registry.py
+- `axiomc/registry.py`
 
-- axiomc/replay.py
+- `axiomc/replay.py`
 
-- axiomc/resources.py
+- `axiomc/resources.py`
 
-- axiomc/smt_verifier.py
+- `axiomc/smt_verifier.py`
 
-- axiomc/static_analyzer.py
+- `axiomc/static_analyzer.py`
 
-- axiomc/swarm.py
+- `axiomc/swarm.py`
 
-- axiomc/telemetry.py
+- `axiomc/telemetry.py`
 
-- axiomc/ucan.py
+- `axiomc/ucan.py`
 
-- axiomc/wasm_vm.py
+- `axiomc/wasm_vm.py`
 
-- benchmarks/run_benchmarks.py
+- `benchmarks/run_benchmarks.py`
 
-- docs/async-streams-persist.md
+- `docs/async-streams-persist.md`
 
-- docs/benchmarks.md
+- `docs/benchmarks.md`
 
-- docs/evals.md
+- `docs/evals.md`
 
-- docs/ffi-and-wasm.md
+- `docs/ffi-and-wasm.md`
 
-- docs/index.md
+- `docs/index.md`
 
-- docs/isa-reference.md
+- `docs/isa-reference.md`
 
-- docs/mcp-lsp-query.md
+- `docs/mcp-lsp-query.md`
 
-- docs/numeric-and-fuel.md
+- `docs/numeric-and-fuel.md`
 
-- docs/quickstart.md
+- `docs/quickstart.md`
 
-- docs/registry-net-replay.md
+- `docs/registry-net-replay.md`
 
-- docs/security.md
+- `docs/security.md`
 
-- docs/swarm-and-lens.md
+- `docs/swarm-and-lens.md`
 
-- evals/__init__.py
+- `evals/__init__.py`
 
-- evals/run_evals.py
+- `evals/run_evals.py`
 
-- evals/tasks.py
+- `evals/tasks.py`
 
-- examples/async_streams_persist/lru_counter_service.ax
+- `examples/async_streams_persist/lru_counter_service.ax`
 
-- examples/async_streams_persist/run_phase10_showcase.py
+- `examples/async_streams_persist/run_phase10_showcase.py`
 
-- examples/async_streams_persist/stream_pipeline.ax
+- `examples/async_streams_persist/stream_pipeline.ax`
 
-- examples/capability_ffi_sqlite/ledger_ffi.ax
+- `examples/capability_ffi_sqlite/ledger_ffi.ax`
 
-- examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py
+- `examples/capability_ffi_sqlite/run_sqlite_ffi_demo.py`
 
-- examples/distributed_swarm_replay/run_phase11_showcase.py
+- `examples/distributed_swarm_replay/run_phase11_showcase.py`
 
-- examples/distributed_swarm_replay/shared_fee_lib.ax
+- `examples/distributed_swarm_replay/shared_fee_lib.ax`
 
-- examples/numeric_fuel_domains/finance_settlement.ax
+- `examples/numeric_fuel_domains/finance_settlement.ax`
 
-- examples/numeric_fuel_domains/fuel_accumulator.ax
+- `examples/numeric_fuel_domains/fuel_accumulator.ax`
 
-- examples/numeric_fuel_domains/packet_header.ax
+- `examples/numeric_fuel_domains/packet_header.ax`
 
-- examples/numeric_fuel_domains/run_phase9_showcase.py
+- `examples/numeric_fuel_domains/run_phase9_showcase.py`
 
-- examples/numeric_fuel_domains/tensor_norm.ax
+- `examples/numeric_fuel_domains/tensor_norm.ax`
 
-- examples/zero_trust_swarm/escrow_architect.ax
+- `examples/zero_trust_swarm/escrow_architect.ax`
 
-- examples/zero_trust_swarm/run_showcase.py
+- `examples/zero_trust_swarm/run_showcase.py`
 
-- llms.txt
+- `llms.txt`
 
-- mkdocs.yml
+- `mkdocs.yml`
 
-- pyproject.toml
+- `pyproject.toml`
 
-- runtime/axiom_rt.h
+- `runtime/axiom_rt.h`
 
-- setup.py
+- `setup.py`
 
-- spec/AXIOM_PRIMER.txt
+- `spec/AXIOM_PRIMER.txt`
 
-- spec/SPEC_v0.1_Language_Freeze.md
+- `spec/SPEC_v0.1_Language_Freeze.md`
 
-- spec/axiom0_v0.1.gbnf
+- `spec/axiom0_v0.1.gbnf`
 
-- tests/test_adversarial_redteam.py
+- `tests/test_adversarial_redteam.py`
 
-- tests/test_phase10_async_streams_persist_suite.py
+- `tests/test_phase10_async_streams_persist_suite.py`
 
-- tests/test_phase11_registry_net_replay_suite.py
+- `tests/test_phase11_registry_net_replay_suite.py`
 
-- tests/test_phase2_suite.py
+- `tests/test_phase2_suite.py`
 
-- tests/test_phase3_suite.py
+- `tests/test_phase3_suite.py`
 
-- tests/test_phase4_suite.py
+- `tests/test_phase4_suite.py`
 
-- tests/test_phase5_packaging_suite.py
+- `tests/test_phase5_packaging_suite.py`
 
-- tests/test_phase6_core_fubu_suite.py
+- `tests/test_phase6_core_fubu_suite.py`
 
-- tests/test_phase7_dx_evals_suite.py
+- `tests/test_phase7_dx_evals_suite.py`
 
-- tests/test_phase8_ffi_wasm_suite.py
+- `tests/test_phase8_ffi_wasm_suite.py`
 
-- tests/test_phase9_numeric_fuel_suite.py
+- `tests/test_phase9_numeric_fuel_suite.py`

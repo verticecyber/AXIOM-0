@@ -8,11 +8,12 @@ html: documentacao/arquivo/auditoria-fase26/ax-phase26-001-relatorio/index.html
 
 # Relatório Técnico — Fase 26 (AX-TIER-FIDELITY) — READY_FOR_REAUDIT
 
-Baseline: bb21cddd→b21cddd (abertura docs) sobre 9b09cc2. Status final: READY_FOR_REAUDIT — não promovido. Promoção somente após re-auditoria externa (PROMPT_VALIDACAO_F26.md). Design: AX-PHASE26-000_DESIGN.md. Ambiente: .venv do repo (Python 3.14, z3 4.13.4), gcc presente, Node ausente (1 skip declarado), rustc/endpoint ausentes (não usados nesta fase). Nenhuma dependência alterada (venv zerado não reexecutado).
+Baseline: `bb21cddd`→`b21cddd` (abertura docs) sobre `9b09cc2`. Status final: `READY_FOR_REAUDIT` — não promovido. Promoção somente após re-auditoria externa (`PROMPT_VALIDACAO_F26.md`). Design: `AX-PHASE26-000_DESIGN.md`. Ambiente: `.venv` do repo (Python 3.14, z3 4.13.4), gcc presente, Node ausente (1 skip declarado), rustc/endpoint ausentes (não usados nesta fase). Nenhuma dependência alterada (venv zerado não reexecutado).
 
 ## 1. Mapa item → correção → evidência executada
 
 | Item | Correção | Evidência |
+| --- | --- | --- |
 | A — varredura PROVED | Inventário recursivo axiomc/** + backend C com classificação (status emitido / token de tier / stage de erro) e allowlist por ocorrência justificada, travada por teste | test_proved_sweep_allowlist verde; ocorrência nova fora da tabela reprova a suíte |
 | A — synth.py | SYNTHESIZED_PROVED só com PROVED SMT da cápsula (com/sem holes); estática-only ⇒ SYNTHESIZED_STATIC_ONLY | POST falso sem holes ⇒ SYNTHESIZED_STATIC_ONLY; CEGIS válido ⇒ SYNTHESIZED_PROVED bindings 5/10 |
 | A — swarm.py/net_swarm.py | Tentativa registra o status real do verificador; stage ALL_GATES_PASSED (nunca ALL_GATES_PROVED) | Swarm loopback com fill runtime: record RUNTIME_CHECKED_ONLY/ALL_GATES_PASSED |
@@ -33,15 +34,15 @@ Baseline: bb21cddd→b21cddd (abertura docs) sobre 9b09cc2. Status final: READY_
 
 ## 2. Compatibilidade e migrações declaradas
 
-- SMTProofResult ganha campos com default (properties_checked, properties_instrumented, samples_checked) — construtores existentes intactos; obligations_checked do fuzz passa a contar cláusulas (amostras em samples_checked).
+- `SMTProofResult` ganha campos com default (`properties_checked`, `properties_instrumented`, `samples_checked`) — construtores existentes intactos; `obligations_checked` do fuzz passa a contar cláusulas (amostras em `samples_checked`).
 
-- CLI check: agregado homogêneo runtime sem run passa a RUNTIME_GUARDED (antes: status da cápsula única); lotes com item recusado/inconclusivo agora são coletados e agregados (PARTIAL_REJECTED/INCONCLUSIVE_PARTIAL, rc=1) em vez de retorno antecipado no primeiro erro.
+- CLI `check`: agregado homogêneo runtime sem run passa a `RUNTIME_GUARDED` (antes: status da cápsula única); lotes com item recusado/inconclusivo agora são coletados e agregados (`PARTIAL_REJECTED`/`INCONCLUSIVE_PARTIAL`, rc=1) em vez de retorno antecipado no primeiro erro.
 
-- MCP axiom_check não retorna mais cedo no primeiro erro: devolve records completos + agregado de lote (campo status muda para os nomes fechados; consumidores devem migrar para verification_status).
+- MCP `axiom_check` não retorna mais cedo no primeiro erro: devolve records completos + agregado de lote (campo `status` muda para os nomes fechados; consumidores devem migrar para `verification_status`).
 
-- Uma migração de assert declarada: test_phase19 (fuzz obligations_checked>=1000 → samples_checked>=1000 + obligations==1), pela separação contadores/obrigacões.
+- Uma migração de assert declarada: `test_phase19` (fuzz `obligations_checked>=1000` → `samples_checked>=1000` + `obligations==1`), pela separação contadores/obrigacões.
 
-- publish_status mistura publica como PUBLISHED_MIXED_TIERS (valor fechado adicional além dos três do plano, declarado aqui).
+- `publish_status` mistura publica como `PUBLISHED_MIXED_TIERS` (valor fechado adicional além dos três do plano, declarado aqui).
 
 - Nenhuma asserção da matriz congelada foi alterada.
 
@@ -63,6 +64,6 @@ Docs gerada:                                    mkdocs build --strict OK (156 p�
 
 - Swarm testado só loopback com worker local; sem worker externo.
 
-- docs/documentacao/ regenerada com o mkdocs presente neste ambiente ( churn de geração grande: árvore inteira recarregada com a numeração nova; conteúdo conferido por busca/nav íntegros).
+- `docs/documentacao/` regenerada com o mkdocs presente neste ambiente ( churn de geração grande: árvore inteira recarregada com a numeração nova; conteúdo conferido por busca/nav íntegros).
 
 - A Fase 27 herda guard/status/campos; nada da semântica completa do F-02 foi implementado aqui além do guard mínimo.

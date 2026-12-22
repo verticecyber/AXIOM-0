@@ -11,6 +11,7 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relator
 ## Metadados de Auditoria
 
 | Campo | Especificação |
+| --- | --- |
 | ID do Documento | AX-DATA-001 |
 | Versão do Toolchain | v1.1.0 (AX-DATA, Ciclo Evolucionário v2.0 AI-First) |
 | Data de Emissão | 12/12/2026 |
@@ -47,7 +48,7 @@ A Fase 13 (release v1.1.0 — AX-DATA) inaugura o Ciclo Evolucionário v2.0 AI-F
 
 - BYTES_VIEW (0xE05F / ): projeção de janela segura de bytes (ax_bytes_t).
 
-- Round-Trip Sem Perdas: Todos os 6 novos opcodes preservam identidade criptográfica exata no round-trip L0  L1  L2 (ex.: #h_012086f2ca8e).
+- Round-Trip Sem Perdas: Todos os 6 novos opcodes preservam identidade criptográfica exata no round-trip L0 <-> L1 <-> L2 (ex.: #h_012086f2ca8e).
 
 ## 2.3. Coleções Determinísticas de Ordem Superior (#node como Operador, Gap 17C)
 
@@ -61,11 +62,14 @@ A Fase 13 (release v1.1.0 — AX-DATA) inaugura o Ciclo Evolucionário v2.0 AI-F
 
 - Compilador Automático de Schema para GBNF (axiomc/infer_bridge.py): generate_return_gbnf() converte automaticamente tipos #Record, #Union e #Enum declarados em OUT: de @infer em gramáticas .gbnf estritas para Constrained Decoding em llama.cpp/HTTP local.
 
-- Transporte Multi-Campo & GATE Estruturado (runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/codegen_c.py): ax_infer_res_t transporta até 8 campos escalares + buffer UTF-8 (str_buf) com calibração conservadora de certeza pelo menor exp(logprob) entre os tokens. O GATE valida múltiplos predicados sobre campos (Conf>=0.95 AND risk
+- Transporte Multi-Campo & GATE Estruturado (runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/codegen_c.py): ax_infer_res_t transporta até 8 campos escalares + buffer UTF-8 (str_buf) com calibração conservadora de certeza pelo menor exp(logprob) entre os tokens. O GATE valida múltiplos predicados sobre campos (Conf>=0.95 AND risk<=40 AND amount<=10000) antes de promover o Record para Origin:Verified.
+
+- CLI & MCP (15 Ferramentas): Novo subcomando axiom infer-gbnf e 15ª ferramenta MCP axiom_infer_gbnf no servidor persistente axiom mcp.
 
 ## 3. Resultados Empíricos de Validação & Showcase
 
 | Dimensão Verificada | Resultado Medido | Status |
+| --- | --- | --- |
 | Suíte Completa Acumulada (Fases 2 a 13 + Red-Team) | 92 / 92 testes aprovados em 111,28s (0 warnings -Werror) |  |
 | Novos Testes da Fase 13 (test_phase13_algebraic_data_suite.py) | 8 / 8 testes aprovados (ABI aninhada, Map, Strings/L2, HO-SMT, Segurança HO, HTTP @infer estruturado, ASan/UBSan, CLI+MCP 15 tools) |  |
 | Harness Anti-Slop (evals/run_evals.py) | AXIOM-0 = 100,0% vs Rust = 20,0% vs Python = 0,0% \| pass@2 = 100,0% \| C11 = 100,0% |  |

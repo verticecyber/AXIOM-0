@@ -31,11 +31,11 @@ Problema real. Somar dois valores de entrada sem estourar o Int64 nem sair da fa
     RET %soma
 ```
 
-Verificar: axiom check examples/casos_de_uso/01_soma_limitada.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/01_soma_limitada.ax --json` → esperado `PROVED`.
 
 O que a prova garante. Para todo a,b na PRE, a soma não transborda e fica entre 0 e 2000000 — provado no Z3, não testado só em exemplos. Nota: o ADD só é livre de overflow dentro do domínio declarado na PRE; operandos próximos de Int64_MAX transbordam e são rejeitados (caso 08).
 
-Pontos da linguagem: @node, IN/OUT Int64, PRE/POST, ADD, TEST.
+Pontos da linguagem: `@node`, `IN/OUT Int64`, `PRE/POST`, `ADD`, `TEST`.
 
 Experimente. Alargue um limite da PRE além de 1000000 e observe o status mudar; o provador denuncia o contraexemplo.
 
@@ -60,9 +60,11 @@ Problema real. Calcular um resto (troco, saldo restante) garantindo que nunca se
     RET %resto
 ```
 
-Verificar: axiom check examples/casos_de_uso/02_subtracao_nao_negativa.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/02_subtracao_nao_negativa.ax --json` → esperado `PROVED`.
 
-O que a prova garante. A relação a >= b na PRE basta para provar OUT >= 0 para todos os valores, sem nenhum IF em tempo de execução. Nota: o SUB [a, b] só é livre de overflow dentro do domínio declarado na PRE (a = b).
+O que a prova garante. A relação a >= b na PRE basta para provar OUT >= 0 para todos os valores, sem nenhum IF em tempo de execução. Nota: o SUB [a, b] só é livre de overflow dentro do domínio declarado na PRE (a <= 1000000); fora dele, extremos como Int64_MIN disparam a trap de overflow.
+
+Pontos da linguagem: `SUB`, `PRE relacional (a >= b)`.
 
 Experimente. Remova a cláusula a >= b da PRE e veja a prova de OUT >= 0 falhar com um contraexemplo concreto.
 
@@ -89,11 +91,11 @@ Problema real. Dividir valores de um relatório sem nunca cair em divisão por z
     RET %quociente
 ```
 
-Verificar: axiom check examples/casos_de_uso/03_divisao_protegida.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/03_divisao_protegida.ax --json` → esperado `PROVED`.
 
 O que a prova garante. O GUARD rejeita d == 0 antes da divisão (canal de rejeição, não valor comum) e o quociente provado fica entre 0 e n.
 
-Pontos da linguagem: DIV truncada, GUARD, divisão por zero.
+Pontos da linguagem: `DIV truncada`, `GUARD`, `divisão por zero`.
 
 Experimente. Troque o divisor do TEST por 0 e observe a execução virar rejeição com valor, não erro de runtime.
 
@@ -122,11 +124,11 @@ Problema real. Escolher o maior entre dois preços/forças sem desvios condicion
     RET %out
 ```
 
-Verificar: axiom check examples/casos_de_uso/04_maximo.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/04_maximo.ax --json` → esperado `PROVED`.
 
 O que a prova garante. OUT é provadamente >= a e >= b: a máscara GT vale 0 ou 1 e a fórmula b + (a-b)*gt reproduz o máximo em todos os casos.
 
-Pontos da linguagem: GT como máscara 0/1, seleção aritmética, SUB/MUL/ADD.
+Pontos da linguagem: `GT como máscara 0/1`, `seleção aritmética`, `SUB/MUL/ADD`.
 
 Experimente. Compare com a versão com GUARD...ELSE RET: o else é rejeição com valor, não retorno comum — a execução dos TESTs denuncia.
 
@@ -159,11 +161,11 @@ Problema real. Normalizar uma entrada externa qualquer para a faixa 0–100 ante
     RET %out
 ```
 
-Verificar: axiom check examples/casos_de_uso/05_clamp.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/05_clamp.ax --json` → esperado `PROVED`.
 
 O que a prova garante. Para x em ±10000, a saída fica provadamente em [0,100] nos três caminhos (abaixo, dentro, acima).
 
-Pontos da linguagem: LT/GT máscaras, clamp aritmético.
+Pontos da linguagem: `LT/GT máscaras`, `clamp aritmético`.
 
 Experimente. Passe TEST: [-7] => 0 e [250] => 100 pela execução e confira os três caminhos.
 
@@ -189,10 +191,10 @@ Problema real. Média de duas notas/valores sem transbordar a soma intermediári
     RET %media
 ```
 
-Verificar: axiom check examples/casos_de_uso/06_media.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/06_media.ax --json` → esperado `PROVED`.
 
 O que a prova garante. Com entradas até 1000000 a soma cabe no Int64 e a média fica na mesma faixa — sem divisão por zero (divisor constante 2). Nota: o ADD intermediário só é livre de overflow dentro da PRE; operandos próximos de Int64_MAX transbordam e são rejeitados.
 
-Pontos da linguagem: ADD+DIV composição local, truncamento.
+Pontos da linguagem: `ADD+DIV composição local`, `truncamento`.
 
 Experimente. Com entradas ímpares a média trunca para baixo: [10, 21] => 15. Confira a semântica de truncamento.

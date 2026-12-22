@@ -8,11 +8,12 @@ html: documentacao/arquivo/auditoria-fase23/ax-phase23-000-design/index.html
 
 # Fase 23 (AX-BACKEND-PARITY) — Design e Mapa de Implementação
 
-Status: READY_FOR_REAUDIT ao final. Promoção somente após validação por outro modelo. Baseline: 2020de7 (F22 fechada).
+Status: `READY_FOR_REAUDIT` ao final. Promoção somente após validação por outro modelo. Baseline: `2020de7` (F22 fechada).
 
 ## IDs (AX-PLAN-001 §10.7 + matriz congelada)
 
 | ID | Defeito | Correção |
+| --- | --- | --- |
 | P0-18 | Wasm wrap em overflow onde C11/x86 trapam 1005 | Guardas de overflow em codegen_wasm para ADD/SUB/MUL (expr e statement), DADD/DSUB, DMUL exato via mul128, DDIV com guarda de scaling; DIV já guardava INT64_MIN/-1 |
 | P0-19 | AArch64: slots STUR simm9 envolvem p/ +248 (frame do chamador), _start ignora argv | Endereçamento SP-relativo unsigned scale12 (frame real dimensionado, sem cap 240); >8 params/args rejeitado no codegen. Execução AArch64 segue experimental/bloqueada (sem qemu no ambiente) — paridade de execução não é reivindicada |
 | P0-20 | WGSL trunca Int64→i32 calado; CUDA UB em overflow/shift; ax_fuel não declarado sem Steps | WGSL: Int64→i64, UInt64→u64, Float64→f64 (sem array p/ Int64); fuel sempre declarado quando LOOP presente. Execução GPU segue experimental/bloqueada (sem naga/nvcc) |
@@ -22,13 +23,13 @@ Status: READY_FOR_REAUDIT ao final. Promoção somente após validação por out
 
 ## Oráculo semântico (axiomc/semantic_oracle.py)
 
-Interpretador independente sobre ProgramAST (compartilha só parser/AST): eval por instrução com traps (tag, err) idênticos ao runtime (1005 overflow, 1006 div0, 1015 shift OOB, 1001 guard, 1013 fuel/depth, 1007 cap/effectful fora do subset → OracleUnsupported). Aritmética em inteiros Python exatos com checagem de faixa [−2^63, 2^63−1]; SHL wrap mod 2^W; SHR lógico; DMUL/DDIV exatos em 128 bits via bigint; LOOP com fuel por iteração; CALL com fuel por salto + profundidade ≤64. Retorna (tag, err, val) com val na interpretação signed64.
+Interpretador independente sobre `ProgramAST` (compartilha só parser/AST): eval por instrução com traps `(tag, err)` idênticos ao runtime (`1005` overflow, `1006` div0, `1015` shift OOB, `1001` guard, `1013` fuel/depth, `1007` cap/effectful fora do subset → `OracleUnsupported`). Aritmética em inteiros Python exatos com checagem de faixa `[−2^63, 2^63−1]`; SHL wrap mod 2^W; SHR lógico; DMUL/DDIV exatos em 128 bits via bigint; LOOP com fuel por iteração; CALL com fuel por salto + profundidade ≤64. Retorna `(tag, err, val)` com `val` na interpretação signed64.
 
 ## Fuzz diferencial 4-vias
 
-tests/adversarial/test_phase23_backend_parity_suite.py:
+`tests/adversarial/test_phase23_backend_parity_suite.py`:
 
-- Tabela de extremos (>1.000 casos): ops aritméticas × operandos fronteira (INT64_MIN/MAX, ±1, 0, ±10^6, potências de 2) agrupados em programas multi-nós; compara Oráculo ≡ C11 (cache) ≡ Wasm (VM) ≡ x86_64 ELF (py emitter, executado). Divergência documentada única: DDIV no Wasm com intermediário a*10^S fora de Int64 mas quociente final dentro → Wasm trap 1005 conservador (MVP sem i128); nesses casos o harness exige trap no Wasm e valor exato nas outras vias.
+- Tabela de extremos (>1.000 casos): ops aritméticas × operandos fronteira (`INT64_MIN/MAX`, ±1, 0, ±10^6, potências de 2) agrupados em programas multi-nós; compara Oráculo ≡ C11 (cache) ≡ Wasm (VM) ≡ x86_64 ELF (py emitter, executado). Divergência documentada única: DDIV no Wasm com intermediário `a*10^S` fora de Int64 mas quociente final dentro → Wasm trap 1005 conservador (MVP sem i128); nesses casos o harness exige trap no Wasm e valor exato nas outras vias.
 
 - Gerados (≥2.000 casos, semente fixa): programas aleatórios SMT-provavéis (PRE limitado + GUARDs) em lotes de 20 nós/programa (100 builds C11), operandos de runtime incluindo extremos.
 

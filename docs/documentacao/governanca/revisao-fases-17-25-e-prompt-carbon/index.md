@@ -8,7 +8,7 @@ html: documentacao/governanca/revisao-fases-17-25-e-prompt-carbon/index.html
 
 # Revisão das Fases 17–25 (Carbon) — AXIOM-0 pós-auditoria
 
-Fonte revisada: AX-PLAN-001 atualizado no Drive em 12/12/2026 às 21:48 (BRT), com a seção 8 (auditoria conjunta), matriz de rastreabilidade e detalhamento das Fases 17–25; AX-GOV-001 v5.1 (quarentena registrada). Nenhum código novo foi subido ainda — isto é revisão de plano, não de implementação.
+Fonte revisada: `AX-PLAN-001` atualizado no Drive em 12/12/2026 às 21:48 (BRT), com a seção 8 (auditoria conjunta), matriz de rastreabilidade e detalhamento das Fases 17–25; `AX-GOV-001` v5.1 (quarentena registrada). Nenhum código novo foi subido ainda — isto é revisão de plano, não de implementação.
 
 ## Veredito curto
 
@@ -22,17 +22,17 @@ Mas há ajustes reais antes de o Carbon sair implementando. Os principais não s
 
 - Matriz de rastreabilidade completa ID → fase.
 
-- Remoção total de sympify com whitelist de AST e orçamento anti-DoS (Fase 18).
+- Remoção total de `sympify` com whitelist de AST e orçamento anti-DoS (Fase 18).
 
 - Z3 obrigatório, fim do rótulo "Exact", validação concreta de witness, proibição de prova vácua e status honestos por tier (Fase 19).
 
-- PC-taint para fluxo implícito, GATE com prova de não-tautologia, @cap por política externa e fail-closed sem handler (Fase 20).
+- PC-taint para fluxo implícito, GATE com prova de não-tautologia, `@cap` por política externa e fail-closed sem handler (Fase 20).
 
-- Merkle transitivo de 256 bits com literais preservados, cache privado fora de /tmp, registry com fecho e assinatura (Fase 21).
+- Merkle transitivo de 256 bits com literais preservados, cache privado fora de `/tmp`, registry com fecho e assinatura (Fase 21).
 
-- Nativo fail-closed com recibo INTERVAL_PROVED distinto de PROVED (Fase 22).
+- Nativo fail-closed com recibo `INTERVAL_PROVED` distinto de `PROVED` (Fase 22).
 
-- Backends protótipos em experimental/ e suíte diferencial tri-backend (Fase 23).
+- Backends protótipos em `experimental/` e suíte diferencial tri-backend (Fase 23).
 
 - mTLS, UCAN Ed25519, anti-replay, MCP com papéis Arquiteto/Worker e replay assinado (Fase 24).
 
@@ -46,7 +46,7 @@ Mas há ajustes reais antes de o Carbon sair implementando. Os principais não s
 
 - Registradores SSA nomeados são mudança de linguagem (parser, GBNF, canonicalização, hash, L0). Decidir na Fase 25, depois de Merkle (21), nativo (22) e backends (23), garante retrabalho ou duas sintaxes coexistindo. Decidir cedo (Fase 18) ou cortar explicitamente.
 
-- Mudança de formato sem versionamento. #h_ e hash de 32 B "em L0v2" com o mesmo magic AX0\x02 cria ambiguidade de formato. Exigir novo magic/versão (ex.: AX0\x03), rejeição explícita de cápsulas/cache/registry antigos e vetores dourados de formato. O mesmo vale para invalidação de cache e registry existentes: declarar, não reinterpretar em silêncio.
+- Mudança de formato sem versionamento. `#h_<32hex>` e hash de 32 B "em L0v2" com o mesmo magic `AX0\x02` cria ambiguidade de formato. Exigir novo magic/versão (ex.: `AX0\x03`), rejeição explícita de cápsulas/cache/registry antigos e vetores dourados de formato. O mesmo vale para invalidação de cache e registry existentes: declarar, não reinterpretar em silêncio.
 
 - Uma fase = um artefato revisável. Nove fases num monorepo-zip gigante é irrevisável. Cada fase entrega: zip próprio, diff resumido, relatório de testes e lista de IDs que alega fechar. E sair do "git improvisado": repositório git de verdade (pode ser privado), tag por fase, changelog. Drive continua como arquivo de relatórios, não como controle de versão.
 
@@ -56,23 +56,23 @@ Mas há ajustes reais antes de o Carbon sair implementando. Os principais não s
 
 - Não fixar "116/116" como critério. Depois do expurgo da Fase 17, testes que certificavam claims vão mudar de número e de conteúdo — e devem. Critério é comportamento + regressões adversariais verdes, não contagem.
 
-- Evidência dos RT-01..RT-06 não está no Drive. O plano cita redteam_v2_deep_audit.py e eleva P2-01 a P0 por RCE confirmado, mas o script/logs não estão entre os artefatos. Anexar script, saída e PoCs como artefato versionado; claim sem evidência anexada volta a ser suspeito, inclusive a favor do projeto.
+- Evidência dos RT-01..RT-06 não está no Drive. O plano cita `redteam_v2_deep_audit.py` e eleva P2-01 a P0 por RCE confirmado, mas o script/logs não estão entre os artefatos. Anexar script, saída e PoCs como artefato versionado; claim sem evidência anexada volta a ser suspeito, inclusive a favor do projeto.
 
 ### C. Desenho técnico subespecificado
 
-- Fase 19 precisa escolher uma semântica, não "BitVec ou obrigações". BitVec(64) em tudo pode explodir em MUL/DIV não-lineares: definir fragmento suportado, timeout de solver com status UNKNOWN fail-closed (nunca PROVED), orçamento de performance e o que acontece fora do fragmento. Faltam ainda: semântica de decimal (@finance), float/NaN (@tensor), invariantes de LOOP, terminação/recursão e soundness do assume-guarantee entre cápsulas (circularidade de contratos).
+- Fase 19 precisa escolher uma semântica, não "BitVec ou obrigações". BitVec(64) em tudo pode explodir em MUL/DIV não-lineares: definir fragmento suportado, timeout de solver com status `UNKNOWN` fail-closed (nunca `PROVED`), orçamento de performance e o que acontece fora do fragmento. Faltam ainda: semântica de decimal (@finance), float/NaN (@tensor), invariantes de LOOP, terminação/recursão e soundness do assume-guarantee entre cápsulas (circularidade de contratos).
 
-- GATE não-tautológico ainda é fraco. Conf >= decl.min_conf com min_conf pequeno e predicado val >= -999999999 passam em todas as checagens propostas. Exigir limiar mínimo de confiança e faixa de valor vindos da política do Arquiteto (não da declaração do worker), e registrar quem autorizou a desclassificação de taint (log auditável).
+- GATE não-tautológico ainda é fraco. `Conf >= decl.min_conf` com `min_conf` pequeno e predicado `val >= -999999999` passam em todas as checagens propostas. Exigir limiar mínimo de confiança e faixa de valor vindos da política do Arquiteto (não da declaração do worker), e registrar quem autorizou a desclassificação de taint (log auditável).
 
-- Taint implícito vai além de GUARD/WHILE. Timing, terminação, códigos de erro, índice de slot de persistência, comprimento de coleção, variante de MATCH e conteúdo do prompt de @infer são canais. O plano deve declarar quais canais estão no modelo de ameaça e quais estão fora — explicitamente.
+- Taint implícito vai além de GUARD/WHILE. Timing, terminação, códigos de erro, índice de slot de persistência, comprimento de coleção, variante de MATCH e conteúdo do prompt de `@infer` são canais. O plano deve declarar quais canais estão no modelo de ameaça e quais estão fora — explicitamente.
 
 - Chaves sem gestão de chaves. Ed25519 no registry, UCAN e replay; HMAC local no cache; mTLS: quem emite, onde guarda, como revoga/rotaciona, qual é a raiz de confiança. Sem isso, "assinado" é adjetivo, não mecanismo. Idem dependências novas (z3 obrigatório, biblioteca Ed25519): versões pinadas e hashes.
 
-- Nativo deve rejeitar o que não implementa. Parsear @cap não basta: programa com @infer, GATE, taint ou perfis fora do subconjunto tem que ser rejeitado explicitamente pelo nativo, nunca ignorado. Publicar matriz de features Python × nativo e teste de divergência de veredito para cada linha.
+- Nativo deve rejeitar o que não implementa. Parsear `@cap` não basta: programa com `@infer`, GATE, taint ou perfis fora do subconjunto tem que ser rejeitado explicitamente pelo nativo, nunca ignorado. Publicar matriz de features Python × nativo e teste de divergência de veredito para cada linha.
 
 - Diferencial de 1.000 vetores é piso, não teto. Somar fuzzing diferencial com gerador de programas/valores extremos e oráculo = especificação semântica (item A1), não apenas "C11 concorda com WASM". WGSL i32/f32 nunca terá paridade Int64: graduação de experimental exige execução real (qemu/naga/nvcc) + diferencial, e claim limitado ao que foi executado.
 
-- MCP local: modelo de ameaça honesto. realpath + rejeitar .. não fecha corrida de symlink (TOCTOU) nem define quem emite credencial de papel em transporte stdio local. Especificar emissão de papéis, confinamento resistente a symlink e o que um processo local já comprometido ainda consegue fazer.
+- MCP local: modelo de ameaça honesto. `realpath` + rejeitar `..` não fecha corrida de symlink (TOCTOU) nem define quem emite credencial de papel em transporte stdio local. Especificar emissão de papéis, confinamento resistente a symlink e o que um processo local já comprometido ainda consegue fazer.
 
 - Eval held-out precisa de quem segure o held-out. Se o Carbon escreve tarefas, implementação e harness, a contaminação volta. Pré-registrar protocolo (tarefas, modelos, seeds, métricas, análise) antes de rodar, tarefas geradas/revisadas por quem não implementou, baselines com esforço equivalente e logs brutos publicados.
 

@@ -8,15 +8,16 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relator
 
 Quarentena v2.0.0 — claims históricas não vigentes
 
-Este documento pertence à baseline v2.0.0 rebaixada pela auditoria adversarial externa e pela Fase 17 (AX-TRUTH). Números e claims aqui (ex.: "GA", contagens de testes) são registro histórico, não o estado atual. Estado vigente: página de Status e REMEDIATION_STATUS_v0.9.0-alpha.md.
+Este documento pertence à baseline `v2.0.0` rebaixada pela auditoria adversarial externa e pela Fase 17 (`AX-TRUTH`). Números e claims aqui (ex.: "GA", contagens de testes) são registro histórico, não o estado atual. Estado vigente: página de Status e `REMEDIATION_STATUS_v0.9.0-alpha.md`.
 
 # AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Tarefas — AXIOM-0 v2.0.0 GA vs. Python 3 vs. Rust
 
-SUPERSEDED (Phase 25, 2026-12-14, P0-26): --backend simulated is an internal deterministic fixture check over hand-written pairs — no LLM is invoked and no pass@k claim is valid. Python/Rust columns in the legacy harness are fixture annotations, not executed baselines. Live evaluation is governed by the pre-registered AX-EVAL-PROTO-001 (evals/heldout_eval.py) and has NOT been executed in this revision. Read the tables below as historical internal-fixture output only.
+SUPERSEDED (Phase 25, 2026-12-14, P0-26): `--backend simulated` is an internal deterministic fixture check over hand-written pairs — no LLM is invoked and no pass@k claim is valid. Python/Rust columns in the legacy harness are fixture annotations, not executed baselines. Live evaluation is governed by the pre-registered AX-EVAL-PROTO-001 (`evals/heldout_eval.py`) and has NOT been executed in this revision. Read the tables below as historical internal-fixture output only.
 
 ## Metadados de Auditoria
 
 | Campo | Especificação |
+| --- | --- |
 | ID do Documento | AX-EVAL-002 |
 | Versão | v2.0.0 GA (Ciclo Evolucionário v2.0 AI-First — Fase 16) |
 | Data de Emissão | 12/12/2026 |
@@ -37,6 +38,7 @@ O executor suporta quatro backends intercambiáveis:
 ## 2. Resultados Consolidados (25 Tarefas Multi-Domínio)
 
 | Métrica Empírica | AXIOM-0 v2.0.0 GA | Rust (rustc Estático) | Python 3 (Estático) |
+| --- | --- | --- | --- |
 | Total de Tarefas Multi-Domínio Avaliadas | 25 (E01–E25) | 25 | 25 |
 | Captura Estática Pré-Execução de Slop / Bugs / Exploits | 100,0% (25 / 25) | ~16–20% (tipos/exaustividade básica) | 0,0% (erros apenas em runtime) |
 | Convergência pass@2 (Após 1 Turno !AXIOM-DELTA v0.2 / CEGIS / GBNF) | 100,0% (25 / 25) | N/A (sem contraexemplo SMT formal) | N/A |
@@ -48,7 +50,21 @@ O executor suporta quatro backends intercambiáveis:
 
 - E01–E10 (Núcleo @core & FUBU Anti-Slop): Captura 100% de estouros negativos de payout (SPEC_TEST_VECTOR_CHECK), divisão por zero (SMT_TOTAL_DIV_CHECK), vazamento de Prompt Injection sem GATE (EPISTEMIC_TAINT_CHECK), MATCH não-exaustivo, reward-hacking com CONST 0, escalada de @cap, erro de campo em Record, quebra de @type RULE:, refatoração inválida em @equiv e aritmética não-linear sem ProofTier.
 
-- E11–E15 (Domínios Numéricos Multi-Teoria & Combustível Steps exato sem deriva de centavos) e terminação matemática de LOOP e autorrecursão por BUDGET: [Steps
+- E11–E15 (Domínios Numéricos Multi-Teoria & Combustível Steps<=N): Valida @systems (QF_BV bit-blasted bloqueando máscara incorreta e shift fora de faixa), @tensor (intervalos IEEE-754 bloqueando FDIV cruzando 0.0 e parâmetros ilimitados Inf/NaN), @finance (Decimal<2> exato sem deriva de centavos) e terminação matemática de LOOP e autorrecursão por BUDGET: [Steps<=N].
+
+- E16–E20 (Concorrência @async, FFI @extern & Coleções Algébricas de Ordem Superior): Bloqueia tarefas SPAWN órfãs sem AWAIT, estouro estático de backpressure em SEND/CHAN_NEW, corrupção de estado persistente (garantindo rollback atômico), vazamento transitivo de vindo de @extern e passagem de @node impuro para PAR_MAP/FOLD (HIGHER_ORDER_PURITY_CHECK).
+
+- E21–E25 (Capacidades AI-First do Ciclo v2.0 — Fases 14 a 16):
+
+- E21 (@multitheory DAG): Composição verificada @systems + @finance + @async com conversões totais BV_TO_INT e INT_TO_DEC.
+
+- E22 (Síntese Simbólica CEGIS ?c_): Descoberta exata de constantes limítrofes via solver MILP/SMT em 1 turno, eliminando erros off-by-one.
+
+- E23 (GBNF Escopada Zero-Wildcard & Taint-Aware): Rejeição na própria máscara gramatical de operandos com tipo incompatível (Str em ADD) ou taint antes de GATE.
+
+- E24 (Poda Precoce Incremental !AXIOM-STEP-PRUNE): Detecção imediata de ramo morto contraditório (PRUNE_UNSAT_DEAD_BRANCH) em ~12 ms antes de desperdiçar tokens subsequentes.
+
+- E25 (Patch Transacional em Grafo de 55 Cápsulas & L0 v2): Atualização cirúrgica de ~60 tokens re-verificando apenas o cone reverso (1/55 em BODY_ONLY, 2/55 em CONTRACT_CHANGE) e persistindo em AX0\x02 binário puro (-40,7% de bytes).
 
 ## 4. Conclusão
 

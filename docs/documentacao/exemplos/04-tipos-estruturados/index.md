@@ -37,11 +37,11 @@ Problema real. Agrupar coordenadas nomeadas e lê-las de volta sem perder a liga
     RET %soma
 ```
 
-Verificar: axiom check examples/casos_de_uso/17_registro_ponto.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/17_registro_ponto.ax --json` → esperado `PROVED`.
 
 O que a prova garante. O round-trip CONSTRUCT→PROJECT devolve exatamente x e y; a soma é provada nos limites da PRE.
 
-Pontos da linguagem: @type Record, CONSTRUCT, PROJECT.
+Pontos da linguagem: `@type Record`, `CONSTRUCT`, `PROJECT`.
 
 Experimente. Projete um campo inexistente: a validação estática rejeita antes da prova SMT.
 
@@ -65,11 +65,11 @@ Problema real. Devolver sucesso ou recusa tipados no mesmo canal, sem códigos m
     RET Approved(valor)
 ```
 
-Verificar: axiom check examples/casos_de_uso/18_uniao_aprovado.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/18_uniao_aprovado.ax --json` → esperado `PROVED`.
 
 O que a prova garante. Fora do limite sai Rejected.ForaDoLimite pelo canal de rejeição; aprovado carrega o valor dentro de [0,1000000] provado na POST condicional.
 
-Pontos da linguagem: Union, Enum, GUARD rejeição tipada, RET Approved(v).
+Pontos da linguagem: `Union`, `Enum`, `GUARD rejeição tipada`, `RET Approved(v)`.
 
 Experimente. Inspecione a POST: (OUT is Approved(v)) => ... — o contrato fala só do ramo aprovado, como deve ser.
 
@@ -95,11 +95,11 @@ Problema real. Aplicar 10% de imposto sobre subtotal monetário sem erro de pont
     RET %total
 ```
 
-Verificar: axiom check examples/casos_de_uso/19_decimal_fatura.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/19_decimal_fatura.ax --json` → esperado `PROVED`.
 
-O que a prova garante. Aritmética Decimal (escalada inteira no Z3) prova o total em [0, 110000.00] e o TEST confere centavos exatos.
+O que a prova garante. Aritmética Decimal<2> (escalada inteira no Z3) prova o total em [0, 110000.00] e o TEST confere centavos exatos.
 
-Pontos da linguagem: Decimal, DMUL/DADD, TEST monetário.
+Pontos da linguagem: `Decimal<2>`, `DMUL/DADD`, `TEST monetário`.
 
 Experimente. Compare com Float64: lá o recibo mostra número+bits; aqui a escala é parte do tipo.
 
@@ -125,11 +125,11 @@ Problema real. Aplicar 15% de desconto preservando centavos e nunca negativar o 
     RET %final
 ```
 
-Verificar: axiom check examples/casos_de_uso/20_decimal_desconto.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/20_decimal_desconto.ax --json` → esperado `PROVED`.
 
 O que a prova garante. DSUB sobre valores provados mantém OUT em [0, 100000.00]; TEST [50.0] => 42.5 exato.
 
-Pontos da linguagem: Decimal, DMUL+DSUB.
+Pontos da linguagem: `Decimal<2>`, `DMUL+DSUB`.
 
 Experimente. Aumente o fator para 1.5 e veja a POST de não-negatividade deixar de ser provada.
 
@@ -154,10 +154,10 @@ Problema real. Extrair os 12 bits baixos de um cabeçalho de pacote (0x0FFF) de 
     RET %campo
 ```
 
-Verificar: axiom check examples/casos_de_uso/21_mascara_bits.ax --json → esperado PROVED.
+Verificar: `axiom check examples/casos_de_uso/21_mascara_bits.ax --json` → esperado `PROVED`.
 
 O que a prova garante. BAND com 4095 prova OUT em [0,4095] para qualquer pacote da PRE; TEST [20736] => 256 confere o campo.
 
-Pontos da linguagem: @systems, BAND, UInt32 Int64 bounds.
+Pontos da linguagem: `@systems`, `BAND`, `UInt32 Int64 bounds`.
 
 Experimente. Troque a máscara por 255 e confira a nova faixa provada [0,255].

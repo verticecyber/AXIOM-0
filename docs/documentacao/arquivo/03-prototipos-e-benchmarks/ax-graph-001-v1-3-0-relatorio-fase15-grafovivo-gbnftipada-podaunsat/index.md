@@ -11,6 +11,7 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relato
 ## Metadados de Auditoria
 
 | Campo | Especificação |
+| --- | --- |
 | ID do Documento | AX-GRAPH-001 |
 | Versão do Toolchain | v1.3.0 (AX-GRAPH, Ciclo Evolucionário v2.0 AI-First) |
 | Data de Emissão | 12/12/2026 |
@@ -47,11 +48,16 @@ A Fase 15 (release v1.3.0 — AX-GRAPH) fecha o Gap 22 sob a perspectiva AI-as-t
 
 ## 2.3. Poda Precoce UNSAT & Verificação Incremental Passo a Passo (axiomc/step_checker.py)
 
-- Motor check_partial_step(): Aceita um prefixo parcial de cápsula mais uma candidate_line (suportando arquivos multi-nó direcionados por --node) e aplica validação em 3 camadas: (1) conformidade estrita à GBNF tipada e taint-aware; (2) envelope cumulativo de orçamentos (Calls
+- Motor check_partial_step(): Aceita um prefixo parcial de cápsula mais uma candidate_line (suportando arquivos multi-nó direcionados por --node) e aplica validação em 3 camadas: (1) conformidade estrita à GBNF tipada e taint-aware; (2) envelope cumulativo de orçamentos (Calls<=N, Tasks<=N, Queue<=K, Latency<=Mms); e (3) factibilidade incremental via SMT (PRE + @type RULE: + GUARDs anteriores).
+
+- Recibo !AXIOM-STEP-PRUNE v0.1: Retorna STEP_OK (com testemunha concreta, orçamento restante e próxima GBNF escopada) ou poda imediatamente com PRUNE_UNSAT_DEAD_BRANCH, PRUNE_BUDGET_EXCEEDED, PRUNE_DIV_BY_ZERO, PRUNE_TAINT_OR_CAP ou PRUNE_SYNTAX.
+
+- CLI & MCP (21 Ferramentas): Novos subcomandos axiom step-check e axiom graph impact/upsert em axiomc/cli.py, e 5 novas ferramentas MCP (axiom_graph_open, axiom_graph_upsert, axiom_graph_impact, axiom_graph_commit, axiom_step_check) em axiomc/mcp_server.py.
 
 ## 3. Resultados Empíricos de Validação & Showcase
 
 | Dimensão Verificada | Resultado Medido | Status |
+| --- | --- | --- |
 | Suíte Completa Acumulada (Fases 2 a 15 + Red-Team) | 108 / 108 testes aprovados em 128,07s (0 warnings -Werror) |  |
 | Novos Testes da Fase 15 (test_phase15_graph_gbnf_prune_suite.py) | 8 / 8 testes aprovados (grafo 55 cápsulas, rollback atômico + L0, GBNF zero-wildcard, taint direto/transitivo, poda UNSAT, orçamento/DIV0, MCP 21 tools + CLI, Showcase v1.3.0) |  |
 | Harness Anti-Slop (evals/run_evals.py) | AXIOM-0 = 100,0% vs Rust = 20,0% vs Python = 0,0% \| pass@2 = 100,0% \| C11 = 100,0% |  |

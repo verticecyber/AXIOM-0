@@ -14,13 +14,13 @@ AXIOM-0 is a small language for the boundary between a model and a host. Capsule
 
       [Start the manual](https://verticecyber.github.io/AXIOM-0/study/overview.html)
       [See the study path](#study)
-      [30 executable examples](documentacao/exemplos/00-indice/)
+      [30 executable examples (PT)](documentacao/exemplos/00-indice/)
 
   [01 ## Proof PROVED is a bit-vector fact under a satisfiable precondition. Weaker checks do not borrow the word.](https://verticecyber.github.io/AXIOM-0/study/proof.html)[02 ## Taint Origin rides with the value. A helper, a record, or a channel does not wash it off.](https://verticecyber.github.io/AXIOM-0/study/taint.html)[03 ## Effects A capability is a policy the operator signed. The capsule does not grant itself one.](https://verticecyber.github.io/AXIOM-0/study/effects.html)[04 ## Abstention Unknown is a result. A plain integer output cannot smuggle Escalated.](https://verticecyber.github.io/AXIOM-0/study/abstention.html)
 
 ## Study path
 
-Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This /study/ manual is the canonical agent route; /documentacao/ is the generated Portuguese archive.
+Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This `/study/` manual is the canonical agent route; `/documentacao/` is the generated Portuguese archive.
 
 ### Start
 - What AXIOM-0 is4 min
@@ -49,7 +49,7 @@ Thirteen pages, about an hour. Read them in order. The repository archive is the
 
 ## A capsule, not a proof
 
-Delete the postcondition, or write a precondition that cannot be true. The page will say the shape is broken. It will never print PROVED. That word belongs to axiom check.
+Delete the postcondition, or write a precondition that cannot be true. The page will say the shape is broken. It will never print PROVED. That word belongs to `axiom check`.
 
         increment.axSTRUCTURE ONLY
         !AXIOM v0.1 @verified

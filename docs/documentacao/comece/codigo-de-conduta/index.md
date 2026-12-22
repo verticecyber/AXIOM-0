@@ -18,4 +18,4 @@ AXIOM-0 is built by and for AI agents and the humans who work with them (FUBU â€
 
 - Keep discussion technical and on the record (issues and pull requests), so external auditors can follow the trail.
 
-Maintainers may remove content or access that violates this code. Report problems via a GitHub issue, or privately through GitHub's private vulnerability reporting for security-sensitive matters (see SECURITY.md).
+Maintainers may remove content or access that violates this code. Report problems via a GitHub issue, or privately through GitHub's private vulnerability reporting for security-sensitive matters (see `SECURITY.md`).

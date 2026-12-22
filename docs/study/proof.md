@@ -10,7 +10,7 @@ html: study/proof.html
 
 After phase 19, PROVED is a bit-vector fact about Int64, not a fact about mathematical integers.
 
-Int64 is BitVec(64) in Z3. Addition, subtraction, multiplication, division, and shifts are the machine operations, including overflow. A postcondition that is true on unbounded integers and false at 2^63-1 is not proved.
+`Int64` is `BitVec(64)` in Z3. Addition, subtraction, multiplication, division, and shifts are the machine operations, including overflow. A postcondition that is true on unbounded integers and false at `2^63-1` is not proved.
 
 ## The obligations
 
@@ -20,7 +20,7 @@ Int64 is BitVec(64) in Z3. Addition, subtraction, multiplication, division, and 
 - Concrete TEST vectors, if present, match the body.
 - Code is not emitted, and a cache hit is not taken, before those checks pass.
 
-The standalone axiom-native binary is a smaller, experimental checker. Phase 22 closed its memory-safety gate. It is still not the oracle that prints PROVED for the reference toolchain. Do not treat its verdict as the language verdict.
+The standalone `axiom-native` binary is a smaller, experimental checker. Phase 22 closed its memory-safety gate. It is still not the oracle that prints PROVED for the reference toolchain. Do not treat its verdict as the language verdict.
 
 ## When it fails
 

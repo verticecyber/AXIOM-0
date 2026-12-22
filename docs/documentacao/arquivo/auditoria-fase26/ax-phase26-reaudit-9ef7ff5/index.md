@@ -63,6 +63,7 @@ O gate passa sem examinar o arquivo marcado. Correção mínima: excluir apenas 
 ## Matriz da rodada corretiva
 
 | Item | Evidência | Julgamento |
+| --- | --- | --- |
 | Varredura PROVED por sítio | Suíte F26 passa, mas mutação no mesmo contexto aumenta constantes de 5 para 6 sem mudar o inventário | REPROVADO — BF26-01 |
 | Recibo swarm com tier real | Diff condiciona o texto PROVED ao agregado formal do arquiteto; suíte F26 passou | Aprovado pelo gate da suíte; fixtures de loopback não foram repetidas fora dela |
 | Upsert não-nó neutro | Diff retorna APPLIED_VALIDATED sem garantia formal inventada; suíte F26 passou | Aprovado pelo gate da suíte; PoCs graph não repetidos fora dela |
@@ -75,6 +76,7 @@ O gate passa sem examinar o arquivo marcado. Correção mínima: excluir apenas 
 ## Números brutos e ambiente
 
 | Execução | Comando | Resultado |
+| --- | --- | --- |
 | Suíte F26 | .venv/bin/python -m unittest tests.adversarial.test_phase26_tier_fidelity_suite | 29 testes OK em 7,635 s; emitiu muitos ResourceWarning do coletor |
 | F26 com warnings estritos | .venv/bin/python -W error::ResourceWarning -m unittest tests.adversarial.test_phase26_tier_fidelity_suite | 29 testes OK em 8,068 s, mas imprime “Exception ignored while finalizing file ... ResourceWarning: unclosed file” |
 | Suíte completa | .venv/bin/python3 -m unittest discover -s tests -p "test_*.py" | 342 testes OK, 1 skipped, 318,103 s |

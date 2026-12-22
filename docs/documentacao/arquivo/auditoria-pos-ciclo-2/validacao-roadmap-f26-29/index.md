@@ -47,6 +47,7 @@ Reexecutei sondagens ad-hoc no venv existente com Z3 4.13.4, chamando métodos r
 ### Cinco classes exigidas
 
 | Classe | Entrada e chamada | Saída observada | Resultado |
+| --- | --- | --- | --- |
 | F-01 — MCP colapsa tier | AxiomMCPServer._tool_check com cápsula RUNTIME_CHECKED, PRE x ≥ 0, identidade, sem POST | status PROVED; capsule tier/engine RUNTIME_CHECKED; obligations 0; tests_passed 0 | Reproduzido |
 | F-02 — fuzz sem propriedade | API verify_program_smt e CLI JSON; FUZZ_BOUNDED, PRE −100000 ≤ x ≤ 100000, identidade, sem POST/INV/regra | FUZZ_BOUNDED_5K_OK; engine FUZZ_BOUNDED_5K; 5000 amostras/obligations; tests_passed 0 | Reproduzido |
 | N-01 — graph abre como provado | graph_open de RUNTIME_CHECKED, PRE 0–10, POST OUT ≥ 100, corpo identidade | OPEN_PROVED; verified_nodes 1; error null | Reproduzido |
@@ -61,6 +62,7 @@ A alternativa proposta no plano para o quickstart funciona: python -m axiomc.cli
 ### Sondagens adicionais sobre superfícies e consumidores
 
 | PoC adicional | Resultado bruto |
+| --- | --- |
 | MCP _tool_check com FUZZ_BOUNDED sem propriedade | status PROVED; capsule tier FUZZ_BOUNDED; engine FUZZ_BOUNDED_5K; obligations 5000; tests_passed 0. |
 | Registry temporário com o mesmo fuzz sem propriedade | status PUBLISHED. O pacote foi escrito apenas dentro de TemporaryDirectory. |
 | LSP _compute_diagnostics para runtime sem POST e fuzz sem propriedade | [] nos dois casos; nenhum diagnóstico informativo de tier. |
@@ -73,6 +75,7 @@ Estas três últimas observações não aparecem como PoCs próprios nos relató
 ## 3. Matriz achado → fase → critério → julgamento
 
 | ID | Alocação | Critério previsto no plano | Julgamento |
+| --- | --- | --- | --- |
 | F-01 | 26 — AX-TIER-FIDELITY | MCP runtime e fuzz-com-propriedade não retornam PROVED; status+tier por cápsula; assurance_kind/properties_checked; controle SMT continua PROVED | Parcial. Critério é executável para axiom_check, mas precisa cobrir tools de build, graph_commit e vínculo entre tier e proofs/SMT-LIB. |
 | F-02 | 27 — AX-FUZZ-PROPERTY | Sem propriedade: NO_OUTPUT_PROPERTY na API, CLI JSON e MCP; com propriedade: fuzz segue aceito e properties_checked > 0; amostragem insuficiente rejeitada; Registry recusa publicação sem propriedade | Bom e executável. Separar properties_checked de amostras/obligations é o critério certo. Falta uma barreira para não promover Fase 26 isoladamente antes desta correção. |
 | F-03 | 26 | UNKNOWN_TIMEOUT permanece inconclusivo, com stage próprio e distinto de REJECTED com witness | Bom. O plano identifica que a sonda é sintética; a reauditoria deve injetar o veredicto no adaptador. |

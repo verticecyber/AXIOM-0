@@ -27,7 +27,7 @@ An effect is a name on a policy the operator signed. The capsule does not grant 
     RET %bal
 ```
 
-- ALLOW and DENY come from the operator policy, not from a second @cap later in the file. A duplicate capability is a parse error.
+- ALLOW and DENY come from the operator policy, not from a second `@cap` later in the file. A duplicate capability is a parse error.
 - DENY wins. An operation in both lists is denied.
 - Without a host handler, the call is denied. There is no default-allow.
 - A capsule cannot sign its own authority. MCP tools reject authority passed in the call arguments.

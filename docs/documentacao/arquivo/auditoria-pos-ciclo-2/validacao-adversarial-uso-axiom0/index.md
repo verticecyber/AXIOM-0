@@ -19,6 +19,7 @@ O maior problema encontrado é a fidelidade do feedback. O MCP informa PROVED pa
 Recomendação: manter o uso experimental, mas corrigir os resultados do MCP e impedir fuzz sem propriedade antes de tratar “passou” como garantia automatizável.
 
 | Prioridade | Achado | Risco |
+| --- | --- | --- |
 | P1 | MCP nivela tiers distintos como PROVED | O agente acredita que houve prova SMT quando houve fuzz ou apenas checagem runtime. |
 | P1 | FUZZ_BOUNDED aceita cápsula sem POST/INV/regra de saída | O tier passa sem verificar propriedade semântica. |
 | P1 | MCP converte UNKNOWN_TIMEOUT em REJECTED | “Não foi possível provar” vira “foi refutado”. |
@@ -36,9 +37,10 @@ Examinei parser e contratos, tiers de verificação, CLI, método de checagem MC
 ### Cápsulas variadas
 
 | Perfil | Exercício | Resultado |
+| --- | --- | --- |
 | @core | SSA com nomes semânticos, cálculo de taxa e contrato | check provou; run produziu 7500 para entrada 10000. |
 | @systems | UInt8, shift e máscara de bits | check provou; run produziu 2 para [170, 1]. |
-| @finance | Decimal, soma de um centavo | check provou; run retornou 1235 como inteiro escalado, correspondente a 12,35. |
+| @finance | Decimal<2>, soma de um centavo | check provou; run retornou 1235 como inteiro escalado, correspondente a 12,35. |
 | @tensor | Float64 e valor absoluto | check provou; run retornou 4616752568008179712, representação crua dos bits de 4,5. |
 
 ### Contraprovas realizadas
@@ -125,7 +127,7 @@ Correção: marcar o script executável no Git, ou atualizar o quickstart para u
 
 Severidade: P2 — média Confiança: alta; observado nas amostras.
 
-axiomc/telemetry.py:89–90 imprime res.val cru. Float64 apareceu como 4616752568008179712 em vez de 4,5; Decimal apareceu como 1235 em vez de 12,35. O valor interno pode ser apropriado para o runtime, mas o recibo não expõe escala nem interpretação.
+axiomc/telemetry.py:89–90 imprime res.val cru. Float64 apareceu como 4616752568008179712 em vez de 4,5; Decimal<2> apareceu como 1235 em vez de 12,35. O valor interno pode ser apropriado para o runtime, mas o recibo não expõe escala nem interpretação.
 
 Na amostra core, o recibo mostrou steps=0/4 depois de duas operações SSA. O contador parece refletir fuel/loops, mas “steps” sugere número de instruções executadas. Também é necessário explicar qual intervalo LATENCY mede.
 
@@ -212,6 +214,7 @@ Já previsto: docs/project/auditoria-adversarial/OLHAR_DE_USUARIO_IA_AXIOM0.md p
 ## 6. Verificações executadas
 
 | Verificação | Resultado |
+| --- | --- |
 | tests/adversarial/test_postcycle_audit_regression_suite.py | 16 casos: 15 passaram; 1 ignorado por Node indisponível. |
 | make -C /home/juan/work/AXIOM-0 test | 180 testes; OK (skipped=1), 156,022 s. |
 | git diff --check | Sem erro. |

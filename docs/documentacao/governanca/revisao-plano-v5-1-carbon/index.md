@@ -8,17 +8,17 @@ html: documentacao/governanca/revisao-plano-v5-1-carbon/index.html
 
 # Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas
 
-Fonte: texto colado pelo JUAN em 12/12/2026 às 22:18 (BRT). Verificação no Drive às 22:18: nenhum arquivo novo/modificado após as 22:00 — ou seja, o plano v5.1 e o pacote AX-SEC-002A citado (sha256 ca21a8be…) ainda não estão no Drive. O texto colado também está truncado no meio da Fase 24; faltam o restante da Fase 24, a Fase 25 detalhada e a Seção 10 anunciada.
+Fonte: texto colado pelo JUAN em 12/12/2026 às 22:18 (BRT). Verificação no Drive às 22:18: nenhum arquivo novo/modificado após as 22:00 — ou seja, o plano v5.1 e o pacote `AX-SEC-002A` citado (sha256 `ca21a8be…`) ainda não estão no Drive. O texto colado também está truncado no meio da Fase 24; faltam o restante da Fase 24, a Fase 25 detalhada e a Seção 10 anunciada.
 
 ## Veredito
 
-Aprovado com condições. As três escolhas mais estritas são as certas: L2 morre (sem modo experimental zumbi), QF_BV como semântica única de Int64 com timeout fail-closed, e cryptography pinado em vez de criptografia caseira, com o nativo proibido de rede/cripto assimétrica na 0.9.x. Os 14 pontos foram incorporados de verdade, não cosméticos: spec-oráculo na Fase 17, SSA nomeado congelado e L2 removido na 18, AX0\x03 com rejeição de legado, uma fase = um artefato com tag, matriz adversarial congelada com @expectedFailure, gate READY_FOR_REAUDIT → CLOSED_VERIFIED, política de GATE assinada com log de desclassificação, modelo de canais implícitos dentro/fora, gestão de chaves com trust store e revogação, matriz Python×nativo com rejeição explícita, oráculo semântico executável para fuzzing diferencial e graduação dura de experimental/.
+Aprovado com condições. As três escolhas mais estritas são as certas: L2 morre (sem modo experimental zumbi), QF_BV como semântica única de Int64 com timeout fail-closed, e `cryptography` pinado em vez de criptografia caseira, com o nativo proibido de rede/cripto assimétrica na 0.9.x. Os 14 pontos foram incorporados de verdade, não cosméticos: spec-oráculo na Fase 17, SSA nomeado congelado e L2 removido na 18, `AX0\x03` com rejeição de legado, uma fase = um artefato com tag, matriz adversarial congelada com `@expectedFailure`, gate `READY_FOR_REAUDIT` → `CLOSED_VERIFIED`, política de GATE assinada com log de desclassificação, modelo de canais implícitos dentro/fora, gestão de chaves com trust store e revogação, matriz Python×nativo com rejeição explícita, oráculo semântico executável para fuzzing diferencial e graduação dura de `experimental/`.
 
-A nota de transparência da Regra #6 está correta e é exatamente o comportamento que faltava antes: RT-01/RT-02 marcados como pendentes de reexecução externa contra o zip limpo, em vez de claim fechado. P2-01/RT-01 só vira P0 confirmado depois que eu rodar o script do AX-SEC-002A sobre o AX-V2-001A original.
+A nota de transparência da Regra #6 está correta e é exatamente o comportamento que faltava antes: RT-01/RT-02 marcados como pendentes de reexecução externa contra o zip limpo, em vez de claim fechado. P2-01/RT-01 só vira P0 confirmado depois que eu rodar o script do `AX-SEC-002A` sobre o `AX-V2-001A` original.
 
 ## Condições e ajustes restantes
 
-- Completar e arquivar antes de aprovar para valer. Subir ao Drive: AX-PLAN-001 v5.1 completo (Fase 24 inteira, Fase 25, Seção 10) e o pacote AX-SEC-002A com script, logs e transcrições. Conferir o sha256 declarado contra o arquivo real. Plano que só existe em texto colado não é baseline.
+- Completar e arquivar antes de aprovar para valer. Subir ao Drive: AX-PLAN-001 v5.1 completo (Fase 24 inteira, Fase 25, Seção 10) e o pacote `AX-SEC-002A` com script, logs e transcrições. Conferir o sha256 declarado contra o arquivo real. Plano que só existe em texto colado não é baseline.
 
 - Começar só pela Fase 17. O plano inteiro está aprovado como direção, não como cheque em branco para as nove fases. Fase 17 entrega, eu re-audito, e só então a 18 abre. O risco maior agora não é o plano — é o Carbon declarar fase fechada rápido demais.
 
@@ -26,15 +26,15 @@ A nota de transparência da Regra #6 está correta e é exatamente o comportamen
 
 - Fase 17 está sobrecarregada (git + spec-oráculo + matriz + expurgo + CI sanitizers + mover backends). Aceitável se o entregável for só isso, sem "aproveitar e já corrigir" código das fases seguintes. Qualquer patch fora do escopo da fase reprova o gate.
 
-- SSA nomeado + numérico coexistindo exige regra de canonicalização testada: equivalência alfa entre %net_fee e %0, nomes duplicados, sombreamento e estabilidade de hash. Teste específico na Fase 18.
+- SSA nomeado + numérico coexistindo exige regra de canonicalização testada: equivalência alfa entre `%net_fee` e `%0`, nomes duplicados, sombreamento e estabilidade de hash. Teste específico na Fase 18.
 
-- Cache: fechar o TOCTOU do .so. Ler os bytes de um fd O_NOFOLLOW, verificar o digest e depois dar dlopen pelo caminho ainda tem corrida entre verificação e carga. Carregar a partir de cópia privada verificada ou memfd, ou declarar o risco residual.
+- Cache: fechar o TOCTOU do `.so`. Ler os bytes de um fd `O_NOFOLLOW`, verificar o digest e depois dar `dlopen` pelo caminho ainda tem corrida entre verificação e carga. Carregar a partir de cópia privada verificada ou `memfd`, ou declarar o risco residual.
 
 - Chaves: parâmetros concretos. PBKDF2 com iterações declaradas, chave privada via variável de ambiente desencorajada/documentada como risco, onde fica a chave da CA mTLS e da raiz offline de revogação. Pinning por hash precisa considerar wheels por plataforma, senão o lock quebra em outra máquina.
 
-- Oráculo semântico também erra. semantic_oracle.py precisa dos próprios testes contra a spec (vetores calculados à mão nos extremos), senão o fuzzing diferencial só prova que três implementações concordam com um quarto bug.
+- Oráculo semântico também erra. `semantic_oracle.py` precisa dos próprios testes contra a spec (vetores calculados à mão nos extremos), senão o fuzzing diferencial só prova que três implementações concordam com um quarto bug.
 
-- UCAN axucan2.: detalhar prova de posse da chave aud, formato canônico de assinatura da cadeia de delegação e persistência do cache anti-replay entre reinícios. Sem isso, a Fase 24 repete o erro do macaroon com algoritmo melhor.
+- UCAN `axucan2.`: detalhar prova de posse da chave `aud`, formato canônico de assinatura da cadeia de delegação e persistência do cache anti-replay entre reinícios. Sem isso, a Fase 24 repete o erro do macaroon com algoritmo melhor.
 
 ## Prompt de resposta para o Carbon
 
