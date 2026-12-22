@@ -71,8 +71,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
         self.assertTrue(os.path.isfile(path))
         text = _read(path)
         self.assertGreater(len(text), 1000)
-        self.assertIn("Fases 17–36 CLOSED_VERIFIED", text)
-        self.assertNotIn("Fase 36 READY_FOR_REAUDIT", text)
+        self.assertIn("Fases 17–37 CLOSED_VERIFIED", text)
+        self.assertNotIn("Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT", text)
         with open(os.path.join(EXAMPLES_DIR, "manifest.json"), encoding="utf-8") as fh:
             cases = json.load(fh)["cases"]
         self.assertEqual(len(cases), 30)
@@ -190,14 +190,14 @@ class TestPhase36SiteTruth(unittest.TestCase):
     def test_study_and_llms_surfaces_synced(self):
         status = _read(os.path.join(REPO_ROOT, "docs", "study", "status.html"))
         for needle in ("35 · AX-DOC-EXAMPLES", "36 · AX-SITE-TRUTH-AND-AI-FIRST",
-                       "READY_FOR_REAUDIT", ">37 · AX-AGENT-MODE</td>"):
+                       "Closed (Verified)", ">37 · AX-AGENT-MODE</td>"):
             self.assertIn(needle, status)
         for stale in ("corrective round 8 in progress", "may lag"):
             self.assertNotIn(stale, status)
         self.assertIn('placeholder="Search"', status)
         live = _read(os.path.join(REPO_ROOT, "docs", "llms.txt"))
-        self.assertIn("Phases 17-36 CLOSED_VERIFIED", live)
-        self.assertIn("Phase 37 READY_FOR_REAUDIT", live)
+        self.assertIn("Phases 17-37 CLOSED_VERIFIED", live)
+        self.assertIn("Phase 38 PLANNED", live)
         self.assertNotIn("Phase 36 READY_FOR_REAUDIT", live)
         self.assertNotIn("may lag", live)
         root_llms = _read(os.path.join(REPO_ROOT, "llms.txt"))
@@ -253,8 +253,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("87422bc9f3132019be34397a1f5dee6047ceef29", _text, _name)
             self.assertIn("llms.txt", _text, _name)
-        self.assertIn("Fase 37 READY_FOR_REAUDIT", _surfaces["STATUS_LINE"])
-        self.assertIn("Fase 37 READY_FOR_REAUDIT", _surfaces["GOV"])
+        self.assertIn("Fase 37 CLOSED_VERIFIED", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 37 CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("search_index", _surfaces["REPORT"])
         _verdict = read("docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md")
         self.assertIn("CLOSED_VERIFIED", _verdict)

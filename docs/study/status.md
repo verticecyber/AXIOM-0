@@ -41,7 +41,7 @@ An earlier internal baseline carried a GA label it had not earned. An external r
 | 34 · AX-NEGOTIATE-MP | Real multi-process negotiation over mTLS | Closed (Verified) |
 | 35 · AX-DOC-EXAMPLES | Complete documentation and thirty real use cases | Closed (Verified) |
 | 36 · AX-SITE-TRUTH-AND-AI-FIRST | Single truth on the live site, AI-only surface, post-F35 hardening | Closed (Verified) |
-| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | Ready for Reaudit |
+| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | Closed (Verified) |
 
 Phases 17–35 are closed (verified). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14 (21: 65d479f; 22: 71eab72 round 2; 23: 3d03410; 24: 794aeed round 2; 25: 8103b9c round 2). Phases 26–35 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 35 on 348685d2, R2, carrying its mandatory corrections). Phase 36 (AX-SITE-TRUTH-AND-AI-FIRST) closed by independent peer re-audit R2 on 87422bc9 (2026-12-21). Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT; CLOSED_VERIFIED requires independent re-audit. Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 

@@ -2107,7 +2107,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
                                  f"{_name} pending-publication claim: {_phrase}")
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("independent", _text.lower(), _name)
-            if _name in {"README", "REMEDIATION", "GOV", "SITE", "STATUS_LINE"}:
+            if _name in {"README", "REMEDIATION", "GOV"}:
                 self.assertIn("READY_FOR_REAUDIT", _text, _name)
             self.assertIn("72d9a2960f06ae21e040cca13798c457bb50283f", _text, _name)
         self.assertIn("SOURCE_DATE_EPOCH", _report)

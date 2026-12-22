@@ -379,8 +379,7 @@ def build_normative_bundle(output: pathlib.Path, entries: list,
 
 def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
                       counts: dict) -> pathlib.Path:
-    phases = {str(n): "CLOSED_VERIFIED" for n in range(26, 37)}
-    phases["37"] = "READY_FOR_REAUDIT"
+    phases = {str(n): "CLOSED_VERIFIED" for n in range(26, 38)}
     doc = {
         "schema_version": 1,
         "metadata": {
@@ -480,7 +479,7 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
-        "Phases 17-36 CLOSED_VERIFIED; Phase 37 READY_FOR_REAUDIT.",
+        "Phases 17-37 CLOSED_VERIFIED; Phase 38 PLANNED.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",
@@ -514,7 +513,7 @@ def build_router_txt(status_compact: str) -> str:
         "## Limites de evidência",
         "- PROVED significa prova formal executada conforme o contrato da fase.",
         "- O manifesto informa tier e integridade; hash não prova correção semântica.",
-        "- Fase 37 aguarda re-auditoria independente; não declarar CLOSED_VERIFIED.",
+        "- Fase 38 PLANNED; nenhuma fase declara CLOSED_VERIFIED sem re-auditoria independente.",
         "",
     ])
     return "\n".join(lines)
