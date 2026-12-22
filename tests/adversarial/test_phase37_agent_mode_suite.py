@@ -151,7 +151,10 @@ class TestPhase37AgentMode(unittest.TestCase):
                                            target / "index.md", target / "index.html"))
                     if not any(candidate.is_file() for candidate in candidates):
                         broken.append((str(md.relative_to(ROOT)), raw))
-        self.assertGreaterEqual(checked, 35)
+        # Floor counts genuine content links only: study-mirror pager
+        # chrome (glued [Previous]/[Next] links) is stripped by the
+        # round-2 mirror-quality fix and no longer inflates this.
+        self.assertGreaterEqual(checked, 10)
         self.assertEqual(broken, [], f"broken Markdown links: {broken[:12]}")
 
     def test_router_copies_identical_and_all_pages_urls_exist(self):
@@ -382,8 +385,8 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
 
     def test_agent_mode_page_instruction_visible_and_surfaces_declared(self):
         page = (SITE / "agent-mode" / "index.html").read_text(encoding="utf-8")
-        instruction = ("Leia llms.txt; use agent-index.json para selecionar páginas "
-                       "por tier, idioma e orçamento")
+        instruction = ("Base canônica: https://verticecyber.github.io/AXIOM-0/ "
+                       "(llms.txt: https://verticecyber.github.io/AXIOM-0/llms.txt;")
         # The instruction is visible, selectable text — not only a
         # hidden copy-button payload.
         self.assertIn(f'<pre class="agent-mode-instruction"><code>{instruction}', page)
@@ -440,6 +443,184 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             for token in (b"md-sidebar", b"<aside", b'class="side"',
                           b"what axiom-0 is", b"noscript-nav"):
                 self.assertNotIn(token, data, entry["id"])
+
+    # ---- Round 2 (adoption-friction) permanent gates
+
+    def test_every_announced_link_resolves_and_mutation_fails_gate(self):
+        from functools import lru_cache
+        from html.parser import HTMLParser
+
+        base = PAGE_BASE + "/"
+        pages_origin = urllib.parse.urlsplit(base).netloc
+        pages_prefix = urllib.parse.urlsplit(base).path
+
+        @lru_cache(maxsize=None)
+        def pages_url_ok(url):
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.netloc != pages_origin or not parsed.path.startswith(pages_prefix):
+                return True
+            rel = urllib.parse.unquote(parsed.path.removeprefix(pages_prefix))
+            target = DOCS / rel
+            return target.is_file() or (target / "index.html").is_file()
+
+        def href_ok(page_path, href):
+            page_url = base + page_path.relative_to(DOCS).as_posix()
+            resolved = urllib.parse.urljoin(page_url, href)
+            return pages_url_ok(resolved.split("#", 1)[0])
+
+        class PageHrefs(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.hrefs = []
+
+            def handle_starttag(self, tag, attrs):
+                self.hrefs.extend(value for key, value in attrs if key == "href" and value)
+
+        def all_llms_urls_ok(text):
+            urls = [u.rstrip(".,") for u in re.findall(
+                r"https://verticecyber\.github\.io/AXIOM-0/[^\s;]+", text)]
+            return urls, [u for u in urls if not pages_url_ok(u)]
+
+        llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        def assert_router_resolves(text):
+            urls, broken = all_llms_urls_ok(text)
+            self.assertGreaterEqual(len(urls), 36)
+            self.assertEqual(broken, [], broken[:5])
+
+        assert_router_resolves(llms)
+        # Mutation counterproof: one mutated announced destination
+        # must fail the same resolver (the /exemplos/ 404 class).
+        mutated = llms.replace("exemplos/00-indice/", "exemplos/inexistente/")
+        self.assertNotEqual(mutated, llms)
+        with self.assertRaisesRegex(AssertionError, "exemplos/inexistente"):
+            assert_router_resolves(mutated)
+
+        # Agent-mode endpoints table (HTML + MD mirror) resolves.
+        for page_rel in ("documentacao/agent-mode/index.html",
+                         "documentacao/agent-mode/index.md"):
+            page_path = DOCS / page_rel
+            text = page_path.read_text(encoding="utf-8")
+            hrefs = re.findall(r'href="([^"]+)"', text)
+            hrefs += [m.group(1) for m in re.finditer(r"\]\(([^)]+)\)", text)]
+            for href in hrefs:
+                self.assertTrue(href_ok(page_path, href), f"{page_rel}: {href}")
+        checked = 0
+        for page_path in sorted(DOCS.rglob("*.html")):
+            page = PageHrefs()
+            page.feed(page_path.read_text(encoding="utf-8"))
+            for href in page.hrefs:
+                if href.startswith(("#", "mailto:", "tel:", "javascript:")):
+                    continue
+                checked += 1
+                self.assertTrue(href_ok(page_path, href), f"{page_path}: {href}")
+        self.assertGreater(checked, 80)
+        # Section root that 404'd in the evaluation now resolves.
+        self.assertTrue((SITE / "exemplos" / "index.html").is_file())
+        self.assertTrue(pages_url_ok(
+            "https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/"))
+
+    def test_canonical_endpoints_declared_and_mirrors_byte_identical(self):
+        meta = self.index["metadata"]
+        canon = meta["canonical_endpoints"]
+        self.assertEqual(canon["llms_txt"],
+                         "https://verticecyber.github.io/AXIOM-0/llms.txt")
+        self.assertIn("byte-identical", canon["mirrors"])
+        route = meta["agent_route"]
+        self.assertEqual((route["canonical"], route["canonical_lang"]), ("/study/", "en"))
+        self.assertEqual((route["archive"], route["archive_lang"]), ("/documentacao/", "pt"))
+        self.assertIn("do not switch", route["language_switch"])
+        # The same file comparison rejects a modified copy.
+        def assert_mirror(canonical, mirror):
+            self.assertTrue(canonical.read_bytes() == mirror.read_bytes(), mirror.name)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("llms.txt", "llms-normative.txt", "agent-index.json"):
+                canonical, mirror = DOCS / name, SITE / name
+                with self.subTest(endpoint=name):
+                    assert_mirror(canonical, mirror)
+                    mutated = pathlib.Path(tmp) / name
+                    mutated.write_bytes(mirror.read_bytes() + b"\nMUTATED")
+                    with self.assertRaisesRegex(AssertionError, re.escape(name)):
+                        assert_mirror(canonical, mutated)
+        # Copyable instruction carries the absolute base URL.
+        page = (SITE / "agent-mode" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Base canônica: https://verticecyber.github.io/AXIOM-0/", page)
+        self.assertIn("https://verticecyber.github.io/AXIOM-0/llms.txt", page)
+
+    def test_index_metadata_names_token_estimator_and_counts_partition(self):
+        meta = self.index["metadata"]
+        est = meta["token_estimate"]
+        self.assertIn("ceil(utf8_chars/4)", est["estimator"])
+        self.assertIsNone(est["tokenizer"])
+        self.assertIn("NOT a BPE tokenizer", est["note"])
+        counts = self.index["counts"]
+        total = counts["total"]
+        self.assertEqual(counts["documentacao"] + counts["study"] + counts["examples"], total)
+        self.assertEqual(counts["normative"] + counts["reference"] + counts["archive"] + counts["example"], total)
+        self.assertIn("Two partitions", meta["counts_explained"])
+        self.assertIn("Never sum surfaces+tiers", meta["counts_explained"])
+
+    def test_markdown_mirrors_meet_minimum_quality_gate(self):
+        fence = chr(96) * 3
+        for entry in self.entries:
+            data = (DOCS / entry["md_path"]).read_bytes()
+            self.assertTrue(data.startswith(b"---\n"), entry["id"])
+            for token in (b"[Previous", b"[Next", b"<nav", b"md-sidebar",
+                          b"Normative3 min", b"noscript-nav"):
+                self.assertNotIn(token, data, entry["id"])
+            if entry["surface"] in ("study", "examples") or entry["id"] in ("landing", "agent-mode"):
+                # Agent-facing mirrors must have balanced fences.
+                # (Historical/documentacao corpus mirrors may quote
+                # unbalanced fences from flattened legacy tables.)
+                # Count fence LINES only: inline ``` is prose.
+                fence_lines = [ln for ln in data.decode("utf-8").splitlines()
+                               if ln.startswith(fence)]
+                self.assertEqual(len(fence_lines) % 2, 0, entry["id"])
+        # Study code blocks keep their line structure (no flattening).
+        quick = (DOCS / "study" / "quickstart.md").read_text(encoding="utf-8")
+        self.assertIn("\ngit clone https://github.com/verticecyber/AXIOM-0.git\n", quick)
+        self.assertIn("# Quickstart\n", quick)
+
+    def test_quickstart_pins_commit_venv_and_executed_primer_mcp(self):
+        pin = "fc2d7e128b4e4f55d87d07bb8e231e7b2a772811"
+        pt = (DOCS / "quickstart.md").read_text(encoding="utf-8")
+        en = (DOCS / "study" / "quickstart.html").read_text(encoding="utf-8")
+        for text in (pt, en):
+            self.assertIn(pin, text)
+            self.assertIn("python3 -m venv .venv", text)
+            self.assertIn("3.10", text)
+            self.assertIn("Ran 17 tests", text)
+        search_js = (DOCS / "study" / "site.js").read_bytes()
+        index_line = search_js.decode("utf-8").splitlines()[0]
+        prefix = "const INDEX = "
+        self.assertTrue(index_line.startswith(prefix))
+        index = json.loads(index_line[len(prefix):].removesuffix(";"))
+        quickstart = next(item for item in index if item["slug"] == "quickstart")
+        self.assertIn(pin, quickstart["body"])
+        self.assertIn("Ran 17 tests", quickstart["body"])
+        revision = hashlib.sha256(search_js).hexdigest()[:10]
+        self.assertIn(f"site.js?v={revision}", en)
+
+        # Pinned commit stays an ancestor of HEAD (pin never dangles).
+        anc = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", pin, "HEAD"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+        self.assertEqual(anc.returncode, 0, anc.stderr)
+        primer = subprocess.run(
+            [sys.executable, "-m", "axiomc.cli", "primer"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+        self.assertEqual(primer.returncode, 0, primer.stderr)
+        first_line = primer.stdout.splitlines()[0]
+        self.assertIn(first_line, pt)
+        self.assertIn(first_line, en)
+        mcp = subprocess.run(
+            [sys.executable, "-m", "axiomc.cli", "mcp"],
+            cwd=str(ROOT), input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n',
+            capture_output=True, text=True, timeout=120)
+        self.assertEqual(mcp.returncode, 0, mcp.stderr)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', mcp.stdout)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', pt)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', en)
 
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(

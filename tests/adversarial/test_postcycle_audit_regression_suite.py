@@ -240,8 +240,8 @@ class TestPostCycleAudit(unittest.TestCase):
         # Canonical rows now carry audited commit + closing date
         # between scope and state (adoption-friction round).
         for row in (
-            "<td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td><code>65d479f</code></td><td>2026-12-14</td><td>Closed</td>",
-            "<td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td><code>8103b9c</code></td><td>2026-12-14</td><td>Closed, Round 2 (live runs pending external execution)</td>",
+            "<td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td><code>65d479f</code></td><td>2026-12-14</td><td>Closed (Verified)</td>",
+            "<td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td><code>8103b9c</code></td><td>2026-12-14</td><td>Closed (Verified), Round 2 — live runs still pending external execution (fail-closed unavailable; does not reopen the phase)</td>",
             "<td>26 · AX-TIER-FIDELITY</td>",
             "<td>35 · AX-DOC-EXAMPLES</td><td>Complete documentation and thirty real use cases</td><td><code>348685d2</code></td><td>2026-12-21</td><td>Closed (Verified)</td>",
             "<td>36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td><code>87422bc9</code></td><td>2026-12-21</td><td>Closed (Verified)</td>",

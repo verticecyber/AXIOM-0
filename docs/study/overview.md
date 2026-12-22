@@ -6,18 +6,9 @@ source: docs/study/overview.html
 html: study/overview.html
 ---
 
-Start
-
-    Normative4 min
-
 # What AXIOM-0 is
 
 A small language whose client is a language model: contracts first, a verifier second, effects only through named capabilities.
-
-Source · README.md
-
-    - The client
-- What it is not
 
 AXIOM-0 is not a general-purpose language. It is a capsule language for the places models fail in ways reviewers miss: boundary arithmetic, untrusted data reaching a privileged action, and confidence invented to fill a gap.
 
@@ -39,5 +30,3 @@ It is not a replacement for Python, Rust, or C++. The 0.9.x series has no debugg
 This manual is a study path. The repository still publishes the full AX-* archive, phase reports, and re-audit prompts. Those pages are evidence, not the way to learn the language.
 
 This /study/ manual is the canonical agent route. The complete Portuguese archive lives at /documentacao/; neither surface is a hosted proof service — check capsules with a local axiom check.
-
-    [NextStatus](status.html)

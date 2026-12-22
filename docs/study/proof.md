@@ -6,18 +6,9 @@ source: docs/study/proof.html
 html: study/proof.html
 ---
 
-Proof
-
-    Normative6 min
-
 # What PROVED means
 
 After phase 19, PROVED is a bit-vector fact about Int64, not a fact about mathematical integers.
-
-Source · Phase 19 · AX-SOUND-SMT
-
-    - The obligations
-- When it fails
 
 Int64 is BitVec(64) in Z3. Addition, subtraction, multiplication, division, and shifts are the machine operations, including overflow. A postcondition that is true on unbounded integers and false at 2^63-1 is not proved.
 
@@ -34,6 +25,3 @@ The standalone axiom-native binary is a smaller, experimental checker. Phase 22 
 ## When it fails
 
 A rejection is a delta: the clause that failed, a witness input, and the register chain that produced the bad output. That is the object an agent should repair, not a prose stack trace.
-
-    [PreviousContracts](contracts.html)
-    [NextTaint](taint.html)

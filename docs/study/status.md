@@ -6,30 +6,22 @@ source: docs/study/status.html
 html: study/status.html
 ---
 
-Start
-
-    Evidence3 min
-
 # Status
 
 Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.
 
-Source · README.md · REMEDIATION_STATUS_v0.9.0-alpha.md
-
-    - How to read a claim
-
 An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase READY_FOR_REAUDIT. Only an external re-execution may mark it CLOSED_VERIFIED.
 
 | Phase | Scope | Audited commit | Closed | State |
-| 17 · AX-TRUTH | Quarantine and honest status | — | 2026-12-14* | Closed |
-| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | — | 2026-12-14* | Closed |
-| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | — | 2026-12-14* | Closed |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | c89b6b7 | 2026-12-13 | Closed, Round 4 |
-| 21 · AX-MERKLE-SEC | Content-addressed identity | 65d479f | 2026-12-14 | Closed |
-| 22 · AX-NATIVE-SAFE | Native compiler memory safety | 71eab72 | 2026-12-14 | Closed, Round 2 |
-| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | 3d03410 | 2026-12-14 | Closed |
-| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | 794aeed | 2026-12-14 | Closed, Round 2 |
-| 25 · AX-EVAL-REAL | Live models, real token accounting | 8103b9c | 2026-12-14 | Closed, Round 2 (live runs pending external execution) |
+| 17 · AX-TRUTH | Quarantine and honest status | — | 2026-12-14* | Closed (Verified) |
+| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | — | 2026-12-14* | Closed (Verified) |
+| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | — | 2026-12-14* | Closed (Verified) |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | c89b6b7 | 2026-12-13 | Closed (Verified), Round 4 |
+| 21 · AX-MERKLE-SEC | Content-addressed identity | 65d479f | 2026-12-14 | Closed (Verified) |
+| 22 · AX-NATIVE-SAFE | Native compiler memory safety | 71eab72 | 2026-12-14 | Closed (Verified), Round 2 |
+| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | 3d03410 | 2026-12-14 | Closed (Verified) |
+| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | 794aeed | 2026-12-14 | Closed (Verified), Round 2 |
+| 25 · AX-EVAL-REAL | Live models, real token accounting | 8103b9c | 2026-12-14 | Closed (Verified), Round 2 — live runs still pending external execution (fail-closed unavailable; does not reopen the phase) |
 | 26 · AX-TIER-FIDELITY | Tier fidelity across MCP, graph, registry, LSP, equivalence | 72d9a296 | 2026-12-17 | Closed (Verified) |
 | 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | 24abd7e9 | 2026-12-17 | Closed (Verified) |
 | 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts | 7338103d | 2026-12-17 | Closed (Verified) |
@@ -52,6 +44,3 @@ Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–37 are CLOSED_VERIFIED; 
 - Evidence — a report of what an auditor actually ran.
 - Plan — intention. Not a capability.
 - Historical — the quarantined v2.0.0 baseline. Do not treat it as current.
-
-    [PreviousWhat AXIOM-0 is](overview.html)
-    [NextQuickstart](quickstart.html)

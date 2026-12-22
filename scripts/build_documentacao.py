@@ -385,6 +385,7 @@ def main() -> int:
     # ---- home + índice do arquivo completo (gerados)
     write_home()
     write_arquivo_index(arquivo_pages)
+    write_exemplos_index()
 
     # F36 a11y: exactly one H1 per generated page. stage_markdown
     # already normalized its pages; wrapped/historical staged pages
@@ -1077,6 +1078,42 @@ e acessíveis pelo [índice completo](arquivo/index.md).
 """
     _bar = render_compact_status_bar("normativo", "docs/documentacao/index.md", "")
     (STAGING / "index.md").write_text(_bar + text, encoding="utf-8")
+
+
+def write_exemplos_index() -> None:
+    """Section landing for /documentacao/exemplos/ (round-2 blocker:
+    the section root 404'd because only 00-indice/ existed)."""
+    links = []
+    for p in PAGES:
+        if p["dst"].startswith("exemplos/"):
+            links.append(f"- [{p['title']}]({Path(p['dst']).name})")
+    _bar = render_compact_status_bar("normativo", "scripts/build_documentacao.py", "../")
+    lines = [
+        _bar.rstrip("\n"),
+        "",
+        "# Exemplos práticos — índice",
+        "",
+        "Trinta casos de uso executáveis em `examples/casos_de_uso/`, um por",
+        "ponto da linguagem, verificados pela CLI completa. Comece pelo",
+        "[índice completo dos casos](00-indice.md); cada caso traz o comando",
+        "de verificação e a garantia esperada. Os espelhos Markdown limpos",
+        "de cada caso ficam em `agent-examples/` (ver `llms.txt`).",
+        "",
+        "## Páginas desta seção",
+        "",
+        *links,
+        "",
+    ]
+    dst = STAGING / "exemplos" / "index.md"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text("\n".join(lines), encoding="utf-8")
+    entry = {"src": "scripts/build_documentacao.py",
+             "dst": "exemplos/index.md",
+             "title": "Exemplos práticos — índice",
+             "selo": "normativo"}
+    idx = next((i for i, p in enumerate(PAGES)
+                if p["dst"].startswith("exemplos/")), len(PAGES))
+    PAGES.insert(idx, entry)
 
 
 def write_arquivo_index(arquivo_pages: list[dict]) -> None:

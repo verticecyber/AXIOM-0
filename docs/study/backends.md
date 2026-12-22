@@ -6,15 +6,9 @@ source: docs/study/backends.html
 html: study/backends.html
 ---
 
-Machine
-
-    Evidence4 min
-
 # Backends
 
 One reference runtime. Everything else is labeled by how much of it has actually executed.
-
-Source · README.md · backend maturity
 
 | Target | In 0.9.0-alpha | Do not assume |
 | C11 + axiom_rt.h | Primary. Checked 64-bit arithmetic, bounded arena. | A second silent semantics. |
@@ -24,6 +18,3 @@ Source · README.md · backend maturity
 | aarch64, WGSL, CUDA | Quarantined behind --experimental-target. | Silicon. |
 
 Phase 21 (AX-MERKLE-SEC) closed content-addressed identity on 65d479f. Callers should bind to the callee's digest, not to the spelling of its name. A shared short digest is not a proof that two capsules behave the same, and this page is not a verifier.
-
-    [PreviousAbstention](abstention.html)
-    [NextAgents](agents.html)

@@ -5,18 +5,18 @@
   },
   "counts": {
     "archive": 179,
-    "documentacao": 233,
-    "example": 37,
+    "documentacao": 234,
+    "example": 38,
     "examples": 30,
     "normative": 42,
     "reference": 18,
     "study": 13,
-    "total": 276
+    "total": 277
   },
   "documents": [
     {
-      "approx_tokens_md": 359,
-      "bytes_md": 1465,
+      "approx_tokens_md": 474,
+      "bytes_md": 1933,
       "headings": [
         "# Modo Agente do AXIOM-0",
         "## Superfícies",
@@ -27,7 +27,7 @@
       "id": "agent-mode",
       "lang": "pt",
       "md_path": "documentacao/agent-mode/index.md",
-      "sha256_md": "d77c67d7d90bbfb13693ae8021c05e211478c90f78417cf8cf1ee1fc54f49540",
+      "sha256_md": "c17fd6c2e315d5038083ef2bf88fad202e19b1a6a320e5e3ad3672cdd8604cc7",
       "source_repo_path": "scripts/agent_mode.py",
       "surface": "documentacao",
       "tier": "normative",
@@ -50,8 +50,8 @@
       "title": "AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)"
     },
     {
-      "approx_tokens_md": 2989,
-      "bytes_md": 12086,
+      "approx_tokens_md": 2627,
+      "bytes_md": 10641,
       "headings": [
         "# llms.txt",
         "# AXIOM-0 — llms.txt",
@@ -64,7 +64,7 @@
       "id": "agentes-llms-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/llms/index.md",
-      "sha256_md": "a6e276909189639b32bf3bd41d28b3151d91d0bf5ce7949d94312d7f1a0b348b",
+      "sha256_md": "ed2ef2f54cdf680709ecee131b1fb0ee6c0a7bb6f8e216a3164c2a3aad5e9567",
       "source_repo_path": "llms.txt",
       "surface": "documentacao",
       "tier": "normative",
@@ -87,8 +87,8 @@
       "title": "Local MCP Server, LSP & Capsule Query (0.9.0-alpha)"
     },
     {
-      "approx_tokens_md": 5218,
-      "bytes_md": 20963,
+      "approx_tokens_md": 5733,
+      "bytes_md": 23065,
       "headings": [
         "# AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)",
         "## 1. Phase 10 Deliverables Validated (Gaps 3 & 4: @async Concurrency, Streams & Persistence)",
@@ -100,15 +100,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-async-001-v0-10-0-phase10-report-async-streams-persist-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/index.md",
-      "sha256_md": "f1c1a2d1035a803c8646e013fdb4f5e19eb77ca96ce0b2c0de2cc618f1b13560",
+      "sha256_md": "3b0d4e8b59543ba7e8a5e767a9bb07d6ddc97b8067a4c5dc125b923825426d8a",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-ASYNC-001_v0.10.0_Phase10_Report_Async_Streams_Persist.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)"
     },
     {
-      "approx_tokens_md": 1080,
-      "bytes_md": 4410,
+      "approx_tokens_md": 998,
+      "bytes_md": 4079,
       "headings": [
         "# AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc) & Verificador Formal SMT",
         "## 1. Arquitetura Modular Entregue (axiomc/)",
@@ -119,15 +119,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-comp-001-v0-2-relatorio-fase2-compiler-smt-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/index.md",
-      "sha256_md": "8e4af72fd60df2378852992b5db5e836af2ae84aa218ff0a42038e21247a7810",
+      "sha256_md": "42fa60bb06dec8627fcce6ce6662019b724d91b9e26fb030b38112d9c489aa0c",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-COMP-001_v0.2_Relatorio_Fase2_Compiler_SMT.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc) & Verificador Formal SMT"
     },
     {
-      "approx_tokens_md": 2848,
-      "bytes_md": 11460,
+      "approx_tokens_md": 3011,
+      "bytes_md": 12124,
       "headings": [
         "# AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & FUBU Anti-Slop Guarantees (AXIOM-0 v0.6.0)",
         "## 1. All Phase 6 Gaps Closed (Zero Stubs Remaining in @core)",
@@ -138,7 +138,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-core-001-v0-6-0-phase6-report-core-and-fubu-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/index.md",
-      "sha256_md": "b1155208baf31b1549b7d5313292e6e63133cfb971d18e300df0ac5675d9b230",
+      "sha256_md": "d2227bf3f26d680393b40dd710a931f5f6dca07358cf96ce5bb310307284c1d0",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-CORE-001_v0.6.0_Phase6_Report_Core_and_FUBU.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -170,8 +170,8 @@
       "title": "AX-DATA-001: Relatório Técnico da Fase 13 — ABI Algébrica de Primeira Classe, Coleções de Ordem Superior & Fronteiras Estruturadas (AXIOM-0 v1.1.0)"
     },
     {
-      "approx_tokens_md": 1984,
-      "bytes_md": 7988,
+      "approx_tokens_md": 2257,
+      "bytes_md": 9105,
       "headings": [
         "# AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decoder, Scoped GBNF, axiom query), Anti-Slop Evals & v0.1.0-alpha Public Launch Readiness",
         "## 1. Phase 7 Deliverables Validated (Gaps 11, 15, 16 + Public Launch)",
@@ -186,7 +186,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-dx-001-v0-7-0-phase7-report-dx-evals-launch-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/index.md",
-      "sha256_md": "599dca9ad089a6cad0aff18ae4f4207a3abbf8d47db2ac3897d24481bb721e7d",
+      "sha256_md": "ebbf3dd59919b812400c5c5c37afd8d78b294cc3d722888d0a04c67e3c5be910",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-DX-001_v0.7.0_Phase7_Report_DX_Evals_Launch.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -232,8 +232,8 @@
       "title": "AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Tarefas — AXIOM-0 v2.0.0 GA vs. Python 3 vs. Rust"
     },
     {
-      "approx_tokens_md": 1544,
-      "bytes_md": 6338,
+      "approx_tokens_md": 1547,
+      "bytes_md": 6351,
       "headings": [
         "# AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 AX-EVAL-REAL)",
         "## 1. Hipóteses (pré-registradas)",
@@ -253,15 +253,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-eval-proto-001-protocolo-preregistrado-de-avaliacao-real-ax-eval-real-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-proto-001-protocolo-preregistrado-de-avaliacao-real-ax-eval-real/index.md",
-      "sha256_md": "4087cc557e728f27a0c5a1ec3b090be330aa211502aed6a0c2beb17e8aad5c2e",
+      "sha256_md": "40f6b566f54a1c73254d37de3c0bd76a432bf15a367a51331da9b2553b4378c4",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-EVAL-PROTO-001_Protocolo_PreRegistrado_de_Avaliacao_Real_(AX-EVAL-REAL).md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 AX-EVAL-REAL)"
     },
     {
-      "approx_tokens_md": 4205,
-      "bytes_md": 16894,
+      "approx_tokens_md": 4511,
+      "bytes_md": 18144,
       "headings": [
         "# AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component Model Backend (AXIOM-0 v0.8.0)",
         "## 1. Phase 8 Deliverables Validated (Gap 1: Capability-FFI & Wasm/WASI)",
@@ -273,7 +273,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/index.md",
-      "sha256_md": "84251c04c00b9511655f50bd9403eb1721eb79f7a5790044fa1a35ebd38f57ea",
+      "sha256_md": "f1e362fe0c4e8e9234fbbd2095d8ac06530d1062f3ef0f07a7b329afe006357c",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-FFI-001_v0.8.0_Phase8_Report_FFI_and_Wasm.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -304,8 +304,8 @@
       "title": "AX-GRAPH-001: Relatório Técnico da Fase 15 — Workspace de Grafo Semântico Transacional Vivo, GBNF Tipada até o Operando & Poda Precoce UNSAT (AXIOM-0 v1.3.0)"
     },
     {
-      "approx_tokens_md": 6839,
-      "bytes_md": 27476,
+      "approx_tokens_md": 7354,
+      "bytes_md": 29578,
       "headings": [
         "# AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM-MSG Swarm & Deterministic Record/Replay (AXIOM-0 v0.11.0)",
         "## 1. Phase 11 Deliverables Validated (Gaps 6 & 7: Content-Addressed Distribution, Network Swarm & Replay)",
@@ -317,15 +317,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/index.md",
-      "sha256_md": "3e10a14ae2ed5d45dbd2bbcd9438d3649983defe335d9deb37901ef103206d73",
+      "sha256_md": "0fc4f5c615340f6459826117e35e6219463f767becb591e5b83567691a99fc5b",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-NET-001_v0.11.0_Phase11_Report_Registry_NetSwarm_Replay.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM-MSG Swarm & Deterministic Record/Replay (AXIOM-0 v0.11.0)"
     },
     {
-      "approx_tokens_md": 4456,
-      "bytes_md": 17911,
+      "approx_tokens_md": 4796,
+      "bytes_md": 19297,
       "headings": [
         "# AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounded Loops (BUDGET: [Steps",
         "## 1. Phase 9 Deliverables Validated (Gaps 2 & 5: Numeric Domains & Fuel Termination)",
@@ -337,7 +337,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-num-001-v0-9-0-phase9-report-numeric-and-fuel-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/index.md",
-      "sha256_md": "2f9a6a795cb24654fd31bf481d44903b71325fd28fbedf2e7183a3e609b31a27",
+      "sha256_md": "64792d4540980fcdcbf30b15319a63d344fc77660410291e300527bb6aedfac0",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-NUM-001_v0.9.0_Phase9_Report_Numeric_and_Fuel.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -365,8 +365,8 @@
       "title": "AX-PHASE17-001 | Relatório Técnico da Fase 17 (AX-TRUTH)"
     },
     {
-      "approx_tokens_md": 40650,
-      "bytes_md": 162697,
+      "approx_tokens_md": 50937,
+      "bytes_md": 203868,
       "headings": [
         "# AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch"
       ],
@@ -374,7 +374,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-phase17-001b-v0-9-0-alpha-ax-truth-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/index.md",
-      "sha256_md": "122a6405e66e309c8a98fffd6fe7655e0e38e4c9e544dd8eef1bd190e64c059a",
+      "sha256_md": "5c9a98f7261ab51a0398df61b42da69efedf2f48f4a34d9ca4a88ad5f9b0fe87",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch",
       "surface": "documentacao",
       "tier": "archive",
@@ -402,8 +402,8 @@
       "title": "AX-PHASE18-001 | Relatório Técnico da Fase 18 (AX-PARSE-SAFE)"
     },
     {
-      "approx_tokens_md": 32613,
-      "bytes_md": 130470,
+      "approx_tokens_md": 37750,
+      "bytes_md": 151020,
       "headings": [
         "# AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch"
       ],
@@ -411,7 +411,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-phase18-001b-v0-9-0-alpha-ax-parse-safe-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/index.md",
-      "sha256_md": "ffccb2aabc96d254ea050b7bb818fedeeaacccc0f61b3452fddafcc759678f60",
+      "sha256_md": "7861b781c2b6cd187ebff66a7dcc3fc8b82e5c66f39489d9d000be8ec7c91f86",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch",
       "surface": "documentacao",
       "tier": "archive",
@@ -460,8 +460,8 @@
       "title": "AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)"
     },
     {
-      "approx_tokens_md": 64041,
-      "bytes_md": 256182,
+      "approx_tokens_md": 87182,
+      "bytes_md": 348745,
       "headings": [
         "# AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT_2026-12-13.patch"
       ],
@@ -469,15 +469,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-2026-12-13-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-2026-12-13/index.md",
-      "sha256_md": "29efc8d4a5ba39fda1ff4ed2e62cdb184d8f32271c84603f9db236206e0392b8",
+      "sha256_md": "b285e975a0135a261a6a3f93bd6f4e99ea969b1f0ee1819ba5d615b2fbd30a10",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT_2026-12-13.patch",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT_2026-12-13.patch"
     },
     {
-      "approx_tokens_md": 63116,
-      "bytes_md": 252482,
+      "approx_tokens_md": 86668,
+      "bytes_md": 346690,
       "headings": [
         "# AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch"
       ],
@@ -485,7 +485,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-phase19-001b-v0-9-0-alpha-ax-sound-smt-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/index.md",
-      "sha256_md": "b475e14e89870ee0ad229b297256657a9e108b0b4c16428f280797cb41efbe5a",
+      "sha256_md": "a926546b794f6c5fe15c2b346c0c46095bc6ca82f7a9aeef03cfc3094fe21fc9",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch",
       "surface": "documentacao",
       "tier": "archive",
@@ -514,8 +514,8 @@
       "title": "AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)"
     },
     {
-      "approx_tokens_md": 16253,
-      "bytes_md": 65020,
+      "approx_tokens_md": 24941,
+      "bytes_md": 99777,
       "headings": [
         "# AX-PHASE20-001B_v0.9.0-alpha_AX-TAINT-CAP.patch"
       ],
@@ -523,7 +523,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-phase20-001b-v0-9-0-alpha-ax-taint-cap-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-001b-v0-9-0-alpha-ax-taint-cap/index.md",
-      "sha256_md": "41b64921193a6a8bf295cf625103dbbebf5e22ae09d2c858dce5052b62dfe885",
+      "sha256_md": "4f739b5157a4d2118abb40ade0e58b7ddb868dfe29309eadc88193307059f48c",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PHASE20-001B_v0.9.0-alpha_AX-TAINT-CAP.patch",
       "surface": "documentacao",
       "tier": "archive",
@@ -550,8 +550,8 @@
       "title": "AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2"
     },
     {
-      "approx_tokens_md": 39081,
-      "bytes_md": 156351,
+      "approx_tokens_md": 54303,
+      "bytes_md": 217243,
       "headings": [
         "# AX-PHASE20-002B_v0.9.0-alpha_AX-TAINT-CAP.patch"
       ],
@@ -559,7 +559,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-phase20-002b-v0-9-0-alpha-ax-taint-cap-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-002b-v0-9-0-alpha-ax-taint-cap/index.md",
-      "sha256_md": "0e05d58d573e4438267b3ad39e9c3062f9bb88709671e070bd5cb60351b23972",
+      "sha256_md": "b21c84b334436773e6caf2e80f0e1127f3c9b01f24e135a272b3af6636f3666a",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PHASE20-002B_v0.9.0-alpha_AX-TAINT-CAP.patch",
       "surface": "documentacao",
       "tier": "archive",
@@ -587,8 +587,8 @@
       "title": "AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3"
     },
     {
-      "approx_tokens_md": 75934,
-      "bytes_md": 303790,
+      "approx_tokens_md": 103017,
+      "bytes_md": 412138,
       "headings": [
         "# AX-PHASE20-003B_v0.9.0-alpha_AX-TAINT-CAP.patch"
       ],
@@ -596,15 +596,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-phase20-003b-v0-9-0-alpha-ax-taint-cap-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-003b-v0-9-0-alpha-ax-taint-cap/index.md",
-      "sha256_md": "bba47ed708551e77b6531cfcf0983bd0b38b271a48902dfb375904d5d3ef55d7",
+      "sha256_md": "267038d9aa510df0d49e27caf688b1fd6a45f9f4e341ca558836baac836b718d",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PHASE20-003B_v0.9.0-alpha_AX-TAINT-CAP.patch",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-PHASE20-003B_v0.9.0-alpha_AX-TAINT-CAP.patch"
     },
     {
-      "approx_tokens_md": 4420,
-      "bytes_md": 17688,
+      "approx_tokens_md": 6335,
+      "bytes_md": 25350,
       "headings": [
         "# AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py",
         "# ============================================================================",
@@ -627,7 +627,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-proto-001-v0-3-toolchain-prototipo-e-benchmark-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/index.md",
-      "sha256_md": "50d1b7ec84c5f8c24776095aaaded36557731d7b3b315048c412d625b2c7e470",
+      "sha256_md": "d5443c0b3d457a4bc4354c1069b28cc20054810aeba4806db1411064a6ebf5bd",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -654,8 +654,8 @@
       "title": "AX-RT-001: Relatório de Conclusão da Fase 3 — Runtime Nativo C11/SIMD Zero-GC, Cache Merkle O(1), Ponte @infer & Telemetria Nativa para IA"
     },
     {
-      "approx_tokens_md": 2162,
-      "bytes_md": 8717,
+      "approx_tokens_md": 2325,
+      "bytes_md": 9381,
       "headings": [
         "# AX-SEC-001: Adversarial Red-Team, ASan/UBSan Sanitizer & Performance Audit Report (AXIOM-0 v0.5.5)",
         "## 1. Executive Summary (Honest Red-Team Findings)",
@@ -667,7 +667,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-sec-001-v0-5-adversarial-redteam-audit-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/index.md",
-      "sha256_md": "ed976361c4670c6723ce8ec5da9ce96b1a93d11d37fcdcc104e2cb1713efb806",
+      "sha256_md": "1f128655e840f02f66523d86bc220031af9532b15093d07fb36a87ff4d804b54",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SEC-001_v0.5_Adversarial_RedTeam_Audit.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -729,8 +729,8 @@
       "title": "AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)"
     },
     {
-      "approx_tokens_md": 148,
-      "bytes_md": 592,
+      "approx_tokens_md": 157,
+      "bytes_md": 625,
       "headings": [
         "# RT-01_sympify_rce.ax"
       ],
@@ -738,15 +738,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-sec-002a-pocs-rt-01-sympify-rce-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/index.md",
-      "sha256_md": "1998ed0206a10e865c0d85a53e9e6a252f53e8cb34bdc8445ae1d7f749ba224e",
+      "sha256_md": "d86cd6f54cf20563aff1a51d3bb772ec73830608caad3ba59d1f69500f813518",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/pocs/RT-01_sympify_rce.ax",
       "surface": "documentacao",
       "tier": "archive",
       "title": "RT-01_sympify_rce.ax"
     },
     {
-      "approx_tokens_md": 115,
-      "bytes_md": 460,
+      "approx_tokens_md": 122,
+      "bytes_md": 487,
       "headings": [
         "# RT-02_unclosed_bracket.ax"
       ],
@@ -754,15 +754,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-sec-002a-pocs-rt-02-unclosed-bracket-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/index.md",
-      "sha256_md": "29deae08eb19d0182fe6bf318544ef6ea9185b46597b5f01e84d55076ccd9ee3",
+      "sha256_md": "1876d22c9b5d6e154e186e031e43cdf1ceb3edc28296dbb85ed5a8bb8460ac90",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/pocs/RT-02_unclosed_bracket.ax",
       "surface": "documentacao",
       "tier": "archive",
       "title": "RT-02_unclosed_bracket.ax"
     },
     {
-      "approx_tokens_md": 154,
-      "bytes_md": 616,
+      "approx_tokens_md": 166,
+      "bytes_md": 661,
       "headings": [
         "# RT-03_native_ubsan_interval_overflow.ax"
       ],
@@ -770,15 +770,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-sec-002a-pocs-rt-03-native-ubsan-interval-overflow-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-03-native-ubsan-interval-overflow/index.md",
-      "sha256_md": "3d09f833499f348cdcdd171c8419d72f5cc7bf29375c0e0df87f288a759fd91c",
+      "sha256_md": "681d2be069e743bc503005a1c335a288536e3db4b0a823ffcc48dc3f2edc51f7",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/pocs/RT-03_native_ubsan_interval_overflow.ax",
       "surface": "documentacao",
       "tier": "archive",
       "title": "RT-03_native_ubsan_interval_overflow.ax"
     },
     {
-      "approx_tokens_md": 120,
-      "bytes_md": 477,
+      "approx_tokens_md": 128,
+      "bytes_md": 512,
       "headings": [
         "# RT-05_native_asan_stack_overflow.ax"
       ],
@@ -786,15 +786,15 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-sec-002a-pocs-rt-05-native-asan-stack-overflow-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/index.md",
-      "sha256_md": "becca6b4da8d2af7ef2dafc9747d9d2bbd92f51737a3ee14cfb6eda3a6e2c2cc",
+      "sha256_md": "722dd7a036acc84d6374da020db99a57990a514338ab9bea86cc616261da0fcb",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/pocs/RT-05_native_asan_stack_overflow.ax",
       "surface": "documentacao",
       "tier": "archive",
       "title": "RT-05_native_asan_stack_overflow.ax"
     },
     {
-      "approx_tokens_md": 1857,
-      "bytes_md": 7426,
+      "approx_tokens_md": 1905,
+      "bytes_md": 7619,
       "headings": [
         "# redteam_v2_deep_audit.py"
       ],
@@ -802,34 +802,34 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-sec-002a-redteam-v2-deep-audit-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/index.md",
-      "sha256_md": "b4fa9f257d20c6f1a82e3112bafb7273817ad4943db6568231d1134d7bcb028d",
+      "sha256_md": "88bc5aaee6b502b7658e95625d8aa3c6f02b5e6b2c92b2d5e53a95b00eb36d1a",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/redteam_v2_deep_audit.py",
       "surface": "documentacao",
       "tier": "archive",
       "title": "redteam_v2_deep_audit.py"
     },
     {
-      "approx_tokens_md": 605,
-      "bytes_md": 2420,
+      "approx_tokens_md": 612,
+      "bytes_md": 2449,
       "headings": [
         "# transcript_session1_RT01_RT02_raw.log",
         "# Verbatim Captured Execution Transcript — Session 1 Sandbox Red-Team (RT-01, RT-02 & Front 1 Probes)",
         "# Provenance Note: Captured directly from Linux sandbox execution prior to container reset.",
-        "# Re-executable verbatim against unpacked `AX-V2-001A_v2.0.0_AXIOM0_Monorepo.zip` (sha256: ca801c9ec8ebc530b8e8676dec3256ba3c8652ef373a359c3e90a045f5610648) via `python3 -B redteam_v2_deep_audit.py --repo `."
+        "# Re-executable verbatim against unpacked `AX-V2-001A_v2.0.0_AXIOM0_Monorepo.zip` (sha256: ca801c9ec8ebc530b8e8676dec3256ba3c8652ef373a359c3e90a045f5610648) via `python3 -B redteam_v2_deep_audit.py --repo <unpacked_dir>`."
       ],
       "html_path": "documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/index.html",
       "id": "arquivo-03-prototipos-e-benchmarks-ax-sec-002a-transcript-session1-rt01-rt02-raw-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/index.md",
-      "sha256_md": "dc82a6e6a37b02af4bca0728751c6833c7f4f0089b29f1ec9fc03b57a9ade592",
+      "sha256_md": "6306c07ccb1e2df623585c36d2722d4c7b8e09a5e579659c198aed3e66843ace",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/transcript_session1_RT01_RT02_raw.log",
       "surface": "documentacao",
       "tier": "archive",
       "title": "transcript_session1_RT01_RT02_raw.log"
     },
     {
-      "approx_tokens_md": 1769,
-      "bytes_md": 7160,
+      "approx_tokens_md": 1945,
+      "bytes_md": 7866,
       "headings": [
         "# AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidirecional & CLI Unificada (axiom)",
         "## 1. Design \"AI-as-the-Client\": Como um Enxame de Modelos Programa Sem Fricção e Sem Confiança Cega",
@@ -841,7 +841,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/index.md",
-      "sha256_md": "b11c5fc09dd8c73d4cbe4fa3e43f1fc2279d55411ba97d7e456b94f03ed1868b",
+      "sha256_md": "118b1dbe0abd275e861064b0594202ad6f934b6ecfd0e160f7ac208c994e1d22",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-SWARM-001_v0.4_Relatorio_Fase4_Swarm_Lens_CLI.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -872,8 +872,8 @@
       "title": "AX-SYNTH-001: Relatório Técnico da Fase 14 — Composição Multi-Teoria por Cápsula, Síntese Simbólica CEGIS (?const), Fault-Slice Causal & Trap-Trace Zero-Overhead (AXIOM-0 v1.2.0)"
     },
     {
-      "approx_tokens_md": 6544,
-      "bytes_md": 26303,
+      "approx_tokens_md": 7260,
+      "bytes_md": 29215,
       "headings": [
         "# AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Wasm/GPU (AXIOM-0 v1.0.0)",
         "## 1. Phase 12 Deliverables Validated (Gap 12: Bootstrap Decoupling & Multi-Backend Silicon)",
@@ -885,7 +885,7 @@
       "id": "arquivo-03-prototipos-e-benchmarks-ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/index.md",
-      "sha256_md": "6387d0d1e672a5508e4864e4ea2b9869c5e69eab9a65eb43afe849947ce1903e",
+      "sha256_md": "5ac6f29f2560bc5b641bcd5246625700aca21708abff6aa1f782b48947c32ce6",
       "source_repo_path": "docs/project/03_Prototipos_e_Benchmarks/AX-V1-001_v1.0.0_Phase12_Report_Autonomous_MultiBackend.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -937,8 +937,8 @@
       "title": "Fase 21 (AX-MERKLE-SEC) — Design e Mapa de Implementação"
     },
     {
-      "approx_tokens_md": 1629,
-      "bytes_md": 6668,
+      "approx_tokens_md": 1642,
+      "bytes_md": 6721,
       "headings": [
         "# Relatório Técnico — Fase 21 (AX-MERKLE-SEC) — READY_FOR_REAUDIT",
         "## 1. Mapa ID → correção → evidência executada",
@@ -951,7 +951,7 @@
       "id": "arquivo-auditoria-fase21-ax-phase21-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase21/ax-phase21-001-relatorio/index.md",
-      "sha256_md": "f6f99786f8be5c5b5319c7912fa42d1f1a82a5f5237639fa7e3a9c1871a6e8ff",
+      "sha256_md": "d356f90ad05767ed06bd3f2d1eecc2307905058fc2a295f32ac6a2c1a30ec046",
       "source_repo_path": "docs/project/auditoria-fase21/AX-PHASE21-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -1018,8 +1018,8 @@
       "title": "Fase 22 (AX-NATIVE-SAFE) — Design e Mapa de Implementação"
     },
     {
-      "approx_tokens_md": 2012,
-      "bytes_md": 8264,
+      "approx_tokens_md": 2027,
+      "bytes_md": 8325,
       "headings": [
         "# Relatório Técnico — Fase 22 (AX-NATIVE-SAFE) — READY_FOR_REAUDIT",
         "## 1. Mapa ID → correção → evidência executada",
@@ -1033,19 +1033,22 @@
       "id": "arquivo-auditoria-fase22-ax-phase22-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase22/ax-phase22-001-relatorio/index.md",
-      "sha256_md": "a1164577eb30aff91e3f1150ddecfe587dadefce980b306e0bbdfd1b6a39ccc7",
+      "sha256_md": "83f131ac00f664ba0fbeb9ca8746dc12b1d9bba90c84b71607a635b1badecb51",
       "source_repo_path": "docs/project/auditoria-fase22/AX-PHASE22-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "Relatório Técnico — Fase 22 (AX-NATIVE-SAFE) — READY_FOR_REAUDIT"
     },
     {
-      "approx_tokens_md": 1110,
-      "bytes_md": 4531,
+      "approx_tokens_md": 1417,
+      "bytes_md": 5791,
       "headings": [
         "# Veredito Peer R1 — Fase 22 (AX-NATIVE-SAFE) — REPROVADA (2 bloqueios)",
         "## Números brutos do auditor",
         "## Bloqueio 1 — P0-01: INTERVAL_VERIFIED vácuo (zero obrigações)",
+        "# INTERVAL_VERIFIED ✓ ... rc=0 (esperado: rejeitar)",
+        "## Bloqueio 2 — P2-07: gate de profiles não implementado",
+        "## Veredito por ID",
         "## Limitações do auditor (declaradas)",
         "## Rodada 2 (resposta do executor)"
       ],
@@ -1053,7 +1056,7 @@
       "id": "arquivo-auditoria-fase22-ax-phase22-001-veredito-peer-r1-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase22/ax-phase22-001-veredito-peer-r1/index.md",
-      "sha256_md": "469ff7daba14faa8cbbb9695bf3bf608042258f728cd8c346f663e5128aca2e2",
+      "sha256_md": "e7f3080c98e1ea5865d72b4400f036c0cc6013863fc2f0c8ccad402e56aeef0b",
       "source_repo_path": "docs/project/auditoria-fase22/AX-PHASE22-001_VEREDITO_PEER_R1.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -1083,8 +1086,8 @@
       "title": "Veredito Peer R2 — Fase 22 (AX-NATIVE-SAFE) — APROVADA"
     },
     {
-      "approx_tokens_md": 1715,
-      "bytes_md": 7008,
+      "approx_tokens_md": 1841,
+      "bytes_md": 7527,
       "headings": [
         "# Prompt — Re-auditoria Externa da Fase 22 (AX-NATIVE-SAFE)",
         "## Setup mínimo",
@@ -1093,6 +1096,10 @@
         "## Veredito (formato obrigatório)",
         "## Adendo — Rodada 2 (correção dos bloqueios R1)",
         "# PoC 1 (R1): veredito vácuo",
+        "# Variantes obrigatórias: SPEC vazio; só PRE; só INV; só TEST;",
+        "# POST presente mas em outro nó (nó A com POST, nó B sem — B deve rejeitar);",
+        "# POST só em comentário/forma inválida; INV-only com TEST correto.",
+        "# PoC 2 (R1): profile proibido",
         "# Variantes: @stochastic @tensor @async @multitheory nos 4 comandos;",
         "# profile válido com DOMAIN: proibido por nó (deve continuar aceito se a",
         "# matriz só restringe o profile do programa — confira doc×comportamento);",
@@ -1102,7 +1109,7 @@
       "id": "arquivo-auditoria-fase22-prompt-validacao-f22-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase22/prompt-validacao-f22/index.md",
-      "sha256_md": "b599b897bb75682b3060e469d9324600a4595fa68c46f0adb1410ccdc4da83f5",
+      "sha256_md": "2bda21b6e637f7ea17ce14eb7b8d041f565508efe1a55f1e3c954cdfcd3ad673",
       "source_repo_path": "docs/project/auditoria-fase22/PROMPT_VALIDACAO_F22.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -1129,8 +1136,8 @@
       "title": "Fase 23 (AX-BACKEND-PARITY) — Design e Mapa de Implementação"
     },
     {
-      "approx_tokens_md": 1367,
-      "bytes_md": 5628,
+      "approx_tokens_md": 1382,
+      "bytes_md": 5687,
       "headings": [
         "# Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — READY_FOR_REAUDIT",
         "## 1. Mapa ID → correção → evidência executada",
@@ -1143,7 +1150,7 @@
       "id": "arquivo-auditoria-fase23-ax-phase23-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase23/ax-phase23-001-relatorio/index.md",
-      "sha256_md": "23a4494c13eab1cabb2ce4e6531ad7039af2bbf040f34d92bc0eb85ab5b010c4",
+      "sha256_md": "e65019ac05dfdd0d8fec5d7ef18b5a2c86304a2fa84eed2ab9c1a9cb6870f374",
       "source_repo_path": "docs/project/auditoria-fase23/AX-PHASE23-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -1284,8 +1291,8 @@
       "title": "Prompt — Re-auditoria Externa da Fase 24 (AX-PROTO-ZERO-TRUST)"
     },
     {
-      "approx_tokens_md": 4147,
-      "bytes_md": 17098,
+      "approx_tokens_md": 3320,
+      "bytes_md": 13685,
       "headings": [
         "# Auditoria adversarial completa — AXIOM-0",
         "## Resumo executivo",
@@ -1300,7 +1307,7 @@
       "id": "arquivo-auditoria-fase25-auditoria-completa-luna-81b0af4-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase25/auditoria-completa-luna-81b0af4/index.md",
-      "sha256_md": "b1c882e6398ea9b82708316746fa4981fd0f84408d60e9635cb1448d0d87456f",
+      "sha256_md": "e2fe883abb56b838fcd839d8bb8bba2d0c4922cd21b2860a86ec599e428650cf",
       "source_repo_path": "docs/project/auditoria-fase25/AUDITORIA_COMPLETA_LUNA_81b0af4.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -1811,8 +1818,8 @@
       "title": "Reauditoria adversarial independente — Fase 26, rodada corretiva 3"
     },
     {
-      "approx_tokens_md": 2882,
-      "bytes_md": 11831,
+      "approx_tokens_md": 2884,
+      "bytes_md": 11841,
       "headings": [
         "# Reauditoria adversarial independente — Fase 26, rodada corretiva 6",
         "## Identificação e integridade",
@@ -1826,7 +1833,7 @@
       "id": "arquivo-auditoria-fase26-ax-phase26-reaudit-6fb8975-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-6fb8975/index.md",
-      "sha256_md": "d5c1d0df3ae2b9563be608721491114cab3675867bce71d3b66ef88a25c0d487",
+      "sha256_md": "09a8c88d0fb1369d822e8d24a6cc5c922e4292bf672aed8afc6018bb176923a8",
       "source_repo_path": "docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_6FB8975.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -3117,8 +3124,8 @@
       "title": "Contributing to AXIOM-0 (0.9.0-alpha)"
     },
     {
-      "approx_tokens_md": 812,
-      "bytes_md": 3288,
+      "approx_tokens_md": 1147,
+      "bytes_md": 4640,
       "headings": [
         "# 5-Minute Quickstart",
         "## Exemplos práticos reais",
@@ -3128,20 +3135,21 @@
       "id": "comece-quickstart-index",
       "lang": "pt",
       "md_path": "documentacao/comece/quickstart/index.md",
-      "sha256_md": "96f65e2bb9f7e182e1ede0d8da62fdfabf5b8c555bc95d4c95386710758f9e46",
+      "sha256_md": "56be755796ba2b745ae18124d2810596fdb458b21c999162c87097b6bc21d437",
       "source_repo_path": "docs/quickstart.md",
       "surface": "documentacao",
       "tier": "normative",
       "title": "5-Minute Quickstart"
     },
     {
-      "approx_tokens_md": 7325,
-      "bytes_md": 29479,
+      "approx_tokens_md": 7389,
+      "bytes_md": 29735,
       "headings": [
         "# AXIOM-0",
         "## Versions at a glance",
         "## Why",
         "## A capsule",
+        "## Status",
         "## Explicitly out of scope for the 0.9.x series",
         "## Governance",
         "## Documentation",
@@ -3152,7 +3160,7 @@
       "id": "comece-readme-index",
       "lang": "pt",
       "md_path": "documentacao/comece/readme/index.md",
-      "sha256_md": "95ddda01d7f2c14de2d78fd197735459fe31ac30f8336829c821f05794b4a62d",
+      "sha256_md": "2f75e4aa8e4f42017c60e01656979880a1ebaab4f6845acdf60d12871d72074d",
       "source_repo_path": "README.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3228,8 +3236,8 @@
       "title": "Casos de uso reais"
     },
     {
-      "approx_tokens_md": 1385,
-      "bytes_md": 5654,
+      "approx_tokens_md": 1538,
+      "bytes_md": 6267,
       "headings": [
         "# Fundamentos inteiros",
         "## 01 — Soma com limites declarados",
@@ -3243,52 +3251,50 @@
       "id": "exemplos-01-fundamentos-inteiros-index",
       "lang": "pt",
       "md_path": "documentacao/exemplos/01-fundamentos-inteiros/index.md",
-      "sha256_md": "c69263adc252b8eadf192c618e53edbae5a168e194fae1d8d79e9d02a337e0ca",
+      "sha256_md": "e113d8d61471055475e0497e13383317e29bfdd6c538fd4c2be8ac7c6b07f6fd",
       "source_repo_path": "docs/project/04_Exemplos_e_Casos_de_Uso/01_fundamentos_inteiros.md",
       "surface": "documentacao",
       "tier": "example",
       "title": "Fundamentos inteiros"
     },
     {
-      "approx_tokens_md": 713,
-      "bytes_md": 2898,
+      "approx_tokens_md": 331,
+      "bytes_md": 1343,
       "headings": [
         "# Limites e overflow",
-        "## 07 — Multiplicação com teto provado",
-        "## 10 — Acumulador monotônico"
+        "## 07 — Multiplicação com teto provado"
       ],
       "html_path": "documentacao/exemplos/02-limites-e-overflow/index.html",
       "id": "exemplos-02-limites-e-overflow-index",
       "lang": "pt",
       "md_path": "documentacao/exemplos/02-limites-e-overflow/index.md",
-      "sha256_md": "0a188dc9075322abbb71f58e5309384d86b16e9922064ec78b272750656a7c3c",
+      "sha256_md": "1fc93fb9b62e4407adb8a8d04fb559954512143ff3ce32d45d4f0ea71c5dc198",
       "source_repo_path": "docs/project/04_Exemplos_e_Casos_de_Uso/02_limites_e_overflow.md",
       "surface": "documentacao",
       "tier": "example",
       "title": "Limites e overflow"
     },
     {
-      "approx_tokens_md": 916,
-      "bytes_md": 3713,
+      "approx_tokens_md": 620,
+      "bytes_md": 2523,
       "headings": [
         "# Fluxo e laços",
         "## 12 — Sinal em três vias (-1, 0, 1)",
-        "## 14 — Desconto progressivo em dois níveis",
-        "## 15 — Soma 1..n com laço provado"
+        "## 16 — Contagem de passos com invariante"
       ],
       "html_path": "documentacao/exemplos/03-fluxo-e-lacos/index.html",
       "id": "exemplos-03-fluxo-e-lacos-index",
       "lang": "pt",
       "md_path": "documentacao/exemplos/03-fluxo-e-lacos/index.md",
-      "sha256_md": "3145dec999877ec687c01f29c92c811f6e4c7f7bdb04a4ad20c8dfcc4a592061",
+      "sha256_md": "9b829aab21209e0dcf941e2dcad0a63f8e571922407a98a980ed32c29fbb0294",
       "source_repo_path": "docs/project/04_Exemplos_e_Casos_de_Uso/03_fluxo_e_lacos.md",
       "surface": "documentacao",
       "tier": "example",
       "title": "Fluxo e laços"
     },
     {
-      "approx_tokens_md": 943,
-      "bytes_md": 3823,
+      "approx_tokens_md": 1197,
+      "bytes_md": 4843,
       "headings": [
         "# Tipos estruturados",
         "## 17 — Registro estruturado (CONSTRUCT/PROJECT)",
@@ -3301,43 +3307,45 @@
       "id": "exemplos-04-tipos-estruturados-index",
       "lang": "pt",
       "md_path": "documentacao/exemplos/04-tipos-estruturados/index.md",
-      "sha256_md": "46d253564454960aef4a98630c9ece0e7f2dba97c16a08d3c4e0b34647dc2abc",
+      "sha256_md": "06ce3117d146c530c1b189c8437efc8aca581cfbabdab7c3ffd8ce402bd044e8",
       "source_repo_path": "docs/project/04_Exemplos_e_Casos_de_Uso/04_tipos_estruturados.md",
       "surface": "documentacao",
       "tier": "example",
       "title": "Tipos estruturados"
     },
     {
-      "approx_tokens_md": 1016,
-      "bytes_md": 4125,
+      "approx_tokens_md": 1402,
+      "bytes_md": 5678,
       "headings": [
         "# Composição e sistema",
         "## 22 — Composição de nós via CALL",
         "## 23 — Efeito auditado via @cap",
         "## 24 — Buraco ?hole consumido por um nó",
+        "## 25 — Canal local CHAN/SEND/RECV",
         "## 26 — Vetores de teste na SPEC"
       ],
       "html_path": "documentacao/exemplos/05-composicao-e-sistema/index.html",
       "id": "exemplos-05-composicao-e-sistema-index",
       "lang": "pt",
       "md_path": "documentacao/exemplos/05-composicao-e-sistema/index.md",
-      "sha256_md": "ad1ed9dfddade77b328bc3d8bbcd5cf99e919f8e252c65a88eac8abb1e2383dd",
+      "sha256_md": "8709bc8b8954c8dd881f0639007a0657d2d919dc50f42322741a02bf632ac047",
       "source_repo_path": "docs/project/04_Exemplos_e_Casos_de_Uso/05_composicao_e_sistema.md",
       "surface": "documentacao",
       "tier": "example",
       "title": "Composição e sistema"
     },
     {
-      "approx_tokens_md": 1260,
-      "bytes_md": 5137,
+      "approx_tokens_md": 1257,
+      "bytes_md": 5110,
       "headings": [
         "# Ferramentas e fluxos",
         "## 27 — Contexto para agente + journal de proveniência",
+        "# briefing completo com a proveniência do journal (sem teto apertado):",
+        "# budget intermediário: o pack imprime 932/1000 e o ledger TRUNCATED: declara o que ficou de fora:",
+        "# budget abaixo do P0+header: ERR_CONTEXT_BUDGET_TOO_SMALL, fail-closed, sem corte silencioso:",
+        "## 28 — Edição cirúrgica add_guard",
         "# a saída é um .ax completo e reverificado (well-formed + estático + regressão):",
         "## 29 — Spec impossível negociada (anti-bluff)",
-        "# arquiteto (servidor) — anuncia a porta em JSON:",
-        "# worker (cliente) — refuta a spec contraditória; o witness usa o nome REAL do parâmetro (base):",
-        "## 30 — Publicação endereçada por conteúdo (#h3_)",
         "# publica a cápsula provada e imprime o #pkg3_ e os #h3_ do fecho:",
         "# resolve de volta pelo hash endereçado por conteúdo:"
       ],
@@ -3345,11 +3353,28 @@
       "id": "exemplos-06-ferramentas-e-fluxos-index",
       "lang": "pt",
       "md_path": "documentacao/exemplos/06-ferramentas-e-fluxos/index.md",
-      "sha256_md": "9526643f1a7340805e4ec9ebeb29296acf8b161b9d58ca78f21775b54e492533",
+      "sha256_md": "56a7ec93f1b4bfbfb22a80cf6e1f0b03bd17a4fb348a4081ddd7771f5243f6dc",
       "source_repo_path": "docs/project/04_Exemplos_e_Casos_de_Uso/06_ferramentas_e_fluxos.md",
       "surface": "documentacao",
       "tier": "example",
       "title": "Ferramentas e fluxos"
+    },
+    {
+      "approx_tokens_md": 164,
+      "bytes_md": 671,
+      "headings": [
+        "# Exemplos práticos — índice",
+        "## Páginas desta seção"
+      ],
+      "html_path": "documentacao/exemplos/index.html",
+      "id": "exemplos-index",
+      "lang": "pt",
+      "md_path": "documentacao/exemplos/index.md",
+      "sha256_md": "305809f49d56764b7668df21699cb8e37e2c1ee89aa00e6697937f004bcdc301",
+      "source_repo_path": "scripts/build_documentacao.py",
+      "surface": "documentacao",
+      "tier": "example",
+      "title": "Exemplos práticos — índice"
     },
     {
       "approx_tokens_md": 3258,
@@ -3557,8 +3582,8 @@
       "title": "AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Métodos Formais e Segurança)"
     },
     {
-      "approx_tokens_md": 6790,
-      "bytes_md": 27749,
+      "approx_tokens_md": 6921,
+      "bytes_md": 28273,
       "headings": [
         "# AXIOM-0 — Análise Adversarial do Operador",
         "## 1. Veredito direto",
@@ -3575,7 +3600,7 @@
       "id": "governanca-axiom0-analise-adversarial-grok-index",
       "lang": "pt",
       "md_path": "documentacao/governanca/axiom0-analise-adversarial-grok/index.md",
-      "sha256_md": "308ce31de7a8865050c28513ed7d9ed41dc7204d8b67f426fd89151e8cdabe59",
+      "sha256_md": "85f7ac9c9e65b571fc894b3f2f67b0bc92e7595cbbe204a34f7010795d7775b5",
       "source_repo_path": "docs/project/00_Governanca_e_Auditoria/AXIOM0_Analise_Adversarial_Grok.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -4102,8 +4127,8 @@
       "title": "AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specification (v2.0.0 GA)"
     },
     {
-      "approx_tokens_md": 2851,
-      "bytes_md": 11702,
+      "approx_tokens_md": 2885,
+      "bytes_md": 11841,
       "headings": [
         "# AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA",
         "## 1. Diagnóstico: O Que Causa Fricção para uma IA Hoje?",
@@ -4117,15 +4142,15 @@
       "id": "referencia-ax-ax-spec-001-v1-0-rascunho-estrutural-zero-friction-index",
       "lang": "pt",
       "md_path": "documentacao/referencia-ax/ax-spec-001-v1-0-rascunho-estrutural-zero-friction/index.md",
-      "sha256_md": "b721a40bb41cf78cbab2e8dbf648ead4e8990bd7e521098f2dbf3dc136a54964",
+      "sha256_md": "fb26c6920be59a54bd538dfbc6fa69597ebdd990cf22996a65b1037bca58edeb",
       "source_repo_path": "docs/project/02_Especificacoes_Tecnicas/AX-SPEC-001_v1.0_Rascunho_Estrutural_Zero_Friction.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA"
     },
     {
-      "approx_tokens_md": 3689,
-      "bytes_md": 15011,
+      "approx_tokens_md": 4042,
+      "bytes_md": 16425,
       "headings": [
         "# AXIOM-0 (v2): Especificação Universal AI-Native & Interoperabilidade Multi-Modelo",
         "## 1. O Desafio da Universalidade entre Modelos Distintos",
@@ -4141,15 +4166,15 @@
       "id": "referencia-ax-ax-spec-002-v2-0-especificacao-universal-multi-modelo-index",
       "lang": "pt",
       "md_path": "documentacao/referencia-ax/ax-spec-002-v2-0-especificacao-universal-multi-modelo/index.md",
-      "sha256_md": "c16abd28e77e45c8e6a313349a3f9cd22a099a0e143b3a19150e36f8a21a27ce",
+      "sha256_md": "8cc2e9a2fae2bad7b6633447c0e61718aab71fa34514aef9348b498bc35cd335",
       "source_repo_path": "docs/project/02_Especificacoes_Tecnicas/AX-SPEC-002_v2.0_Especificacao_Universal_Multi_Modelo.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AXIOM-0 (v2): Especificação Universal AI-Native & Interoperabilidade Multi-Modelo"
     },
     {
-      "approx_tokens_md": 4774,
-      "bytes_md": 19555,
+      "approx_tokens_md": 4890,
+      "bytes_md": 20020,
       "headings": [
         "# AXIOM-0 (v3): Arquitetura de Alto Desempenho, Tokenização Binária, Nós Híbridos, Lens & Benchmark vs. Linguagens Vigentes",
         "## 1. Gramática Binária e Tokenização Compacta (L2 Native Bytecode & Single-Token ISA)",
@@ -4163,15 +4188,15 @@
       "id": "referencia-ax-ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks-index",
       "lang": "pt",
       "md_path": "documentacao/referencia-ax/ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/index.md",
-      "sha256_md": "4ed510ad27c067f3e709f2527ca0ded2cc6908eed02f776399883edb69a11c1e",
+      "sha256_md": "8a685e61f6a1ace3ee29d792708c079296c1889cb7562b1e7b8ed403e6218057",
       "source_repo_path": "docs/project/02_Especificacoes_Tecnicas/AX-SPEC-003_v3.0_Tokenizacao_Binaria_Infer_Lens_Benchmarks.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AXIOM-0 (v3): Arquitetura de Alto Desempenho, Tokenização Binária, Nós Híbridos, Lens & Benchmark vs. Linguagens Vigentes"
     },
     {
-      "approx_tokens_md": 2374,
-      "bytes_md": 9635,
+      "approx_tokens_md": 2468,
+      "bytes_md": 10009,
       "headings": [
         "# AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramática GBNF LL(1) & !AXIOM-PRIMER",
         "## 1. Objetivo do Congelamento (Language Freeze v0.1)",
@@ -4188,15 +4213,15 @@
       "id": "referencia-ax-ax-spec-004-v1-0-language-freeze-isa-gbnf-primer-index",
       "lang": "pt",
       "md_path": "documentacao/referencia-ax/ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/index.md",
-      "sha256_md": "be5442b44c4bf60b1e3bcb0611704bbdeb2e09c0ff2a854e9457f50a37e45581",
+      "sha256_md": "a4e92e84462746ea159a9b102b7d6a97532592bcc55add425f114e537d4c7c72",
       "source_repo_path": "docs/project/02_Especificacoes_Tecnicas/AX-SPEC-004_v1.0_Language_Freeze_ISA_GBNF_Primer.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramática GBNF LL(1) & !AXIOM-PRIMER"
     },
     {
-      "approx_tokens_md": 189,
-      "bytes_md": 756,
+      "approx_tokens_md": 276,
+      "bytes_md": 1102,
       "headings": [
         "# AXIOM_PRIMER.txt"
       ],
@@ -4204,15 +4229,15 @@
       "id": "referencia-ax-axiom-primer-index",
       "lang": "pt",
       "md_path": "documentacao/referencia-ax/axiom-primer/index.md",
-      "sha256_md": "40b429f5258f4b89650c3438a3a567be35a783f242e182b1a9508db85f7cc127",
+      "sha256_md": "f1f1f4e888afc57237c1e209622181168eca88cdc3783e61289f9d1ddf170b51",
       "source_repo_path": "docs/project/02_Especificacoes_Tecnicas/AXIOM_PRIMER.txt",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AXIOM_PRIMER.txt"
     },
     {
-      "approx_tokens_md": 328,
-      "bytes_md": 1314,
+      "approx_tokens_md": 497,
+      "bytes_md": 1990,
       "headings": [
         "# AXIOM_PRIMER.txt"
       ],
@@ -4220,15 +4245,15 @@
       "id": "referencia-axiom-primer-index",
       "lang": "pt",
       "md_path": "documentacao/referencia/axiom-primer/index.md",
-      "sha256_md": "fdd4a2f904b8ea4e906ee59346daf9ed89cb84b5c4ce07e94e420eff5a04431d",
+      "sha256_md": "3c8b6161f49cd66804e913e8645e4bdbb909ab372617ea3499676888bcb89a66",
       "source_repo_path": "spec/AXIOM_PRIMER.txt",
       "surface": "documentacao",
       "tier": "reference",
       "title": "AXIOM_PRIMER.txt"
     },
     {
-      "approx_tokens_md": 667,
-      "bytes_md": 2667,
+      "approx_tokens_md": 674,
+      "bytes_md": 2695,
       "headings": [
         "# axiom0_v0.1.gbnf",
         "# AXIOM-0 v0.1 Official GBNF Grammar (Strict LL(1) for Constrained Decoding — v0.9.0-alpha Phase 19)"
@@ -4237,7 +4262,7 @@
       "id": "referencia-axiom0-gbnf-index",
       "lang": "pt",
       "md_path": "documentacao/referencia/axiom0-gbnf/index.md",
-      "sha256_md": "e5e00f048ab2f85eede98bb859bcba422ef7f86ef0b1a31d5415a994398e8187",
+      "sha256_md": "67cbe7b4c09e77ae384aa00535d96971275796a3d22502ed551ac682da70ba51",
       "source_repo_path": "spec/axiom0_v0.1.gbnf",
       "surface": "documentacao",
       "tier": "reference",
@@ -5431,8 +5456,8 @@
       "title": "Publicação endereçada por conteúdo (#h3_)"
     },
     {
-      "approx_tokens_md": 210,
-      "bytes_md": 839,
+      "approx_tokens_md": 174,
+      "bytes_md": 696,
       "headings": [
         "# Abstention"
       ],
@@ -5440,15 +5465,15 @@
       "id": "study-abstention",
       "lang": "en",
       "md_path": "study/abstention.md",
-      "sha256_md": "967478f1f407666f4bdb2d269e27f462a222059afb9551162fa9d88bffb961a0",
+      "sha256_md": "c51b3a23591f7a6b0705a2a1dc8dc1ed9df4800f30bf3d3fdc963a0a4b72f76e",
       "source_repo_path": "docs/study/abstention.md",
       "surface": "study",
       "tier": "normative",
       "title": "Abstention"
     },
     {
-      "approx_tokens_md": 320,
-      "bytes_md": 1280,
+      "approx_tokens_md": 278,
+      "bytes_md": 1110,
       "headings": [
         "# Agents",
         "## Holes"
@@ -5457,15 +5482,15 @@
       "id": "study-agents",
       "lang": "en",
       "md_path": "study/agents.md",
-      "sha256_md": "4223ef97cd3f4d777aea1c1b10c8ee97defa22b8804476d151d1eab6a73e8ab7",
+      "sha256_md": "d4bc78ebc1111d0395f7f13111e6f3572b0151d942923bb8d1197ed3af929152",
       "source_repo_path": "docs/study/agents.md",
       "surface": "study",
       "tier": "normative",
       "title": "Agents"
     },
     {
-      "approx_tokens_md": 323,
-      "bytes_md": 1294,
+      "approx_tokens_md": 288,
+      "bytes_md": 1152,
       "headings": [
         "# Backends"
       ],
@@ -5473,31 +5498,33 @@
       "id": "study-backends",
       "lang": "en",
       "md_path": "study/backends.md",
-      "sha256_md": "1e17016b8d5b4502ed2a08051696b4470dbd8364950cc08d1a0c2e1279661cbb",
+      "sha256_md": "733a028190cda9b195fcf6efd0e7c9806b07736bc32ff9ac346bd54c0ae6248a",
       "source_repo_path": "docs/study/backends.md",
       "surface": "study",
       "tier": "normative",
       "title": "Backends"
     },
     {
-      "approx_tokens_md": 142,
-      "bytes_md": 568,
+      "approx_tokens_md": 360,
+      "bytes_md": 1437,
       "headings": [
-        "# Anatomy of a capsule"
+        "# Anatomy of a capsule",
+        "## Line by line",
+        "## Names, not numbers"
       ],
       "html_path": "study/capsule.html",
       "id": "study-capsule",
       "lang": "en",
       "md_path": "study/capsule.md",
-      "sha256_md": "b78ed9216e27480466e97078be307a7ae613e329056dbf0ea25b01ddb03fcb13",
+      "sha256_md": "65c288dce8eb9236f2ff12dc1e50ce378e986bd52c97871301cd156bb5bb09b4",
       "source_repo_path": "docs/study/capsule.md",
       "surface": "study",
       "tier": "normative",
       "title": "Anatomy of a capsule"
     },
     {
-      "approx_tokens_md": 247,
-      "bytes_md": 992,
+      "approx_tokens_md": 195,
+      "bytes_md": 783,
       "headings": [
         "# Contracts",
         "## Three statuses, one word reserved"
@@ -5506,15 +5533,15 @@
       "id": "study-contracts",
       "lang": "en",
       "md_path": "study/contracts.md",
-      "sha256_md": "e3f91258eee0b1911b9b8054f3ce49ceda338f657f2ef1dbefe070ff692d12bc",
+      "sha256_md": "1d14efbe0d91d93fe21b16293cdba493a5814d80da9bb78c7a9cf489423a131e",
       "source_repo_path": "docs/study/contracts.md",
       "surface": "study",
       "tier": "normative",
       "title": "Contracts"
     },
     {
-      "approx_tokens_md": 274,
-      "bytes_md": 1098,
+      "approx_tokens_md": 249,
+      "bytes_md": 993,
       "headings": [
         "# Capabilities"
       ],
@@ -5522,15 +5549,15 @@
       "id": "study-effects",
       "lang": "en",
       "md_path": "study/effects.md",
-      "sha256_md": "50a99ab91d8fd43746593870fd137880eb1fc327c1ace425720a471bf70ecd94",
+      "sha256_md": "9d2ef0261663451a14503af2805d9d607046bead1ad606e00d993d8ab6177bf6",
       "source_repo_path": "docs/study/effects.md",
       "surface": "study",
       "tier": "normative",
       "title": "Capabilities"
     },
     {
-      "approx_tokens_md": 264,
-      "bytes_md": 1058,
+      "approx_tokens_md": 230,
+      "bytes_md": 917,
       "headings": [
         "# How a phase closes"
       ],
@@ -5538,15 +5565,15 @@
       "id": "study-governance",
       "lang": "en",
       "md_path": "study/governance.md",
-      "sha256_md": "991cde361b168d5e38282db405327e25bc8260c6dd9b206e95673c18ad32fe73",
+      "sha256_md": "354e0efed72bbac968de45244086677cd5d56b6adfded2efba3a33ecbc3885b2",
       "source_repo_path": "docs/study/governance.md",
       "surface": "study",
       "tier": "normative",
       "title": "How a phase closes"
     },
     {
-      "approx_tokens_md": 420,
-      "bytes_md": 1685,
+      "approx_tokens_md": 392,
+      "bytes_md": 1569,
       "headings": [
         "# Limits of 0.9.x"
       ],
@@ -5554,15 +5581,15 @@
       "id": "study-limits",
       "lang": "en",
       "md_path": "study/limits.md",
-      "sha256_md": "e972ef62cf700604c0089da082b1d920dc8e55f2a1aab855202391d11952daa8",
+      "sha256_md": "b17479ffbb1a597a3c187059849480359d132c3fac63a53956acb10b16af7759",
       "source_repo_path": "docs/study/limits.md",
       "surface": "study",
       "tier": "normative",
       "title": "Limits of 0.9.x"
     },
     {
-      "approx_tokens_md": 515,
-      "bytes_md": 2065,
+      "approx_tokens_md": 487,
+      "bytes_md": 1951,
       "headings": [
         "# What AXIOM-0 is",
         "## The client",
@@ -5572,15 +5599,15 @@
       "id": "study-overview",
       "lang": "en",
       "md_path": "study/overview.md",
-      "sha256_md": "82f9141c77f691281b056305cb2bb49520bdc39bdd85b4dd6173c8e456432c90",
+      "sha256_md": "fce6700878b011ee603f6cc3ff9966553616a5ee44957aea01cb085bbf42d14b",
       "source_repo_path": "docs/study/overview.md",
       "surface": "study",
       "tier": "normative",
       "title": "What AXIOM-0 is"
     },
     {
-      "approx_tokens_md": 362,
-      "bytes_md": 1449,
+      "approx_tokens_md": 320,
+      "bytes_md": 1278,
       "headings": [
         "# What PROVED means",
         "## The obligations",
@@ -5590,32 +5617,33 @@
       "id": "study-proof",
       "lang": "en",
       "md_path": "study/proof.md",
-      "sha256_md": "c114a97c9ef6f88b84af6cc9db8a246cc76aeb470627f25adde84677f6abd4b0",
+      "sha256_md": "7d77c9b855ace68d668a5a16d2007c4bb3b0d8d2b295f668b1635ab51df8263b",
       "source_repo_path": "docs/study/proof.md",
       "surface": "study",
       "tier": "normative",
       "title": "What PROVED means"
     },
     {
-      "approx_tokens_md": 620,
-      "bytes_md": 2484,
+      "approx_tokens_md": 895,
+      "bytes_md": 3583,
       "headings": [
         "# Quickstart",
+        "## What to read first",
         "## Expected output"
       ],
       "html_path": "study/quickstart.html",
       "id": "study-quickstart",
       "lang": "en",
       "md_path": "study/quickstart.md",
-      "sha256_md": "e644bde751eb5bf9971a62ee4103314e9b24790b75c2bb58915c89f43e3358f2",
+      "sha256_md": "b2b1d5db617ce1a855f82e11286c90686501162c594eef8908b0d8e340aedae4",
       "source_repo_path": "docs/study/quickstart.md",
       "surface": "study",
       "tier": "normative",
       "title": "Quickstart"
     },
     {
-      "approx_tokens_md": 1028,
-      "bytes_md": 4161,
+      "approx_tokens_md": 1019,
+      "bytes_md": 4125,
       "headings": [
         "# Status",
         "## How to read a claim"
@@ -5624,24 +5652,25 @@
       "id": "study-status",
       "lang": "en",
       "md_path": "study/status.md",
-      "sha256_md": "5f270e627d2d89ca5c1c322455b35a379dfda5a7bf1e289b8417881479545250",
+      "sha256_md": "94f6d62d45b15925498a11941d9f953a6922736d0c667c59f10af50f388ccbfc",
       "source_repo_path": "docs/study/status.md",
       "surface": "study",
       "tier": "normative",
       "title": "Status"
     },
     {
-      "approx_tokens_md": 390,
-      "bytes_md": 1559,
+      "approx_tokens_md": 372,
+      "bytes_md": 1485,
       "headings": [
         "# Taint",
-        "## GATE is a proof, not a phrase"
+        "## GATE is a proof, not a phrase",
+        "## Paths that used to launder"
       ],
       "html_path": "study/taint.html",
       "id": "study-taint",
       "lang": "en",
       "md_path": "study/taint.md",
-      "sha256_md": "7f13319aa2e8718735c9cfcf0c8688ed3c89cbebdd4946e5524281e9a9e101bc",
+      "sha256_md": "fd9ebd258fde418d2b22916b96cac5d0a77f2d17113ab290deeceaea32085bc7",
       "source_repo_path": "docs/study/taint.md",
       "surface": "study",
       "tier": "normative",
@@ -5649,6 +5678,19 @@
     }
   ],
   "metadata": {
+    "agent_route": {
+      "archive": "/documentacao/",
+      "archive_lang": "pt",
+      "canonical": "/study/",
+      "canonical_lang": "en",
+      "language_switch": "every entry carries lang; do not switch language silently - state the lang actually loaded"
+    },
+    "canonical_endpoints": {
+      "agent_index": "https://verticecyber.github.io/AXIOM-0/agent-index.json",
+      "llms_normative_txt": "https://verticecyber.github.io/AXIOM-0/llms-normative.txt",
+      "llms_txt": "https://verticecyber.github.io/AXIOM-0/llms.txt",
+      "mirrors": "copies under /documentacao/ are byte-identical mirrors of the canonical endpoints, locked by test; never edit a mirror separately"
+    },
     "canonical_status": {
       "phases": [
         {
@@ -5810,6 +5852,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a0)"
     },
+    "counts_explained": "Two partitions of the same total (277): surfaces documentacao+study+examples=277; tiers normative+reference+archive+example=277. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {
@@ -5836,7 +5879,13 @@
       "37": "CLOSED_VERIFIED",
       "38": "PLANNED"
     },
-    "project": "AXIOM-0"
+    "project": "AXIOM-0",
+    "token_estimate": {
+      "estimator": "heuristic ceil(utf8_chars/4) per mirror (agent_mode.approx_tokens)",
+      "field": "approx_tokens_md",
+      "note": "NOT a BPE tokenizer; relative budget/comparison guide only",
+      "tokenizer": null
+    }
   },
   "schema_version": 1,
   "status": "Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED"

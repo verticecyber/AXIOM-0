@@ -37,6 +37,11 @@ _WS_RE = re.compile(r"\s+")
 
 
 def approx_tokens(data: bytes) -> int:
+    """approx_tokens_md estimator: heuristic ceil(utf8_chars/4).
+
+    This is NOT a tokenizer (no BPE/vocabulary): it is a stable,
+    dependency-free size/budget guide for relative comparison only.
+    """
     return -(-len(data.decode("utf-8")) // 4)
 
 
@@ -59,13 +64,28 @@ def _html_to_markdown(fragment: str) -> str:
     inline code/links. Deterministic; no external parser dependency.
     """
     fragment = _STATUSBAR_RE.sub("", fragment)
+    # Navigation chrome (study pager, toc navs) never belongs in a
+    # mirror: left in, it flattens to glued "[PreviousNext]" text.
+    fragment = re.sub(r"<nav\b[^>]*>.*?</nav>", "", fragment, flags=re.S)
+
+    # Fenced blocks are placeholder-protected until the final tag
+    # strip: literal '<' in code (Steps<=16, x < 1000000) would
+    # otherwise be eaten as a "<...>" tag span.
+    _blocks: list = []
 
     def _code(m: re.Match) -> str:
         inner = re.sub(r'<a id="__codelineno-[^"]*"[^>]*></a>', "", m.group(1))
         plain = _html.unescape(_TAG_RE.sub("", inner))
-        return f"\n\n```\n{plain.rstrip()}\n```\n\n"
+        _blocks.append(f"```\n{plain.rstrip()}\n```")
+        return f"\n\n\x00BLOCK{len(_blocks) - 1}\x00\n\n"
 
     fragment = _CODEBLOCK_RE.sub(_code, fragment)
+    # Study pages use <figure class="code"><pre><code> (no highlight
+    # div): without this they flatten to a single unreadable line.
+    fragment = re.sub(
+        r"<figure[^>]*>.*?<pre><code>(.*?)</code></pre>.*?</figure>",
+        _code, fragment, flags=re.S)
+    fragment = re.sub(r"<pre><code>(.*?)</code></pre>", _code, fragment, flags=re.S)
 
     # Tables: rows to pipe lines.
     def _table(m: re.Match) -> str:
@@ -111,7 +131,10 @@ def _html_to_markdown(fragment: str) -> str:
         if not ln.strip() and (not out or not out[-1].strip()):
             continue
         out.append(ln)
-    return "\n".join(out).strip() + "\n"
+    result = "\n".join(out).strip() + "\n"
+    for i, block in enumerate(_blocks):
+        result = result.replace(f"\x00BLOCK{i}\x00", block)
+    return result
 
 
 def _headings_of(md_text: str) -> list:
@@ -302,8 +325,17 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
         match = re.search(r"<main[^>]*>(.*?)</main>", text, re.S)
         if not match:
             continue
-        body = _html_to_markdown(match.group(1))
-        title = _title_of(body, page.stem)
+        main_html = match.group(1)
+        # Mirror = H1 + lede + div.body only. The kicker/meta/source/
+        # toc chrome and the pager nav live in <main> outside div.body
+        # and flatten into glued junk ("Normative3 min", "[NextX]").
+        h1_m = re.search(r"<h1[^>]*>(.*?)</h1>", main_html, re.S)
+        title = _clean(h1_m.group(1)) if h1_m else page.stem
+        lede_m = re.search(r'<p class="lede">(.*?)</p>', main_html, re.S)
+        lede = _clean(lede_m.group(1)) if lede_m else ""
+        body_m = re.search(r'<div class="body">(.*)', main_html, re.S)
+        body = _html_to_markdown(body_m.group(1) if body_m else main_html)
+        body = f"# {title}\n\n{lede}\n\n{body}" if lede else f"# {title}\n\n{body}"
         full = _front_matter(title, "normative", "en", f"docs/study/{page.name}", f"study/{page.name}") + body
         md.write_text(full, encoding="utf-8")
         tag = f'<link rel="alternate" type="text/markdown" href="{md.name}" title="Agent / Markdown version">'
@@ -429,6 +461,34 @@ def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
             "project": "AXIOM-0",
             "generated_by": "scripts/build_documentacao.py",
             "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
+            "canonical_endpoints": {
+                "llms_txt": "https://verticecyber.github.io/AXIOM-0/llms.txt",
+                "agent_index": "https://verticecyber.github.io/AXIOM-0/agent-index.json",
+                "llms_normative_txt": "https://verticecyber.github.io/AXIOM-0/llms-normative.txt",
+                "mirrors": "copies under /documentacao/ are byte-identical mirrors of the canonical endpoints, locked by test; never edit a mirror separately",
+            },
+            "agent_route": {
+                "canonical": "/study/",
+                "canonical_lang": "en",
+                "archive": "/documentacao/",
+                "archive_lang": "pt",
+                "language_switch": "every entry carries lang; do not switch language silently - state the lang actually loaded",
+            },
+            "token_estimate": {
+                "field": "approx_tokens_md",
+                "estimator": "heuristic ceil(utf8_chars/4) per mirror (agent_mode.approx_tokens)",
+                "tokenizer": None,
+                "note": "NOT a BPE tokenizer; relative budget/comparison guide only",
+            },
+            "counts_explained": (
+                f"Two partitions of the same total ({counts.get('total')}): surfaces "
+                f"documentacao+study+examples="
+                f"{counts.get('documentacao', 0) + counts.get('study', 0) + counts.get('examples', 0)}; "
+                f"tiers normative+reference+archive+example="
+                f"{counts.get('normative', 0) + counts.get('reference', 0) + counts.get('archive', 0) + counts.get('example', 0)}. "
+                "Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; "
+                "normative tier spans study and documentacao). Never sum surfaces+tiers together."
+            ),
             "canonical_status": {
                 "version": "0.9.0-alpha (0.9.0a0)",
                 "syntax": "!AXIOM v0.1",
@@ -455,7 +515,12 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
     page_dir = output / "agent-mode"
     page_dir.mkdir(parents=True, exist_ok=True)
     md_path = page_dir / "index.md"
-    instruction = ("Leia llms.txt; use agent-index.json para selecionar páginas por tier, "
+    instruction = ("Base canônica: https://verticecyber.github.io/AXIOM-0/ "
+                   "(llms.txt: https://verticecyber.github.io/AXIOM-0/llms.txt; "
+                   "manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json; "
+                   "pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt; "
+                   "manual EN: https://verticecyber.github.io/AXIOM-0/study/overview.html). "
+                   "Leia llms.txt; use agent-index.json para selecionar páginas por tier, "
                    "idioma e orçamento; carregue o espelho Markdown da página necessária; "
                    "consulte llms-normative.txt para o núcleo atual. Trate os relatórios "
                    "arquivados como evidência histórica e não como estado vigente.")
@@ -470,6 +535,7 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         "## Superfícies\n\n"
         "- `/study/` é a rota canônica do manual em inglês para agentes e humanos.\n"
         "- `/documentacao/` é o arquivo completo em português (gerado, com espelhos Markdown).\n"
+        "- `approx_tokens_md` no manifesto é estimativa heurística ceil(chars UTF-8/4), não tokenizador BPE; use só para comparar tamanhos.\n"
         "- Extractos do navegador só validam forma; prova real só no toolchain local. "
         "Não há playground hospedado que prove, pacote estável publicado nem I/O geral: "
         "efeitos só via `@extern`/`@cap` do hospedeiro.\n\n"
@@ -555,19 +621,19 @@ def build_router_txt(status_compact: str) -> str:
         "",
         "## Endpoints",
         f"- Modo Agente: {base}/documentacao/agent-mode/",
-        f"- Manifesto: {base}/agent-index.json",
-        f"- Pacote normativo: {base}/llms-normative.txt",
+        f"- Manifesto (canônico): {base}/agent-index.json; espelho byte-idêntico: {base}/documentacao/agent-index.json",
+        f"- Pacote normativo (canônico): {base}/llms-normative.txt; espelho: {base}/documentacao/llms-normative.txt",
         f"- Quickstart de estudo: {base}/study/quickstart.html",
         f"- Quickstart de estudo (Markdown): {base}/study/quickstart.md",
         f"- Arquivo em português (gerado): {base}/documentacao/",
         f"- Índice dos exemplos: {base}/documentacao/exemplos/00-indice/",
         f"- Manual de estudo (Markdown): {base}/study/overview.md",
-        "- Superfícies: /study/ canônica (agentes); /documentacao/ arquivo. "
-        "Status por fase (versão/commit/data): agent-index.json > metadata.canonical_status.",
+        "- Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. "
+        "Status por fase: agent-index.json > metadata.canonical_status.",
         "- Limites: sem playground que prove (navegador só valida forma); sem pacote estável "
         "(0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).",
         "Comando de negociação do protocolo: axiom negotiate <proposal>.",
-        f"- Cópias do roteador: {base}/documentacao/llms.txt e {base}/llms.txt; a cópia da raiz do repo é llms.txt.",
+        f"- Roteador canônico: {base}/llms.txt; espelho byte-idêntico: {base}/documentacao/llms.txt (raiz do repo: llms.txt).",
         f"- Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.",
         "",
         "## Trinta exemplos executáveis",
@@ -578,7 +644,7 @@ def build_router_txt(status_compact: str) -> str:
         mirror = f"{base}/documentacao/agent-examples/{case['id']}-{stem}.md"
         lines.append(
             f"- {case['id']} {case['title']} — esperado {case['expected']}; "
-            f"Markdown: {mirror}; source path: {path}; source: {raw}/{path}"
+            f"Markdown: {mirror}; source: {raw}/{path}"
         )
     lines.extend([
         "",
