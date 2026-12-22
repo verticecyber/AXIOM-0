@@ -48,3 +48,12 @@ A reauditoria independente ainda está pendente. Não validei um deploy remoto d
 ## Estado final requerido
 
 **Fase 37: `READY_FOR_REAUDIT`.** `CLOSED_VERIFIED` permanece vedado até reauditoria independente. Nenhuma fase posterior foi promovida por esta entrega.
+
+## Rodada corretiva (BF37-PEER-01/02, veredito R1 arquivado)
+
+A re-auditoria peer R1 sobre `6d6278c7` **reprovou** a rodada com dois bloqueadores, ambos reproduzidos e corrigidos nesta rodada corretiva sobre o `origin/main` então atual (`4d3bdf79` público + entrega F37, ancestralidade conferida):
+
+- **BF37-PEER-01 (builder não-idempotente):** `generate_study_mirrors` removia o `<link rel="alternate">` anterior, mas não o `<link rel="stylesheet" ...agent-mode.css>` — cada build acumulava mais um link por página de estudo (40 commitados × 13 páginas). Correção: a regex de remoção anterior agora cobre também o stylesheet (e nav/script já eram removidos); regeneração deixa **exatamente 1** link de CSS, 1 alternate, 1 nav e 1 script por página. Contraprovas permanentes: `test_study_pages_carry_exactly_one_agent_injection` (contagens exatas) e `test_builder_twice_leaves_tree_clean` (duas execuções do builder sobre a árvore commitada exigindo snapshot idêntico — zero drift).
+- **BF37-PEER-02 (sitemap lastmod):** o `<lastmod>` de `comece/visao-geral/` vinha do commit que tocou a fonte, posterior ao build do executor — o gate F26 falhava sobre clone limpo do HEAD publicado. Correção: regeneração já sobre a base publicada (o commit corretivo carrega o sitemap com a data do último toque real da fonte); travado ao reexecutar a suíte completa sobre o HEAD final (gate F26 verde em clone limpo é o critério da re-auditoria).
+
+Veredito integral arquivado em `AX-PHASE37-002_VEREDITO_PEER_R1.md`. A fase permanece `READY_FOR_REAUDIT` sobre o novo HEAD corretivo; `CLOSED_VERIFIED` vedado até re-auditoria independente; Fase 38 PLANNED.

@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import sys
 import pathlib
 import re
 import shutil
@@ -250,6 +251,55 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         result = subprocess.run([node, "-e", harness, str(js_path)],
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_study_pages_carry_exactly_one_agent_injection(self):
+        # BF37-PEER-01: the study mirror generator must be idempotent
+        # — exactly one alternate link, one agent-mode.css link and
+        # one agent-mode nav/script per study page, any number of runs.
+        for page in sorted((DOCS / "study").glob("*.html")):
+            if page.name == "index.html":
+                continue
+            text = page.read_text(encoding="utf-8")
+            self.assertEqual(text.count("agent-mode.css"), 1, page.name)
+            self.assertEqual(text.count('rel="alternate" type="text/markdown"'), 1, page.name)
+            self.assertEqual(text.count('class="agent-mode"'), 1, page.name)
+            self.assertEqual(text.count("agent-mode.js"), 1, page.name)
+
+    def test_builder_twice_leaves_tree_clean(self):
+        # BF37-PEER-01/02: running the builder twice over the
+        # committed tree must be a no-op (idempotent injections and
+        # a sitemap already dated from the published base).
+        import os
+
+        def _snapshot():
+            out = {}
+            for root, dirs, files in os.walk(ROOT):
+                rel_root = os.path.relpath(root, ROOT)
+                dirs[:] = [d for d in dirs
+                           if d not in (".git", ".docs-build", ".venv", "__pycache__")]
+                for fn in files:
+                    if fn.endswith((".html", ".md", ".txt", ".json", ".css", ".js", ".xml")):
+                        p = os.path.join(root, fn)
+                        with open(p, "rb") as fh:
+                            out[os.path.relpath(p, ROOT)] = fh.read()
+            return out
+
+        before = _snapshot()
+        builder = str(ROOT / "scripts" / "build_documentacao.py")
+        env = dict(os.environ)
+        proc = subprocess.run(
+            [sys.executable, builder],
+            capture_output=True, text=True, timeout=600, cwd=str(ROOT), env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        after = _snapshot()
+        drift = sorted(k for k in set(before) | set(after)
+                       if before.get(k) != after.get(k))
+        self.assertEqual(drift, [], f"builder not idempotent; drifted: {drift[:10]}")
+        proc = subprocess.run(
+            [sys.executable, builder],
+            capture_output=True, text=True, timeout=600, cwd=str(ROOT), env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        self.assertEqual(_snapshot(), after)
 
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(

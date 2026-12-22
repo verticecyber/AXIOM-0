@@ -305,7 +305,10 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
         full = _front_matter(title, "normative", "en", f"docs/study/{page.name}", page.name) + body
         md.write_text(full, encoding="utf-8")
         tag = f'<link rel="alternate" type="text/markdown" href="{md.name}" title="Agent / Markdown version">'
-        text = re.sub(r'<link rel="alternate" type="text/markdown"[^>]*>\s*', "", text)
+        # Remove whole prior injection LINES (leading indent + tag +
+        # trailing newline) so re-runs are byte-idempotent.
+        text = re.sub(r'[ \t]*<link rel="alternate" type="text/markdown"[^>]*>\n?', "", text)
+        text = re.sub(r'[ \t]*<link rel="stylesheet" href="[^"]*agent-mode\.css">\n?', "", text)
         text = text.replace("</head>", f"  {tag}\n<link rel=\"stylesheet\" href=\"../agent-mode.css\">\n</head>", 1)
         controls = (
             f'<nav class="agent-mode" aria-label="Agent reading mode">'
@@ -315,9 +318,9 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
             f'<button type="button" data-agent-copy="{md.name}" hidden>Copiar Markdown</button>'
             f'<span data-agent-copy-status aria-live="polite"></span></nav>'
         )
-        text = re.sub(r'<nav class="agent-mode"[^>]*>.*?</nav>', "", text, flags=re.S)
+        text = re.sub(r'[ \t]*<nav class="agent-mode"[^>]*>.*?</nav>\n?', "", text, flags=re.S)
         text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + controls, text, count=1, flags=re.I)
-        text = re.sub(r'<script src="[^"]*agent-mode\.js" defer></script>\s*', "", text)
+        text = re.sub(r'[ \t]*<script src="[^"]*agent-mode\.js" defer></script>\n?', "", text)
         text = text.replace("</body>", '<script src="../agent-mode.js" defer></script>\n</body>', 1)
         page.write_text(text, encoding="utf-8")
         data = md.read_bytes()
