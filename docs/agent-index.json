@@ -3928,8 +3928,8 @@
       "title": "AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)"
     },
     {
-      "approx_tokens_md": 39638,
-      "bytes_md": 162403,
+      "approx_tokens_md": 40295,
+      "bytes_md": 165105,
       "headings": [
         "# AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)",
         "## 1. Ponto de Partida Consolidado (Onde Estamos Hoje)",
@@ -3976,7 +3976,7 @@
       "id": "projeto-ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github-index",
       "lang": "pt",
       "md_path": "documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/index.md",
-      "sha256_md": "b68b3e9cabee689a0e9b590ccb363a640c1259bad62085e87e341ef2101464db",
+      "sha256_md": "eb53a18d96b38cf591bd2d38b1a24d689151df1eaaf275a207d33b704dcfad5d",
       "source_repo_path": "docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md",
       "surface": "documentacao",
       "tier": "archive",
