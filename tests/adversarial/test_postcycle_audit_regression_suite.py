@@ -243,13 +243,13 @@ class TestPostCycleAudit(unittest.TestCase):
             "<td>26 · AX-TIER-FIDELITY</td>",
             "<td>35 · AX-DOC-EXAMPLES</td><td>Complete documentation and thirty real use cases</td><td>Closed (Verified)</td>",
             "<td>36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>Closed (Verified)</td>",
-            "<td>37 · AX-AGENT-MODE</td><td>Agent-first documentation surfaces and clean Markdown mirrors</td><td>Ready for Reaudit</td>",
+            "<td>37 · AX-AGENT-MODE</td><td>Agent-first documentation surfaces and clean Markdown mirrors</td><td>Closed (Verified)</td>",
         ):
             self.assertIn(row, status)
         live_llms = read("docs/llms.txt")
         self.assertNotIn("may lag", live_llms)
         self.assertNotIn("generated 2026-12-13", live_llms)
-        self.assertIn("Phases 17-36 CLOSED_VERIFIED", live_llms)
+        self.assertIn("Phases 17-37 CLOSED_VERIFIED", live_llms)
         self.assertIn("documentacao/llms.txt", live_llms)
         self.assertIn("documentacao/exemplos/00-indice/", live_llms)
         # F36 remains closed; the only current READY state is Phase 37.
@@ -257,7 +257,7 @@ class TestPostCycleAudit(unittest.TestCase):
             _text = read(_surf)
             self.assertNotIn("Phase 36 READY_FOR_REAUDIT", _text, _surf)
             if _surf != "AGENTS.md":
-                self.assertIn("Phase 37 READY_FOR_REAUDIT", _text, _surf)
+                self.assertIn("Phase 38 PLANNED", _text, _surf)
         # No F36-as-READY leak (the generic protocol term in prose is
         # legitimate documentation of the lifecycle, not a status).
         self.assertNotIn("36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>READY_FOR_REAUDIT</td>", status)

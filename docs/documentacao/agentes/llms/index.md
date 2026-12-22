@@ -11,8 +11,8 @@ html: agentes/llms/index.html
 ```
 # AXIOM-0 — llms.txt
 
-Status: Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT
-Phases 17-36 CLOSED_VERIFIED; Phase 37 READY_FOR_REAUDIT.
+Status: Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED
+Phases 17-37 CLOSED_VERIFIED; Phase 38 PLANNED.
 Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 
 ## Ordem de leitura
@@ -66,5 +66,5 @@ Comando de negociação do protocolo: axiom negotiate .
 ## Limites de evidência
 - PROVED significa prova formal executada conforme o contrato da fase.
 - O manifesto informa tier e integridade; hash não prova correção semântica.
-- Fase 37 aguarda re-auditoria independente; não declarar CLOSED_VERIFIED.
+- Fase 38 PLANNED; nenhuma fase declara CLOSED_VERIFIED sem re-auditoria independente.
 ```

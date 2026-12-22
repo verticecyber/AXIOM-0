@@ -254,7 +254,7 @@ class TestPhase36SiteTruth(unittest.TestCase):
             self.assertIn("87422bc9f3132019be34397a1f5dee6047ceef29", _text, _name)
             self.assertIn("llms.txt", _text, _name)
         self.assertIn("Fase 37 CLOSED_VERIFIED", _surfaces["STATUS_LINE"])
-        self.assertIn("Fase 37 CLOSED_VERIFIED", _surfaces["GOV"])
+        self.assertIn("Fase 36 CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("search_index", _surfaces["REPORT"])
         _verdict = read("docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md")
         self.assertIn("CLOSED_VERIFIED", _verdict)

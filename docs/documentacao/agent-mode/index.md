@@ -8,7 +8,7 @@ html: agent-mode/index.html
 
 # Modo Agente do AXIOM-0
 
-Status: Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT
+Status: Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED
 
 Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote normativo contém o estudo, as referências ativas e os 30 exemplos; o arquivo de auditoria histórica fica fora do pacote.
 

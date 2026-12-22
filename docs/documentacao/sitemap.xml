@@ -6,11 +6,11 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/agents/</loc>
-         <lastmod>2026-12-21</lastmod>
+         <lastmod>2026-12-22</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/llms/</loc>
-         <lastmod>2026-12-21</lastmod>
+         <lastmod>2026-12-22</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/mcp-lsp-query/</loc>
@@ -557,6 +557,10 @@
          <lastmod>2026-12-22</lastmod>
     </url>
     <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase37/ax-phase37-003-veredito-peer-r2/</loc>
+         <lastmod>2026-12-22</lastmod>
+    </url>
+    <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/</loc>
          <lastmod>2026-12-14</lastmod>
     </url>
@@ -618,7 +622,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/readme/</loc>
-         <lastmod>2026-12-21</lastmod>
+         <lastmod>2026-12-22</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/seguranca/</loc>
@@ -626,7 +630,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/status/</loc>
-         <lastmod>2026-12-21</lastmod>
+         <lastmod>2026-12-22</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/visao-geral/</loc>
@@ -674,7 +678,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/</loc>
-         <lastmod>2026-12-21</lastmod>
+         <lastmod>2026-12-22</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/</loc>
@@ -738,7 +742,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/</loc>
-         <lastmod>2026-12-21</lastmod>
+         <lastmod>2026-12-22</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/</loc>
@@ -762,7 +766,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/site-blueprint/</loc>
-         <lastmod>2026-12-21</lastmod>
+         <lastmod>2026-12-22</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/referencia/axiom-primer/</loc>

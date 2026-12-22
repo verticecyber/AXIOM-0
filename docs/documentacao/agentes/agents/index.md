@@ -8,7 +8,7 @@ html: agentes/agents/index.html
 
 # AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
 
-Status: Phases 17-36 CLOSED_VERIFIED; Phase 37 PLANNED. Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded.
+Status: Phases 17-37 CLOSED_VERIFIED; Phase 38 PLANNED. Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded. Phase 37 (AX-AGENT-MODE) closed by independent peer re-audit R2 on 59123bd4b9cef034b3802cd131a22e59484b53bf (verdict archived in docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md; mandatory AGENTS.md status correction applied in this promotion).
 
 - Read spec/SPEC_v0.9_Semantic_Draft.md for the normative Int64, UInt*, Decimal, Float32/64, taint, and error-code (1001..1021) semantics.
 

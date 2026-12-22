@@ -593,10 +593,10 @@ Documentação gerada (docs/documentacao/): estado factual (rodada corretiva 6, 
 
 ## Fase 37: AX-AGENT-MODE — Modo Agente da documentação
 
-- Status: READY_FOR_REAUDIT. A implementação e os gates locais foram entregues; CLOSED_VERIFIED requer re-auditoria independente.
+- Status: CLOSED_VERIFIED — aprovada por reauditoria peer independente R2 do HEAD 59123bd4b9cef034b3802cd131a22e59484b53bf (veredito: docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md; correção obrigatória do AGENTS.md aplicada na promoção).
 
 - Superfícies: llms.txt sincronizado em raiz do repositório, raiz do Pages e documentação; agent-index.json versionado; pacote llms-normative.txt; Markdown alternativo para landing, estudo e todas as páginas HTML de conteúdo; os trinta casos .ax; página Modo Agente com endpoints e instrução copiável.
 
 - Aceite verificável: manifesto valida schema, paths, contagens, bytes, SHA-256 e tokens aproximados por caracteres; alternates e hrefs internos resolvem; os 30 blocos .ax preservam bytes; bundle exclui páginas de arquivo e respeita o orçamento de bytes; UI mantém links sem JavaScript e habilita cópia após carregar o script; duas gerações limpas produzem árvores idênticas; builder strict e regressões F35/F36/postcycle passam sem skip.
 
-- Limites: publicação/deploy ao GitHub Pages e teste visual em navegador não integram a validação local. Ver evidência e comandos em docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md.
+- Limites: publicação/deploy ao GitHub Pages e leitura direta do clipboard do sistema operacional não integram a validação local. Ver evidência e comandos em docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md. Fase 38 PLANNED.
