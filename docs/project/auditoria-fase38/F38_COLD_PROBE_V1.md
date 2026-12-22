@@ -1,0 +1,7 @@
+# F38 — contrato da sonda fria v1
+
+A sessão real começa com URL raiz ou llms.txt, ferramentas liberadas e o enunciado da tarefa F38. Um avaliador externo preserva o contexto entregue, tempos, chamadas, sujeitos e recibos brutos. O validador scripts/f38_cold_probe.py validate --receipt baseline.json verifica schema e coerência declarada. A validação exige reexecução independente dos artefatos e não converte fixture em evidência de modelo real.
+
+O recibo carrega os campos definidos em required do validador, incluindo HEAD, data, ambiente, modelo e adaptador, URLs e idiomas, sujeitos com hashes, resultados e testemunha, TTFP, tokens e fonte, turnos de reparo, chamadas, falhas e limites. Tokens indisponíveis são registrados como unavailable com justificativa. Cada URL é um objeto com url, status e lang.
+
+O campo kind diferencia fixture e real. O resultado da validação do schema não afirma que uma sessão existiu. O baseline de adoção só é atendido por sessão real com evidências brutas verificáveis.
