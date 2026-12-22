@@ -3,7 +3,7 @@ title: axiom0_v0.1.gbnf
 tier: reference
 lang: pt
 source: spec/axiom0_v0.1.gbnf
-html: referencia/axiom0-gbnf/index.html
+html: documentacao/referencia/axiom0-gbnf/index.html
 ---
 
 # axiom0_v0.1.gbnf

@@ -452,6 +452,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#saida-esperada-copiavel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saída esperada (copiável)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7928,6 +7939,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#saida-esperada-copiavel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saída esperada (copiável)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7970,6 +7992,59 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/casos_de_uso/08_soma_transbordante_rejeitada.ax<span class="w"> </span>--json<span class="w">   </span><span class="c1"># rejeição correta, com testemunha</span>
 </code></pre></div>
 <p>A seção <strong>Exemplos práticos</strong> deste site apresenta cada caso com problema real, código-fonte exato, comando de verificação e a garantia provada.</p>
+<h2 id="saida-esperada-copiavel">Saída esperada (copiável)<a class="headerlink" href="#saida-esperada-copiavel" title="Permanent link">&para;</a></h2>
+<p>Sucesso — <code>axiom check examples/casos_de_uso/01_soma_limitada.ax --json</code> termina com código 0:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  "status": "PROVED",
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  "verification_status": "PROVED",
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  "assurance_kind": "formal",
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  "capsules": [
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    {
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>      "target": "#soma_limitada",
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>      "hash": "#h3_deeef012a7c114a003a5ecca2f64c2a1",
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>      "engine": "Z3-QF_BV",
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>      "tier": "SMT_PROVED",
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>      "obligations": 4,
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>      "tests_passed": 1,
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>      "status": "PROVED",
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>      "assurance_kind": "formal",
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>      "properties_checked": 1,
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>      "properties_instrumented": 1,
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>      "samples_checked": 0
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    }
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>  ],
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>  "declassify_audit": []
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>}
+</code></pre></div>
+<p>Rejeição correta — <code>axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json</code> termina com código 1, <code>status</code> <code>PARTIAL_REJECTED</code> no lote e uma testemunha de overflow no delta:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>{
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  "status": "PARTIAL_REJECTED",
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  "stage": "BATCH_PARTIAL_REJECTED",
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  "target": "#soma_transbordante",
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  "hash": "#h3_23109711b7934501e05655e15a10c400",
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  "delta": "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)\nSTAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)\nVIOLATED: Int64 ADD overflow reachable (trap 1005)\nAT_REG:   %soma = ADD [a, b]\nWITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}\nFAULT_SLICE: ['%soma = ADD [a, b]']\nPINNED_TEST: TEST: [6899514627776313310, 6953558821021546021] =&gt; &lt;EXPECTED_OUT&gt; /* observed failing OUT=SMT_ARITH_OVERFLOW_CHECK; replace with expected */",
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  "capsules": [
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    {
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>      "target": "#soma_transbordante",
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>      "hash": "#h3_23109711b7934501e05655e15a10c400",
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>      "engine": "Z3-QF_BV",
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>      "tier": "SMT_PROVED",
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>      "obligations": 2,
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>      "tests_passed": 0,
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>      "status": "REJECTED",
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>      "assurance_kind": "formal",
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>      "properties_checked": 0,
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>      "properties_instrumented": 0,
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>      "samples_checked": 0
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    }
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>  ]
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>}
+</code></pre></div>
+<p>Execução — <code>axiom run examples/casos_de_uso/01_soma_limitada.ax --ints "40,2"</code> termina com código 0. A linha <code>OUTCOME</code> é estável; <code>CACHE</code> e <code>LATENCY</code> variam entre execuções:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">!AXIOM</span><span class="o">-</span><span class="n">TELEMETRY</span><span class="w"> </span><span class="n">v0.1</span>
+<span class="n">TARGET</span><span class="p">:</span><span class="w">     </span><span class="nd">@node</span><span class="w"> </span><span class="nf">#soma_limitada</span><span class="w"> </span><span class="p">(</span><span class="nf">#h3_deeef012a7c114a003a5ecca2f64c2a1</span><span class="p">)</span>
+<span class="n">OUTCOME</span><span class="p">:</span><span class="w">    </span><span class="n">OK</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">raw</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="o">=</span><span class="n">NONE</span><span class="p">)</span>
+</code></pre></div>
 
 
 

@@ -3,7 +3,7 @@ title: Veredito peer — Fase 37 (AX-AGENT-MODE), re-auditoria R2
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md
-html: arquivo/auditoria-fase37/ax-phase37-003-veredito-peer-r2/index.html
+html: documentacao/arquivo/auditoria-fase37/ax-phase37-003-veredito-peer-r2/index.html
 ---
 
 # Veredito peer — Fase 37 (AX-AGENT-MODE), re-auditoria R2

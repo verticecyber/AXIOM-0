@@ -3,7 +3,7 @@ title: Máximo entre dois valores sem desvio
 tier: example
 lang: pt
 source: examples/casos_de_uso/04_maximo.ax
-html: agent-examples/04-04_maximo/index.html
+html: documentacao/agent-examples/04-04_maximo/index.html
 ---
 
 # Máximo entre dois valores sem desvio

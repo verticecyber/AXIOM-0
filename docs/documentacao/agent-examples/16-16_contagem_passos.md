@@ -3,7 +3,7 @@ title: Contagem de passos com invariante
 tier: example
 lang: pt
 source: examples/casos_de_uso/16_contagem_passos.ax
-html: agent-examples/16-16_contagem_passos/index.html
+html: documentacao/agent-examples/16-16_contagem_passos/index.html
 ---
 
 # Contagem de passos com invariante

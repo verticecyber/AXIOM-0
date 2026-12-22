@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 33 (AX-TRANSPORT-REAL)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase33/PROMPT_VALIDACAO_F33.md
-html: arquivo/auditoria-fase33/prompt-validacao-f33/index.html
+html: documentacao/arquivo/auditoria-fase33/prompt-validacao-f33/index.html
 ---
 
 # Prompt de validação — Fase 33 (AX-TRANSPORT-REAL)

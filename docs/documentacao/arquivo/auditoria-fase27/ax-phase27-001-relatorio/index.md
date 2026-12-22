@@ -3,7 +3,7 @@ title: AX-PHASE27-001 — Entrega da Fase 27 (AX-FUZZ-PROPERTY)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase27/AX-PHASE27-001_RELATORIO.md
-html: arquivo/auditoria-fase27/ax-phase27-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase27/ax-phase27-001-relatorio/index.html
 ---
 
 # AX-PHASE27-001 — Entrega da Fase 27 (AX-FUZZ-PROPERTY)

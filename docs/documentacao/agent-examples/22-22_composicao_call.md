@@ -3,7 +3,7 @@ title: Composição de nós via CALL
 tier: example
 lang: pt
 source: examples/casos_de_uso/22_composicao_call.ax
-html: agent-examples/22-22_composicao_call/index.html
+html: documentacao/agent-examples/22-22_composicao_call/index.html
 ---
 
 # Composição de nós via CALL

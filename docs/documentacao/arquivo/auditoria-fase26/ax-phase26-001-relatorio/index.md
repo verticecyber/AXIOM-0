@@ -3,7 +3,7 @@ title: Relatório Técnico — Fase 26 (AX-TIER-FIDELITY) — READY_FOR_REAUDIT
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-001_RELATORIO.md
-html: arquivo/auditoria-fase26/ax-phase26-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-001-relatorio/index.html
 ---
 
 # Relatório Técnico — Fase 26 (AX-TIER-FIDELITY) — READY_FOR_REAUDIT

@@ -3,7 +3,7 @@ title: AX-PHASE36-001 — Entrega da Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase36/AX-PHASE36-001_RELATORIO.md
-html: arquivo/auditoria-fase36/ax-phase36-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase36/ax-phase36-001-relatorio/index.html
 ---
 
 # AX-PHASE36-001 — Entrega da Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)

@@ -3,7 +3,7 @@ title: Security & Adversarial Remediation Status (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/security.md
-html: verificacao/security/index.html
+html: documentacao/verificacao/security/index.html
 ---
 
 # Security & Adversarial Remediation Status (0.9.0-alpha)

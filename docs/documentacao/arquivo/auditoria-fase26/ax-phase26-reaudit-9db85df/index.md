@@ -3,7 +3,7 @@ title: Reauditoria adversarial — Fase 26, rodada corretiva 2
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_9DB85DF.md
-html: arquivo/auditoria-fase26/ax-phase26-reaudit-9db85df/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-9db85df/index.html
 ---
 
 # Reauditoria adversarial — Fase 26, rodada corretiva 2

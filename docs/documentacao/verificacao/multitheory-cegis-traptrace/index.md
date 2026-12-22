@@ -3,7 +3,7 @@ title: Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.
 tier: reference
 lang: pt
 source: docs/multitheory-cegis-traptrace.md
-html: verificacao/multitheory-cegis-traptrace/index.html
+html: documentacao/verificacao/multitheory-cegis-traptrace/index.html
 ---
 
 # Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)

@@ -3,7 +3,7 @@ title: Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
 tier: reference
 lang: pt
 source: docs/numeric-and-fuel.md
-html: linguagem/numeric-and-fuel/index.html
+html: documentacao/linguagem/numeric-and-fuel/index.html
 ---
 
 # Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)

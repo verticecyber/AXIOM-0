@@ -3,7 +3,7 @@ title: Internal Fault-Injection Checks (evals/run_evals.py)
 tier: reference
 lang: pt
 source: docs/evals.md
-html: verificacao/evals/index.html
+html: documentacao/verificacao/evals/index.html
 ---
 
 # Internal Fault-Injection Checks (evals/run_evals.py)

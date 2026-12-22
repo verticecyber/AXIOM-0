@@ -3,7 +3,7 @@ title: AX-PHASE26-016 — Correção do gate de docs (rodada 15)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-016_RODADA15_RELATORIO.md
-html: arquivo/auditoria-fase26/ax-phase26-016-rodada15-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-016-rodada15-relatorio/index.html
 ---
 
 # AX-PHASE26-016 — Correção do gate de docs (rodada 15)

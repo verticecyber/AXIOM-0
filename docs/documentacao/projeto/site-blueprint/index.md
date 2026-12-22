@@ -3,7 +3,7 @@ title: AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playgroun
 tier: archive
 lang: pt
 source: docs/project/SITE_BLUEPRINT.md
-html: projeto/site-blueprint/index.html
+html: documentacao/projeto/site-blueprint/index.html
 ---
 
 # AXIOM-0 — Blueprint do site (GitHub Pages) + documentação + playground

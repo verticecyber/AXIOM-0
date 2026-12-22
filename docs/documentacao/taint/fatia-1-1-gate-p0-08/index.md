@@ -3,7 +3,7 @@ title: FATIA-1-1-gate-p0-08
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-1-1-gate-p0-08.md
-html: taint/fatia-1-1-gate-p0-08/index.html
+html: documentacao/taint/fatia-1-1-gate-p0-08/index.html
 ---
 
 # FATIA-1-1-gate-p0-08

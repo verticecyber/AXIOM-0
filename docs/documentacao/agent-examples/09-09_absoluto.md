@@ -3,7 +3,7 @@ title: Valor absoluto por seleção aritmética
 tier: example
 lang: pt
 source: examples/casos_de_uso/09_absoluto.ax
-html: agent-examples/09-09_absoluto/index.html
+html: documentacao/agent-examples/09-09_absoluto/index.html
 ---
 
 # Valor absoluto por seleção aritmética

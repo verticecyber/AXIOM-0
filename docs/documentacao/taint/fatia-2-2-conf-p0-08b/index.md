@@ -3,7 +3,7 @@ title: FATIA-2-2-conf-p0-08b
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-2-2-conf-p0-08b.md
-html: taint/fatia-2-2-conf-p0-08b/index.html
+html: documentacao/taint/fatia-2-2-conf-p0-08b/index.html
 ---
 
 # FATIA-2-2-conf-p0-08b

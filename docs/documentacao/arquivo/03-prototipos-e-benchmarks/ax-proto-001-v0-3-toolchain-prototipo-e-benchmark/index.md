@@ -3,7 +3,7 @@ title: AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py
-html: arquivo/03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-proto-001-v0-3-toolchain-prototipo-e-benchmark/index.html
 ---
 
 # AX-PROTO-001_v0.3_Toolchain_Prototipo_e_Benchmark.py

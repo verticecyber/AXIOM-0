@@ -3,7 +3,7 @@ title: AX-DATA-001: Relatório Técnico da Fase 13 — ABI Algébrica de Primeir
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-DATA-001_v1.1.0_Relatorio_Fase13_ABI_Algebrica_HigherOrder_Structured_IO.md
-html: arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relatorio-fase13-abi-algebrica-higherorder-structured-io/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relatorio-fase13-abi-algebrica-higherorder-structured-io/index.html
 ---
 
 # AX-DATA-001: Relatório Técnico da Fase 13 — ABI Algébrica de Primeira Classe, Coleções de Ordem Superior & Fronteiras Estruturadas (AXIOM-0 v1.1.0)

@@ -3,7 +3,7 @@ title: AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-COMP-001_v0.2_Relatorio_Fase2_Compiler_SMT.md
-html: arquivo/03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-comp-001-v0-2-relatorio-fase2-compiler-smt/index.html
 ---
 
 # AX-COMP-001: Relatório de Conclusão da Fase 2 — Core Compiler (axiomc) & Verificador Formal SMT

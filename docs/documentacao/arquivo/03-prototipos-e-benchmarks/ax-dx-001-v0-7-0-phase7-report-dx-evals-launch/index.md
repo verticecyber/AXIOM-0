@@ -3,7 +3,7 @@ title: AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decod
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-DX-001_v0.7.0_Phase7_Report_DX_Evals_Launch.md
-html: arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-dx-001-v0-7-0-phase7-report-dx-evals-launch/index.html
 ---
 
 # AX-DX-001: Phase 7 Completion Report — AI-Native DX (MCP, LSP, L2 Decoder, Scoped GBNF, axiom query), Anti-Slop Evals & v0.1.0-alpha Public Launch Readiness

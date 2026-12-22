@@ -3,7 +3,7 @@ title: transcript_session1_RT01_RT02_raw.log
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/transcript_session1_RT01_RT02_raw.log
-html: arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-session1-rt01-rt02-raw/index.html
 ---
 
 # transcript_session1_RT01_RT02_raw.log

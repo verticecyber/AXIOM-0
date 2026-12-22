@@ -3,7 +3,7 @@ title: AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Cor
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE20-002_Relatorio_Tecnico_Fase_20_Rodada_2_(AX-TAINT-CAP)___READY_FOR_REAUDIT.md
-html: arquivo/03-prototipos-e-benchmarks/ax-phase20-002-relatorio-tecnico-fase-20-rodada-2-ax-taint-cap-ready-for-reaudit/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-002-relatorio-tecnico-fase-20-rodada-2-ax-taint-cap-ready-for-reaudit/index.html
 ---
 
 # AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2

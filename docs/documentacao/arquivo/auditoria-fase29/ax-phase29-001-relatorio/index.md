@@ -3,7 +3,7 @@ title: AX-PHASE29-001 — Entrega da Fase 29 (AX-DIAGNOSTICS)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase29/AX-PHASE29-001_RELATORIO.md
-html: arquivo/auditoria-fase29/ax-phase29-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase29/ax-phase29-001-relatorio/index.html
 ---
 
 # AX-PHASE29-001 — Entrega da Fase 29 (AX-DIAGNOSTICS)

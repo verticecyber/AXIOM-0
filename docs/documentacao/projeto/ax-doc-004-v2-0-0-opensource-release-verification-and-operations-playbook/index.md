@@ -3,7 +3,7 @@ title: AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbo
 tier: archive
 lang: pt
 source: docs/project/01_Planejamento_e_Roadmap/AX-DOC-004_v2.0.0_OpenSource_Release_Verification_and_Operations_Playbook.md
-html: projeto/ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/index.html
+html: documentacao/projeto/ax-doc-004-v2-0-0-opensource-release-verification-and-operations-playbook/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

@@ -3,7 +3,7 @@ title: AX-PHASE26-010 — Correção local da Rodada 9
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-010_RODADA9_RELATORIO.md
-html: arquivo/auditoria-fase26/ax-phase26-010-rodada9-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-010-rodada9-relatorio/index.html
 ---
 
 # AX-PHASE26-010 — Correção local da Rodada 9

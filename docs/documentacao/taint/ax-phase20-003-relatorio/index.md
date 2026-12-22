@@ -3,7 +3,7 @@ title: AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corr
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-003_RELATORIO.md
-html: taint/ax-phase20-003-relatorio/index.html
+html: documentacao/taint/ax-phase20-003-relatorio/index.html
 ---
 
 # AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3

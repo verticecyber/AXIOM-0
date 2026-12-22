@@ -3,7 +3,7 @@ title: Prompt — Re-auditoria Externa da Fase 22 (AX-NATIVE-SAFE)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase22/PROMPT_VALIDACAO_F22.md
-html: arquivo/auditoria-fase22/prompt-validacao-f22/index.html
+html: documentacao/arquivo/auditoria-fase22/prompt-validacao-f22/index.html
 ---
 
 # Prompt — Re-auditoria Externa da Fase 22 (AX-NATIVE-SAFE)

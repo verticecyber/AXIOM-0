@@ -13,9 +13,13 @@ Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 - Modo Agente: https://verticecyber.github.io/AXIOM-0/documentacao/agent-mode/
 - Manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json
 - Pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt
-- Documentação completa: https://verticecyber.github.io/AXIOM-0/documentacao/
+- Quickstart de estudo: https://verticecyber.github.io/AXIOM-0/study/quickstart.html
+- Quickstart de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/quickstart.md
+- Arquivo em português (gerado): https://verticecyber.github.io/AXIOM-0/documentacao/
 - Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
-- Manual de estudo: https://verticecyber.github.io/AXIOM-0/study/overview.md
+- Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
+- Superfícies: /study/ canônica (agentes); /documentacao/ arquivo. Status por fase (versão/commit/data): agent-index.json > metadata.canonical_status.
+- Limites: sem playground que prove (navegador só valida forma); sem pacote estável (0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).
 Comando de negociação do protocolo: axiom negotiate <proposal>.
 - Cópias do roteador: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt e https://verticecyber.github.io/AXIOM-0/llms.txt; a cópia da raiz do repo é llms.txt.
 - Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.

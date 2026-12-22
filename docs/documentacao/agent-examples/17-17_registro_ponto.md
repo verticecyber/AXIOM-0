@@ -3,7 +3,7 @@ title: Registro estruturado (CONSTRUCT/PROJECT)
 tier: example
 lang: pt
 source: examples/casos_de_uso/17_registro_ponto.ax
-html: agent-examples/17-17_registro_ponto/index.html
+html: documentacao/agent-examples/17-17_registro_ponto/index.html
 ---
 
 # Registro estruturado (CONSTRUCT/PROJECT)

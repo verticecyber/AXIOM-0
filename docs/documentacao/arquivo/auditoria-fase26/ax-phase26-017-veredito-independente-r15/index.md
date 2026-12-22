@@ -3,7 +3,7 @@ title: AX-PHASE26-017 — Parecer independente de encerramento da Fase 26
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md
-html: arquivo/auditoria-fase26/ax-phase26-017-veredito-independente-r15/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-017-veredito-independente-r15/index.html
 ---
 
 # AX-PHASE26-017 — Parecer independente de encerramento da Fase 26

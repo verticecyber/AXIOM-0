@@ -3,7 +3,7 @@ title: Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
 tier: normative
 lang: pt
 source: docs/mcp-lsp-query.md
-html: agentes/mcp-lsp-query/index.html
+html: documentacao/agentes/mcp-lsp-query/index.html
 ---
 
 # Local MCP Server, LSP & Capsule Query (0.9.0-alpha)

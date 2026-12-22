@@ -3,7 +3,7 @@ title: AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE19-001_Relatorio_Tecnico_Fase_19_(AX-SOUND-SMT)___READY_FOR_REAUDIT_2026-12-13.md
-html: arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit-2026-12-13/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001-relatorio-tecnico-fase-19-ax-sound-smt-ready-for-reaudit-2026-12-13/index.html
 ---
 
 # AX-PHASE19-001 | Relatório Técnico da Fase 19 (AX-SOUND-SMT)

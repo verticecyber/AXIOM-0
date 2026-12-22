@@ -3,7 +3,7 @@ title: Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
 tier: reference
 lang: pt
 source: docs/algebraic-data-and-structured-io.md
-html: linguagem/algebraic-data-and-structured-io/index.html
+html: documentacao/linguagem/algebraic-data-and-structured-io/index.html
 ---
 
 # Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)

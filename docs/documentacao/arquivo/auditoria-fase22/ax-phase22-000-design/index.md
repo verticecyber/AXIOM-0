@@ -3,7 +3,7 @@ title: Fase 22 (AX-NATIVE-SAFE) — Design e Mapa de Implementação
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase22/AX-PHASE22-000_DESIGN.md
-html: arquivo/auditoria-fase22/ax-phase22-000-design/index.html
+html: documentacao/arquivo/auditoria-fase22/ax-phase22-000-design/index.html
 ---
 
 # Fase 22 (AX-NATIVE-SAFE) — Design e Mapa de Implementação

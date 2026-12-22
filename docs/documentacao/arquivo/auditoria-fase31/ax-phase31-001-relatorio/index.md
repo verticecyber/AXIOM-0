@@ -3,7 +3,7 @@ title: AX-PHASE31-001 — Entrega da Fase 31 (AX-EDIT-ALGEBRA)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase31/AX-PHASE31-001_RELATORIO.md
-html: arquivo/auditoria-fase31/ax-phase31-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase31/ax-phase31-001-relatorio/index.html
 ---
 
 # AX-PHASE31-001 — Entrega da Fase 31 (AX-EDIT-ALGEBRA)

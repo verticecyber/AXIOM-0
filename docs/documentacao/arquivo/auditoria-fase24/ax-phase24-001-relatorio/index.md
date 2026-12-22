@@ -3,7 +3,7 @@ title: Relatório Técnico — Fase 24 (AX-PROTO-ZERO-TRUST) — READY_FOR_REAUD
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase24/AX-PHASE24-001_RELATORIO.md
-html: arquivo/auditoria-fase24/ax-phase24-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase24/ax-phase24-001-relatorio/index.html
 ---
 
 # Relatório Técnico — Fase 24 (AX-PROTO-ZERO-TRUST) — READY_FOR_REAUDIT

@@ -3,7 +3,7 @@ title: AX-DOC-001: AXIOM-0 Language Reference Manual (v2.0.0 GA)
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AX-DOC-001_v2.0.0_AXIOM0_Language_Reference_Manual.md
-html: referencia-ax/ax-doc-001-v2-0-0-axiom0-language-reference-manual/index.html
+html: documentacao/referencia-ax/ax-doc-001-v2-0-0-axiom0-language-reference-manual/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

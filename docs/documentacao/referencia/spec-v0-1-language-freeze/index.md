@@ -3,7 +3,7 @@ title: AXIOM-0 Surface Grammar Header Note (!AXIOM v0.1)
 tier: reference
 lang: pt
 source: spec/SPEC_v0.1_Language_Freeze.md
-html: referencia/spec-v0-1-language-freeze/index.html
+html: documentacao/referencia/spec-v0-1-language-freeze/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

@@ -3,7 +3,7 @@ title: Relatório corretivo 6 — Fase 26 (bloqueadores BF26-R5-LUNA-01/02/03 + 
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-007_RELATORIO_CORRETIVO6.md
-html: arquivo/auditoria-fase26/ax-phase26-007-relatorio-corretivo6/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-007-relatorio-corretivo6/index.html
 ---
 
 # Relatório corretivo 6 — Fase 26 (bloqueadores BF26-R5-LUNA-01/02/03 + BF26-R5-PEER-01)

@@ -3,7 +3,7 @@ title: AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrenc
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-ASYNC-001_v0.10.0_Phase10_Report_Async_Streams_Persist.md
-html: arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/index.html
 ---
 
 # AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)

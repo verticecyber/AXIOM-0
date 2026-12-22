@@ -3,7 +3,7 @@ title: PROMPT_CARBON_REAUDITORIA_F20
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20.md
-html: taint/prompt-carbon-reauditoria-f20/index.html
+html: documentacao/taint/prompt-carbon-reauditoria-f20/index.html
 ---
 
 # PROMPT_CARBON_REAUDITORIA_F20

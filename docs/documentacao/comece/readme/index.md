@@ -3,7 +3,7 @@ title: AXIOM-0
 tier: normative
 lang: pt
 source: README.md
-html: comece/readme/index.html
+html: documentacao/comece/readme/index.html
 ---
 
 # AXIOM-0

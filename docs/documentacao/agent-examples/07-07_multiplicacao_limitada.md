@@ -3,7 +3,7 @@ title: Multiplicação com teto provado
 tier: example
 lang: pt
 source: examples/casos_de_uso/07_multiplicacao_limitada.ax
-html: agent-examples/07-07_multiplicacao_limitada/index.html
+html: documentacao/agent-examples/07-07_multiplicacao_limitada/index.html
 ---
 
 # Multiplicação com teto provado

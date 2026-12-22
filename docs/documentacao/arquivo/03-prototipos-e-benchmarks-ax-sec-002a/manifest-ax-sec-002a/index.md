@@ -3,7 +3,7 @@ title: AX-SEC-002A (v1.1) — Consolidated Adversarial Audit Evidence Archive
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/MANIFEST_AX_SEC_002A.md
-html: arquivo/03-prototipos-e-benchmarks-ax-sec-002a/manifest-ax-sec-002a/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/manifest-ax-sec-002a/index.html
 ---
 
 # AX-SEC-002A (v1.1) — Consolidated Adversarial Audit Evidence Archive

@@ -3,7 +3,7 @@ title: Veredito Peer — Fase 23 (AX-BACKEND-PARITY) — APROVADA
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase23/AX-PHASE23-001_VEREDITO_PEER.md
-html: arquivo/auditoria-fase23/ax-phase23-001-veredito-peer/index.html
+html: documentacao/arquivo/auditoria-fase23/ax-phase23-001-veredito-peer/index.html
 ---
 
 # Veredito Peer — Fase 23 (AX-BACKEND-PARITY) — APROVADA

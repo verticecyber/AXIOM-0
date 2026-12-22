@@ -3,7 +3,7 @@ title: Veredito Peer R1 — Fase 25 (AX-EVAL-REAL) — REPROVADA (histórico)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase25/AX-PHASE25-001_VEREDITO_PEER_R1.md
-html: arquivo/auditoria-fase25/ax-phase25-001-veredito-peer-r1/index.html
+html: documentacao/arquivo/auditoria-fase25/ax-phase25-001-veredito-peer-r1/index.html
 ---
 
 # Veredito Peer R1 — Fase 25 (AX-EVAL-REAL) — REPROVADA (histórico)

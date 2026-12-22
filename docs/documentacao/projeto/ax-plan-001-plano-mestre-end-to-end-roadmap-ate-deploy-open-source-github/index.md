@@ -3,7 +3,7 @@ title: AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Sou
 tier: archive
 lang: pt
 source: docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md
-html: projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/index.html
+html: documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/index.html
 ---
 
 # AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)

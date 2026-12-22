@@ -3,7 +3,7 @@ title: AX-PAPER-001 | AXIOM-0: Designing an AI-Native Programming Language and V
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-PAPER-001_AXIOM-0__An_AI-Native_Programming_Language_and_Verifiable_Inter-Agent_Protocol_(arXiv_Draft).md
-html: governanca/ax-paper-001-axiom-0-an-ai-native-programming-language-and-verifiable-inter-agent-protocol-arxiv-draft/index.html
+html: documentacao/governanca/ax-paper-001-axiom-0-an-ai-native-programming-language-and-verifiable-inter-agent-protocol-arxiv-draft/index.html
 ---
 
 # AX-PAPER-001 | AXIOM-0: Designing an AI-Native Programming Language and Verifiable Inter-Agent Protocol

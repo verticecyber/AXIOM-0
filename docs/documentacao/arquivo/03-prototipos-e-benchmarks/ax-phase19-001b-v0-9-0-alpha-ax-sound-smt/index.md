@@ -3,7 +3,7 @@ title: AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch
-html: arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase19-001b-v0-9-0-alpha-ax-sound-smt/index.html
 ---
 
 # AX-PHASE19-001B_v0.9.0-alpha_AX-SOUND-SMT.patch

@@ -3,7 +3,7 @@ title: Extração de campo por máscara de bits
 tier: example
 lang: pt
 source: examples/casos_de_uso/21_mascara_bits.ax
-html: agent-examples/21-21_mascara_bits/index.html
+html: documentacao/agent-examples/21-21_mascara_bits/index.html
 ---
 
 # Extração de campo por máscara de bits

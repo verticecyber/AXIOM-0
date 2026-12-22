@@ -3,7 +3,7 @@ title: AXIOM-0 pelo olhar de quem vai usar: uma IA
 tier: archive
 lang: pt
 source: docs/project/auditoria-adversarial/OLHAR_DE_USUARIO_IA_AXIOM0.md
-html: governanca/olhar-de-usuario-ia-axiom0/index.html
+html: documentacao/governanca/olhar-de-usuario-ia-axiom0/index.html
 ---
 
 # AXIOM-0 pelo olhar de quem vai usar: uma IA

@@ -3,7 +3,7 @@ title: Soma que transborda: rejeição provada
 tier: example
 lang: pt
 source: examples/casos_de_uso/08_soma_transbordante_rejeitada.ax
-html: agent-examples/08-08_soma_transbordante_rejeitada/index.html
+html: documentacao/agent-examples/08-08_soma_transbordante_rejeitada/index.html
 ---
 
 # Soma que transborda: rejeição provada

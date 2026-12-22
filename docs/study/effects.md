@@ -3,7 +3,7 @@ title: Capabilities
 tier: normative
 lang: en
 source: docs/study/effects.html
-html: effects.html
+html: study/effects.html
 ---
 
 Trust

@@ -3,7 +3,7 @@ title: Veredito peer — Fase 28 (AX-FIRST-CONTACT), rodada 1
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md
-html: arquivo/auditoria-fase28/ax-phase28-002-veredito-peer-r1/index.html
+html: documentacao/arquivo/auditoria-fase28/ax-phase28-002-veredito-peer-r1/index.html
 ---
 
 # Veredito peer — Fase 28 (AX-FIRST-CONTACT), rodada 1

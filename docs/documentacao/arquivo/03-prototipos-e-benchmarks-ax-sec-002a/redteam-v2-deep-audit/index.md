@@ -3,7 +3,7 @@ title: redteam_v2_deep_audit.py
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/redteam_v2_deep_audit.py
-html: arquivo/03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/redteam-v2-deep-audit/index.html
 ---
 
 # redteam_v2_deep_audit.py

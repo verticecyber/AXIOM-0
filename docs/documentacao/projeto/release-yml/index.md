@@ -3,7 +3,7 @@ title: release.yml.txt
 tier: archive
 lang: pt
 source: docs/project/ci-workflows/release.yml.txt
-html: projeto/release-yml/index.html
+html: documentacao/projeto/release-yml/index.html
 ---
 
 # release.yml.txt

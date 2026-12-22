@@ -3,7 +3,7 @@ title: Casos de uso reais
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/00_indice.md
-html: exemplos/00-indice/index.html
+html: documentacao/exemplos/00-indice/index.html
 ---
 
 # Casos de uso reais

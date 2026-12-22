@@ -3,7 +3,7 @@ title: Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF
 tier: reference
 lang: pt
 source: docs/isa-reference.md
-html: linguagem/isa-reference/index.html
+html: documentacao/linguagem/isa-reference/index.html
 ---
 
 # Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF

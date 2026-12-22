@@ -3,7 +3,7 @@ title: Fase 21 (AX-MERKLE-SEC) — Design e Mapa de Implementação
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase21/AX-PHASE21-000_DESIGN.md
-html: arquivo/auditoria-fase21/ax-phase21-000-design/index.html
+html: documentacao/arquivo/auditoria-fase21/ax-phase21-000-design/index.html
 ---
 
 # Fase 21 (AX-MERKLE-SEC) — Design e Mapa de Implementação

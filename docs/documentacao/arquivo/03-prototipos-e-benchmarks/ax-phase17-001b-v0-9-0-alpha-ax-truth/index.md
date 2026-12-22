@@ -3,7 +3,7 @@ title: AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch
-html: arquivo/03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase17-001b-v0-9-0-alpha-ax-truth/index.html
 ---
 
 # AX-PHASE17-001B_v0.9.0-alpha_AX-TRUTH.patch

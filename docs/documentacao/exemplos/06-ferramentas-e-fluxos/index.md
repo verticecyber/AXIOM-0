@@ -3,7 +3,7 @@ title: Ferramentas e fluxos
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/06_ferramentas_e_fluxos.md
-html: exemplos/06-ferramentas-e-fluxos/index.html
+html: documentacao/exemplos/06-ferramentas-e-fluxos/index.html
 ---
 
 # Ferramentas e fluxos

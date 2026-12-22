@@ -3,7 +3,7 @@ title: AX-ADR-002: Ergonomia Cognitiva AI-First e Camada FUBU v0.10 (Revisão so
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-ADR-002_Ergonomia_Cognitiva_AI-First_e_Camada_FUBU_v0.10_(Revisao_de_Utilizador_IA___Muse).md
-html: governanca/ax-adr-002-ergonomia-cognitiva-ai-first-e-camada-fubu-v0-10-revisao-de-utilizador-ia-muse/index.html
+html: documentacao/governanca/ax-adr-002-ergonomia-cognitiva-ai-first-e-camada-fubu-v0-10-revisao-de-utilizador-ia-muse/index.html
 ---
 
 # AX-ADR-002: Ergonomia Cognitiva AI-First e Camada FUBU v0.10 (Revisão sob Perspectiva de Utilizador IA — Muse)

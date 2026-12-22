@@ -3,7 +3,7 @@ title: Veredito de Re-Auditoria Peer — Fase 21 (AX-MERKLE-SEC)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase21/AX-PHASE21-001_VEREDITO_PEER.md
-html: arquivo/auditoria-fase21/ax-phase21-001-veredito-peer/index.html
+html: documentacao/arquivo/auditoria-fase21/ax-phase21-001-veredito-peer/index.html
 ---
 
 # Veredito de Re-Auditoria Peer — Fase 21 (AX-MERKLE-SEC)

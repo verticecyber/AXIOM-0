@@ -3,7 +3,7 @@ title: CI workflows (cópias de referência)
 tier: archive
 lang: pt
 source: docs/project/ci-workflows/README.md
-html: projeto/readme/index.html
+html: documentacao/projeto/readme/index.html
 ---
 
 # CI workflows (cópias de referência)

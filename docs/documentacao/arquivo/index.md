@@ -3,7 +3,7 @@ title: Arquivo completo AX-* — índice
 tier: archive
 lang: pt
 source: scripts/build_documentacao.py
-html: arquivo/index.html
+html: documentacao/arquivo/index.html
 ---
 
 # Arquivo completo AX-* — índice

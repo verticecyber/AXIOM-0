@@ -10,7 +10,7 @@ title: Abstention
 tier: normative
 lang: en
 source: docs/study/abstention.html
-html: abstention.html
+html: study/abstention.html
 ---
 
 Trust
@@ -39,7 +39,7 @@ title: Agents
 tier: normative
 lang: en
 source: docs/study/agents.html
-html: agents.html
+html: study/agents.html
 ---
 
 Machine
@@ -74,7 +74,7 @@ title: Backends
 tier: normative
 lang: en
 source: docs/study/backends.html
-html: backends.html
+html: study/backends.html
 ---
 
 Machine
@@ -108,7 +108,7 @@ title: Anatomy of a capsule
 tier: normative
 lang: en
 source: docs/study/capsule.html
-html: capsule.html
+html: study/capsule.html
 ---
 
 Language
@@ -139,7 +139,7 @@ title: Contracts
 tier: normative
 lang: en
 source: docs/study/contracts.html
-html: contracts.html
+html: study/contracts.html
 ---
 
 Language
@@ -177,7 +177,7 @@ title: Capabilities
 tier: normative
 lang: en
 source: docs/study/effects.html
-html: effects.html
+html: study/effects.html
 ---
 
 Trust
@@ -205,7 +205,7 @@ title: How a phase closes
 tier: normative
 lang: en
 source: docs/study/governance.html
-html: governance.html
+html: study/governance.html
 ---
 
 Project
@@ -237,7 +237,7 @@ title: Limits of 0.9.x
 tier: normative
 lang: en
 source: docs/study/limits.html
-html: limits.html
+html: study/limits.html
 ---
 
 Project
@@ -255,7 +255,10 @@ Source · README.md · Out of scope
 - No ambient filesystem, network, or clock. Those are @extern handlers the host supplies.
 - No claim of constant-time, cache, or power resistance.
 - No published pass@k on live models. Phase 25 closed the protocol; live-endpoint runs are still pending and fail closed.
-- GitHub Pages hosts this English manual and a generated archive in Portuguese. That archive was built on 2026-12-13 and can lag the README; read it as the filing cabinet, not the status page.
+- No hosted playground that proves: the browser playground on the landing page validates capsule shape only and never prints PROVED; real proof runs in a local toolchain (axiom check).
+- No stable published package: 0.9.0-alpha is a research preview. Install from a repository checkout (pip install -e .); syntax, CLI and APIs may change between 0.9.x revisions.
+- No general-purpose I/O: there is no ambient filesystem, network, clock or standard library. Every effect crosses an explicit @extern/@cap handler supplied by the host.
+- GitHub Pages hosts this English manual at /study/ — the canonical agent route — and a generated Portuguese archive at /documentacao/, built from the same sources by scripts/build_documentacao.py. Read the archive as the filing cabinet and this manual as the course; canonical per-phase status is the Status page (version, audited commit, closing date and state per phase).
 
     [PreviousHow a phase closes](governance.html)
 
@@ -268,7 +271,7 @@ title: What AXIOM-0 is
 tier: normative
 lang: en
 source: docs/study/overview.html
-html: overview.html
+html: study/overview.html
 ---
 
 Start
@@ -303,6 +306,8 @@ It is not a replacement for Python, Rust, or C++. The 0.9.x series has no debugg
 
 This manual is a study path. The repository still publishes the full AX-* archive, phase reports, and re-audit prompts. Those pages are evidence, not the way to learn the language.
 
+This /study/ manual is the canonical agent route. The complete Portuguese archive lives at /documentacao/; neither surface is a hosted proof service — check capsules with a local axiom check.
+
     [NextStatus](status.html)
 
 
@@ -314,7 +319,7 @@ title: What PROVED means
 tier: normative
 lang: en
 source: docs/study/proof.html
-html: proof.html
+html: study/proof.html
 ---
 
 Proof
@@ -358,7 +363,7 @@ title: Quickstart
 tier: normative
 lang: en
 source: docs/study/quickstart.html
-html: quickstart.html
+html: study/quickstart.html
 ---
 
 Start
@@ -371,12 +376,22 @@ Install the toolchain, check one capsule, and run the test suite that the phase 
 
 Source · README.md · docs/quickstart.md
 
-    - What to read first
+    - Expected output
+- What to read first
 
     shell
 git clone https://github.com/verticecyber/AXIOM-0.git cd AXIOM-0 pip install -e ".[smt,dev]" python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00 python3 -B -m unittest discover -s tests -p "test_*.py" -v ## What to read first axiom primer prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a GATE. It is a map, not the ISA. The grammar the sampler would enforce lives in spec/axiom0_v0.1.gbnf and axiom grammar --scoped.
 
 axiom mcp exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints PROVED.
+
+## Expected output
+
+Copyable output from a local toolchain (the website itself never proves anything; the browser playground only validates shape). Success exits 0:
+
+check succeeds (exit 0)
+python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax PROVED ✓ #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343) [SMT_PROVED/Z3-QF_BV-Decimal128, 5 obligations, 2 TESTs] run (exit 0; CACHE and LATENCY vary, OUTCOME is stable)python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00 !AXIOM-TELEMETRY v0.1 TARGET: @node #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343) OUTCOME: OK(value=115.00, raw=11500, err=NONE) A correct rejection exits 1 and carries a structured witness delta:
+
+check rejects overflow (exit 1)`python3 -m axiomc.cli check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax REJECTED ✓ #soma_transbordante (#h3_23109711b7934501e05655e15a10c400) [SMT_PROVED/Z3-QF_BV, 2 obligations, 0 TESTs] !AXIOM-DELTA v0.2 STATUS: REJECTED TARGET: @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400) STAGE: SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV) VIOLATED: Int64 ADD overflow reachable (trap 1005) AT_REG: %soma = ADD [a, b] WITNESS: {'a': 6899514627776313310, 'b': 6953558821021546021}`
 
     [PreviousStatus](status.html)
     [NextAnatomy of a capsule](capsule.html)
@@ -390,7 +405,7 @@ title: Status
 tier: normative
 lang: en
 source: docs/study/status.html
-html: status.html
+html: study/status.html
 ---
 
 Start
@@ -407,30 +422,31 @@ Source · README.md · REMEDIATION_STATUS_v0.9.0-alpha.md
 
 An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase READY_FOR_REAUDIT. Only an external re-execution may mark it CLOSED_VERIFIED.
 
-| Phase | Scope | State |
-| 17 · AX-TRUTH | Quarantine and honest status | Closed |
-| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | Closed |
-| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | Closed |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | Closed, Round 4 |
-| 21 · AX-MERKLE-SEC | Content-addressed identity | Closed |
-| 22 · AX-NATIVE-SAFE | Native compiler memory safety | Closed, Round 2 |
-| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | Closed |
-| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | Closed, Round 2 |
-| 25 · AX-EVAL-REAL | Live models, real token accounting | Closed, Round 2 (live runs pending external execution) |
-| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP, graph, registry, LSP, equivalence | Closed (Verified) |
-| 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | Closed (Verified) |
-| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts | Closed (Verified) |
-| 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | Closed (Verified) |
-| 30 · AX-CONTEXT-JOURNAL | Deterministic context briefing, signed journal, unified v1.0 header | Closed (Verified) |
-| 31 · AX-EDIT-ALGEBRA | Surgical edit algebra, semantic diff, shadow execution | Closed (Verified) |
-| 32 · AX-NEGOTIATE | Z3-assisted typed negotiation protocol | Closed (Verified) |
-| 33 · AX-TRANSPORT-REAL | Real mTLS transport and real MCP client | Closed (Verified) |
-| 34 · AX-NEGOTIATE-MP | Real multi-process negotiation over mTLS | Closed (Verified) |
-| 35 · AX-DOC-EXAMPLES | Complete documentation and thirty real use cases | Closed (Verified) |
-| 36 · AX-SITE-TRUTH-AND-AI-FIRST | Single truth on the live site, AI-only surface, post-F35 hardening | Closed (Verified) |
-| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | Closed (Verified) |
+| Phase | Scope | Audited commit | Closed | State |
+| 17 · AX-TRUTH | Quarantine and honest status | — | 2026-12-14* | Closed |
+| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | — | 2026-12-14* | Closed |
+| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | — | 2026-12-14* | Closed |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | c89b6b7 | 2026-12-13 | Closed, Round 4 |
+| 21 · AX-MERKLE-SEC | Content-addressed identity | 65d479f | 2026-12-14 | Closed |
+| 22 · AX-NATIVE-SAFE | Native compiler memory safety | 71eab72 | 2026-12-14 | Closed, Round 2 |
+| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | 3d03410 | 2026-12-14 | Closed |
+| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | 794aeed | 2026-12-14 | Closed, Round 2 |
+| 25 · AX-EVAL-REAL | Live models, real token accounting | 8103b9c | 2026-12-14 | Closed, Round 2 (live runs pending external execution) |
+| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP, graph, registry, LSP, equivalence | 72d9a296 | 2026-12-17 | Closed (Verified) |
+| 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | 24abd7e9 | 2026-12-17 | Closed (Verified) |
+| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts | 7338103d | 2026-12-17 | Closed (Verified) |
+| 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | c9be9b4f | 2026-12-19 | Closed (Verified) |
+| 30 · AX-CONTEXT-JOURNAL | Deterministic context briefing, signed journal, unified v1.0 header | 1ed7f85e | 2026-12-19 | Closed (Verified) |
+| 31 · AX-EDIT-ALGEBRA | Surgical edit algebra, semantic diff, shadow execution | 6164fcd7 | 2026-12-19 | Closed (Verified) |
+| 32 · AX-NEGOTIATE | Z3-assisted typed negotiation protocol | 69a8cb89 | 2026-12-20 | Closed (Verified) |
+| 33 · AX-TRANSPORT-REAL | Real mTLS transport and real MCP client | 4c30ed3b | 2026-12-20 | Closed (Verified) |
+| 34 · AX-NEGOTIATE-MP | Real multi-process negotiation over mTLS | 5c2fda96 | 2026-12-20 | Closed (Verified) |
+| 35 · AX-DOC-EXAMPLES | Complete documentation and thirty real use cases | 348685d2 | 2026-12-21 | Closed (Verified) |
+| 36 · AX-SITE-TRUTH-AND-AI-FIRST | Single truth on the live site, AI-only surface, post-F35 hardening | 87422bc9 | 2026-12-21 | Closed (Verified) |
+| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | 59123bd4 | 2026-12-22 | Closed (Verified) |
+| 38 | Planned | — | — | Planned |
 
-Phases 17–35 are closed (verified). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14 (21: 65d479f; 22: 71eab72 round 2; 23: 3d03410; 24: 794aeed round 2; 25: 8103b9c round 2). Phases 26–35 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 35 on 348685d2, R2, carrying its mandatory corrections). Phase 36 (AX-SITE-TRUTH-AND-AI-FIRST) closed by independent peer re-audit R2 on 87422bc9 (2026-12-21). Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT; CLOSED_VERIFIED requires independent re-audit. Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
+Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–37 are CLOSED_VERIFIED; Phase 38 is PLANNED. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–37 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 
 ## How to read a claim
 
@@ -451,7 +467,7 @@ title: Taint
 tier: normative
 lang: en
 source: docs/study/taint.html
-html: taint.html
+html: study/taint.html
 ---
 
 Trust
@@ -479,14 +495,14 @@ a gate that must be proved
 
 
 === DOC: agentes-agents-index ===
-source: AGENTS.md | html: agentes/agents/index.html
+source: AGENTS.md | html: documentacao/agentes/agents/index.html
 
 ---
 title: AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
 tier: normative
 lang: pt
 source: AGENTS.md
-html: agentes/agents/index.html
+html: documentacao/agentes/agents/index.html
 ---
 
 # AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
@@ -505,14 +521,14 @@ Status: Phases 17-37 CLOSED_VERIFIED; Phase 38 PLANNED. Closed phases are not re
 
 
 === DOC: agentes-llms-index ===
-source: llms.txt | html: agentes/llms/index.html
+source: llms.txt | html: documentacao/agentes/llms/index.html
 
 ---
 title: llms.txt
 tier: normative
 lang: pt
 source: llms.txt
-html: agentes/llms/index.html
+html: documentacao/agentes/llms/index.html
 ---
 
 # llms.txt
@@ -533,9 +549,13 @@ Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 - Modo Agente: https://verticecyber.github.io/AXIOM-0/documentacao/agent-mode/
 - Manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json
 - Pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt
-- Documentação completa: https://verticecyber.github.io/AXIOM-0/documentacao/
+- Quickstart de estudo: https://verticecyber.github.io/AXIOM-0/study/quickstart.html
+- Quickstart de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/quickstart.md
+- Arquivo em português (gerado): https://verticecyber.github.io/AXIOM-0/documentacao/
 - Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
-- Manual de estudo: https://verticecyber.github.io/AXIOM-0/study/overview.md
+- Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
+- Superfícies: /study/ canônica (agentes); /documentacao/ arquivo. Status por fase (versão/commit/data): agent-index.json > metadata.canonical_status.
+- Limites: sem playground que prove (navegador só valida forma); sem pacote estável (0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).
 Comando de negociação do protocolo: axiom negotiate .
 - Cópias do roteador: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt e https://verticecyber.github.io/AXIOM-0/llms.txt; a cópia da raiz do repo é llms.txt.
 - Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.
@@ -580,14 +600,14 @@ Comando de negociação do protocolo: axiom negotiate .
 
 
 === DOC: agentes-mcp-lsp-query-index ===
-source: docs/mcp-lsp-query.md | html: agentes/mcp-lsp-query/index.html
+source: docs/mcp-lsp-query.md | html: documentacao/agentes/mcp-lsp-query/index.html
 
 ---
 title: Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
 tier: normative
 lang: pt
 source: docs/mcp-lsp-query.md
-html: agentes/mcp-lsp-query/index.html
+html: documentacao/agentes/mcp-lsp-query/index.html
 ---
 
 # Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
@@ -600,14 +620,14 @@ html: agentes/mcp-lsp-query/index.html
 
 
 === DOC: comece-codigo-de-conduta-index ===
-source: CODE_OF_CONDUCT.md | html: comece/codigo-de-conduta/index.html
+source: CODE_OF_CONDUCT.md | html: documentacao/comece/codigo-de-conduta/index.html
 
 ---
 title: Code of Conduct
 tier: normative
 lang: pt
 source: CODE_OF_CONDUCT.md
-html: comece/codigo-de-conduta/index.html
+html: documentacao/comece/codigo-de-conduta/index.html
 ---
 
 # Code of Conduct
@@ -626,14 +646,14 @@ Maintainers may remove content or access that violates this code. Report problem
 
 
 === DOC: comece-contribuindo-index ===
-source: CONTRIBUTING.md | html: comece/contribuindo/index.html
+source: CONTRIBUTING.md | html: documentacao/comece/contribuindo/index.html
 
 ---
 title: Contributing to AXIOM-0 (0.9.0-alpha)
 tier: normative
 lang: pt
 source: CONTRIBUTING.md
-html: comece/contribuindo/index.html
+html: documentacao/comece/contribuindo/index.html
 ---
 
 # Contributing to AXIOM-0 (0.9.0-alpha)
@@ -712,14 +732,14 @@ See CODE_OF_CONDUCT.md. Attack claims, code and evidence — never people or age
 
 
 === DOC: comece-quickstart-index ===
-source: docs/quickstart.md | html: comece/quickstart/index.html
+source: docs/quickstart.md | html: documentacao/comece/quickstart/index.html
 
 ---
 title: 5-Minute Quickstart
 tier: normative
 lang: pt
 source: docs/quickstart.md
-html: comece/quickstart/index.html
+html: documentacao/comece/quickstart/index.html
 ---
 
 # 5-Minute Quickstart
@@ -744,16 +764,79 @@ axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json   # 
 
 A seção Exemplos práticos deste site apresenta cada caso com problema real, código-fonte exato, comando de verificação e a garantia provada.
 
+## Saída esperada (copiável)
+
+Sucesso — axiom check examples/casos_de_uso/01_soma_limitada.ax --json termina com código 0:
+
+```
+{
+  "status": "PROVED",
+  "verification_status": "PROVED",
+  "assurance_kind": "formal",
+  "capsules": [
+    {
+      "target": "#soma_limitada",
+      "hash": "#h3_deeef012a7c114a003a5ecca2f64c2a1",
+      "engine": "Z3-QF_BV",
+      "tier": "SMT_PROVED",
+      "obligations": 4,
+      "tests_passed": 1,
+      "status": "PROVED",
+      "assurance_kind": "formal",
+      "properties_checked": 1,
+      "properties_instrumented": 1,
+      "samples_checked": 0
+    }
+  ],
+  "declassify_audit": []
+}
+```
+
+Rejeição correta — axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json termina com código 1, status PARTIAL_REJECTED no lote e uma testemunha de overflow no delta:
+
+```
+{
+  "status": "PARTIAL_REJECTED",
+  "stage": "BATCH_PARTIAL_REJECTED",
+  "target": "#soma_transbordante",
+  "hash": "#h3_23109711b7934501e05655e15a10c400",
+  "delta": "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)\nSTAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)\nVIOLATED: Int64 ADD overflow reachable (trap 1005)\nAT_REG:   %soma = ADD [a, b]\nWITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}\nFAULT_SLICE: ['%soma = ADD [a, b]']\nPINNED_TEST: TEST: [6899514627776313310, 6953558821021546021] =>  /* observed failing OUT=SMT_ARITH_OVERFLOW_CHECK; replace with expected */",
+  "capsules": [
+    {
+      "target": "#soma_transbordante",
+      "hash": "#h3_23109711b7934501e05655e15a10c400",
+      "engine": "Z3-QF_BV",
+      "tier": "SMT_PROVED",
+      "obligations": 2,
+      "tests_passed": 0,
+      "status": "REJECTED",
+      "assurance_kind": "formal",
+      "properties_checked": 0,
+      "properties_instrumented": 0,
+      "samples_checked": 0
+    }
+  ]
+}
+```
+
+Execução — axiom run examples/casos_de_uso/01_soma_limitada.ax --ints "40,2" termina com código 0. A linha OUTCOME é estável; CACHE e LATENCY variam entre execuções:
+
+```
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #soma_limitada (#h3_deeef012a7c114a003a5ecca2f64c2a1)
+OUTCOME:    OK(value=42, raw=42, err=NONE)
+```
+
 
 === DOC: comece-readme-index ===
-source: README.md | html: comece/readme/index.html
+source: README.md | html: documentacao/comece/readme/index.html
 
 ---
 title: AXIOM-0
 tier: normative
 lang: pt
 source: README.md
-html: comece/readme/index.html
+html: documentacao/comece/readme/index.html
 ---
 
 # AXIOM-0
@@ -899,14 +982,14 @@ Dual-licensed under Apache-2.0 OR MIT, at your option.
 
 
 === DOC: comece-seguranca-index ===
-source: SECURITY.md | html: comece/seguranca/index.html
+source: SECURITY.md | html: documentacao/comece/seguranca/index.html
 
 ---
 title: Security Policy (0.9.0-alpha Research Preview)
 tier: normative
 lang: pt
 source: SECURITY.md
-html: comece/seguranca/index.html
+html: documentacao/comece/seguranca/index.html
 ---
 
 # Security Policy (0.9.0-alpha Research Preview)
@@ -919,19 +1002,21 @@ Please report suspected bypasses of closed phase gates privately via GitHub's pr
 
 
 === DOC: comece-status-index ===
-source: REMEDIATION_STATUS_v0.9.0-alpha.md | html: comece/status/index.html
+source: REMEDIATION_STATUS_v0.9.0-alpha.md | html: documentacao/comece/status/index.html
 
 ---
 title: AXIOM-0 v0.9.0-alpha Adversarial Remediation Checklist (AX-PLAN-001 v5.1)
 tier: normative
 lang: pt
 source: REMEDIATION_STATUS_v0.9.0-alpha.md
-html: comece/status/index.html
+html: documentacao/comece/status/index.html
 ---
 
 # AXIOM-0 v0.9.0-alpha Adversarial Remediation Checklist (AX-PLAN-001 v5.1)
 
 Single source of truth for phase status, mirrored in README.md and the site (see docs/project/SITE_BLUEPRINT.md). Phases 17–25 are CLOSED_VERIFIED — Phase 20 closed by external re-audit approval of Round 4 on commit c89b6b7 (2026-12-13), after Rounds 1–3 were rejected; Phase 21 (AX-MERKLE-SEC) closed by peer re-audit approval on commit 65d479f (2026-12-14; 242 tests OK, 15 expected failures, exhaustive decoder fuzz with zero bypasses — verdict archived in docs/project/auditoria-fase21/AX-PHASE21-001_VEREDITO_PEER.md; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, and the requirements.lock incompleteness found by the auditor was fixed in the promotion commit); Phase 22 (AX-NATIVE-SAFE) closed by peer re-audit approval, round 2, on commit 71eab72 (2026-12-14; round 1 rejected with 2 executable blockers — vacuous INTERVAL_VERIFIED and prohibited-profile gate — both closed and re-audited with off-script variants; full suite 259 tests OK, 10 expected failures Phases 23–25; verdict archived in docs/project/auditoria-fase22/AX-PHASE22-001_VEREDITO_PEER_R2.md; declared caveat: same-family auditor, cross-family confirmation desirable as a note); Phase 23 (AX-BACKEND-PARITY) closed by peer re-audit approval on commit 3d03410 (2026-12-14; 265 tests OK, 7 expected failures Phases 24–25, auditor differential fuzz 600 cases with zero divergences — verdict archived in docs/project/auditoria-fase23/AX-PHASE23-001_VEREDITO_PEER.md; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, Wasm DDIV conservative intermediate trap accepted as documented fail-closed divergence, AArch64/GPU codegen-only without execution); Phase 24 (AX-PROTO-ZERO-TRUST) closed by peer re-audit approval, round 2, on commit 794aeed (2026-12-14; round 1 rejected with one executable blocker — worker self-promotion to architect via self-minted root token — closed semantically by deriving the role from operator-configured architect issuer DIDs and re-audited with off-script variants; full suite 279 tests OK with 2 expected failures (Phase 25), auditor fuzz 2,000 vectors clean — verdict archived in docs/project/auditoria-fase24/AX-PHASE24-001_VEREDITO_PEER_R2.md; declared caveats: same-family auditor cross-family confirmation desirable as a note, localhost-only network scope in this round). Phase 25 (AX-EVAL-REAL) closed by peer re-audit approval, round 2, on commit 8103b9c (2026-12-14; round 1 rejected with one executable blocker — a dead endpoint still emitted empirical_claim=True with pass_at_2_pct=16.0 from the four deterministic special mechanisms counted in the live denominator; fixed by counting only standard tasks with a responded transport and at least one LLM-solved task, specials reported separately, and re-audited with off-script variants (dead endpoint, garbage-only fake, HTTP 500, invalid JSON, partial 5/21 control); full suite 297 tests OK with zero expected failures — the frozen matrix is entirely green — verdicts archived in docs/project/auditoria-fase25/AX-PHASE25-001_VEREDITO_PEER_R1.md and _R2.md; declared caveats: same-family auditor cross-family confirmation desirable as a note, and external execution still pending (live runs under AX-EVAL-PROTO-001 with a real endpoint, Rust arm with rustc, real cl100k counting with tiktoken — all fail-closed unavailable until executed; the published held-out set will need unpublished successor tasks for future live runs to count as held-out). The remediation cycle Phases 17–25 is complete. Post-cycle note (2026-12-14): a full adversarial audit on 81b0af4 confirmed three P0s (SMT PROVED without POST, PROVED with no feasible normal exit, C11 POST-truncation constant binary) and cache-symlink/site P1s; all reproduced before fixing and corrected with regressions in tests/adversarial/test_postcycle_audit_regression_suite.py (suite now 331 tests OK at Phase 26 delivery, 1 skipped for absent Node (playground JS execution); report in docs/project/auditoria-pos-ciclo/AX-POSTCYCLE-001_RELATORIO.md).
+
+Canonical status (this block is the single per-phase ledger; every other surface mirrors it): version 0.9.0-alpha (0.9.0a0), syntax !AXIOM v0.1, spec SPEC v0.9. Phases 17–37 CLOSED_VERIFIED; Phase 38 PLANNED. Audited commits/dates: 17–19 CLOSED_VERIFIED (first cycle, 2026-12-14, no per-phase commit recorded); 20 c89b6b7 2026-12-13; 21 65d479f 2026-12-14; 22 71eab72 2026-12-14; 23 3d03410 2026-12-14; 24 794aeed 2026-12-14; 25 8103b9c 2026-12-14; 26 72d9a2960f06ae21e040cca13798c457bb50283f 2026-12-17; 27 24abd7e95567764ebd880d17c78b354cded1df7a 2026-12-17; 28 7338103d46ce3e9a419f85e536a15f20e19a4bd5 2026-12-17; 29 c9be9b4fdf2b80882329795c46de15c5adcaf06f 2026-12-19; 30 1ed7f85ea11072268841b601761b01b628e9ef79 2026-12-19; 31 6164fcd74b519910e2fab93360af87148f65d949 2026-12-19; 32 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 2026-12-20; 33 4c30ed3b29c379fe2e4a260eaf70d7a9e136939d 2026-12-20; 34 5c2fda961913719a1f7f291a340bd925374d3794 2026-12-20; 35 348685d2d677a27aefa08cad8809c21df12c159e 2026-12-21; 36 87422bc9f3132019be34397a1f5dee6047ceef29 2026-12-21; 37 59123bd4b9cef034b3802cd131a22e59484b53bf 2026-12-22; 38 PLANNED (no commit). The machine-readable mirror is agent-index.json → metadata.canonical_status (both index copies, Pages-root-relative paths); the English mirror is docs/study/status.html. Historical delivery notes below record the state at their delivery time and do not override this block.
 
 Phases 17 through 25 are completed and externally re-audited (CLOSED_VERIFIED); the remediation cycle is closed (external live-execution pendencies declared in the Phase 25 verdict remain pending):
 
@@ -1101,14 +1186,14 @@ BF36-PEER-01 corrective round (peer R1 verdict archived in docs/project/auditori
 
 
 === DOC: comece-visao-geral-index ===
-source: docs/index.md | html: comece/visao-geral/index.html
+source: docs/index.md | html: documentacao/comece/visao-geral/index.html
 
 ---
 title: Intent as contract.Proof as compiler.
 tier: normative
 lang: pt
 source: docs/index.md
-html: comece/visao-geral/index.html
+html: documentacao/comece/visao-geral/index.html
 ---
 
 title: Intent as contract.Proof as compiler. tier: normative lang: en source: docs/index.html html: index.html
@@ -1129,7 +1214,7 @@ AXIOM-0 is a small language for the boundary between a model and a host. Capsule
 
 ## Study path
 
-Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course.
+Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This /study/ manual is the canonical agent route; /documentacao/ is the generated Portuguese archive.
 
 ### Start
 
@@ -1186,14 +1271,14 @@ Delete the postcondition, or write a precondition that cannot be true. The page 
 
 
 === DOC: exemplos-00-indice-index ===
-source: docs/project/04_Exemplos_e_Casos_de_Uso/00_indice.md | html: exemplos/00-indice/index.html
+source: docs/project/04_Exemplos_e_Casos_de_Uso/00_indice.md | html: documentacao/exemplos/00-indice/index.html
 
 ---
 title: Casos de uso reais
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/00_indice.md
-html: exemplos/00-indice/index.html
+html: documentacao/exemplos/00-indice/index.html
 ---
 
 # Casos de uso reais
@@ -1244,14 +1329,14 @@ Leitura honesta: PROVED significa prova Z3 da POST sob a PRE para todos os valor
 
 
 === DOC: exemplos-01-fundamentos-inteiros-index ===
-source: docs/project/04_Exemplos_e_Casos_de_Uso/01_fundamentos_inteiros.md | html: exemplos/01-fundamentos-inteiros/index.html
+source: docs/project/04_Exemplos_e_Casos_de_Uso/01_fundamentos_inteiros.md | html: documentacao/exemplos/01-fundamentos-inteiros/index.html
 
 ---
 title: Fundamentos inteiros
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/01_fundamentos_inteiros.md
-html: exemplos/01-fundamentos-inteiros/index.html
+html: documentacao/exemplos/01-fundamentos-inteiros/index.html
 ---
 
 # Fundamentos inteiros
@@ -1423,14 +1508,14 @@ Experimente. Com entradas ímpares a média trunca para baixo: [10, 21] => 15. C
 
 
 === DOC: exemplos-02-limites-e-overflow-index ===
-source: docs/project/04_Exemplos_e_Casos_de_Uso/02_limites_e_overflow.md | html: exemplos/02-limites-e-overflow/index.html
+source: docs/project/04_Exemplos_e_Casos_de_Uso/02_limites_e_overflow.md | html: documentacao/exemplos/02-limites-e-overflow/index.html
 
 ---
 title: Limites e overflow
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/02_limites_e_overflow.md
-html: exemplos/02-limites-e-overflow/index.html
+html: documentacao/exemplos/02-limites-e-overflow/index.html
 ---
 
 # Limites e overflow
@@ -1512,14 +1597,14 @@ Experimente. Execute com d=0 pelo executor e observe Rejected(val=-1), diferente
 
 
 === DOC: exemplos-03-fluxo-e-lacos-index ===
-source: docs/project/04_Exemplos_e_Casos_de_Uso/03_fluxo_e_lacos.md | html: exemplos/03-fluxo-e-lacos/index.html
+source: docs/project/04_Exemplos_e_Casos_de_Uso/03_fluxo_e_lacos.md | html: documentacao/exemplos/03-fluxo-e-lacos/index.html
 
 ---
 title: Fluxo e laços
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/03_fluxo_e_lacos.md
-html: exemplos/03-fluxo-e-lacos/index.html
+html: documentacao/exemplos/03-fluxo-e-lacos/index.html
 ---
 
 # Fluxo e laços
@@ -1636,14 +1721,14 @@ Experimente. Troque o passo para acc + 2 e veja qual cláusula da INV/POST quebr
 
 
 === DOC: exemplos-04-tipos-estruturados-index ===
-source: docs/project/04_Exemplos_e_Casos_de_Uso/04_tipos_estruturados.md | html: exemplos/04-tipos-estruturados/index.html
+source: docs/project/04_Exemplos_e_Casos_de_Uso/04_tipos_estruturados.md | html: documentacao/exemplos/04-tipos-estruturados/index.html
 
 ---
 title: Tipos estruturados
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/04_tipos_estruturados.md
-html: exemplos/04-tipos-estruturados/index.html
+html: documentacao/exemplos/04-tipos-estruturados/index.html
 ---
 
 # Tipos estruturados
@@ -1773,14 +1858,14 @@ Experimente. Troque a máscara por 255 e confira a nova faixa provada [0,255].
 
 
 === DOC: exemplos-05-composicao-e-sistema-index ===
-source: docs/project/04_Exemplos_e_Casos_de_Uso/05_composicao_e_sistema.md | html: exemplos/05-composicao-e-sistema/index.html
+source: docs/project/04_Exemplos_e_Casos_de_Uso/05_composicao_e_sistema.md | html: documentacao/exemplos/05-composicao-e-sistema/index.html
 
 ---
 title: Composição e sistema
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/05_composicao_e_sistema.md
-html: exemplos/05-composicao-e-sistema/index.html
+html: documentacao/exemplos/05-composicao-e-sistema/index.html
 ---
 
 # Composição e sistema
@@ -1907,14 +1992,14 @@ Experimente. Altere um TEST esperado errado e veja a verificação rejeitar mesm
 
 
 === DOC: exemplos-06-ferramentas-e-fluxos-index ===
-source: docs/project/04_Exemplos_e_Casos_de_Uso/06_ferramentas_e_fluxos.md | html: exemplos/06-ferramentas-e-fluxos/index.html
+source: docs/project/04_Exemplos_e_Casos_de_Uso/06_ferramentas_e_fluxos.md | html: documentacao/exemplos/06-ferramentas-e-fluxos/index.html
 
 ---
 title: Ferramentas e fluxos
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/06_ferramentas_e_fluxos.md
-html: exemplos/06-ferramentas-e-fluxos/index.html
+html: documentacao/exemplos/06-ferramentas-e-fluxos/index.html
 ---
 
 # Ferramentas e fluxos
@@ -2023,14 +2108,14 @@ axiom pkg list --registry "$REG_DIR"
 
 
 === DOC: linguagem-algebraic-data-and-structured-io-index ===
-source: docs/algebraic-data-and-structured-io.md | html: linguagem/algebraic-data-and-structured-io/index.html
+source: docs/algebraic-data-and-structured-io.md | html: documentacao/linguagem/algebraic-data-and-structured-io/index.html
 
 ---
 title: Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
 tier: reference
 lang: pt
 source: docs/algebraic-data-and-structured-io.md
-html: linguagem/algebraic-data-and-structured-io/index.html
+html: documentacao/linguagem/algebraic-data-and-structured-io/index.html
 ---
 
 # Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
@@ -2057,14 +2142,14 @@ AXIOM-0 v1.1.0 closes Phase 13 (Gaps 17 & 18 — AX-DATA, governed by AX-ADR-001
 
 
 === DOC: linguagem-graph-typed-gbnf-pruning-index ===
-source: docs/graph-typed-gbnf-pruning.md | html: linguagem/graph-typed-gbnf-pruning/index.html
+source: docs/graph-typed-gbnf-pruning.md | html: documentacao/linguagem/graph-typed-gbnf-pruning/index.html
 
 ---
 title: Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/graph-typed-gbnf-pruning.md
-html: linguagem/graph-typed-gbnf-pruning/index.html
+html: documentacao/linguagem/graph-typed-gbnf-pruning/index.html
 ---
 
 # Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)
@@ -2077,14 +2162,14 @@ html: linguagem/graph-typed-gbnf-pruning/index.html
 
 
 === DOC: linguagem-isa-reference-index ===
-source: docs/isa-reference.md | html: linguagem/isa-reference/index.html
+source: docs/isa-reference.md | html: documentacao/linguagem/isa-reference/index.html
 
 ---
 title: Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF
 tier: reference
 lang: pt
 source: docs/isa-reference.md
-html: linguagem/isa-reference/index.html
+html: documentacao/linguagem/isa-reference/index.html
 ---
 
 # Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF
@@ -2093,14 +2178,14 @@ See spec/SPEC_v0.1_Language_Freeze.md, spec/axiom0_v0.1.gbnf, and axiom grammar 
 
 
 === DOC: linguagem-numeric-and-fuel-index ===
-source: docs/numeric-and-fuel.md | html: linguagem/numeric-and-fuel/index.html
+source: docs/numeric-and-fuel.md | html: documentacao/linguagem/numeric-and-fuel/index.html
 
 ---
 title: Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
 tier: reference
 lang: pt
 source: docs/numeric-and-fuel.md
-html: linguagem/numeric-and-fuel/index.html
+html: documentacao/linguagem/numeric-and-fuel/index.html
 ---
 
 # Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
@@ -2117,14 +2202,14 @@ AXIOM-0 keeps @core minimal and canonical while enabling specialized numeric dom
 
 
 === DOC: referencia-axiom-primer-index ===
-source: spec/AXIOM_PRIMER.txt | html: referencia/axiom-primer/index.html
+source: spec/AXIOM_PRIMER.txt | html: documentacao/referencia/axiom-primer/index.html
 
 ---
 title: AXIOM_PRIMER.txt
 tier: reference
 lang: pt
 source: spec/AXIOM_PRIMER.txt
-html: referencia/axiom-primer/index.html
+html: documentacao/referencia/axiom-primer/index.html
 ---
 
 # AXIOM_PRIMER.txt
@@ -2143,14 +2228,14 @@ NODE: IN:[k:T] OUT:T CAPS:[#C] BUDGET:[Latency CANNOT enter CALL without GATE %r
 
 
 === DOC: referencia-axiom0-gbnf-index ===
-source: spec/axiom0_v0.1.gbnf | html: referencia/axiom0-gbnf/index.html
+source: spec/axiom0_v0.1.gbnf | html: documentacao/referencia/axiom0-gbnf/index.html
 
 ---
 title: axiom0_v0.1.gbnf
 tier: reference
 lang: pt
 source: spec/axiom0_v0.1.gbnf
-html: referencia/axiom0-gbnf/index.html
+html: documentacao/referencia/axiom0-gbnf/index.html
 ---
 
 # axiom0_v0.1.gbnf
@@ -2191,14 +2276,14 @@ nl ::= "\n"
 
 
 === DOC: referencia-spec-v0-1-language-freeze-index ===
-source: spec/SPEC_v0.1_Language_Freeze.md | html: referencia/spec-v0-1-language-freeze/index.html
+source: spec/SPEC_v0.1_Language_Freeze.md | html: documentacao/referencia/spec-v0-1-language-freeze/index.html
 
 ---
 title: AXIOM-0 Surface Grammar Header Note (!AXIOM v0.1)
 tier: reference
 lang: pt
 source: spec/SPEC_v0.1_Language_Freeze.md
-html: referencia/spec-v0-1-language-freeze/index.html
+html: documentacao/referencia/spec-v0-1-language-freeze/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes
@@ -2211,14 +2296,14 @@ The !AXIOM v0.1  module header identifies the flat LL(1) surface syntax family. 
 
 
 === DOC: referencia-spec-v0-9-semantic-draft-index ===
-source: spec/SPEC_v0.9_Semantic_Draft.md | html: referencia/spec-v0-9-semantic-draft/index.html
+source: spec/SPEC_v0.9_Semantic_Draft.md | html: documentacao/referencia/spec-v0-9-semantic-draft/index.html
 
 ---
 title: AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
 tier: reference
 lang: pt
 source: spec/SPEC_v0.9_Semantic_Draft.md
-html: referencia/spec-v0-9-semantic-draft/index.html
+html: documentacao/referencia/spec-v0-9-semantic-draft/index.html
 ---
 
 # AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
@@ -2452,14 +2537,14 @@ Normative table: docs/native-subset-matrix.md. Summary:
 
 
 === DOC: runtime-async-streams-persist-index ===
-source: docs/async-streams-persist.md | html: runtime/async-streams-persist/index.html
+source: docs/async-streams-persist.md | html: documentacao/runtime/async-streams-persist/index.html
 
 ---
 title: Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
 tier: reference
 lang: pt
 source: docs/async-streams-persist.md
-html: runtime/async-streams-persist/index.html
+html: documentacao/runtime/async-streams-persist/index.html
 ---
 
 # Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
@@ -2474,14 +2559,14 @@ AXIOM-0 v0.10.0 closes Gaps 3 & 4 under the isolated @async profile without touc
 
 
 === DOC: runtime-autonomous-multi-backend-index ===
-source: docs/autonomous-multi-backend.md | html: runtime/autonomous-multi-backend/index.html
+source: docs/autonomous-multi-backend.md | html: documentacao/runtime/autonomous-multi-backend/index.html
 
 ---
 title: Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/autonomous-multi-backend.md
-html: runtime/autonomous-multi-backend/index.html
+html: documentacao/runtime/autonomous-multi-backend/index.html
 ---
 
 # Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)
@@ -2492,14 +2577,14 @@ html: runtime/autonomous-multi-backend/index.html
 
 
 === DOC: runtime-ffi-and-wasm-index ===
-source: docs/ffi-and-wasm.md | html: runtime/ffi-and-wasm/index.html
+source: docs/ffi-and-wasm.md | html: documentacao/runtime/ffi-and-wasm/index.html
 
 ---
 title: Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/ffi-and-wasm.md
-html: runtime/ffi-and-wasm/index.html
+html: documentacao/runtime/ffi-and-wasm/index.html
 ---
 
 # Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)
@@ -2508,14 +2593,14 @@ html: runtime/ffi-and-wasm/index.html
 
 
 === DOC: runtime-registry-net-replay-index ===
-source: docs/registry-net-replay.md | html: runtime/registry-net-replay/index.html
+source: docs/registry-net-replay.md | html: documentacao/runtime/registry-net-replay/index.html
 
 ---
 title: Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/registry-net-replay.md
-html: runtime/registry-net-replay/index.html
+html: documentacao/runtime/registry-net-replay/index.html
 ---
 
 # Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha)
@@ -2524,14 +2609,14 @@ Security Notice: In 0.9.0-alpha, axucan1. is a symmetric HMAC-SHA256 macaroon (n
 
 
 === DOC: runtime-swarm-and-lens-index ===
-source: docs/swarm-and-lens.md | html: runtime/swarm-and-lens/index.html
+source: docs/swarm-and-lens.md | html: documentacao/runtime/swarm-and-lens/index.html
 
 ---
 title: Multi-Model Zero-Trust Swarm & AXIOM Lens
 tier: reference
 lang: pt
 source: docs/swarm-and-lens.md
-html: runtime/swarm-and-lens/index.html
+html: documentacao/runtime/swarm-and-lens/index.html
 ---
 
 # Multi-Model Zero-Trust Swarm & AXIOM Lens
@@ -2540,14 +2625,14 @@ Compositional Assume-Guarantee verification across ?hole/@fill and @node -> @nod
 
 
 === DOC: runtime-v2-l0-native-evals-index ===
-source: docs/v2-l0-native-evals.md | html: runtime/v2-l0-native-evals/index.html
+source: docs/v2-l0-native-evals.md | html: documentacao/runtime/v2-l0-native-evals/index.html
 
 ---
 title: Binary L0 v2 (AX0\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/v2-l0-native-evals.md
-html: runtime/v2-l0-native-evals/index.html
+html: documentacao/runtime/v2-l0-native-evals/index.html
 ---
 
 # Binary L0 v2 (AX0\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha)
@@ -2558,14 +2643,14 @@ html: runtime/v2-l0-native-evals/index.html
 
 
 === DOC: taint-ax-phase20-001-relatorio-index ===
-source: docs/project/auditoria-fase20/AX-PHASE20-001_RELATORIO.md | html: taint/ax-phase20-001-relatorio/index.html
+source: docs/project/auditoria-fase20/AX-PHASE20-001_RELATORIO.md | html: documentacao/taint/ax-phase20-001-relatorio/index.html
 
 ---
 title: AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-001_RELATORIO.md
-html: taint/ax-phase20-001-relatorio/index.html
+html: documentacao/taint/ax-phase20-001-relatorio/index.html
 ---
 
 # AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
@@ -2617,14 +2702,14 @@ O lock da baseline não instalava com --require-hashes (hashes não batiam com o
 
 
 === DOC: taint-ax-phase20-002-relatorio-index ===
-source: docs/project/auditoria-fase20/AX-PHASE20-002_RELATORIO.md | html: taint/ax-phase20-002-relatorio/index.html
+source: docs/project/auditoria-fase20/AX-PHASE20-002_RELATORIO.md | html: documentacao/taint/ax-phase20-002-relatorio/index.html
 
 ---
 title: AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-002_RELATORIO.md
-html: taint/ax-phase20-002-relatorio/index.html
+html: documentacao/taint/ax-phase20-002-relatorio/index.html
 ---
 
 # AX-PHASE20-002 — Relatório Técnico Fase 20 (AX-TAINT-CAP), Rodada Corretiva 2
@@ -2702,14 +2787,14 @@ Ambiente: venv do projeto, Python 3.12, z3 4.13.4, cryptography 44.0.0. - Suíte
 
 
 === DOC: taint-ax-phase20-003-relatorio-index ===
-source: docs/project/auditoria-fase20/AX-PHASE20-003_RELATORIO.md | html: taint/ax-phase20-003-relatorio/index.html
+source: docs/project/auditoria-fase20/AX-PHASE20-003_RELATORIO.md | html: documentacao/taint/ax-phase20-003-relatorio/index.html
 
 ---
 title: AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-003_RELATORIO.md
-html: taint/ax-phase20-003-relatorio/index.html
+html: documentacao/taint/ax-phase20-003-relatorio/index.html
 ---
 
 # AX-PHASE20-003 — Relatório Técnico Fase 20 (AX-TAINT-CAP) Rodada Corretiva 3
@@ -2818,14 +2903,14 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 
 === DOC: taint-ax-phase20-004-relatorio-index ===
-source: docs/project/auditoria-fase20/AX-PHASE20-004_RELATORIO.md | html: taint/ax-phase20-004-relatorio/index.html
+source: docs/project/auditoria-fase20/AX-PHASE20-004_RELATORIO.md | html: documentacao/taint/ax-phase20-004-relatorio/index.html
 
 ---
 title: AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-004_RELATORIO.md
-html: taint/ax-phase20-004-relatorio/index.html
+html: documentacao/taint/ax-phase20-004-relatorio/index.html
 ---
 
 # AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)
@@ -2895,14 +2980,14 @@ Re-auditoria externa executada sobre c89b6b7 em 2026-12-13: APROVADA — Fase 20
 
 
 === DOC: taint-ax-phase20-004-veredito-r4-index ===
-source: docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md | html: taint/ax-phase20-004-veredito-r4/index.html
+source: docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md | html: documentacao/taint/ax-phase20-004-veredito-r4/index.html
 
 ---
 title: Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md
-html: taint/ax-phase20-004-veredito-r4/index.html
+html: documentacao/taint/ax-phase20-004-veredito-r4/index.html
 ---
 
 # Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
@@ -2965,14 +3050,14 @@ Resultado: Ran 227 tests in 311.086s — FAILED (failures=1, expected failures=1
 
 
 === DOC: taint-fatia-1-1-gate-p0-08-index ===
-source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-1-1-gate-p0-08.md | html: taint/fatia-1-1-gate-p0-08/index.html
+source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-1-1-gate-p0-08.md | html: documentacao/taint/fatia-1-1-gate-p0-08/index.html
 
 ---
 title: FATIA-1-1-gate-p0-08
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-1-1-gate-p0-08.md
-html: taint/fatia-1-1-gate-p0-08/index.html
+html: documentacao/taint/fatia-1-1-gate-p0-08/index.html
 ---
 
 # FATIA-1-1-gate-p0-08
@@ -2987,14 +3072,14 @@ TAREFA — P0-08 (GATE): tente desclassificar dado External arbitrário para v.P
 
 
 === DOC: taint-fatia-2-2-conf-p0-08b-index ===
-source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-2-2-conf-p0-08b.md | html: taint/fatia-2-2-conf-p0-08b/index.html
+source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-2-2-conf-p0-08b.md | html: documentacao/taint/fatia-2-2-conf-p0-08b/index.html
 
 ---
 title: FATIA-2-2-conf-p0-08b
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-2-2-conf-p0-08b.md
-html: taint/fatia-2-2-conf-p0-08b/index.html
+html: documentacao/taint/fatia-2-2-conf-p0-08b/index.html
 ---
 
 # FATIA-2-2-conf-p0-08b
@@ -3009,14 +3094,14 @@ TAREFA — P0-08b (conf_floor): @infer Conf>=0.99 deve manter piso em qualquer d
 
 
 === DOC: taint-fatia-3-3-taint-p0-09-10-index ===
-source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-3-3-taint-p0-09-10.md | html: taint/fatia-3-3-taint-p0-09-10/index.html
+source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-3-3-taint-p0-09-10.md | html: documentacao/taint/fatia-3-3-taint-p0-09-10/index.html
 
 ---
 title: FATIA-3-3-taint-p0-09-10
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-3-3-taint-p0-09-10.md
-html: taint/fatia-3-3-taint-p0-09-10/index.html
+html: documentacao/taint/fatia-3-3-taint-p0-09-10/index.html
 ---
 
 # FATIA-3-3-taint-p0-09-10
@@ -3031,14 +3116,14 @@ TAREFA — P0-09/P0-10 (taint + GBNF): tente lavar taint via helper PERSIST_LOAD
 
 
 === DOC: taint-fatia-4-4-policy-p0-12-index ===
-source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-4-4-policy-p0-12.md | html: taint/fatia-4-4-policy-p0-12/index.html
+source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-4-4-policy-p0-12.md | html: documentacao/taint/fatia-4-4-policy-p0-12/index.html
 
 ---
 title: FATIA-4-4-policy-p0-12
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-4-4-policy-p0-12.md
-html: taint/fatia-4-4-policy-p0-12/index.html
+html: documentacao/taint/fatia-4-4-policy-p0-12/index.html
 ---
 
 # FATIA-4-4-policy-p0-12
@@ -3053,14 +3138,14 @@ TAREFA — P0-12 (policy/autoridade): tente (a) @cap auto-concedido sem policy e
 
 
 === DOC: taint-fatia-5-5-pctaint-abstencao-index ===
-source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-5-5-pctaint-abstencao.md | html: taint/fatia-5-5-pctaint-abstencao/index.html
+source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-5-5-pctaint-abstencao.md | html: documentacao/taint/fatia-5-5-pctaint-abstencao/index.html
 
 ---
 title: FATIA-5-5-pctaint-abstencao
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-5-5-pctaint-abstencao.md
-html: taint/fatia-5-5-pctaint-abstencao/index.html
+html: documentacao/taint/fatia-5-5-pctaint-abstencao/index.html
 ---
 
 # FATIA-5-5-pctaint-abstencao
@@ -3075,14 +3160,14 @@ TAREFA — P1-15 + ADR-002.2: (a) GUARD sobre taint seguido de HOLE com CAPS que
 
 
 === DOC: taint-fatia-6-6-suites-regressao-index ===
-source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-6-6-suites-regressao.md | html: taint/fatia-6-6-suites-regressao/index.html
+source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-6-6-suites-regressao.md | html: documentacao/taint/fatia-6-6-suites-regressao/index.html
 
 ---
 title: FATIA-6-6-suites-regressao
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-6-6-suites-regressao.md
-html: taint/fatia-6-6-suites-regressao/index.html
+html: documentacao/taint/fatia-6-6-suites-regressao/index.html
 ---
 
 # FATIA-6-6-suites-regressao
@@ -3097,14 +3182,14 @@ TAREFA — suítes e regressões: rode a suíte completa (python -m unittest dis
 
 
 === DOC: taint-prompt-carbon-reauditoria-f20-index ===
-source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20.md | html: taint/prompt-carbon-reauditoria-f20/index.html
+source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20.md | html: documentacao/taint/prompt-carbon-reauditoria-f20/index.html
 
 ---
 title: PROMPT_CARBON_REAUDITORIA_F20
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20.md
-html: taint/prompt-carbon-reauditoria-f20/index.html
+html: documentacao/taint/prompt-carbon-reauditoria-f20/index.html
 ---
 
 # PROMPT_CARBON_REAUDITORIA_F20
@@ -3123,14 +3208,14 @@ Regras de sempre: nenhum PROVED para o que não foi provado, nenhum claim sem ev
 
 
 === DOC: taint-prompt-carbon-reauditoria-f20-r2-index ===
-source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R2.md | html: taint/prompt-carbon-reauditoria-f20-r2/index.html
+source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R2.md | html: documentacao/taint/prompt-carbon-reauditoria-f20-r2/index.html
 
 ---
 title: PROMPT_CARBON_REAUDITORIA_F20_R2
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R2.md
-html: taint/prompt-carbon-reauditoria-f20-r2/index.html
+html: documentacao/taint/prompt-carbon-reauditoria-f20-r2/index.html
 ---
 
 # PROMPT_CARBON_REAUDITORIA_F20_R2
@@ -3145,14 +3230,14 @@ TAREFAS OBRIGATÓRIAS: - Confira hashes e linhagem (270b2a3 → 5b01688 → ce1c
 
 
 === DOC: taint-prompt-carbon-reauditoria-f20-r3-index ===
-source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R3.md | html: taint/prompt-carbon-reauditoria-f20-r3/index.html
+source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R3.md | html: documentacao/taint/prompt-carbon-reauditoria-f20-r3/index.html
 
 ---
 title: PROMPT_CARBON_REAUDITORIA_F20_R3
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_CARBON_REAUDITORIA_F20_R3.md
-html: taint/prompt-carbon-reauditoria-f20-r3/index.html
+html: documentacao/taint/prompt-carbon-reauditoria-f20-r3/index.html
 ---
 
 # PROMPT_CARBON_REAUDITORIA_F20_R3
@@ -3167,14 +3252,14 @@ TAREFAS: - Confira hashes/linhagem. Reexecute verbatim os ataques das rodadas 1 
 
 
 === DOC: taint-prompt-grok-reauditoria-f20-r3-index ===
-source: docs/project/auditoria-fase20/PROMPT_GROK_REAUDITORIA_F20_R3.md | html: taint/prompt-grok-reauditoria-f20-r3/index.html
+source: docs/project/auditoria-fase20/PROMPT_GROK_REAUDITORIA_F20_R3.md | html: documentacao/taint/prompt-grok-reauditoria-f20-r3/index.html
 
 ---
 title: PROMPT_GROK_REAUDITORIA_F20_R3
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_GROK_REAUDITORIA_F20_R3.md
-html: taint/prompt-grok-reauditoria-f20-r3/index.html
+html: documentacao/taint/prompt-grok-reauditoria-f20-r3/index.html
 ---
 
 # PROMPT_GROK_REAUDITORIA_F20_R3
@@ -3193,14 +3278,14 @@ TAREFAS OBRIGATÓRIAS: - Confira hashes e linhagem (270b2a3 → 5b01688 → ce1c
 
 
 === DOC: taint-prompt-reauditoria-f20-r4-index ===
-source: docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md | html: taint/prompt-reauditoria-f20-r4/index.html
+source: docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md | html: documentacao/taint/prompt-reauditoria-f20-r4/index.html
 
 ---
 title: Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md
-html: taint/prompt-reauditoria-f20-r4/index.html
+html: documentacao/taint/prompt-reauditoria-f20-r4/index.html
 ---
 
 # Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
@@ -3249,14 +3334,14 @@ APROVADA (promover CLOSED_VERIFIED, liberar Fase 21) ou REPROVADA com cada bypas
 
 
 === DOC: taint-prompt-sonnet-reauditoria-f20-r3-index ===
-source: docs/project/auditoria-fase20/PROMPT_SONNET_REAUDITORIA_F20_R3.md | html: taint/prompt-sonnet-reauditoria-f20-r3/index.html
+source: docs/project/auditoria-fase20/PROMPT_SONNET_REAUDITORIA_F20_R3.md | html: documentacao/taint/prompt-sonnet-reauditoria-f20-r3/index.html
 
 ---
 title: PROMPT_SONNET_REAUDITORIA_F20_R3
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_SONNET_REAUDITORIA_F20_R3.md
-html: taint/prompt-sonnet-reauditoria-f20-r3/index.html
+html: documentacao/taint/prompt-sonnet-reauditoria-f20-r3/index.html
 ---
 
 # PROMPT_SONNET_REAUDITORIA_F20_R3
@@ -3275,14 +3360,14 @@ TAREFAS: - Confira hashes e linhagem no .git do zip. - Reexecute os vetores das 
 
 
 === DOC: verificacao-benchmarks-index ===
-source: docs/benchmarks.md | html: verificacao/benchmarks/index.html
+source: docs/benchmarks.md | html: documentacao/verificacao/benchmarks/index.html
 
 ---
 title: Reproducible Benchmarks
 tier: reference
 lang: pt
 source: docs/benchmarks.md
-html: verificacao/benchmarks/index.html
+html: documentacao/verificacao/benchmarks/index.html
 ---
 
 # Reproducible Benchmarks
@@ -3291,14 +3376,14 @@ Run python3 benchmarks/run_benchmarks.py.
 
 
 === DOC: verificacao-evals-index ===
-source: docs/evals.md | html: verificacao/evals/index.html
+source: docs/evals.md | html: documentacao/verificacao/evals/index.html
 
 ---
 title: Internal Fault-Injection Checks (evals/run_evals.py)
 tier: reference
 lang: pt
 source: docs/evals.md
-html: verificacao/evals/index.html
+html: documentacao/verificacao/evals/index.html
 ---
 
 # Internal Fault-Injection Checks (evals/run_evals.py)
@@ -3307,14 +3392,14 @@ evals/run_evals.py and evals/run_live_llm_evals.py --backend simulated are deter
 
 
 === DOC: verificacao-multitheory-cegis-traptrace-index ===
-source: docs/multitheory-cegis-traptrace.md | html: verificacao/multitheory-cegis-traptrace/index.html
+source: docs/multitheory-cegis-traptrace.md | html: documentacao/verificacao/multitheory-cegis-traptrace/index.html
 
 ---
 title: Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
 tier: reference
 lang: pt
 source: docs/multitheory-cegis-traptrace.md
-html: verificacao/multitheory-cegis-traptrace/index.html
+html: documentacao/verificacao/multitheory-cegis-traptrace/index.html
 ---
 
 # Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
@@ -3339,14 +3424,14 @@ AXIOM-0 v1.2.0 closes Phase 14 (Gaps 19, 20 & 21 — AX-SYNTH, governed by AX-AD
 
 
 === DOC: verificacao-security-index ===
-source: docs/security.md | html: verificacao/security/index.html
+source: docs/security.md | html: documentacao/verificacao/security/index.html
 
 ---
 title: Security & Adversarial Remediation Status (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/security.md
-html: verificacao/security/index.html
+html: documentacao/verificacao/security/index.html
 ---
 
 # Security & Adversarial Remediation Status (0.9.0-alpha)
@@ -3355,14 +3440,14 @@ CI runs GCC AddressSanitizer + UndefinedBehaviorSanitizer (-fsanitize=address,un
 
 
 === DOC: agent-mode ===
-source: scripts/agent_mode.py | html: agent-mode/index.html
+source: scripts/agent_mode.py | html: documentacao/agent-mode/index.html
 
 ---
 title: Modo Agente do AXIOM-0
 tier: normative
 lang: pt
 source: scripts/agent_mode.py
-html: agent-mode/index.html
+html: documentacao/agent-mode/index.html
 ---
 
 # Modo Agente do AXIOM-0
@@ -3371,12 +3456,19 @@ Status: Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED
 
 Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote normativo contém o estudo, as referências ativas e os 30 exemplos; o arquivo de auditoria histórica fica fora do pacote.
 
+## Superfícies
+
+- `/study/` é a rota canônica do manual em inglês para agentes e humanos.
+- `/documentacao/` é o arquivo completo em português (gerado, com espelhos Markdown).
+- Extractos do navegador só validam forma; prova real só no toolchain local. Não há playground hospedado que prove, pacote estável publicado nem I/O geral: efeitos só via `@extern`/`@cap` do hospedeiro.
+
 ## Endpoints
 
 - [Manifesto JSON](../agent-index.json)
 - [Pacote normativo](../llms-normative.txt)
 - [Roteador llms.txt](../llms.txt)
 - [Manual de estudo](https://verticecyber.github.io/AXIOM-0/study/overview.md)
+- [Quickstart de estudo](https://verticecyber.github.io/AXIOM-0/study/quickstart.html)
 - [Documentação completa](../)
 
 ## Instrução para outro agente

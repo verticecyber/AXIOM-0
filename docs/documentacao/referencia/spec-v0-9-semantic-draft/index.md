@@ -3,7 +3,7 @@ title: AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semanti
 tier: reference
 lang: pt
 source: spec/SPEC_v0.9_Semantic_Draft.md
-html: referencia/spec-v0-9-semantic-draft/index.html
+html: documentacao/referencia/spec-v0-9-semantic-draft/index.html
 ---
 
 # AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)

@@ -3,7 +3,7 @@ title: FATIA-6-6-suites-regressao
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-6-6-suites-regressao.md
-html: taint/fatia-6-6-suites-regressao/index.html
+html: documentacao/taint/fatia-6-6-suites-regressao/index.html
 ---
 
 # FATIA-6-6-suites-regressao

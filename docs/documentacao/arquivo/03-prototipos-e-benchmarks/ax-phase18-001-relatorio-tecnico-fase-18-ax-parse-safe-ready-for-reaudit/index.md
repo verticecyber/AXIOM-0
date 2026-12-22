@@ -3,7 +3,7 @@ title: AX-PHASE18-001 | Relatório Técnico da Fase 18 (AX-PARSE-SAFE)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE18-001_Relatorio_Tecnico_Fase_18_(AX-PARSE-SAFE)___READY_FOR_REAUDIT.md
-html: arquivo/03-prototipos-e-benchmarks/ax-phase18-001-relatorio-tecnico-fase-18-ax-parse-safe-ready-for-reaudit/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase18-001-relatorio-tecnico-fase-18-ax-parse-safe-ready-for-reaudit/index.html
 ---
 
 # AX-PHASE18-001 | Relatório Técnico da Fase 18 (AX-PARSE-SAFE)

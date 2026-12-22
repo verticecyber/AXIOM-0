@@ -3,7 +3,7 @@ title: AX-PHASE35-001 — Entrega da Fase 35 (AX-DOC-EXAMPLES)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase35/AX-PHASE35-001_RELATORIO.md
-html: arquivo/auditoria-fase35/ax-phase35-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase35/ax-phase35-001-relatorio/index.html
 ---
 
 # AX-PHASE35-001 — Entrega da Fase 35 (AX-DOC-EXAMPLES)

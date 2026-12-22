@@ -3,7 +3,7 @@ title: AX-PHASE28-001 — Entrega da Fase 28 (AX-FIRST-CONTACT)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase28/AX-PHASE28-001_RELATORIO.md
-html: arquivo/auditoria-fase28/ax-phase28-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase28/ax-phase28-001-relatorio/index.html
 ---
 
 # AX-PHASE28-001 — Entrega da Fase 28 (AX-FIRST-CONTACT)

@@ -3,7 +3,7 @@ title: Contexto para agente + journal de proveniência
 tier: example
 lang: pt
 source: examples/casos_de_uso/27_contexto_e_jornal.ax
-html: agent-examples/27-27_contexto_e_jornal/index.html
+html: documentacao/agent-examples/27-27_contexto_e_jornal/index.html
 ---
 
 # Contexto para agente + journal de proveniência

@@ -3,7 +3,7 @@ title: Revisão das Fases 17–25 (Carbon) — AXIOM-0 pós-auditoria
 tier: archive
 lang: pt
 source: docs/project/auditoria-adversarial/REVISAO_FASES_17-25_E_PROMPT_CARBON.md
-html: governanca/revisao-fases-17-25-e-prompt-carbon/index.html
+html: documentacao/governanca/revisao-fases-17-25-e-prompt-carbon/index.html
 ---
 
 # Revisão das Fases 17–25 (Carbon) — AXIOM-0 pós-auditoria

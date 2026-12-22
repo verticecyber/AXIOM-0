@@ -3,7 +3,7 @@ title: Parecer adversarial — Fase 26, rodada corretiva 7
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_9CCD3C1.md
-html: arquivo/auditoria-fase26/ax-phase26-reaudit-9ccd3c1/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-9ccd3c1/index.html
 ---
 
 # Parecer adversarial — Fase 26, rodada corretiva 7

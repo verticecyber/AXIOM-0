@@ -3,7 +3,7 @@ title: AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch
-html: arquivo/03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase18-001b-v0-9-0-alpha-ax-parse-safe/index.html
 ---
 
 # AX-PHASE18-001B_v0.9.0-alpha_AX-PARSE-SAFE.patch

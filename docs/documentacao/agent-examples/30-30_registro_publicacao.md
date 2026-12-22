@@ -3,7 +3,7 @@ title: Publicação endereçada por conteúdo (#h3_)
 tier: example
 lang: pt
 source: examples/casos_de_uso/30_registro_publicacao.ax
-html: agent-examples/30-30_registro_publicacao/index.html
+html: documentacao/agent-examples/30-30_registro_publicacao/index.html
 ---
 
 # Publicação endereçada por conteúdo (#h3_)

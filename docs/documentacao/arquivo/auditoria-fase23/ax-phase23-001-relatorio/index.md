@@ -3,7 +3,7 @@ title: Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — READY_FOR_REAUDIT
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase23/AX-PHASE23-001_RELATORIO.md
-html: arquivo/auditoria-fase23/ax-phase23-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase23/ax-phase23-001-relatorio/index.html
 ---
 
 # Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — READY_FOR_REAUDIT

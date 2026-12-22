@@ -3,7 +3,7 @@ title: Efeito auditado via @cap
 tier: example
 lang: pt
 source: examples/casos_de_uso/23_cap_auditoria.ax
-html: agent-examples/23-23_cap_auditoria/index.html
+html: documentacao/agent-examples/23-23_cap_auditoria/index.html
 ---
 
 # Efeito auditado via @cap

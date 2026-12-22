@@ -3,7 +3,7 @@ title: Relatório Técnico — Fase 25 (AX-EVAL-REAL) — READY_FOR_REAUDIT
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase25/AX-PHASE25-001_RELATORIO.md
-html: arquivo/auditoria-fase25/ax-phase25-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase25/ax-phase25-001-relatorio/index.html
 ---
 
 # Relatório Técnico — Fase 25 (AX-EVAL-REAL) — READY_FOR_REAUDIT

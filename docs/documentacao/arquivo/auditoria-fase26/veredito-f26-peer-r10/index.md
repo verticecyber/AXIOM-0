@@ -3,7 +3,7 @@ title: Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/VEREDITO_F26_PEER_R10.md
-html: arquivo/auditoria-fase26/veredito-f26-peer-r10/index.html
+html: documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r10/index.html
 ---
 
 # Veredito peer Muse R10 — Fase 26 (sobre cb8f853)

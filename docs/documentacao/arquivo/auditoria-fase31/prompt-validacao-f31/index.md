@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 31 (AX-EDIT-ALGEBRA)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase31/PROMPT_VALIDACAO_F31.md
-html: arquivo/auditoria-fase31/prompt-validacao-f31/index.html
+html: documentacao/arquivo/auditoria-fase31/prompt-validacao-f31/index.html
 ---
 
 # Prompt de validação — Fase 31 (AX-EDIT-ALGEBRA)

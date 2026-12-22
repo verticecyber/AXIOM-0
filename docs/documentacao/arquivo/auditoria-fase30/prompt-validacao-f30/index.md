@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 30 (AX-CONTEXT-JOURNAL)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase30/PROMPT_VALIDACAO_F30.md
-html: arquivo/auditoria-fase30/prompt-validacao-f30/index.html
+html: documentacao/arquivo/auditoria-fase30/prompt-validacao-f30/index.html
 ---
 
 # Prompt de validação — Fase 30 (AX-CONTEXT-JOURNAL)

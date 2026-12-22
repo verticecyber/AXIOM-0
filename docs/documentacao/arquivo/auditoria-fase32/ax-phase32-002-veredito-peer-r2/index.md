@@ -3,7 +3,7 @@ title: Veredito peer — Fase 32 (AX-NEGOTIATE), correção R2
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md
-html: arquivo/auditoria-fase32/ax-phase32-002-veredito-peer-r2/index.html
+html: documentacao/arquivo/auditoria-fase32/ax-phase32-002-veredito-peer-r2/index.html
 ---
 
 # Veredito peer — Fase 32 (AX-NEGOTIATE), correção R2

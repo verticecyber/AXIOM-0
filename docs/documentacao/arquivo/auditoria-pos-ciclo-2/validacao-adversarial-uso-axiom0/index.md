@@ -3,7 +3,7 @@ title: Validação adversarial da AXIOM-0 como linguagem para agentes
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/VALIDACAO_ADVERSARIAL_USO_AXIOM0.md
-html: arquivo/auditoria-pos-ciclo-2/validacao-adversarial-uso-axiom0/index.html
+html: documentacao/arquivo/auditoria-pos-ciclo-2/validacao-adversarial-uso-axiom0/index.html
 ---
 
 # Validação adversarial da AXIOM-0 como linguagem para agentes

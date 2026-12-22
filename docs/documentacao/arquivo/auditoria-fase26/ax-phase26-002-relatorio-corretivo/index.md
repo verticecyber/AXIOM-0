@@ -3,7 +3,7 @@ title: Relatório corretivo — Fase 26 (re-auditoria Luna c592887 REPROVADA)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-002_RELATORIO_CORRETIVO.md
-html: arquivo/auditoria-fase26/ax-phase26-002-relatorio-corretivo/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-002-relatorio-corretivo/index.html
 ---
 
 # Relatório corretivo — Fase 26 (re-auditoria Luna c592887 REPROVADA)

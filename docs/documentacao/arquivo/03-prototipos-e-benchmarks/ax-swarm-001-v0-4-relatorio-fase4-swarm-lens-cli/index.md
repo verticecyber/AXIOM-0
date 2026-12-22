@@ -3,7 +3,7 @@ title: AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-M
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SWARM-001_v0.4_Relatorio_Fase4_Swarm_Lens_CLI.md
-html: arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/index.html
 ---
 
 # AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidirecional & CLI Unificada (axiom)

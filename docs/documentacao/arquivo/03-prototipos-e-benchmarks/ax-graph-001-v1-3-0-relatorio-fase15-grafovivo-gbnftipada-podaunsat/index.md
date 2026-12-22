@@ -3,7 +3,7 @@ title: AX-GRAPH-001: Relatório Técnico da Fase 15 — Workspace de Grafo Semâ
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-GRAPH-001_v1.3.0_Relatorio_Fase15_GrafoVivo_GBNFTipada_PodaUNSAT.md
-html: arquivo/03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relatorio-fase15-grafovivo-gbnftipada-podaunsat/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-graph-001-v1-3-0-relatorio-fase15-grafovivo-gbnftipada-podaunsat/index.html
 ---
 
 # AX-GRAPH-001: Relatório Técnico da Fase 15 — Workspace de Grafo Semântico Transacional Vivo, GBNF Tipada até o Operando & Poda Precoce UNSAT (AXIOM-0 v1.3.0)

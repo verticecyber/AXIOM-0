@@ -3,7 +3,7 @@ title: AX-DOC-002: AXIOM-0 Compiler, Backends & Runtime Architecture Guide (v2.0
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AX-DOC-002_v2.0.0_Compiler_Backends_and_Runtime_Architecture_Guide.md
-html: referencia-ax/ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/index.html
+html: documentacao/referencia-ax/ax-doc-002-v2-0-0-compiler-backends-and-runtime-architecture-guide/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

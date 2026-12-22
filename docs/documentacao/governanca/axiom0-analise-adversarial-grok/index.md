@@ -3,7 +3,7 @@ title: AXIOM-0 — Análise Adversarial do Operador
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AXIOM0_Analise_Adversarial_Grok.md
-html: governanca/axiom0-analise-adversarial-grok/index.html
+html: documentacao/governanca/axiom0-analise-adversarial-grok/index.html
 ---
 
 # AXIOM-0 — Análise Adversarial do Operador

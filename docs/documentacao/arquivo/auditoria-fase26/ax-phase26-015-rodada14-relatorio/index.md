@@ -3,7 +3,7 @@ title: AX-PHASE26-015 — Correção adversarial da rodada 14
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-015_RODADA14_RELATORIO.md
-html: arquivo/auditoria-fase26/ax-phase26-015-rodada14-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-015-rodada14-relatorio/index.html
 ---
 
 # AX-PHASE26-015 — Correção adversarial da rodada 14

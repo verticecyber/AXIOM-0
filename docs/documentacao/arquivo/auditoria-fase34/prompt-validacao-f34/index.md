@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 34 (AX-NEGOTIATE-MP)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase34/PROMPT_VALIDACAO_F34.md
-html: arquivo/auditoria-fase34/prompt-validacao-f34/index.html
+html: documentacao/arquivo/auditoria-fase34/prompt-validacao-f34/index.html
 ---
 
 # Prompt de validação — Fase 34 (AX-NEGOTIATE-MP)

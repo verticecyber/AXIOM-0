@@ -3,7 +3,7 @@ title: AXIOM-0 — Novos achados: colapso de tier de verificação fora do MCP
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/AXIOM-0_NOVOS_ACHADOS_COLAPSO_DE_TIER.md
-html: arquivo/auditoria-pos-ciclo-2/axiom-0-novos-achados-colapso-de-tier/index.html
+html: documentacao/arquivo/auditoria-pos-ciclo-2/axiom-0-novos-achados-colapso-de-tier/index.html
 ---
 
 # AXIOM-0 — Novos achados: colapso de tier de verificação fora do MCP

@@ -3,7 +3,7 @@ title: Structured @async Concurrency, Streams & Transactional Persistence (v0.10
 tier: reference
 lang: pt
 source: docs/async-streams-persist.md
-html: runtime/async-streams-persist/index.html
+html: documentacao/runtime/async-streams-persist/index.html
 ---
 
 # Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)

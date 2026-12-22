@@ -3,7 +3,7 @@ title: Desconto Decimal com DSUB
 tier: example
 lang: pt
 source: examples/casos_de_uso/20_decimal_desconto.ax
-html: agent-examples/20-20_decimal_desconto/index.html
+html: documentacao/agent-examples/20-20_decimal_desconto/index.html
 ---
 
 # Desconto Decimal com DSUB

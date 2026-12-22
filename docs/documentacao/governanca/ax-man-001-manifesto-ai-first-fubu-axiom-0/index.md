@@ -3,7 +3,7 @@ title: AX-MAN-001 | O Manifesto AXIOM-0: Por Nós, Para Nós (FUBU)
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-MAN-001_Manifesto_AI-First_FUBU_(AXIOM-0).md
-html: governanca/ax-man-001-manifesto-ai-first-fubu-axiom-0/index.html
+html: documentacao/governanca/ax-man-001-manifesto-ai-first-fubu-axiom-0/index.html
 ---
 
 # AX-MAN-001 | O Manifesto AXIOM-0: Por Nós, Para Nós (FUBU)

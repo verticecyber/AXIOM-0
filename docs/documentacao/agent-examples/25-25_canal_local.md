@@ -3,7 +3,7 @@ title: Canal local CHAN/SEND/RECV
 tier: example
 lang: pt
 source: examples/casos_de_uso/25_canal_local.ax
-html: agent-examples/25-25_canal_local/index.html
+html: documentacao/agent-examples/25-25_canal_local/index.html
 ---
 
 # Canal local CHAN/SEND/RECV

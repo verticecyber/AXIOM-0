@@ -3,7 +3,7 @@ title: AXIOM-0 (v2): Especificação Universal AI-Native & Interoperabilidade Mu
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AX-SPEC-002_v2.0_Especificacao_Universal_Multi_Modelo.md
-html: referencia-ax/ax-spec-002-v2-0-especificacao-universal-multi-modelo/index.html
+html: documentacao/referencia-ax/ax-spec-002-v2-0-especificacao-universal-multi-modelo/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

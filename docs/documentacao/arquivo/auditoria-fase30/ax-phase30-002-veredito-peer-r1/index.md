@@ -3,7 +3,7 @@ title: Veredito peer — Fase 30 (AX-CONTEXT-JOURNAL), rodada 1
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md
-html: arquivo/auditoria-fase30/ax-phase30-002-veredito-peer-r1/index.html
+html: documentacao/arquivo/auditoria-fase30/ax-phase30-002-veredito-peer-r1/index.html
 ---
 
 # Veredito peer — Fase 30 (AX-CONTEXT-JOURNAL), rodada 1

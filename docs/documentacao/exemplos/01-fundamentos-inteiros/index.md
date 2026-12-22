@@ -3,7 +3,7 @@ title: Fundamentos inteiros
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/01_fundamentos_inteiros.md
-html: exemplos/01-fundamentos-inteiros/index.html
+html: documentacao/exemplos/01-fundamentos-inteiros/index.html
 ---
 
 # Fundamentos inteiros

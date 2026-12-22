@@ -3,7 +3,7 @@ title: Soma 1..n com laço provado
 tier: example
 lang: pt
 source: examples/casos_de_uso/15_soma_ate_n.ax
-html: agent-examples/15-15_soma_ate_n/index.html
+html: documentacao/agent-examples/15-15_soma_ate_n/index.html
 ---
 
 # Soma 1..n com laço provado

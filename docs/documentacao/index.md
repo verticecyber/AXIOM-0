@@ -3,7 +3,7 @@ title: Documentação AXIOM-0
 tier: archive
 lang: pt
 source: docs/documentacao/index.md
-html: index.html
+html: documentacao/index.html
 ---
 
 # Documentação AXIOM-0
@@ -38,5 +38,7 @@ Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED. O ledger completo de auditoria
 - histórico — baseline v2.0.0 quarentenada — documento anterior ao rebaixamento; claims não são o estado atual e a página traz o aviso.
 
 - plano — roadmap, blueprint, ADR ou manifesto; intenção registrada, não capacidade entregue.
+
+Superfícies: /study/ (em inglês, na raiz do Pages) é a rota canônica do manual para agentes; esta árvore /documentacao/ é o arquivo completo em português, gerado dos mesmos fontes. O status canônico por fase (versão, commit, data, estado) vive em REMEDIATION_STATUS_v0.9.0-alpha.md; a faixa compacta de cada página aponta para ele. Sem playground hospedado que prove, sem pacote estável publicado e sem I/O geral — limites declarados na página de status do estudo.
 
 Cada página declara a fonte no repositório. Nada existe só no site: a documentação é gerada dos arquivos do repo por scripts/build_documentacao.py (231 páginas). Enquanto os workflows de CI não estão ativos, o HTML gerado é commitado em docs/documentacao/ como fallback do GitHub Pages (branch main, pasta /docs); com Actions ativo, o build passa a ser no CI e o HTML commitado pode sair. Busca no topo indexa todas as páginas, exceto patches e logs brutos do arquivo, que ficam fora do índice de propósito e acessíveis pelo índice completo.

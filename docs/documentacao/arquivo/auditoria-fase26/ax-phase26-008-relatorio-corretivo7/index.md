@@ -3,7 +3,7 @@ title: Relatório corretivo 7 — Fase 26 (centralização tipada; bloqueadores 
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-008_RELATORIO_CORRETIVO7.md
-html: arquivo/auditoria-fase26/ax-phase26-008-relatorio-corretivo7/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-008-relatorio-corretivo7/index.html
 ---
 
 # Relatório corretivo 7 — Fase 26 (centralização tipada; bloqueadores BF26-R6-LUNA-01/02/03 + BF26-R6-PEER-01)

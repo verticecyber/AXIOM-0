@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 28 (AX-FIRST-CONTACT)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase28/PROMPT_VALIDACAO_F28.md
-html: arquivo/auditoria-fase28/prompt-validacao-f28/index.html
+html: documentacao/arquivo/auditoria-fase28/prompt-validacao-f28/index.html
 ---
 
 # Prompt de validação — Fase 28 (AX-FIRST-CONTACT)

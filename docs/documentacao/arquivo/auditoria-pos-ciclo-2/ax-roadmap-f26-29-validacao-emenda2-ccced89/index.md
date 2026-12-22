@@ -3,7 +3,7 @@ title: Validação adversarial da segunda emenda — Roadmap AXIOM-0 Fases 26–
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_VALIDACAO_EMENDA2_CCCED89.md
-html: arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-validacao-emenda2-ccced89/index.html
+html: documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-validacao-emenda2-ccced89/index.html
 ---
 
 # Validação adversarial da segunda emenda — Roadmap AXIOM-0 Fases 26–29

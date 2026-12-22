@@ -3,7 +3,7 @@ title: União Approved/Rejected tipada
 tier: example
 lang: pt
 source: examples/casos_de_uso/18_uniao_aprovado.ax
-html: agent-examples/18-18_uniao_aprovado/index.html
+html: documentacao/agent-examples/18-18_uniao_aprovado/index.html
 ---
 
 # União Approved/Rejected tipada

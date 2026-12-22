@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 35 (AX-DOC-EXAMPLES)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase35/PROMPT_VALIDACAO_F35.md
-html: arquivo/auditoria-fase35/prompt-validacao-f35/index.html
+html: documentacao/arquivo/auditoria-fase35/prompt-validacao-f35/index.html
 ---
 
 # Prompt de validação — Fase 35 (AX-DOC-EXAMPLES)

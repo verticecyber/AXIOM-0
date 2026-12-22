@@ -3,7 +3,7 @@ title: Prompt — Re-auditoria Externa da Fase 24 (AX-PROTO-ZERO-TRUST)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase24/PROMPT_VALIDACAO_F24.md
-html: arquivo/auditoria-fase24/prompt-validacao-f24/index.html
+html: documentacao/arquivo/auditoria-fase24/prompt-validacao-f24/index.html
 ---
 
 # Prompt — Re-auditoria Externa da Fase 24 (AX-PROTO-ZERO-TRUST)

@@ -3,7 +3,7 @@ title: FATIA-4-4-policy-p0-12
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-4-4-policy-p0-12.md
-html: taint/fatia-4-4-policy-p0-12/index.html
+html: documentacao/taint/fatia-4-4-policy-p0-12/index.html
 ---
 
 # FATIA-4-4-policy-p0-12

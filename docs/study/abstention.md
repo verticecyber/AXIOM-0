@@ -3,7 +3,7 @@ title: Abstention
 tier: normative
 lang: en
 source: docs/study/abstention.html
-html: abstention.html
+html: study/abstention.html
 ---
 
 Trust

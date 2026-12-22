@@ -3,7 +3,7 @@ title: AX-SYNTH-001: Relatório Técnico da Fase 14 — Composição Multi-Teori
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SYNTH-001_v1.2.0_Relatorio_Fase14_MultiTeoria_CEGIS_FaultSlice_TrapTrace.md
-html: arquivo/03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relatorio-fase14-multiteoria-cegis-faultslice-traptrace/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-synth-001-v1-2-0-relatorio-fase14-multiteoria-cegis-faultslice-traptrace/index.html
 ---
 
 # AX-SYNTH-001: Relatório Técnico da Fase 14 — Composição Multi-Teoria por Cápsula, Síntese Simbólica CEGIS (?const), Fault-Slice Causal & Trap-Trace Zero-Overhead (AXIOM-0 v1.2.0)

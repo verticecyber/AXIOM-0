@@ -3,7 +3,7 @@ title: Design — Fase 25 (AX-EVAL-REAL)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase25/AX-PHASE25-000_DESIGN.md
-html: arquivo/auditoria-fase25/ax-phase25-000-design/index.html
+html: documentacao/arquivo/auditoria-fase25/ax-phase25-000-design/index.html
 ---
 
 # Design — Fase 25 (AX-EVAL-REAL)

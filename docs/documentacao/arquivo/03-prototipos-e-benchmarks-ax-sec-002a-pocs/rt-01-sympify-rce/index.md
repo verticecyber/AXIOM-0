@@ -3,7 +3,7 @@ title: RT-01_sympify_rce.ax
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/pocs/RT-01_sympify_rce.ax
-html: arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sympify-rce/index.html
 ---
 
 # RT-01_sympify_rce.ax

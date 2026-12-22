@@ -3,7 +3,7 @@ title: Limites e overflow
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/02_limites_e_overflow.md
-html: exemplos/02-limites-e-overflow/index.html
+html: documentacao/exemplos/02-limites-e-overflow/index.html
 ---
 
 # Limites e overflow

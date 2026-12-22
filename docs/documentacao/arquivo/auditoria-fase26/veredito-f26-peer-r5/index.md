@@ -3,7 +3,7 @@ title: Veredito peer — Fase 26, rodada corretiva 5 (HEAD 8d73bd7)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/VEREDITO_F26_PEER_R5.md
-html: arquivo/auditoria-fase26/veredito-f26-peer-r5/index.html
+html: documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r5/index.html
 ---
 
 # Veredito peer — Fase 26, rodada corretiva 5 (HEAD 8d73bd7)

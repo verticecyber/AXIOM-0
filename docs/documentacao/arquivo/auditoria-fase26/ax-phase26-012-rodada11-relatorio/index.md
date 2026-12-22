@@ -3,7 +3,7 @@ title: AX-PHASE26-012 — Correção da rodada 11
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-012_RODADA11_RELATORIO.md
-html: arquivo/auditoria-fase26/ax-phase26-012-rodada11-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-012-rodada11-relatorio/index.html
 ---
 
 # AX-PHASE26-012 — Correção da rodada 11

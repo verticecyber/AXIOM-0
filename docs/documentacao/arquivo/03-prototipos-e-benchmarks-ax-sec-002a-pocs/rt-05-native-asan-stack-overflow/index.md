@@ -3,7 +3,7 @@ title: RT-05_native_asan_stack_overflow.ax
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/pocs/RT-05_native_asan_stack_overflow.ax
-html: arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-native-asan-stack-overflow/index.html
 ---
 
 # RT-05_native_asan_stack_overflow.ax

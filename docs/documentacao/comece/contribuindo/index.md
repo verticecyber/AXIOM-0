@@ -3,7 +3,7 @@ title: Contributing to AXIOM-0 (0.9.0-alpha)
 tier: normative
 lang: pt
 source: CONTRIBUTING.md
-html: comece/contribuindo/index.html
+html: documentacao/comece/contribuindo/index.html
 ---
 
 # Contributing to AXIOM-0 (0.9.0-alpha)

@@ -3,7 +3,7 @@ title: Fatura Decimal com imposto
 tier: example
 lang: pt
 source: examples/casos_de_uso/19_decimal_fatura.ax
-html: agent-examples/19-19_decimal_fatura/index.html
+html: documentacao/agent-examples/19-19_decimal_fatura/index.html
 ---
 
 # Fatura Decimal com imposto

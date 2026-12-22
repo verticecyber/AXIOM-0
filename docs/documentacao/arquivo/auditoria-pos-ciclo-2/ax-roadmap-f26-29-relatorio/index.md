@@ -3,7 +3,7 @@ title: Relatório da tarefa — Roadmap de correções Fases 26–29 (pós-ciclo
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_RELATORIO.md
-html: arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-relatorio/index.html
+html: documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-relatorio/index.html
 ---
 
 # Relatório da tarefa — Roadmap de correções Fases 26–29 (pós-ciclo)

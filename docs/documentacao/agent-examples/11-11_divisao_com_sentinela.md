@@ -3,7 +3,7 @@ title: Divisão por zero vira rejeição sentinela
 tier: example
 lang: pt
 source: examples/casos_de_uso/11_divisao_com_sentinela.ax
-html: agent-examples/11-11_divisao_com_sentinela/index.html
+html: documentacao/agent-examples/11-11_divisao_com_sentinela/index.html
 ---
 
 # Divisão por zero vira rejeição sentinela

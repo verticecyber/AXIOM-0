@@ -3,7 +3,7 @@ title: Agents
 tier: normative
 lang: en
 source: docs/study/agents.html
-html: agents.html
+html: study/agents.html
 ---
 
 Machine

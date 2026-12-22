@@ -3,7 +3,7 @@ title: Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas
 tier: archive
 lang: pt
 source: docs/project/auditoria-adversarial/REVISAO_PLANO_v5.1_CARBON.md
-html: governanca/revisao-plano-v5-1-carbon/index.html
+html: documentacao/governanca/revisao-plano-v5-1-carbon/index.html
 ---
 
 # Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas

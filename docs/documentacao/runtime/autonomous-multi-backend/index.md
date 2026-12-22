@@ -3,7 +3,7 @@ title: Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/autonomous-multi-backend.md
-html: runtime/autonomous-multi-backend/index.html
+html: documentacao/runtime/autonomous-multi-backend/index.html
 ---
 
 # Standalone Subset Compiler & Codegen Backends (0.9.0-alpha)

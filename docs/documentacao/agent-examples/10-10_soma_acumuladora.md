@@ -3,7 +3,7 @@ title: Acumulador monotônico
 tier: example
 lang: pt
 source: examples/casos_de_uso/10_soma_acumuladora.ax
-html: agent-examples/10-10_soma_acumuladora/index.html
+html: documentacao/agent-examples/10-10_soma_acumuladora/index.html
 ---
 
 # Acumulador monotônico

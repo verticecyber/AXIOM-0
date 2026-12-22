@@ -3,7 +3,7 @@ title: AXIOM-0 (v3): Arquitetura de Alto Desempenho, Tokenização Binária, Nó
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AX-SPEC-003_v3.0_Tokenizacao_Binaria_Infer_Lens_Benchmarks.md
-html: referencia-ax/ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/index.html
+html: documentacao/referencia-ax/ax-spec-003-v3-0-tokenizacao-binaria-infer-lens-benchmarks/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

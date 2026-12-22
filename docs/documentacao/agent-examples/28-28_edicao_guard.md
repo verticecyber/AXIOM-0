@@ -3,7 +3,7 @@ title: Edição cirúrgica add_guard
 tier: example
 lang: pt
 source: examples/casos_de_uso/28_edicao_guard.ax
-html: agent-examples/28-28_edicao_guard/index.html
+html: documentacao/agent-examples/28-28_edicao_guard/index.html
 ---
 
 # Edição cirúrgica add_guard

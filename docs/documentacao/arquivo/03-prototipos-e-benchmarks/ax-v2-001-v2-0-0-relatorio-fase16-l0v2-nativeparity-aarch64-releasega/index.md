@@ -3,7 +3,7 @@ title: AX-V2-001: Relatório Técnico da Fase 16 & Release v2.0.0 GA — Bytecod
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-V2-001_v2.0.0_Relatorio_Fase16_L0v2_NativeParity_AArch64_ReleaseGA.md
-html: arquivo/03-prototipos-e-benchmarks/ax-v2-001-v2-0-0-relatorio-fase16-l0v2-nativeparity-aarch64-releasega/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-v2-001-v2-0-0-relatorio-fase16-l0v2-nativeparity-aarch64-releasega/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

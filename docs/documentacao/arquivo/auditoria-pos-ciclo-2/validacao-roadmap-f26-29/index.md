@@ -3,7 +3,7 @@ title: Parecer de validação adversarial — Roadmap AXIOM-0 Fases 26–29
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/VALIDACAO_ROADMAP_F26_29.md
-html: arquivo/auditoria-pos-ciclo-2/validacao-roadmap-f26-29/index.html
+html: documentacao/arquivo/auditoria-pos-ciclo-2/validacao-roadmap-f26-29/index.html
 ---
 
 # Parecer de validação adversarial — Roadmap AXIOM-0 Fases 26–29

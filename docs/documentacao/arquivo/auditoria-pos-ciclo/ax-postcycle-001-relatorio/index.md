@@ -3,7 +3,7 @@ title: Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correç�
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo/AX-POSTCYCLE-001_RELATORIO.md
-html: arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/index.html
 ---
 
 # Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções

@@ -3,7 +3,7 @@ title: Relatório corretivo 5 — Fase 26 (bloqueadores BF26-R3-01/R4-01/R4-02)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-006_RELATORIO_CORRETIVO5.md
-html: arquivo/auditoria-fase26/ax-phase26-006-relatorio-corretivo5/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-006-relatorio-corretivo5/index.html
 ---
 
 # Relatório corretivo 5 — Fase 26 (bloqueadores BF26-R3-01/R4-01/R4-02)

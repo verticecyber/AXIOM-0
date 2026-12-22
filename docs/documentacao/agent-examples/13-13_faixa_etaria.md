@@ -3,7 +3,7 @@ title: Faixa etária por comparação somada
 tier: example
 lang: pt
 source: examples/casos_de_uso/13_faixa_etaria.ax
-html: agent-examples/13-13_faixa_etaria/index.html
+html: documentacao/agent-examples/13-13_faixa_etaria/index.html
 ---
 
 # Faixa etária por comparação somada

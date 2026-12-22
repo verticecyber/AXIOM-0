@@ -3,7 +3,7 @@ title: AX-PHASE37-001 — Entrega do modo de leitura para agentes
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md
-html: arquivo/auditoria-fase37/ax-phase37-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase37/ax-phase37-001-relatorio/index.html
 ---
 
 # AX-PHASE37-001 — Entrega do modo de leitura para agentes

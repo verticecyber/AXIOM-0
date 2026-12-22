@@ -3,7 +3,7 @@ title: Prompt — Re-auditoria Externa da Fase 23 (AX-BACKEND-PARITY)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase23/PROMPT_VALIDACAO_F23.md
-html: arquivo/auditoria-fase23/prompt-validacao-f23/index.html
+html: documentacao/arquivo/auditoria-fase23/prompt-validacao-f23/index.html
 ---
 
 # Prompt — Re-auditoria Externa da Fase 23 (AX-BACKEND-PARITY)

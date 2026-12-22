@@ -3,7 +3,7 @@ title: AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-NUM-001_v0.9.0_Phase9_Report_Numeric_and_Fuel.md
-html: arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/index.html
 ---
 
 # AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounded Loops (BUDGET: [Steps

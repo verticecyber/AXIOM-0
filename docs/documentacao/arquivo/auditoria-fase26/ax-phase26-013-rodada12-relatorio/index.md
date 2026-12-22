@@ -3,7 +3,7 @@ title: AX-PHASE26-013 — Correção adversarial da rodada 12
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-013_RODADA12_RELATORIO.md
-html: arquivo/auditoria-fase26/ax-phase26-013-rodada12-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-013-rodada12-relatorio/index.html
 ---
 
 # AX-PHASE26-013 — Correção adversarial da rodada 12

@@ -3,7 +3,7 @@ title: FATIA-5-5-pctaint-abstencao
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-5-5-pctaint-abstencao.md
-html: taint/fatia-5-5-pctaint-abstencao/index.html
+html: documentacao/taint/fatia-5-5-pctaint-abstencao/index.html
 ---
 
 # FATIA-5-5-pctaint-abstencao

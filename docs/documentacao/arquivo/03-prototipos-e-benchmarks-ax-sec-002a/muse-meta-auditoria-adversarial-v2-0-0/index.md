@@ -3,7 +3,7 @@ title: AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Mé
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/MUSE_META_AUDITORIA_ADVERSARIAL_v2.0.0.md
-html: arquivo/03-prototipos-e-benchmarks-ax-sec-002a/muse-meta-auditoria-adversarial-v2-0-0/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/muse-meta-auditoria-adversarial-v2-0-0/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

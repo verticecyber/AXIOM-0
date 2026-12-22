@@ -3,7 +3,7 @@ title: Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-004_VEREDITO_R4.md
-html: taint/ax-phase20-004-veredito-r4/index.html
+html: documentacao/taint/ax-phase20-004-veredito-r4/index.html
 ---
 
 # Veredito de Re-Auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4

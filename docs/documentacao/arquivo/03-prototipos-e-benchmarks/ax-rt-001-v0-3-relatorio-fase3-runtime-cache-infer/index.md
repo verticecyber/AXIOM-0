@@ -3,7 +3,7 @@ title: AX-RT-001: Relatório de Conclusão da Fase 3 — Runtime Nativo C11/SIMD
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-RT-001_v0.3_Relatorio_Fase3_Runtime_Cache_Infer.md
-html: arquivo/03-prototipos-e-benchmarks/ax-rt-001-v0-3-relatorio-fase3-runtime-cache-infer/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-rt-001-v0-3-relatorio-fase3-runtime-cache-infer/index.html
 ---
 
 # AX-RT-001: Relatório de Conclusão da Fase 3 — Runtime Nativo C11/SIMD Zero-GC, Cache Merkle O(1), Ponte @infer & Telemetria Nativa para IA

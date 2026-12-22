@@ -3,7 +3,7 @@ title: Veredito peer — Fase 31 (AX-EDIT-ALGEBRA), rodada 1
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md
-html: arquivo/auditoria-fase31/ax-phase31-002-veredito-peer-r1/index.html
+html: documentacao/arquivo/auditoria-fase31/ax-phase31-002-veredito-peer-r1/index.html
 ---
 
 # Veredito peer — Fase 31 (AX-EDIT-ALGEBRA), rodada 1

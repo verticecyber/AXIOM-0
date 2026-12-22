@@ -3,7 +3,7 @@ title: Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/PROMPT_VALIDACAO_F26.md
-html: arquivo/auditoria-fase26/prompt-validacao-f26/index.html
+html: documentacao/arquivo/auditoria-fase26/prompt-validacao-f26/index.html
 ---
 
 # Prompt — Re-auditoria Externa da Fase 26 (AX-TIER-FIDELITY)

@@ -3,7 +3,7 @@ title: AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research P
 tier: normative
 lang: pt
 source: AGENTS.md
-html: agentes/agents/index.html
+html: documentacao/agentes/agents/index.html
 ---
 
 # AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)

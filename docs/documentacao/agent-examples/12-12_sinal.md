@@ -3,7 +3,7 @@ title: Sinal em três vias (-1, 0, 1)
 tier: example
 lang: pt
 source: examples/casos_de_uso/12_sinal.ax
-html: agent-examples/12-12_sinal/index.html
+html: documentacao/agent-examples/12-12_sinal/index.html
 ---
 
 # Sinal em três vias (-1, 0, 1)

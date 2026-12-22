@@ -3,7 +3,7 @@ title: AX-PHASE17-001 | Relatório Técnico da Fase 17 (AX-TRUTH)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE17-001_Relatorio_Tecnico_Fase_17_(AX-TRUTH)___READY_FOR_REAUDIT.md
-html: arquivo/03-prototipos-e-benchmarks/ax-phase17-001-relatorio-tecnico-fase-17-ax-truth-ready-for-reaudit/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase17-001-relatorio-tecnico-fase-17-ax-truth-ready-for-reaudit/index.html
 ---
 
 # AX-PHASE17-001 | Relatório Técnico da Fase 17 (AX-TRUTH)

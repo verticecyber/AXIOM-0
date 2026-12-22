@@ -3,7 +3,7 @@ title: Multi-Model Zero-Trust Swarm & AXIOM Lens
 tier: reference
 lang: pt
 source: docs/swarm-and-lens.md
-html: runtime/swarm-and-lens/index.html
+html: documentacao/runtime/swarm-and-lens/index.html
 ---
 
 # Multi-Model Zero-Trust Swarm & AXIOM Lens

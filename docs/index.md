@@ -20,7 +20,7 @@ AXIOM-0 is a small language for the boundary between a model and a host. Capsule
 
 ## Study path
 
-Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course.
+Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This /study/ manual is the canonical agent route; /documentacao/ is the generated Portuguese archive.
 
 ### Start
 - What AXIOM-0 is4 min

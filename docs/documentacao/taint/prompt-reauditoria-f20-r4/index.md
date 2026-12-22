@@ -3,7 +3,7 @@ title: Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_REAUDITORIA_F20_R4.md
-html: taint/prompt-reauditoria-f20-r4/index.html
+html: documentacao/taint/prompt-reauditoria-f20-r4/index.html
 ---
 
 # Prompt de Re-auditoria Adversarial — Fase 20 (AX-TAINT-CAP) Rodada 4

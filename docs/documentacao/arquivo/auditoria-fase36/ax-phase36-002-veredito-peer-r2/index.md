@@ -3,7 +3,7 @@ title: Veredito peer — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), re-auditoria R2
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md
-html: arquivo/auditoria-fase36/ax-phase36-002-veredito-peer-r2/index.html
+html: documentacao/arquivo/auditoria-fase36/ax-phase36-002-veredito-peer-r2/index.html
 ---
 
 # Veredito peer — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST), re-auditoria R2

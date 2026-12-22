@@ -3,7 +3,7 @@ title: AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) &
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-FFI-001_v0.8.0_Phase8_Report_FFI_and_Wasm.md
-html: arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/index.html
 ---
 
 # AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component Model Backend (AXIOM-0 v0.8.0)

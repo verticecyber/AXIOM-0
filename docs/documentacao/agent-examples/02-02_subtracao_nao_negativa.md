@@ -3,7 +3,7 @@ title: Subtração que nunca fica negativa
 tier: example
 lang: pt
 source: examples/casos_de_uso/02_subtracao_nao_negativa.ax
-html: agent-examples/02-02_subtracao_nao_negativa/index.html
+html: documentacao/agent-examples/02-02_subtracao_nao_negativa/index.html
 ---
 
 # Subtração que nunca fica negativa

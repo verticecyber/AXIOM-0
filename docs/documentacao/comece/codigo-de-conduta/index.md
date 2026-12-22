@@ -3,7 +3,7 @@ title: Code of Conduct
 tier: normative
 lang: pt
 source: CODE_OF_CONDUCT.md
-html: comece/codigo-de-conduta/index.html
+html: documentacao/comece/codigo-de-conduta/index.html
 ---
 
 # Code of Conduct

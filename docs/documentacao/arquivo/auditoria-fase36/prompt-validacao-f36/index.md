@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase36/PROMPT_VALIDACAO_F36.md
-html: arquivo/auditoria-fase36/prompt-validacao-f36/index.html
+html: documentacao/arquivo/auditoria-fase36/prompt-validacao-f36/index.html
 ---
 
 # Prompt de validação — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST)

@@ -3,7 +3,7 @@ title: Reproducible Benchmarks
 tier: reference
 lang: pt
 source: docs/benchmarks.md
-html: verificacao/benchmarks/index.html
+html: documentacao/verificacao/benchmarks/index.html
 ---
 
 # Reproducible Benchmarks

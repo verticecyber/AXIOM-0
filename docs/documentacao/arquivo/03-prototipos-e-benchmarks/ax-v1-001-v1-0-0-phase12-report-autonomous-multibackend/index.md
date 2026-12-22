@@ -3,7 +3,7 @@ title: AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous 
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-V1-001_v1.0.0_Phase12_Report_Autonomous_MultiBackend.md
-html: arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/index.html
 ---
 
 # AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Wasm/GPU (AXIOM-0 v1.0.0)

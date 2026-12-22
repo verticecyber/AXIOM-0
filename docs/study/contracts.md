@@ -3,7 +3,7 @@ title: Contracts
 tier: normative
 lang: en
 source: docs/study/contracts.html
-html: contracts.html
+html: study/contracts.html
 ---
 
 Language

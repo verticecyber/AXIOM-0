@@ -3,7 +3,7 @@ title: AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramát
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AX-SPEC-004_v1.0_Language_Freeze_ISA_GBNF_Primer.md
-html: referencia-ax/ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/index.html
+html: documentacao/referencia-ax/ax-spec-004-v1-0-language-freeze-isa-gbnf-primer/index.html
 ---
 
 # AX-SPEC-004: Language Freeze v0.1 — ISA Universal (24 Opcodes), Gramática GBNF LL(1) & !AXIOM-PRIMER

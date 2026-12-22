@@ -3,7 +3,7 @@ title: What PROVED means
 tier: normative
 lang: en
 source: docs/study/proof.html
-html: proof.html
+html: study/proof.html
 ---
 
 Proof

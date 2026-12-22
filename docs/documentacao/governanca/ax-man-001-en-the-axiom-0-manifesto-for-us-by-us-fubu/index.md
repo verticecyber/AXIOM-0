@@ -3,7 +3,7 @@ title: AX-MAN-001-EN | The AXIOM-0 Manifesto: For Us, By Us (FUBU)
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-MAN-001-EN_The_AXIOM-0_Manifesto__For_Us__By_Us_(FUBU).md
-html: governanca/ax-man-001-en-the-axiom-0-manifesto-for-us-by-us-fubu/index.html
+html: documentacao/governanca/ax-man-001-en-the-axiom-0-manifesto-for-us-by-us-fubu/index.html
 ---
 
 # AX-MAN-001-EN | The AXIOM-0 Manifesto: For Us, By Us (FUBU)

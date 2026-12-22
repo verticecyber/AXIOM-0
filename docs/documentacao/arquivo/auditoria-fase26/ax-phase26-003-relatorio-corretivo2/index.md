@@ -3,7 +3,7 @@ title: Relatório corretivo 2 — Fase 26 (re-auditorias sobre 9ef7ff5 REPROVADA
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-003_RELATORIO_CORRETIVO2.md
-html: arquivo/auditoria-fase26/ax-phase26-003-relatorio-corretivo2/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-003-relatorio-corretivo2/index.html
 ---
 
 # Relatório corretivo 2 — Fase 26 (re-auditorias sobre 9ef7ff5 REPROVADAS)

@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 29 (AX-DIAGNOSTICS)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase29/PROMPT_VALIDACAO_F29.md
-html: arquivo/auditoria-fase29/prompt-validacao-f29/index.html
+html: documentacao/arquivo/auditoria-fase29/prompt-validacao-f29/index.html
 ---
 
 # Prompt de validação — Fase 29 (AX-DIAGNOSTICS)

@@ -3,7 +3,7 @@ title: Relatório Técnico — Fase 22 (AX-NATIVE-SAFE) — READY_FOR_REAUDIT
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase22/AX-PHASE22-001_RELATORIO.md
-html: arquivo/auditoria-fase22/ax-phase22-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase22/ax-phase22-001-relatorio/index.html
 ---
 
 # Relatório Técnico — Fase 22 (AX-NATIVE-SAFE) — READY_FOR_REAUDIT

@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 27 (AX-FUZZ-PROPERTY)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase27/PROMPT_VALIDACAO_F27.md
-html: arquivo/auditoria-fase27/prompt-validacao-f27/index.html
+html: documentacao/arquivo/auditoria-fase27/prompt-validacao-f27/index.html
 ---
 
 # Prompt de validação — Fase 27 (AX-FUZZ-PROPERTY)

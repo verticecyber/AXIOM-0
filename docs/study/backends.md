@@ -3,7 +3,7 @@ title: Backends
 tier: normative
 lang: en
 source: docs/study/backends.html
-html: backends.html
+html: study/backends.html
 ---
 
 Machine

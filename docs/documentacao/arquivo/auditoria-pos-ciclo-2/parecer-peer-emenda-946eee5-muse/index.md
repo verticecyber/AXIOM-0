@@ -3,7 +3,7 @@ title: Parecer peer — Emenda do roadmap F26–29 (946eee5)
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/PARECER_PEER_EMENDA_946EEE5_MUSE.md
-html: arquivo/auditoria-pos-ciclo-2/parecer-peer-emenda-946eee5-muse/index.html
+html: documentacao/arquivo/auditoria-pos-ciclo-2/parecer-peer-emenda-946eee5-muse/index.html
 ---
 
 # Parecer peer — Emenda do roadmap F26–29 (946eee5)

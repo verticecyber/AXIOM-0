@@ -3,7 +3,7 @@ title: AX-PHASE37-000 — Inventário da Fase 37
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase37/AX-PHASE37-000_INVENTARIO.md
-html: arquivo/auditoria-fase37/ax-phase37-000-inventario/index.html
+html: documentacao/arquivo/auditoria-fase37/ax-phase37-000-inventario/index.html
 ---
 
 # AX-PHASE37-000 — Inventário da Fase 37

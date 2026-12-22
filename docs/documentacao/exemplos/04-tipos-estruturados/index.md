@@ -3,7 +3,7 @@ title: Tipos estruturados
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/04_tipos_estruturados.md
-html: exemplos/04-tipos-estruturados/index.html
+html: documentacao/exemplos/04-tipos-estruturados/index.html
 ---
 
 # Tipos estruturados

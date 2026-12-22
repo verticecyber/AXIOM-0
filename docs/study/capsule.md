@@ -3,7 +3,7 @@ title: Anatomy of a capsule
 tier: normative
 lang: en
 source: docs/study/capsule.html
-html: capsule.html
+html: study/capsule.html
 ---
 
 Language

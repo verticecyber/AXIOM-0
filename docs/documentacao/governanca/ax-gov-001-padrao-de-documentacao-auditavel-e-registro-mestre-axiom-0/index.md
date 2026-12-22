@@ -3,7 +3,7 @@ title: AX-GOV-001: Padrão de Documentação Auditável e Registro Mestre (AXIOM
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md
-html: governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/index.html
+html: documentacao/governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/index.html
 ---
 
 # AX-GOV-001: Padrão de Documentação Auditável e Registro Mestre (AXIOM-0)

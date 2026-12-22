@@ -3,7 +3,7 @@ title: Desconto progressivo em dois níveis
 tier: example
 lang: pt
 source: examples/casos_de_uso/14_desconto_progressivo.ax
-html: agent-examples/14-14_desconto_progressivo/index.html
+html: documentacao/agent-examples/14-14_desconto_progressivo/index.html
 ---
 
 # Desconto progressivo em dois níveis

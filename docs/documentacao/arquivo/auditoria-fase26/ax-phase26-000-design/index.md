@@ -3,7 +3,7 @@ title: Design — Fase 26 (AX-TIER-FIDELITY)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-000_DESIGN.md
-html: arquivo/auditoria-fase26/ax-phase26-000-design/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-000-design/index.html
 ---
 
 # Design — Fase 26 (AX-TIER-FIDELITY)

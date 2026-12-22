@@ -3,7 +3,7 @@ title: AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-EVAL-PROTO-001_Protocolo_PreRegistrado_de_Avaliacao_Real_(AX-EVAL-REAL).md
-html: arquivo/03-prototipos-e-benchmarks/ax-eval-proto-001-protocolo-preregistrado-de-avaliacao-real-ax-eval-real/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-proto-001-protocolo-preregistrado-de-avaliacao-real-ax-eval-real/index.html
 ---
 
 # AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 AX-EVAL-REAL)

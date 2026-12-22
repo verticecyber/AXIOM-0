@@ -3,7 +3,7 @@ title: Veredito peer — Fase 26 rodada corretiva 2 (R3)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/VEREDITO_F26_PEER_R3.md
-html: arquivo/auditoria-fase26/veredito-f26-peer-r3/index.html
+html: documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r3/index.html
 ---
 
 # Veredito peer — Fase 26 rodada corretiva 2 (R3)

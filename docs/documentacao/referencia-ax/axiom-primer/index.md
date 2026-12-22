@@ -3,7 +3,7 @@ title: AXIOM_PRIMER.txt
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AXIOM_PRIMER.txt
-html: referencia-ax/axiom-primer/index.html
+html: documentacao/referencia-ax/axiom-primer/index.html
 ---
 
 # AXIOM_PRIMER.txt

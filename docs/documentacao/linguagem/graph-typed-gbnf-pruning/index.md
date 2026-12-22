@@ -3,7 +3,7 @@ title: Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/graph-typed-gbnf-pruning.md
-html: linguagem/graph-typed-gbnf-pruning/index.html
+html: documentacao/linguagem/graph-typed-gbnf-pruning/index.html
 ---
 
 # Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha)

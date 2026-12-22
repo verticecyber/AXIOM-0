@@ -3,7 +3,7 @@ title: AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/AX-PHASE20-004_RELATORIO.md
-html: taint/ax-phase20-004-relatorio/index.html
+html: documentacao/taint/ax-phase20-004-relatorio/index.html
 ---
 
 # AX-PHASE20-004 — Relatório da Rodada 4 (AX-TAINT-CAP)

@@ -3,7 +3,7 @@ title: Intent as contract.Proof as compiler.
 tier: normative
 lang: pt
 source: docs/index.md
-html: comece/visao-geral/index.html
+html: documentacao/comece/visao-geral/index.html
 ---
 
 title: Intent as contract.Proof as compiler. tier: normative lang: en source: docs/index.html html: index.html
@@ -24,7 +24,7 @@ AXIOM-0 is a small language for the boundary between a model and a host. Capsule
 
 ## Study path
 
-Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course.
+Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This /study/ manual is the canonical agent route; /documentacao/ is the generated Portuguese archive.
 
 ### Start
 

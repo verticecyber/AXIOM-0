@@ -3,7 +3,7 @@ title: AXIOM-0 — documentação completa do projeto
 tier: archive
 lang: pt
 source: docs/project/README.md
-html: arquivo/indice-projeto/index.html
+html: documentacao/arquivo/indice-projeto/index.html
 ---
 
 # AXIOM-0 — documentação completa do projeto

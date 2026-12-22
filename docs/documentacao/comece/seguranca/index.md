@@ -3,7 +3,7 @@ title: Security Policy (0.9.0-alpha Research Preview)
 tier: normative
 lang: pt
 source: SECURITY.md
-html: comece/seguranca/index.html
+html: documentacao/comece/seguranca/index.html
 ---
 
 # Security Policy (0.9.0-alpha Research Preview)

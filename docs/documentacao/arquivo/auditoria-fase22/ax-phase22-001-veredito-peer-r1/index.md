@@ -3,7 +3,7 @@ title: Veredito Peer R1 — Fase 22 (AX-NATIVE-SAFE) — REPROVADA (2 bloqueios)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase22/AX-PHASE22-001_VEREDITO_PEER_R1.md
-html: arquivo/auditoria-fase22/ax-phase22-001-veredito-peer-r1/index.html
+html: documentacao/arquivo/auditoria-fase22/ax-phase22-001-veredito-peer-r1/index.html
 ---
 
 # Veredito Peer R1 — Fase 22 (AX-NATIVE-SAFE) — REPROVADA (2 bloqueios)

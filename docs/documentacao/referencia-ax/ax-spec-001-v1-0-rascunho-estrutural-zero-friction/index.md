@@ -3,7 +3,7 @@ title: AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AX-SPEC-001_v1.0_Rascunho_Estrutural_Zero_Friction.md
-html: referencia-ax/ax-spec-001-v1-0-rascunho-estrutural-zero-friction/index.html
+html: documentacao/referencia-ax/ax-spec-001-v1-0-rascunho-estrutural-zero-friction/index.html
 ---
 
 # AXIOM-0: Rascunho Estrutural de uma Linguagem Zero-Friction para IA

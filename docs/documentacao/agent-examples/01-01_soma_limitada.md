@@ -3,7 +3,7 @@ title: Soma com limites declarados
 tier: example
 lang: pt
 source: examples/casos_de_uso/01_soma_limitada.ax
-html: agent-examples/01-01_soma_limitada/index.html
+html: documentacao/agent-examples/01-01_soma_limitada/index.html
 ---
 
 # Soma com limites declarados

@@ -3,7 +3,7 @@ title: Fase 24 (AX-PROTO-ZERO-TRUST) — Design e Mapa de Implementação
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase24/AX-PHASE24-000_DESIGN.md
-html: arquivo/auditoria-fase24/ax-phase24-000-design/index.html
+html: documentacao/arquivo/auditoria-fase24/ax-phase24-000-design/index.html
 ---
 
 # Fase 24 (AX-PROTO-ZERO-TRUST) — Design e Mapa de Implementação

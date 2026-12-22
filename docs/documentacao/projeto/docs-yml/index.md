@@ -3,7 +3,7 @@ title: docs.yml.txt
 tier: archive
 lang: pt
 source: docs/project/ci-workflows/docs.yml.txt
-html: projeto/docs-yml/index.html
+html: documentacao/projeto/docs-yml/index.html
 ---
 
 # docs.yml.txt

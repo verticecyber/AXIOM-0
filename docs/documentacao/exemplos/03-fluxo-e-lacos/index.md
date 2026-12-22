@@ -3,7 +3,7 @@ title: Fluxo e laços
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/03_fluxo_e_lacos.md
-html: exemplos/03-fluxo-e-lacos/index.html
+html: documentacao/exemplos/03-fluxo-e-lacos/index.html
 ---
 
 # Fluxo e laços

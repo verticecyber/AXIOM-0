@@ -3,7 +3,7 @@ title: RT-02_unclosed_bracket.ax
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-002A/pocs/RT-02_unclosed_bracket.ax
-html: arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unclosed-bracket/index.html
 ---
 
 # RT-02_unclosed_bracket.ax

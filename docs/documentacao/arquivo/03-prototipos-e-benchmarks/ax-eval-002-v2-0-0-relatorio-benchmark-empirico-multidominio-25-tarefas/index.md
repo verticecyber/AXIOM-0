@@ -3,7 +3,7 @@ title: AX-EVAL-002: Relatório Empírico do Benchmark Multi-Domínio de 25 Taref
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-EVAL-002_v2.0.0_Relatorio_Benchmark_Empirico_MultiDominio_25_Tarefas.md
-html: arquivo/03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relatorio-benchmark-empirico-multidominio-25-tarefas/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-002-v2-0-0-relatorio-benchmark-empirico-multidominio-25-tarefas/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

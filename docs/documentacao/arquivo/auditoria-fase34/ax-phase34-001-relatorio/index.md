@@ -3,7 +3,7 @@ title: AX-PHASE34-001 — Entrega da Fase 34 (AX-NEGOTIATE-MP)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase34/AX-PHASE34-001_RELATORIO.md
-html: arquivo/auditoria-fase34/ax-phase34-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase34/ax-phase34-001-relatorio/index.html
 ---
 
 # AX-PHASE34-001 — Entrega da Fase 34 (AX-NEGOTIATE-MP)

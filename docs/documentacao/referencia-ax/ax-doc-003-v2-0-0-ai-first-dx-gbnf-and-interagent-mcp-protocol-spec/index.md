@@ -3,7 +3,7 @@ title: AX-DOC-003: AXIOM-0 AI-First DX, GBNF & Inter-Agent MCP Protocol Specific
 tier: archive
 lang: pt
 source: docs/project/02_Especificacoes_Tecnicas/AX-DOC-003_v2.0.0_AI_First_DX_GBNF_and_InterAgent_MCP_Protocol_Spec.md
-html: referencia-ax/ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec/index.html
+html: documentacao/referencia-ax/ax-doc-003-v2-0-0-ai-first-dx-gbnf-and-interagent-mcp-protocol-spec/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

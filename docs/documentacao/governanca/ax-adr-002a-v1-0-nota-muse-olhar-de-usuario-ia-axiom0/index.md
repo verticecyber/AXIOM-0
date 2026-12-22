@@ -3,7 +3,7 @@ title: AXIOM-0 pelo olhar de quem vai usar: uma IA
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-ADR-002A_v1.0_Nota_Muse_Olhar_de_Usuario_IA_AXIOM0.md
-html: governanca/ax-adr-002a-v1-0-nota-muse-olhar-de-usuario-ia-axiom0/index.html
+html: documentacao/governanca/ax-adr-002a-v1-0-nota-muse-olhar-de-usuario-ia-axiom0/index.html
 ---
 
 # AXIOM-0 pelo olhar de quem vai usar: uma IA

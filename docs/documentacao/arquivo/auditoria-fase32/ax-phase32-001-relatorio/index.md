@@ -3,7 +3,7 @@ title: AX-PHASE32-001 — Entrega da Fase 32 (AX-NEGOTIATE)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase32/AX-PHASE32-001_RELATORIO.md
-html: arquivo/auditoria-fase32/ax-phase32-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase32/ax-phase32-001-relatorio/index.html
 ---
 
 # AX-PHASE32-001 — Entrega da Fase 32 (AX-NEGOTIATE)

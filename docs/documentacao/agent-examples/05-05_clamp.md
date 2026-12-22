@@ -3,7 +3,7 @@ title: Clamp de percentual entre 0 e 100
 tier: example
 lang: pt
 source: examples/casos_de_uso/05_clamp.ax
-html: agent-examples/05-05_clamp/index.html
+html: documentacao/agent-examples/05-05_clamp/index.html
 ---
 
 # Clamp de percentual entre 0 e 100

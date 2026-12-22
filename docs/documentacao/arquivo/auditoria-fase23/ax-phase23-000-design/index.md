@@ -3,7 +3,7 @@ title: Fase 23 (AX-BACKEND-PARITY) — Design e Mapa de Implementação
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase23/AX-PHASE23-000_DESIGN.md
-html: arquivo/auditoria-fase23/ax-phase23-000-design/index.html
+html: documentacao/arquivo/auditoria-fase23/ax-phase23-000-design/index.html
 ---
 
 # Fase 23 (AX-BACKEND-PARITY) — Design e Mapa de Implementação

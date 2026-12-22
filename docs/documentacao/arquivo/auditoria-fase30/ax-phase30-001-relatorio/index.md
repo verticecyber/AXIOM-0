@@ -3,7 +3,7 @@ title: AX-PHASE30-001 — Entrega da Fase 30 (AX-CONTEXT-JOURNAL)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase30/AX-PHASE30-001_RELATORIO.md
-html: arquivo/auditoria-fase30/ax-phase30-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase30/ax-phase30-001-relatorio/index.html
 ---
 
 # AX-PHASE30-001 — Entrega da Fase 30 (AX-CONTEXT-JOURNAL)

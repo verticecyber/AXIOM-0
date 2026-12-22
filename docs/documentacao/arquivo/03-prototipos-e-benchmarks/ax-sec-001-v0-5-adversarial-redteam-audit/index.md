@@ -3,7 +3,7 @@ title: AX-SEC-001: Adversarial Red-Team, ASan/UBSan Sanitizer & Performance Audi
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SEC-001_v0.5_Adversarial_RedTeam_Audit.md
-html: arquivo/03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-sec-001-v0-5-adversarial-redteam-audit/index.html
 ---
 
 # AX-SEC-001: Adversarial Red-Team, ASan/UBSan Sanitizer & Performance Audit Report (AXIOM-0 v0.5.5)

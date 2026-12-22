@@ -3,7 +3,7 @@ title: Reauditoria adversarial independente — Fase 26, rodada corretiva 5
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_8D73BD7.md
-html: arquivo/auditoria-fase26/ax-phase26-reaudit-8d73bd7/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-8d73bd7/index.html
 ---
 
 # Reauditoria adversarial independente — Fase 26, rodada corretiva 5

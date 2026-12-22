@@ -3,7 +3,7 @@ title: AX-ADR-001: Auditoria Pós-v1.0.0 (AI-as-the-Client) e Decisões Arquitet
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-ADR-001_Auditoria_Pos-v1.0.0_e_Arquitetura_do_Ciclo_v2.0_AI-First_(AXIOM-0).md
-html: governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/index.html
+html: documentacao/governanca/ax-adr-001-auditoria-pos-v1-0-0-e-arquitetura-do-ciclo-v2-0-ai-first-axiom-0/index.html
 ---
 
 # AX-ADR-001: Auditoria Pós-v1.0.0 (AI-as-the-Client) e Decisões Arquiteturais do Ciclo v2.0 (Fases 13 a 16)

@@ -3,7 +3,7 @@ title: AXIOM-0 — Auditoria Adversarial Completa (Red-Team de Compiladores, Mé
 tier: archive
 lang: pt
 source: docs/project/auditoria-adversarial/AXIOM-0_AUDITORIA_ADVERSARIAL_v2.0.0.md
-html: governanca/axiom-0-auditoria-adversarial-v2-0-0/index.html
+html: documentacao/governanca/axiom-0-auditoria-adversarial-v2-0-0/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

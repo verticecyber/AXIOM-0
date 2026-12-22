@@ -3,7 +3,7 @@ title: Auditoria adversarial completa — AXIOM-0
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase25/AUDITORIA_COMPLETA_LUNA_81b0af4.md
-html: arquivo/auditoria-fase25/auditoria-completa-luna-81b0af4/index.html
+html: documentacao/arquivo/auditoria-fase25/auditoria-completa-luna-81b0af4/index.html
 ---
 
 # Auditoria adversarial completa — AXIOM-0

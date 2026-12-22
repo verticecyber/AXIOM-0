@@ -3,7 +3,7 @@ title: Prompt de validação — Fase 32 (AX-NEGOTIATE)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase32/PROMPT_VALIDACAO_F32.md
-html: arquivo/auditoria-fase32/prompt-validacao-f32/index.html
+html: documentacao/arquivo/auditoria-fase32/prompt-validacao-f32/index.html
 ---
 
 # Prompt de validação — Fase 32 (AX-NEGOTIATE)

@@ -3,7 +3,7 @@ title: Composição e sistema
 tier: example
 lang: pt
 source: docs/project/04_Exemplos_e_Casos_de_Uso/05_composicao_e_sistema.md
-html: exemplos/05-composicao-e-sistema/index.html
+html: documentacao/exemplos/05-composicao-e-sistema/index.html
 ---
 
 # Composição e sistema

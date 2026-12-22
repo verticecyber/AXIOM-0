@@ -3,7 +3,7 @@ title: Taint
 tier: normative
 lang: en
 source: docs/study/taint.html
-html: taint.html
+html: study/taint.html
 ---
 
 Trust

@@ -3,7 +3,7 @@ title: Divisão inteira com guarda
 tier: example
 lang: pt
 source: examples/casos_de_uso/03_divisao_protegida.ax
-html: agent-examples/03-03_divisao_protegida/index.html
+html: documentacao/agent-examples/03-03_divisao_protegida/index.html
 ---
 
 # Divisão inteira com guarda

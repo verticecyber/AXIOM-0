@@ -3,7 +3,7 @@ title: AX-EVAL-001: AXIOM-0 Anti-Slop Empirical Benchmark Report (v0.7.0)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-EVAL-001_v0.7.0_AntiSlop_Eval_Report.md
-html: arquivo/03-prototipos-e-benchmarks/ax-eval-001-v0-7-0-antislop-eval-report/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-001-v0-7-0-antislop-eval-report/index.html
 ---
 
 # AX-EVAL-001: AXIOM-0 Anti-Slop Empirical Benchmark Report (v0.7.0)

@@ -3,7 +3,7 @@ title: PROMPT_SONNET_REAUDITORIA_F20_R3
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/PROMPT_SONNET_REAUDITORIA_F20_R3.md
-html: taint/prompt-sonnet-reauditoria-f20-r3/index.html
+html: documentacao/taint/prompt-sonnet-reauditoria-f20-r3/index.html
 ---
 
 # PROMPT_SONNET_REAUDITORIA_F20_R3

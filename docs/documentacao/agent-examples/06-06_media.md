@@ -3,7 +3,7 @@ title: Média inteira de dois valores
 tier: example
 lang: pt
 source: examples/casos_de_uso/06_media.ax
-html: agent-examples/06-06_media/index.html
+html: documentacao/agent-examples/06-06_media/index.html
 ---
 
 # Média inteira de dois valores

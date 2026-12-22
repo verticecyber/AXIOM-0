@@ -3,7 +3,7 @@ title: Prompt — Re-auditoria Externa da Fase 21 (AX-MERKLE-SEC)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase21/PROMPT_VALIDACAO_F21.md
-html: arquivo/auditoria-fase21/prompt-validacao-f21/index.html
+html: documentacao/arquivo/auditoria-fase21/prompt-validacao-f21/index.html
 ---
 
 # Prompt — Re-auditoria Externa da Fase 21 (AX-MERKLE-SEC)

@@ -3,7 +3,7 @@ title: AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Deleg
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-NET-001_v0.11.0_Phase11_Report_Registry_NetSwarm_Replay.md
-html: arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-net-001-v0-11-0-phase11-report-registry-netswarm-replay/index.html
 ---
 
 # AX-NET-001: Phase 11 Completion Report — Merkle Package Registry, Delegable UCAN/Macaroons, Distributed !AXIOM-MSG Swarm & Deterministic Record/Replay (AXIOM-0 v0.11.0)

@@ -3,7 +3,7 @@ title: Prompt — Re-auditoria Externa da Fase 25 (AX-EVAL-REAL)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase25/PROMPT_VALIDACAO_F25.md
-html: arquivo/auditoria-fase25/prompt-validacao-f25/index.html
+html: documentacao/arquivo/auditoria-fase25/prompt-validacao-f25/index.html
 ---
 
 # Prompt — Re-auditoria Externa da Fase 25 (AX-EVAL-REAL)

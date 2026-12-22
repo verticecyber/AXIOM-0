@@ -3,7 +3,7 @@ title: Buraco ?hole consumido por um nó
 tier: example
 lang: pt
 source: examples/casos_de_uso/24_hole_e_no.ax
-html: agent-examples/24-24_hole_e_no/index.html
+html: documentacao/agent-examples/24-24_hole_e_no/index.html
 ---
 
 # Buraco ?hole consumido por um nó

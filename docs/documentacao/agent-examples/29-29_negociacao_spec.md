@@ -3,7 +3,7 @@ title: Spec impossível negociada (anti-bluff)
 tier: example
 lang: pt
 source: examples/casos_de_uso/29_negociacao_spec.ax
-html: agent-examples/29-29_negociacao_spec/index.html
+html: documentacao/agent-examples/29-29_negociacao_spec/index.html
 ---
 
 # Spec impossível negociada (anti-bluff)

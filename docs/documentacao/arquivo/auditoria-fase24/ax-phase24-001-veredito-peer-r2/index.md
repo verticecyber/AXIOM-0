@@ -3,7 +3,7 @@ title: Veredito Peer R2 — Fase 24 (AX-PROTO-ZERO-TRUST) — APROVADA
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase24/AX-PHASE24-001_VEREDITO_PEER_R2.md
-html: arquivo/auditoria-fase24/ax-phase24-001-veredito-peer-r2/index.html
+html: documentacao/arquivo/auditoria-fase24/ax-phase24-001-veredito-peer-r2/index.html
 ---
 
 # Veredito Peer R2 — Fase 24 (AX-PROTO-ZERO-TRUST) — APROVADA

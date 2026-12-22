@@ -3,7 +3,7 @@ title: FATIA-3-3-taint-p0-09-10
 tier: normative
 lang: pt
 source: docs/project/auditoria-fase20/prompts-gemini-fatiados/FATIA-3-3-taint-p0-09-10.md
-html: taint/fatia-3-3-taint-p0-09-10/index.html
+html: documentacao/taint/fatia-3-3-taint-p0-09-10/index.html
 ---
 
 # FATIA-3-3-taint-p0-09-10

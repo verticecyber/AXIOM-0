@@ -3,7 +3,7 @@ title: AX-LAUNCH-001 | Launch Pack: Show HN, Reddit Drafts & Wave 2 Validation C
 tier: archive
 lang: pt
 source: docs/project/00_Governanca_e_Auditoria/AX-LAUNCH-001_Launch_Pack__Show_HN__Reddit_Drafts___Wave_2_Validation_Checklist.md
-html: governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/index.html
+html: documentacao/governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/index.html
 ---
 
 # AX-LAUNCH-001 | Launch Pack: Show HN, Reddit Drafts & Wave 2 Validation Checklist

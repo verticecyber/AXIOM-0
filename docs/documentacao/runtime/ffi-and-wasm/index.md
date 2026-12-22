@@ -3,7 +3,7 @@ title: Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)
 tier: reference
 lang: pt
 source: docs/ffi-and-wasm.md
-html: runtime/ffi-and-wasm/index.html
+html: documentacao/runtime/ffi-and-wasm/index.html
 ---
 
 # Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha)

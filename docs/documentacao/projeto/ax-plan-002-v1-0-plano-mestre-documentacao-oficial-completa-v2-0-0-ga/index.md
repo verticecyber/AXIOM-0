@@ -3,7 +3,7 @@ title: AX-PLAN-002: Plano Mestre Faseado da Documentação Oficial Completa — 
 tier: archive
 lang: pt
 source: docs/project/01_Planejamento_e_Roadmap/AX-PLAN-002_v1.0_Plano_Mestre_Documentacao_Oficial_Completa_v2.0.0_GA.md
-html: projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/index.html
+html: documentacao/projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/index.html
 ---
 
 Quarentena v2.0.0 — claims históricas não vigentes

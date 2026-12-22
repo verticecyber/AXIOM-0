@@ -3,7 +3,7 @@ title: Vetores de teste na SPEC
 tier: example
 lang: pt
 source: examples/casos_de_uso/26_testes_embutidos.ax
-html: agent-examples/26-26_testes_embutidos/index.html
+html: documentacao/agent-examples/26-26_testes_embutidos/index.html
 ---
 
 # Vetores de teste na SPEC

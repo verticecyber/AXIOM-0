@@ -3,7 +3,7 @@ title: Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_9EF7FF5.md
-html: arquivo/auditoria-fase26/ax-phase26-reaudit-9ef7ff5/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-reaudit-9ef7ff5/index.html
 ---
 
 # Reauditoria adversarial — Fase 26 AX-TIER-FIDELITY

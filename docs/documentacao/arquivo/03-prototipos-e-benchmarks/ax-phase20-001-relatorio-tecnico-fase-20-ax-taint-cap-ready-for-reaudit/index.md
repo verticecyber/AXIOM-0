@@ -3,7 +3,7 @@ title: AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-PHASE20-001_Relatorio_Tecnico_Fase_20_(AX-TAINT-CAP)___READY_FOR_REAUDIT.md
-html: arquivo/03-prototipos-e-benchmarks/ax-phase20-001-relatorio-tecnico-fase-20-ax-taint-cap-ready-for-reaudit/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-phase20-001-relatorio-tecnico-fase-20-ax-taint-cap-ready-for-reaudit/index.html
 ---
 
 # AX-PHASE20-001 — Relatório Técnico Fase 20 (AX-TAINT-CAP)

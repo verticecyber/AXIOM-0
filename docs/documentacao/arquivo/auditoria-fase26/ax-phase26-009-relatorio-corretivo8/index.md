@@ -3,7 +3,7 @@ title: Relatório corretivo 8 — Fase 26 (proveniência SMT; bloqueadores BF26-
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-009_RELATORIO_CORRETIVO8.md
-html: arquivo/auditoria-fase26/ax-phase26-009-relatorio-corretivo8/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-009-relatorio-corretivo8/index.html
 ---
 
 # Relatório corretivo 8 — Fase 26 (proveniência SMT; bloqueadores BF26-R7-01/02/03/04)

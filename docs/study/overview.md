@@ -3,7 +3,7 @@ title: What AXIOM-0 is
 tier: normative
 lang: en
 source: docs/study/overview.html
-html: overview.html
+html: study/overview.html
 ---
 
 Start
@@ -37,5 +37,7 @@ The design premise is FUBU — for us, by us. Indentation, nested braces, and mu
 It is not a replacement for Python, Rust, or C++. The 0.9.x series has no debugger, no REPL, no broad standard library, and no ambient I/O. Side channels are outside the threat model. Current evals are fault-injection fixtures, not live multi-model benchmarks.
 
 This manual is a study path. The repository still publishes the full AX-* archive, phase reports, and re-audit prompts. Those pages are evidence, not the way to learn the language.
+
+This /study/ manual is the canonical agent route. The complete Portuguese archive lives at /documentacao/; neither surface is a hosted proof service — check capsules with a local axiom check.
 
     [NextStatus](status.html)

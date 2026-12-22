@@ -3,7 +3,7 @@ title: AX-PHASE26-011 — Correção da rodada 10
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-011_RODADA10_RELATORIO.md
-html: arquivo/auditoria-fase26/ax-phase26-011-rodada10-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase26/ax-phase26-011-rodada10-relatorio/index.html
 ---
 
 # AX-PHASE26-011 — Correção da rodada 10

@@ -3,7 +3,7 @@ title: Veredito peer — Fase 27 (AX-FUZZ-PROPERTY), rodada 1
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md
-html: arquivo/auditoria-fase27/ax-phase27-002-veredito-peer-r1/index.html
+html: documentacao/arquivo/auditoria-fase27/ax-phase27-002-veredito-peer-r1/index.html
 ---
 
 # Veredito peer — Fase 27 (AX-FUZZ-PROPERTY), rodada 1

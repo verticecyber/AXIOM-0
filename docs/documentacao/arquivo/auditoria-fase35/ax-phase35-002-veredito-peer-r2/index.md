@@ -3,7 +3,7 @@ title: Veredito peer — Fase 35 (AX-DOC-EXAMPLES), re-auditoria R2
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md
-html: arquivo/auditoria-fase35/ax-phase35-002-veredito-peer-r2/index.html
+html: documentacao/arquivo/auditoria-fase35/ax-phase35-002-veredito-peer-r2/index.html
 ---
 
 # Veredito peer — Fase 35 (AX-DOC-EXAMPLES), re-auditoria R2

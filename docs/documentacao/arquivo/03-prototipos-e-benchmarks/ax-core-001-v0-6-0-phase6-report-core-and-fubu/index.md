@@ -3,7 +3,7 @@ title: AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & F
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-CORE-001_v0.6.0_Phase6_Report_Core_and_FUBU.md
-html: arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/index.html
+html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-core-001-v0-6-0-phase6-report-core-and-fubu/index.html
 ---
 
 # AX-CORE-001: Phase 6 Completion Report — @core Complete (Stub-Free) & FUBU Anti-Slop Guarantees (AXIOM-0 v0.6.0)

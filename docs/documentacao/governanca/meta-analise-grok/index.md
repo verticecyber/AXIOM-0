@@ -3,7 +3,7 @@ title: Meta-análise: a análise do Grok à luz do estado atual (mid-F19)
 tier: archive
 lang: pt
 source: docs/project/auditoria-adversarial/META_ANALISE_GROK.md
-html: governanca/meta-analise-grok/index.html
+html: documentacao/governanca/meta-analise-grok/index.html
 ---
 
 # Meta-análise: a análise do Grok à luz do estado atual (mid-F19)

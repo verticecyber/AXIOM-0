@@ -3,7 +3,7 @@ title: AX-PHASE33-001 — Entrega da Fase 33 (AX-TRANSPORT-REAL)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase33/AX-PHASE33-001_RELATORIO.md
-html: arquivo/auditoria-fase33/ax-phase33-001-relatorio/index.html
+html: documentacao/arquivo/auditoria-fase33/ax-phase33-001-relatorio/index.html
 ---
 
 # AX-PHASE33-001 — Entrega da Fase 33 (AX-TRANSPORT-REAL)

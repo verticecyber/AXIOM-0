@@ -3,7 +3,7 @@ title: Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-a
 tier: reference
 lang: pt
 source: docs/registry-net-replay.md
-html: runtime/registry-net-replay/index.html
+html: documentacao/runtime/registry-net-replay/index.html
 ---
 
 # Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha)

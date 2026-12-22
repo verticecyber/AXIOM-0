@@ -3,7 +3,7 @@ title: How a phase closes
 tier: normative
 lang: en
 source: docs/study/governance.html
-html: governance.html
+html: study/governance.html
 ---
 
 Project
