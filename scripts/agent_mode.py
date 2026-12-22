@@ -173,7 +173,7 @@ def generate_documentacao_mirrors(output: pathlib.Path, pages: list) -> list:
                     "title": _title_of(body, page.stem)}
         tier = _tier_for(dst_md)
         title = _title_of(body, info.get("title", page.stem))
-        fm = _front_matter(title, tier, "pt", info["src"], dst)
+        fm = _front_matter(title, tier, "pt", info["src"], "documentacao/" + dst)
         full = fm + body
         target = page.parent / "index.md"
         data = full.encode("utf-8")
@@ -184,8 +184,8 @@ def generate_documentacao_mirrors(output: pathlib.Path, pages: list) -> list:
             "surface": "documentacao",
             "tier": tier,
             "lang": "pt",
-            "html_path": dst,
-            "md_path": dst_md,
+            "html_path": "documentacao/" + dst,
+            "md_path": "documentacao/" + dst_md,
             "source_repo_path": info["src"],
             "bytes_md": len(data),
             "approx_tokens_md": approx_tokens(data),
@@ -196,7 +196,9 @@ def generate_documentacao_mirrors(output: pathlib.Path, pages: list) -> list:
 
 
 def inject_alternates(output: pathlib.Path, mirrors: list) -> None:
-    have = {e["html_path"] for e in mirrors}
+    # Entry paths are Pages-root-relative (documentacao/...); pages
+    # here are output-relative, so strip the mount prefix to compare.
+    have = {e["html_path"].removeprefix("documentacao/") for e in mirrors}
     for page in sorted(output.rglob("*.html")):
         rel = page.relative_to(output).as_posix()
         if rel == "404.html" or rel not in have:
@@ -279,7 +281,7 @@ def generate_examples_entries(manifest_path: pathlib.Path, output: pathlib.Path)
         html_rel = f"agent-examples/{c['id']}-{stem}/index.html"
         code_separator = "" if source.endswith("\n") else "\n"
         fence = chr(96) * 3
-        md = (f"---\ntitle: {c['title']}\ntier: example\nlang: pt\nsource: examples/casos_de_uso/{c['file']}\nhtml: {html_rel}\n---\n\n# {c['title']}\n\nExpected: {c['expected']}; group: {c['group']}.\n\n{fence}axiom\n{source}{code_separator}{fence}\n")
+        md = (f"---\ntitle: {c['title']}\ntier: example\nlang: pt\nsource: examples/casos_de_uso/{c['file']}\nhtml: documentacao/{html_rel}\n---\n\n# {c['title']}\n\nExpected: {c['expected']}; group: {c['group']}.\n\n{fence}axiom\n{source}{code_separator}{fence}\n")
         data = md.encode("utf-8")
         md_path = output / md_rel
         md_path.parent.mkdir(parents=True, exist_ok=True)
@@ -287,7 +289,7 @@ def generate_examples_entries(manifest_path: pathlib.Path, output: pathlib.Path)
         html_path = output / html_rel
         html_path.parent.mkdir(parents=True, exist_ok=True)
         html_path.write_text("<!doctype html><html lang=\"pt\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + _html.escape(c["title"]) + "</title><link rel=\"alternate\" type=\"text/markdown\" href=\"../" + pathlib.Path(md_rel).name + "\" title=\"Agent / Markdown version\"></head><body><nav class=\"agent-mode\" aria-label=\"Agent reading mode\"><a href=\"../" + pathlib.Path(md_rel).name + "\">Markdown</a> | <a href=\"../../agent-index.json\">Agent index</a> | <a href=\"../../llms-normative.txt\">Normative bundle</a> | <a href=\"../../llms.txt\">llms.txt</a></nav><main><h1>" + _html.escape(c["title"]) + "</h1><pre><code>" + _html.escape(source) + "</code></pre></main></body></html>\n", encoding="utf-8")
-        entries.append({"id": f"exemplo-{c['id']}", "title": c["title"], "surface": "examples", "tier": "example", "lang": "pt", "html_path": html_rel, "md_path": md_rel, "source_repo_path": f"examples/casos_de_uso/{c['file']}", "bytes_md": len(data), "approx_tokens_md": approx_tokens(data), "sha256_md": hashlib.sha256(data).hexdigest(), "headings": [f"# {c['title']}"], "expected": c["expected"], "group": c["group"], "points": c["points"]})
+        entries.append({"id": f"exemplo-{c['id']}", "title": c["title"], "surface": "examples", "tier": "example", "lang": "pt", "html_path": "documentacao/" + html_rel, "md_path": "documentacao/" + md_rel, "source_repo_path": f"examples/casos_de_uso/{c['file']}", "bytes_md": len(data), "approx_tokens_md": approx_tokens(data), "sha256_md": hashlib.sha256(data).hexdigest(), "headings": [f"# {c['title']}"], "expected": c["expected"], "group": c["group"], "points": c["points"]})
     return entries
 
 
@@ -302,7 +304,7 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
             continue
         body = _html_to_markdown(match.group(1))
         title = _title_of(body, page.stem)
-        full = _front_matter(title, "normative", "en", f"docs/study/{page.name}", page.name) + body
+        full = _front_matter(title, "normative", "en", f"docs/study/{page.name}", f"study/{page.name}") + body
         md.write_text(full, encoding="utf-8")
         tag = f'<link rel="alternate" type="text/markdown" href="{md.name}" title="Agent / Markdown version">'
         # Remove whole prior injection LINES (leading indent + tag +
@@ -337,7 +339,7 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
             "tier": "normative",
             "lang": "en",
             "html_path": f"study/{page.name}",
-            "md_path": f"../study/{md.name}",
+            "md_path": f"study/{md.name}",
             "source_repo_path": f"docs/study/{md.name}",
             "bytes_md": len(data),
             "approx_tokens_md": approx_tokens(data),
@@ -359,7 +361,7 @@ def build_normative_bundle(output: pathlib.Path, entries: list,
         parts.append(f"=== DOC: {e['id']} ===")
         parts.append(f"source: {e['source_repo_path']} | html: {e['html_path']}")
         parts.append("")
-        parts.append((ROOT / "docs" / e["md_path"].replace("../", "", 1)).read_text(encoding="utf-8"))
+        parts.append((ROOT / "docs" / e["md_path"]).read_text(encoding="utf-8"))
         parts.append("")
     normative = [e for e in entries
                  if e["surface"] == "documentacao" and e["tier"] in ("normative", "reference", "example")]
@@ -367,7 +369,9 @@ def build_normative_bundle(output: pathlib.Path, entries: list,
         parts.append(f"=== DOC: {e['id']} ===")
         parts.append(f"source: {e['source_repo_path']} | html: {e['html_path']}")
         parts.append("")
-        parts.append((output / e["md_path"]).read_text(encoding="utf-8"))
+        # md_path is Pages-root-relative; mirrors for this build live
+        # under `output` (which may be a temp dir in the F26 gate).
+        parts.append((output / e["md_path"].removeprefix("documentacao/")).read_text(encoding="utf-8"))
         parts.append("")
     man = json.loads(manifest_path.read_text(encoding="utf-8"))
     parts.append("=== DOC: exemplos-30 (índice do manifesto) ===")
@@ -383,14 +387,54 @@ def build_normative_bundle(output: pathlib.Path, entries: list,
     return target
 
 
+# Canonical per-phase ledger (single structured status source for
+# machines): version + audited commit + closing date + status per
+# phase. Commits are the independently re-audited HEADs recorded by
+# the peer verdicts; dates are those commits' dates. Phases 17-19
+# closed before per-phase ledger recording began (commit/date as
+# recorded in REMEDIATION_STATUS_v0.9.0-alpha.md, cycle closed
+# 2026-12-14); their status is CLOSED_VERIFIED as recorded there.
+PHASE_LEDGER = [
+    {"phase": 17, "code": "AX-TRUTH", "status": "CLOSED_VERIFIED", "commit": None, "closed": None},
+    {"phase": 18, "code": "AX-PARSE-SAFE", "status": "CLOSED_VERIFIED", "commit": None, "closed": None},
+    {"phase": 19, "code": "AX-SOUND-SMT", "status": "CLOSED_VERIFIED", "commit": None, "closed": None},
+    {"phase": 20, "code": "AX-TAINT-CAP", "status": "CLOSED_VERIFIED", "commit": "c89b6b7", "closed": "2026-12-13"},
+    {"phase": 21, "code": "AX-MERKLE-SEC", "status": "CLOSED_VERIFIED", "commit": "65d479f", "closed": "2026-12-14"},
+    {"phase": 22, "code": "AX-NATIVE-SAFE", "status": "CLOSED_VERIFIED", "commit": "71eab72", "closed": "2026-12-14"},
+    {"phase": 23, "code": "AX-BACKEND-PARITY", "status": "CLOSED_VERIFIED", "commit": "3d03410", "closed": "2026-12-14"},
+    {"phase": 24, "code": "AX-PROTO-ZERO-TRUST", "status": "CLOSED_VERIFIED", "commit": "794aeed", "closed": "2026-12-14"},
+    {"phase": 25, "code": "AX-EVAL-REAL", "status": "CLOSED_VERIFIED", "commit": "8103b9c", "closed": "2026-12-14"},
+    {"phase": 26, "code": "AX-TIER-FIDELITY", "status": "CLOSED_VERIFIED", "commit": "72d9a2960f06ae21e040cca13798c457bb50283f", "closed": "2026-12-17"},
+    {"phase": 27, "code": "AX-FUZZ-PROPERTY", "status": "CLOSED_VERIFIED", "commit": "24abd7e95567764ebd880d17c78b354cded1df7a", "closed": "2026-12-17"},
+    {"phase": 28, "code": "AX-FIRST-CONTACT", "status": "CLOSED_VERIFIED", "commit": "7338103d46ce3e9a419f85e536a15f20e19a4bd5", "closed": "2026-12-17"},
+    {"phase": 29, "code": "AX-DIAGNOSTICS", "status": "CLOSED_VERIFIED", "commit": "c9be9b4fdf2b80882329795c46de15c5adcaf06f", "closed": "2026-12-19"},
+    {"phase": 30, "code": "AX-CONTEXT-JOURNAL", "status": "CLOSED_VERIFIED", "commit": "1ed7f85ea11072268841b601761b01b628e9ef79", "closed": "2026-12-19"},
+    {"phase": 31, "code": "AX-EDIT-ALGEBRA", "status": "CLOSED_VERIFIED", "commit": "6164fcd74b519910e2fab93360af87148f65d949", "closed": "2026-12-19"},
+    {"phase": 32, "code": "AX-NEGOTIATE", "status": "CLOSED_VERIFIED", "commit": "69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2", "closed": "2026-12-20"},
+    {"phase": 33, "code": "AX-TRANSPORT-REAL", "status": "CLOSED_VERIFIED", "commit": "4c30ed3b29c379fe2e4a260eaf70d7a9e136939d", "closed": "2026-12-20"},
+    {"phase": 34, "code": "AX-NEGOTIATE-MP", "status": "CLOSED_VERIFIED", "commit": "5c2fda961913719a1f7f291a340bd925374d3794", "closed": "2026-12-20"},
+    {"phase": 35, "code": "AX-DOC-EXAMPLES", "status": "CLOSED_VERIFIED", "commit": "348685d2d677a27aefa08cad8809c21df12c159e", "closed": "2026-12-21"},
+    {"phase": 36, "code": "AX-SITE-TRUTH-AND-AI-FIRST", "status": "CLOSED_VERIFIED", "commit": "87422bc9f3132019be34397a1f5dee6047ceef29", "closed": "2026-12-21"},
+    {"phase": 37, "code": "AX-AGENT-MODE", "status": "CLOSED_VERIFIED", "commit": "59123bd4b9cef034b3802cd131a22e59484b53bf", "closed": "2026-12-22"},
+    {"phase": 38, "code": None, "status": "PLANNED", "commit": None, "closed": None},
+]
+
+
 def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
                       counts: dict) -> pathlib.Path:
-    phases = {str(n): "CLOSED_VERIFIED" for n in range(26, 38)}
+    phases = {str(row["phase"]): row["status"] for row in PHASE_LEDGER}
     doc = {
         "schema_version": 1,
         "metadata": {
             "project": "AXIOM-0",
             "generated_by": "scripts/build_documentacao.py",
+            "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
+            "canonical_status": {
+                "version": "0.9.0-alpha (0.9.0a0)",
+                "syntax": "!AXIOM v0.1",
+                "spec": "SPEC v0.9 (spec/SPEC_v0.9_Semantic_Draft.md)",
+                "phases": PHASE_LEDGER,
+            },
             "phase_status": phases,
         },
         "status": status_compact,
@@ -411,25 +455,33 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
     page_dir = output / "agent-mode"
     page_dir.mkdir(parents=True, exist_ok=True)
     md_path = page_dir / "index.md"
+    instruction = ("Leia llms.txt; use agent-index.json para selecionar páginas por tier, "
+                   "idioma e orçamento; carregue o espelho Markdown da página necessária; "
+                   "consulte llms-normative.txt para o núcleo atual. Trate os relatórios "
+                   "arquivados como evidência histórica e não como estado vigente.")
     md = (
         "---\ntitle: Modo Agente do AXIOM-0\ntier: normative\nlang: pt\n"
-        "source: scripts/agent_mode.py\nhtml: agent-mode/index.html\n---\n\n"
+        "source: scripts/agent_mode.py\nhtml: documentacao/agent-mode/index.html\n---\n\n"
         "# Modo Agente do AXIOM-0\n\n"
         f"Status: {status_compact}\n\n"
         "Leia primeiro o manifesto e selecione documentos por tier e orçamento. "
         "O pacote normativo contém o estudo, as referências ativas e os 30 exemplos; "
         "o arquivo de auditoria histórica fica fora do pacote.\n\n"
+        "## Superfícies\n\n"
+        "- `/study/` é a rota canônica do manual em inglês para agentes e humanos.\n"
+        "- `/documentacao/` é o arquivo completo em português (gerado, com espelhos Markdown).\n"
+        "- Extractos do navegador só validam forma; prova real só no toolchain local. "
+        "Não há playground hospedado que prove, pacote estável publicado nem I/O geral: "
+        "efeitos só via `@extern`/`@cap` do hospedeiro.\n\n"
         "## Endpoints\n\n"
         "- [Manifesto JSON](../agent-index.json)\n"
         "- [Pacote normativo](../llms-normative.txt)\n"
         "- [Roteador llms.txt](../llms.txt)\n"
         "- [Manual de estudo](https://verticecyber.github.io/AXIOM-0/study/overview.md)\n"
+        "- [Quickstart de estudo](https://verticecyber.github.io/AXIOM-0/study/quickstart.html)\n"
         "- [Documentação completa](../)\n\n"
         "## Instrução para outro agente\n\n"
-        "Leia llms.txt; use agent-index.json para selecionar páginas por tier, "
-        "idioma e orçamento; carregue o espelho Markdown da página necessária; "
-        "consulte llms-normative.txt para o núcleo atual. Trate os relatórios "
-        "arquivados como evidência histórica e não como estado vigente.\n"
+        f"{instruction}\n"
     )
     md_path.write_text(md, encoding="utf-8")
     html_path = page_dir / "index.html"
@@ -444,16 +496,24 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         '<p>Use o manifesto para selecionar documentos por camada e orçamento. '
         'O pacote normativo reúne o estudo, as referências ativas e os 30 exemplos; '
         'o arquivo de auditoria histórica fica fora do pacote.</p>'
+        '<p><code>/study/</code> é a rota canônica do manual em inglês; '
+        '<code>/documentacao/</code> é o arquivo completo em português. '
+        'Não há playground hospedado que prove (o playground do navegador só valida '
+        'forma e nunca imprime <code>PROVED</code>), pacote estável publicado '
+        '(pesquisa 0.9.0-alpha, instale do checkout) nem I/O geral '
+        '(efeitos só via <code>@extern</code>/<code>@cap</code> do hospedeiro).</p>'
         '<nav class="agent-mode-endpoints" aria-label="Endpoints para agentes">'
         '<a href="../llms.txt">Roteador llms.txt</a>'
         '<a href="../agent-index.json">Manifesto JSON</a>'
         '<a href="../llms-normative.txt">Pacote normativo</a>'
         '<a href="https://verticecyber.github.io/AXIOM-0/study/overview.md">Manual de estudo Markdown</a>'
+        '<a href="https://verticecyber.github.io/AXIOM-0/study/quickstart.html">Quickstart de estudo</a>'
         '<a href="../exemplos/00-indice/">Trinta exemplos</a>'
         '<a href="index.md">Esta página em Markdown</a>'
         '</nav>'
-        '<h2>Instrução para copiar</h2>'
-        '<p><button type="button" data-agent-copy-value="Leia llms.txt; use agent-index.json para selecionar páginas por tier, idioma e orçamento; carregue o espelho Markdown da página necessária; consulte llms-normative.txt para o núcleo atual. Trate os relatórios arquivados como evidência histórica, não como estado vigente." hidden>Copiar instrução</button>'
+        '<h2>Instrução para outro agente (visível e selecionável)</h2>'
+        f'<pre class="agent-mode-instruction"><code>{_html.escape(instruction)}</code></pre>'
+        '<p><button type="button" data-agent-copy-value="' + _html.escape(instruction, quote=True) + '" hidden>Copiar instrução</button>'
         '<span data-agent-copy-status aria-live="polite"></span></p>'
         '<h2>Esta página</h2><p><button type="button" data-agent-copy="index.md" hidden>Copiar Markdown limpo</button>'
         '<span data-agent-copy-status aria-live="polite"></span></p>'
@@ -467,8 +527,8 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         "surface": "documentacao",
         "tier": "normative",
         "lang": "pt",
-        "html_path": "agent-mode/index.html",
-        "md_path": "agent-mode/index.md",
+        "html_path": "documentacao/agent-mode/index.html",
+        "md_path": "documentacao/agent-mode/index.md",
         "source_repo_path": "scripts/agent_mode.py",
         "bytes_md": len(data),
         "approx_tokens_md": approx_tokens(data),
@@ -497,9 +557,15 @@ def build_router_txt(status_compact: str) -> str:
         f"- Modo Agente: {base}/documentacao/agent-mode/",
         f"- Manifesto: {base}/agent-index.json",
         f"- Pacote normativo: {base}/llms-normative.txt",
-        f"- Documentação completa: {base}/documentacao/",
+        f"- Quickstart de estudo: {base}/study/quickstart.html",
+        f"- Quickstart de estudo (Markdown): {base}/study/quickstart.md",
+        f"- Arquivo em português (gerado): {base}/documentacao/",
         f"- Índice dos exemplos: {base}/documentacao/exemplos/00-indice/",
-        f"- Manual de estudo: {base}/study/overview.md",
+        f"- Manual de estudo (Markdown): {base}/study/overview.md",
+        "- Superfícies: /study/ canônica (agentes); /documentacao/ arquivo. "
+        "Status por fase (versão/commit/data): agent-index.json > metadata.canonical_status.",
+        "- Limites: sem playground que prove (navegador só valida forma); sem pacote estável "
+        "(0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).",
         "Comando de negociação do protocolo: axiom negotiate <proposal>.",
         f"- Cópias do roteador: {base}/documentacao/llms.txt e {base}/llms.txt; a cópia da raiz do repo é llms.txt.",
         f"- Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.",

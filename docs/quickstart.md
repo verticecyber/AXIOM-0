@@ -19,3 +19,66 @@ axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json   # 
 ```
 
 A seção **Exemplos práticos** deste site apresenta cada caso com problema real, código-fonte exato, comando de verificação e a garantia provada.
+
+## Saída esperada (copiável)
+
+Sucesso — `axiom check examples/casos_de_uso/01_soma_limitada.ax --json` termina com código 0:
+
+```text
+{
+  "status": "PROVED",
+  "verification_status": "PROVED",
+  "assurance_kind": "formal",
+  "capsules": [
+    {
+      "target": "#soma_limitada",
+      "hash": "#h3_deeef012a7c114a003a5ecca2f64c2a1",
+      "engine": "Z3-QF_BV",
+      "tier": "SMT_PROVED",
+      "obligations": 4,
+      "tests_passed": 1,
+      "status": "PROVED",
+      "assurance_kind": "formal",
+      "properties_checked": 1,
+      "properties_instrumented": 1,
+      "samples_checked": 0
+    }
+  ],
+  "declassify_audit": []
+}
+```
+
+Rejeição correta — `axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json` termina com código 1, `status` `PARTIAL_REJECTED` no lote e uma testemunha de overflow no delta:
+
+```text
+{
+  "status": "PARTIAL_REJECTED",
+  "stage": "BATCH_PARTIAL_REJECTED",
+  "target": "#soma_transbordante",
+  "hash": "#h3_23109711b7934501e05655e15a10c400",
+  "delta": "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)\nSTAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)\nVIOLATED: Int64 ADD overflow reachable (trap 1005)\nAT_REG:   %soma = ADD [a, b]\nWITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}\nFAULT_SLICE: ['%soma = ADD [a, b]']\nPINNED_TEST: TEST: [6899514627776313310, 6953558821021546021] => <EXPECTED_OUT> /* observed failing OUT=SMT_ARITH_OVERFLOW_CHECK; replace with expected */",
+  "capsules": [
+    {
+      "target": "#soma_transbordante",
+      "hash": "#h3_23109711b7934501e05655e15a10c400",
+      "engine": "Z3-QF_BV",
+      "tier": "SMT_PROVED",
+      "obligations": 2,
+      "tests_passed": 0,
+      "status": "REJECTED",
+      "assurance_kind": "formal",
+      "properties_checked": 0,
+      "properties_instrumented": 0,
+      "samples_checked": 0
+    }
+  ]
+}
+```
+
+Execução — `axiom run examples/casos_de_uso/01_soma_limitada.ax --ints "40,2"` termina com código 0. A linha `OUTCOME` é estável; `CACHE` e `LATENCY` variam entre execuções:
+
+```text
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #soma_limitada (#h3_deeef012a7c114a003a5ecca2f64c2a1)
+OUTCOME:    OK(value=42, raw=42, err=NONE)
+```

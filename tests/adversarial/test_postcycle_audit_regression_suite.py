@@ -231,19 +231,21 @@ class TestPostCycleAudit(unittest.TestCase):
         self.assertNotIn("Released, not started", status)
         # F36 truth sync: 17-35 Closed (Verified), F36 READY_FOR_REAUDIT,
         # F37 Planned; no stale corrective-round or Planned leftovers.
-        self.assertNotIn("21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Planned</td>", status)
-        self.assertNotIn("22 · AX-NATIVE-SAFE</td><td>Native compiler memory safety</td><td>Planned</td>", status)
+        self.assertNotIn("21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td><code>65d479f</code></td><td>2026-12-14</td><td>Planned</td>", status)
+        self.assertNotIn("22 · AX-NATIVE-SAFE</td><td>Native compiler memory safety</td><td><code>71eab72</code></td><td>2026-12-14</td><td>Planned</td>", status)
         self.assertNotIn("corrective round 8 in progress", status)
-        self.assertNotIn("27 · AX-FUZZ-PROPERTY</td><td>Fuzz requires an output property</td><td>Planned</td>", status)
-        self.assertNotIn("28 · AX-FIRST-CONTACT</td><td>Executable quickstart, typed receipts</td><td>Planned</td>", status)
-        self.assertNotIn("29 · AX-DIAGNOSTICS</td><td>Localized LSP diagnostics</td><td>Planned</td>", status)
+        self.assertNotIn("27 · AX-FUZZ-PROPERTY</td><td>Fuzz requires an output property</td><td><code>24abd7e9</code></td><td>2026-12-17</td><td>Planned</td>", status)
+        self.assertNotIn("28 · AX-FIRST-CONTACT</td><td>Executable quickstart, typed receipts</td><td><code>7338103d</code></td><td>2026-12-17</td><td>Planned</td>", status)
+        self.assertNotIn("29 · AX-DIAGNOSTICS</td><td>Localized LSP diagnostics</td><td><code>c9be9b4f</code></td><td>2026-12-19</td><td>Planned</td>", status)
+        # Canonical rows now carry audited commit + closing date
+        # between scope and state (adoption-friction round).
         for row in (
-            "<td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td>Closed</td>",
-            "<td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td>Closed, Round 2 (live runs pending external execution)</td>",
+            "<td>21 · AX-MERKLE-SEC</td><td>Content-addressed identity</td><td><code>65d479f</code></td><td>2026-12-14</td><td>Closed</td>",
+            "<td>25 · AX-EVAL-REAL</td><td>Live models, real token accounting</td><td><code>8103b9c</code></td><td>2026-12-14</td><td>Closed, Round 2 (live runs pending external execution)</td>",
             "<td>26 · AX-TIER-FIDELITY</td>",
-            "<td>35 · AX-DOC-EXAMPLES</td><td>Complete documentation and thirty real use cases</td><td>Closed (Verified)</td>",
-            "<td>36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>Closed (Verified)</td>",
-            "<td>37 · AX-AGENT-MODE</td><td>Agent-first documentation surfaces and clean Markdown mirrors</td><td>Closed (Verified)</td>",
+            "<td>35 · AX-DOC-EXAMPLES</td><td>Complete documentation and thirty real use cases</td><td><code>348685d2</code></td><td>2026-12-21</td><td>Closed (Verified)</td>",
+            "<td>36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td><code>87422bc9</code></td><td>2026-12-21</td><td>Closed (Verified)</td>",
+            "<td>37 · AX-AGENT-MODE</td><td>Agent-first documentation surfaces and clean Markdown mirrors</td><td><code>59123bd4</code></td><td>2026-12-22</td><td>Closed (Verified)</td>",
         ):
             self.assertIn(row, status)
         live_llms = read("docs/llms.txt")

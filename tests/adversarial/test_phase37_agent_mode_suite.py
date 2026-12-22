@@ -317,6 +317,130 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
         self.assertEqual(_snapshot(), after)
 
+    # ---- Adoption-friction round (22 Dec evaluation) permanent gates
+
+    def test_both_agent_index_copies_identical_and_resolve_from_pages_root(self):
+        # The documentacao-mount copy must not use mount-relative
+        # paths: both copies are byte-identical and every
+        # html_path/md_path resolves under the Pages root (docs/).
+        root_copy = (DOCS / "agent-index.json").read_bytes()
+        doc_copy = (SITE / "agent-index.json").read_bytes()
+        self.assertEqual(root_copy, doc_copy)
+        doc = json.loads(doc_copy.decode("utf-8"))
+        self.assertEqual(doc["metadata"]["paths_relative_to"],
+                         "docs/ (GitHub Pages root /AXIOM-0/)")
+        for entry in doc["documents"]:
+            self.assertTrue((DOCS / entry["html_path"]).is_file(), entry["id"])
+            self.assertTrue((DOCS / entry["md_path"]).is_file(), entry["id"])
+            self.assertFalse(entry["md_path"].startswith("../"), entry["id"])
+
+    def test_canonical_status_ledger_agrees_across_locked_surfaces(self):
+        index = self.index
+        canonical = index["metadata"]["canonical_status"]
+        self.assertEqual(canonical["version"], "0.9.0-alpha (0.9.0a0)")
+        remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
+        study_status = (DOCS / "study" / "status.html").read_text(encoding="utf-8")
+
+        def locked_ok(text):
+            return ("CLOSED_VERIFIED" in text
+                    and "Phase 37 READY_FOR_REAUDIT" not in text
+                    and "Fase 37 READY_FOR_REAUDIT" not in text
+                    and "Phase 37 `PLANNED`" not in text)
+
+        # AGENTS.md is a locked surface, same as the others.
+        surfaces = {
+            "AGENTS.md": (ROOT / "AGENTS.md").read_text(encoding="utf-8"),
+            "REMEDIATION": remediation,
+            "study/status.html": study_status,
+            "llms.txt root": (ROOT / "llms.txt").read_text(encoding="utf-8"),
+        }
+        for name, text in surfaces.items():
+            self.assertTrue(locked_ok(text), name)
+        # Mutation counterproof: the gate predicate must REJECT a
+        # drifted AGENTS.md (the exact friction the evaluation found).
+        mutated_agents = surfaces["AGENTS.md"].replace(
+            "Phases 17-37 `CLOSED_VERIFIED`", "Phase 37 `READY_FOR_REAUDIT`")
+        self.assertNotEqual(mutated_agents, surfaces["AGENTS.md"])
+        self.assertFalse(locked_ok(mutated_agents))
+        # Ledger rows agree with phase_status, REMEDIATION and study.
+        for row in canonical["phases"]:
+            self.assertEqual(index["metadata"]["phase_status"][str(row["phase"])],
+                             row["status"], row)
+            if row["commit"]:
+                self.assertIn(row["commit"], remediation, row)
+                self.assertIn(row["commit"][:8], study_status, row)
+            if row["closed"]:
+                self.assertIn(row["closed"], remediation, row)
+        self.assertIn("59123bd4", study_status)
+        self.assertIn("CLOSED_VERIFIED; Phase 38 is PLANNED", study_status)
+        self.assertNotIn("Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT", study_status)
+        # Embedded search corpus must not carry the stale status text.
+        site_js = (DOCS / "study" / "site.js").read_text(encoding="utf-8")
+        self.assertNotIn("corrective round 3 in progress", site_js)
+        self.assertNotIn("Fuzz requires an output property Planned", site_js)
+        self.assertIn("59123bd4", site_js)
+
+    def test_agent_mode_page_instruction_visible_and_surfaces_declared(self):
+        page = (SITE / "agent-mode" / "index.html").read_text(encoding="utf-8")
+        instruction = ("Leia llms.txt; use agent-index.json para selecionar páginas "
+                       "por tier, idioma e orçamento")
+        # The instruction is visible, selectable text — not only a
+        # hidden copy-button payload.
+        self.assertIn(f'<pre class="agent-mode-instruction"><code>{instruction}', page)
+        self.assertIn("/study/", page)
+        self.assertIn("/documentacao/", page)
+        llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        for needle in ("/study/quickstart.html", "/study/quickstart.md",
+                       "playground", "0.9.0-alpha", "@extern"):
+            self.assertIn(needle, llms)
+        # Dead route labels from the evaluation must never return.
+        self.assertNotIn("agentes-quickstart", llms)
+        self.assertNotIn("agent-manual", llms)
+        self.assertNotIn("agentes-quickstart", page)
+        self.assertNotIn("agent-manual", page)
+
+    def test_quickstart_expected_outputs_match_executed_reality(self):
+        def run_cli(*args):
+            return subprocess.run(
+                [sys.executable, "-m", "axiomc.cli", *args],
+                cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+
+        pt_quick = (DOCS / "quickstart.md").read_text(encoding="utf-8")
+        en_quick = (DOCS / "study" / "quickstart.html").read_text(encoding="utf-8")
+
+        ok = run_cli("check", "examples/casos_de_uso/01_soma_limitada.ax", "--json")
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        self.assertIn('"status": "PROVED"', ok.stdout)
+        self.assertIn('"status": "PROVED"', pt_quick)
+        self.assertIn("#h3_deeef012a7c114a003a5ecca2f64c2a1", pt_quick)
+
+        bad = run_cli("check", "examples/casos_de_uso/08_soma_transbordante_rejeitada.ax", "--json")
+        self.assertEqual(bad.returncode, 1, bad.stderr)
+        self.assertIn('"status": "PARTIAL_REJECTED"', bad.stdout)
+        self.assertIn("PARTIAL_REJECTED", pt_quick)
+        self.assertIn("6899514627776313310", pt_quick)
+        self.assertIn("REJECTED ✓  #soma_transbordante", en_quick)
+
+        run = run_cli("run", "examples/casos_de_uso/01_soma_limitada.ax", "--ints", "40,2")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("OUTCOME:    OK(value=42, raw=42, err=NONE)", run.stdout)
+        self.assertIn("OUTCOME:    OK(value=42, raw=42, err=NONE)", pt_quick)
+
+        settle = run_cli("check", "examples/numeric_fuel_domains/finance_settlement.ax")
+        self.assertEqual(settle.returncode, 0, settle.stderr)
+        self.assertIn("#settle_vat_invoice", settle.stdout)
+        self.assertIn("#settle_vat_invoice", en_quick)
+        self.assertIn("OUTCOME:    OK(value=115.00", en_quick)
+
+    def test_example_markdown_mirrors_have_no_sidebar_chrome(self):
+        for entry in self.entries:
+            if entry["surface"] != "examples":
+                continue
+            data = (DOCS / entry["md_path"]).read_bytes().lower()
+            for token in (b"md-sidebar", b"<aside", b'class="side"',
+                          b"what axiom-0 is", b"noscript-nav"):
+                self.assertNotIn(token, data, entry["id"])
+
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(
             "phase37_agent_mode_determinism", ROOT / "scripts/agent_mode.py")

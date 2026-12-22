@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
-<link rel="stylesheet" href="../study/site.css?v=95ef574678">
+<link rel="stylesheet" href="../study/site.css?v=3bd4e5d9d0">
   <link rel="alternate" type="text/markdown" href="quickstart.md" title="Agent / Markdown version">
 <link rel="stylesheet" href="../agent-mode.css">
 </head>
@@ -105,7 +105,7 @@
     <h1>Quickstart</h1>
     <p class="lede">Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.</p>
     <p class="source">Source · README.md · docs/quickstart.md</p>
-    <ul class="toc"><li><a href="#primer">What to read first</a></li></ul>
+    <ul class="toc"><li><a href="#expected">Expected output</a></li><li><a href="#primer">What to read first</a></li></ul>
     <div class="body"><figure class="code"><figcaption>shell</figcaption><pre><code>git clone https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
 pip install -e &quot;.[smt,dev]&quot;
@@ -114,13 +114,31 @@ python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --
 python3 -B -m unittest discover -s tests -p &quot;test_*.py&quot; -v</code></pre></figure>
 <h2 id="primer">What to read first</h2>
 <p><code>axiom primer</code> prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a <code>GATE</code>. It is a map, not the ISA. The grammar the sampler would enforce lives in <code>spec/axiom0_v0.1.gbnf</code> and <code>axiom grammar --scoped</code>.</p>
-<p><code>axiom mcp</code> exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints <code>PROVED</code>.</p></div>
+<p><code>axiom mcp</code> exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints <code>PROVED</code>.</p>
+<h2 id="expected">Expected output</h2>
+<p>Copyable output from a local toolchain (the website itself never proves anything; the browser playground only validates shape). Success exits 0:</p>
+<figure class="code"><figcaption>check succeeds (exit 0)</figcaption><pre><code>python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
+PROVED ✓  #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343) [SMT_PROVED/Z3-QF_BV-Decimal128, 5 obligations, 2 TESTs]</code></pre></figure>
+<figure class="code"><figcaption>run (exit 0; CACHE and LATENCY vary, OUTCOME is stable)</figcaption><pre><code>python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343)
+OUTCOME:    OK(value=115.00, raw=11500, err=NONE)</code></pre></figure>
+<p>A correct rejection exits 1 and carries a structured witness delta:</p>
+<figure class="code"><figcaption>check rejects overflow (exit 1)</figcaption><pre><code>python3 -m axiomc.cli check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax
+REJECTED ✓  #soma_transbordante (#h3_23109711b7934501e05655e15a10c400) [SMT_PROVED/Z3-QF_BV, 2 obligations, 0 TESTs]
+!AXIOM-DELTA v0.2
+STATUS:   REJECTED
+TARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)
+STAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)
+VIOLATED: Int64 ADD overflow reachable (trap 1005)
+AT_REG:   %soma = ADD [a, b]
+WITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}</code></pre></figure></div>
     <nav class="pager">
     <a href="status.html"><small>Previous</small><strong>Status</strong></a>
     <a href="capsule.html"><small>Next</small><strong>Anatomy of a capsule</strong></a>
   </nav>
   </main>
 </div>
-<script src="site.js?v=95ef574678"></script>
+<script src="site.js?v=3bd4e5d9d0"></script>
 <script src="../agent-mode.js" defer></script>
 </body></html>

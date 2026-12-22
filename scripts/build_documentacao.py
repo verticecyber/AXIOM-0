@@ -935,15 +935,12 @@ def _run_agent_mode(output: Path) -> None:
     landing_html.write_text(landing_text, encoding="utf-8")
 
     output_index = json.loads((output / "agent-index.json").read_text(encoding="utf-8"))
-    root_entries = []
-    for entry in output_index["documents"]:
-        item = dict(entry)
-        if item["surface"] in ("documentacao", "examples"):
-            item["html_path"] = "documentacao/" + item["html_path"]
-            item["md_path"] = "documentacao/" + item["md_path"]
-        elif item["surface"] == "study":
-            item["md_path"] = item["md_path"].replace("../", "", 1)
-        root_entries.append(item)
+    # Entry paths are already Pages-root-relative (docs/...): both
+    # index copies (docs/agent-index.json and
+    # docs/documentacao/agent-index.json) carry the SAME document so
+    # every html_path/md_path resolves from the Pages root under
+    # either mount. No per-mount prefix rewriting.
+    root_entries = [dict(entry) for entry in output_index["documents"]]
     landing_data = landing_md.read_bytes()
     root_entries.append({
         "id": "landing",
@@ -964,6 +961,8 @@ def _run_agent_mode(output: Path) -> None:
     root_counts["documentacao"] += 1
     root_counts["normative"] += 1
     agent_mode.write_agent_index(ROOT / "docs", root_entries, STATUS_COMPACT, root_counts)
+    # Same unified index at the documentacao mount (byte-identical).
+    agent_mode.write_agent_index(output, root_entries, STATUS_COMPACT, root_counts)
 
 def _write_llms_txt(output: Path) -> None:
     """AI-only plain-text index emitted at <output>/llms.txt (F36)."""
@@ -1056,6 +1055,15 @@ completo `AX-*`, indexado e pesquisável.
   rebaixamento; claims não são o estado atual e a página traz o aviso.
 - **plano** — roadmap, blueprint, ADR ou manifesto; intenção registrada,
   não capacidade entregue.
+
+Superfícies: `/study/` (em inglês, na raiz do Pages) é a rota canônica
+do manual para agentes; esta árvore `/documentacao/` é o arquivo
+completo em português, gerado dos mesmos fontes. O status canônico
+por fase (versão, commit, data, estado) vive em
+`REMEDIATION_STATUS_v0.9.0-alpha.md`; a faixa compacta de cada página
+aponta para ele. Sem playground hospedado que prove, sem pacote
+estável publicado e sem I/O geral — limites declarados na página de
+status do estudo.
 
 Cada página declara a fonte no repositório. Nada existe só no site: a
 documentação é gerada dos arquivos do repo por
