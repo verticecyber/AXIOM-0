@@ -71,10 +71,10 @@ def verify(path):
 def run(path, inputs):
     result = call("run", str(path), "--ints=" + ",".join(map(str, inputs)),
                   "--target", "c11")
-    match = re.search(r"^OUTCOME:\s+OK\(value=(-?\d+),", result.stdout, re.M)
-    if result.returncode or not match:
+    matches = re.findall(r"^OUTCOME:\s+OK\(value=(-?\d+),", result.stdout, re.M)
+    if result.returncode or len(matches) != 1 or len(re.findall(r"^OUTCOME:", result.stdout, re.M)) != 1:
         raise ValueError(f"run failed: {result.stdout} {result.stderr}")
-    return {"rc": result.returncode, "value": int(match.group(1))}
+    return {"rc": result.returncode, "value": int(matches[0])}
 
 
 def main():
