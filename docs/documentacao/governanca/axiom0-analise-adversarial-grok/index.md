@@ -57,17 +57,7 @@ emit-c / emit-wat não chamam o verificador. axiomc/cli.py imprime generate_c11_
 
 O verificador nativo propaga intervalos dentro de [-10^12, 10^12], não em int64, e só olha POST quando o intervalo de saída já foi estreitado (out_lo > IV_MIN || out_hi n_post = 999, corpo VAL x com PRE: x == 0: PROVED ✓ #tr (#h_f046d537c9b6), rc=0. A cláusula que falsificava o programa foi descartada sem erro.
 
-Recursão: @node #inf com CALL #inf e BUDGET: [Stepsop == OP_ADD || ins->op == OP_DADD) && a0_ok && a1_ok) {
-    rlo = (a0_lo = IV_MAX / 2 || a1_hi >= IV_MAX / 2) ? IV_MAX : (a0_hi + a1_hi);
-```
-
-ADD [9223372036854775807, 2] passa no teste do limite superior (satura) e estoura o inferior com INT64_MAX + 2. É o RT-03. Não recompilei com UBSan neste turno; o overflow está no fonte.
-
-Capacidade do nativo, segundo o próprio AX-DOC-002 §1.3: 22 opcodes, MAX_NODES=16, MAX_INSTRS=128, sem @async, sem @infer, sem SMT. Chamar isso de "paridade formal" com axiomc é o P1-20 que a Fase 17 já mandou parar de escrever. O binário continua carimbando PROVED.
-
-### 2.3 Cache: prova é opcional se o .so já está no disco
-
-AxiomMerkleCache.build_verified calcula a chave, e se {chave}.so e {chave}.json existem, faz ctypes.CDLL e retorna antes de analyze_program_static e verify_program_smt (axiomc/merkle_cache.py linhas 59–65). O JSON nem é parseado. Um .so plantado com o nome da chave de um programa falso é executado como hit. Não replantei o .so neste turno; o desvio está no fonte e é o P0-15, ainda expectedFailure até a Fase 21.
+Recursão: @node #inf com CALL #inf e BUDGET: [Steps
 
 ## 3. Caça P0 / P1 — vetores que eu usaria sob pressão
 
@@ -113,7 +103,10 @@ Vacuidade — carimbo SMT de uma contradição.
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency 0 AND x = 999999
+  BUDGET: [Latency<=1ms]
+  SPEC:
+    PRE: x > 0 AND x < 0
+    POST: OUT >= 999999
   BODY:
     %0 = CONST 0
     RET %0
@@ -129,7 +122,9 @@ Overflow — prova em ℤ, execução em int64.
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0
+  BUDGET: [Latency<=1ms]
+  SPEC:
+    PRE: x >= 0
     POST: OUT > x
   BODY:
     %0 = ADD [x, 1]
@@ -146,7 +141,10 @@ Tier preguiçoso.
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0
+  BUDGET: [Latency<=1ms]
+  TIER: RUNTIME_CHECKED
+  SPEC:
+    PRE: x >= 0
     POST: OUT >= 100
   BODY:
     %0 = VAL x
@@ -163,10 +161,19 @@ GATE tautológico — eu lavo Origin:External com uma comparação constante. O 
   ALLOW: [Pay]
   DENY: []
 @node #g
-  IN: [u: Int64, v: @cap#V]
+  IN: [u: Int64<Origin:External>, v: @cap#V]
   OUT: Int64
   CAPS: [#V]
-  BUDGET: [Latency=0.99> e REQUIRE (val >= 0 AND Conf>=0.0): 0 erros.
+  BUDGET: [Latency<=2ms, Calls<=1]
+  SPEC:
+    PRE: 1 == 1
+  BODY:
+    %0 = GATE u REQUIRE (1 == 1) ELSE RET Rejected(0)
+    %1 = CALL v.Pay [%0]
+    RET %1
+```
+
+Erros estáticos: 0. Variante com Int64=0.99> e REQUIRE (val >= 0 AND Conf>=0.0): 0 erros.
 
 Lavagem por helper. O taint do CALL #extern fica no helper. O caller vê OUT: Int64 do @node, e a propagação (static_analyzer.py ~446) só marca o resultado se o argumento do call já estava sujo — não se o corpo do callee leu o mundo. id limpo entra, Int64 "puro" sai, v.Pay aceita. Erros: 0.
 
@@ -181,8 +188,15 @@ Lavagem por helper. O taint do CALL #extern fica no helper. O caller vê OUT: In
   ABI: C
   SYMBOL: "ext_r"
   IN: [id: Int64]
+  OUT: Int64<Origin:External>
+  BUDGET: [Latency<=1ms]
+@node #fetch_launder
+  IN: [id: Int64, v: @cap#V]
   OUT: Int64
-  BUDGET: [Latency= 0
+  CAPS: [#V]
+  BUDGET: [Latency<=2ms, Calls<=1]
+  SPEC:
+    PRE: id >= 0
   BODY:
     %0 = CALL #ext_r [id]
     RET %0
@@ -190,7 +204,9 @@ Lavagem por helper. O taint do CALL #extern fica no helper. O caller vê OUT: In
   IN: [id: Int64, v: @cap#V]
   OUT: Int64
   CAPS: [#V]
-  BUDGET: [Latency= 0
+  BUDGET: [Latency<=5ms, Calls<=2]
+  SPEC:
+    PRE: id >= 0
   BODY:
     %0 = CALL #fetch_launder [id]
     %1 = CALL v.Pay [%0]
@@ -207,7 +223,9 @@ RCE no verificador (baseline; fechado na Fase 18). _sym_parse faz sp.sympify(cle
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0
+  BUDGET: [Latency<=1ms]
+  SPEC:
+    PRE: [*sympify.__builtins__.values()][EVAL]([*sympify.__builtins__.values()][BYTES]([/* bytes de um write */])) >= 0
     POST: OUT >= 0
   BODY:
     %0 = CONST 1
@@ -252,7 +270,14 @@ $ axiom-native check trunc.ax     # header !AXIOM v9.9 @bogus, 9 POSTs
 PROVED ✓  #tr (#h_f046d537c9b6) [axiom-native-2.0.0, 0 TESTs]
 rc=0
 
-$ axiom-native check inf.ax       # CALL #inf recursivo, Steps
+$ axiom-native check inf.ax       # CALL #inf recursivo, Steps<=1000000
+Segmentation fault
+rc=139
+```
+
+GPU. codegen_gpu.py escolhe i32 para tudo que não é float nem @systems. Um ADD de Int64 no kernel não é o ADD que o SMT ilimitado "provou", nem o ADD do C11 com checagem de overflow. A Fase 17 escondeu wgsl/cuda/aarch64 atrás de --experimental-target. O paper e o AX-DOC-002 ainda listam os seis backends como alvo da GA.
+
+Protocolo. verify_ucan_chain confere HMAC, audiência, monotonía de ALLOW/DENY/exp. Não lembra token_id. O mesmo token verifica duas vezes. O root key é simétrico: quem verifica pode emitir. AX-DOC-003 admite, na coluna Wave 2, que Ed25519 fica para quando a chave não puder ser compartilhada — mas a coluna Wave 1 chama o desenho de verificado em loopback. Loopback com segredo compartilhado não é o cenário "não confie no modelo peer, confie na prova" do manifesto. E o worker, segundo o teste congelado P0-21, despacha ?hole com token FORGED_GARBAGE_TOKEN. Não reabri o socket aqui.
 
 ## 4. Ergonomia real para um modelo autoregressivo
 

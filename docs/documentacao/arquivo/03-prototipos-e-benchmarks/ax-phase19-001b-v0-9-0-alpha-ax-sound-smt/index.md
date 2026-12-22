@@ -53,6 +53,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/cli.py b/axiomc/cli.
 +        print(json.dumps({"status": agg_status, "capsules": jrecs}, indent=2))
      return 0
 
+
 @@ -257,17 +259,21 @@
          _p = parse_l1(src); _tm = {t.name: t for t in _p.types}
          _d = next(d for d in _p.infers if (args.infer is None or d.name == args.infer))
@@ -165,6 +166,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/graph_workspace.py b
 +from .smt_verifier import SMTProofResult, _topological_node_order, is_accepted_verdict, verify_equivalence, verify_node_smt
  from .static_analyzer import analyze_node_static, synthesize_filled_hole_node
 
+
 @@ -299,7 +299,7 @@
              nh = compute_node_merkle_hash(nd)
              dsig = self._deps_contract_sig(nd)
@@ -228,6 +230,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/ir.py b/axiomc/ir.py
 -_L0V2_TIERS = ["SMT_PROVED", "FUZZ_100K", "RUNTIME_CHECKED"]
 +_L0V2_TIERS = ["SMT_PROVED", "FUZZ_100K", "RUNTIME_CHECKED", "FUZZ_BOUNDED"]
 
+
  def _uvar_enc(v: int) -> bytes:
 @@ -290,7 +290,7 @@
      out = bytearray()
@@ -251,9 +254,11 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/ir.py b/axiomc/ir.py
      for _ in range(tc):
 @@ -328,7 +330,7 @@
          else:
-             ev = struct.unpack_from(" {ev}"))
+             ev = struct.unpack_from("<q", buf, pos)[0]; pos += 8
+         tests.append(TestVector(inputs=in_vs, expected=ev, raw=f"[{', '.join(map(str, in_vs))}] => {ev}"))
 -    return SpecBlock(pre=pre, post=post, inv=inv, tests=tests), pos
 +    return SpecBlock(pre=pre, post=post, inv=inv, decreases=decreases, tests=tests), pos
+
 
  def _body_enc(body: List[Instruction], ret_expr: str) -> bytes:
 diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/lexer_parser.py b/axiomc/lexer_parser.py
@@ -326,6 +331,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/lsp_server.py b/axio
 -from .smt_verifier import verify_program_smt
 +from .smt_verifier import is_accepted_verdict, verify_program_smt
  from .static_analyzer import analyze_program_static
+
 
 @@ -27,7 +27,7 @@
          if diags:
@@ -440,7 +446,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -AXIOM-0 Phase 9 (`v0.9.0`) Multi-Theory Formal Verification Engines:
 -  1. `QF_BV` Exact Bit-Blasted Solver (`@systems`: UInt8/UInt32/UInt64/Bytes + BAND/BOR/BXOR/BNOT/SHL/SHR)
 -  2. Sound Directed-Rounding Interval Arithmetic Solver (`@tensor`: Float32/Float64 + FADD/FSUB/FMUL/FDIV/FCLAMP/FABS)
--  3. Exact Fixed-Point Decimal Scaling Helpers (`@finance`: Decimal / Decimal + DADD/DSUB/DMUL/DDIV)
+-  3. Exact Fixed-Point Decimal Scaling Helpers (`@finance`: Decimal / Decimal<S> + DADD/DSUB/DMUL/DDIV)
 -All engines emit genuine executable SMT-LIB2 scripts (`QF_BV`, `QF_NRA`, `QF_LIA`) and
 -surgical `!AXIOM-DELTA v0.1` counterexamples (`WITNESS:`) on failure.
 +AXIOM-0 Phase 19 (`AX-SOUND-SMT`) Multi-Theory Formal Verification Engines.
@@ -482,11 +488,42 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 +    return int((PyDecimal(lit_str.strip()) * (PyDecimal(10) ** scale)).to_integral_value(rounding=ROUND_DOWN))
  def get_node_decimal_scale(node: NodeDecl) -> int:
      for _, pt in node.inputs:
-         sc = parse_decimal_scale(pt.split(" str:
+         sc = parse_decimal_scale(pt.split("<Origin:", 1)[0].strip())
+-        if sc is not None:
+-            return sc
++        if sc is not None: return sc
+     sc = parse_decimal_scale(node.out_type.split("<Origin:", 1)[0].strip())
+     return sc if sc is not None else 4
+-
+-
+ def rewrite_decimal_literals_to_scaled_ints(expr: str, scale: int) -> str:
 -    """Rewrites decimal literals containing a dot (e.g. '100.50') to exact scaled integers."""
 -    def _repl(m: re.Match) -> str:
 -        return str(decimal_literal_to_scaled_int(m.group(0), scale))
--    return re.sub(r"(? int:
+-    return re.sub(r"(?<![A-Za-z0-9_])([0-9]+\.[0-9]+)(?![A-Za-z0-9_])", _repl, expr)
+-
+-
+-# =============================================================================
+-# 2. EXACT BIT-BLASTED QF_BV SOLVER (`@systems`)
+-# =============================================================================
+-
+-class _BVSystem:
+-    """
+-    Exact Bit-Blasted 0/1 Linear Constraint Builder for QF_BV over arbitrary bitwidths (8, 32, 64).
+-    Every bit-vector of width W is a list of W integer indices into a binary variable array b[0..N-1] in {0, 1},
+-    where index 0 is LSB and index W-1 is MSB.
+-    """
+-
+-    def __init__(self):
+-        self.num_vars = 0
+-        self.rows: List[List[Tuple[int, float]]] = []
+-        self.lbs: List[float] = []
+-        self.ubs: List[float] = []
+-        self.named_bvs: Dict[str, List[int]] = {}
+-        self._const0: Optional[int] = None
+-        self._const1: Optional[int] = None
+-
+-    def new_bit(self) -> int:
 -        idx = self.num_vars
 -        self.num_vars += 1
 -        return idx
@@ -513,7 +550,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -        return bits
 -
 -    def const_bv(self, value: int, width: int) -> List[int]:
--        mask = (1 > i) & 1) for i in range(width)]
+-        mask = (1 << width) - 1
+-        v = value & mask
+-        return [self.const_bit((v >> i) & 1) for i in range(width)]
 -
 -    def resize_bv(self, bits: List[int], width: int) -> List[int]:
 -        if len(bits) == width:
@@ -570,13 +609,19 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -
 -    def bv_shl_const(self, a: List[int], k: int) -> List[int]:
 -        w = len(a)
--        if k = w:
+-        if k <= 0:
+-            return list(a)
+-        z = self.const_bit(0)
+-        if k >= w:
 -            return [z] * w
 -        return [z] * k + a[: w - k]
 -
 -    def bv_shr_const(self, a: List[int], k: int) -> List[int]:
 -        w = len(a)
--        if k = w:
+-        if k <= 0:
+-            return list(a)
+-        z = self.const_bit(0)
+-        if k >= w:
 -            return [z] * w
 -        return a[k:] + [z] * k
 -
@@ -635,13 +680,20 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -        elif op == "!=":
 -            eq = self.bv_eq_bit(a, b)
 -            self.add_lin([(eq, 1.0)], 0.0, 0.0)
--        elif op == "=":
+-        elif op == "<":
+-            lt = self.bv_ult_bit(a, b)
+-            self.add_lin([(lt, 1.0)], 1.0, 1.0)
+-        elif op == ">=":
 -            lt = self.bv_ult_bit(a, b)
 -            self.add_lin([(lt, 1.0)], 0.0, 0.0)
 -        elif op == ">":
 -            gt = self.bv_ult_bit(b, a)
 -            self.add_lin([(gt, 1.0)], 1.0, 1.0)
--        elif op == " Optional[Dict[str, int]]:
+-        elif op == "<=":
+-            gt = self.bv_ult_bit(b, a)
+-            self.add_lin([(gt, 1.0)], 0.0, 0.0)
+-
+-    def solve(self, target_names: List[str]) -> Optional[Dict[str, int]]:
 -        n = self.num_vars
 -        if n == 0:
 -            return {}
@@ -671,12 +723,22 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -                    v = 0
 -                    for i, bi in enumerate(self.named_bvs[nm]):
 -                        if int(round(res.x[bi])) == 1:
--                            v |= (1  List[int]:
+-                            v |= (1 << i)
+-                    sol[nm] = v
+-            return sol
+-        if res.status == 2:
+-            return None
+-        raise RuntimeError(f"QF_BV HiGHS solver non-decisive status={res.status} ({res.message})")
+-
+-
+-def _bv_eval_expr(sys_bv: _BVSystem, expr: str, env: Dict[str, List[int]], default_w: int) -> List[int]:
 -    s = expr.strip()
 -    py_s = re.sub(r"%([A-Za-z0-9_]+)", r"__AXR_\1", s)
-+    return re.sub(r"(? z3.BitVecRef:
++    return re.sub(r"(?<![A-Za-z0-9_])([0-9]+\.[0-9]+)(?![A-Za-z0-9_])", lambda m: str(decimal_literal_to_scaled_int(m.group(0), scale)), expr)
++def _uext_to(bv: z3.BitVecRef, target_w: int) -> z3.BitVecRef:
 +    w = bv.size()
-+    return bv if w == target_w else (z3.ZeroExt(target_w - w, bv) if w  z3.BitVecRef:
++    return bv if w == target_w else (z3.ZeroExt(target_w - w, bv) if w < target_w else z3.Extract(target_w - 1, 0, bv))
++def _z3_eval_unsigned_bv_expr(expr_str: str, env: Dict[str, z3.BitVecRef], default_w: int) -> z3.BitVecRef:
 +    tree = parse_safe_python_ast(expr_str, allow_qconst=False, context="@systems QF_BV expression")
      emap = {("__AXR_" + k[1:] if k.startswith("%") else k): v for k, v in env.items()}
 -    tree = ast.parse(py_s, mode="eval").body
@@ -686,10 +748,39 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -            return sys_bv.const_bv(nd.value, default_w)
 +    def ev(nd: ast.AST, w_hint: int) -> z3.BitVecRef:
 +        if isinstance(nd, ast.Constant) and isinstance(nd.value, int) and not isinstance(nd.value, bool):
-+            if nd.value = (1  str:
--    return {"", "=", ">=": "": " Optional[Tuple[str, str, str]]:
++            if nd.value < 0 or nd.value >= (1 << 64): raise ValueError(f"Unsigned BV literal {nd.value} out of range")
++            return z3.BitVecVal(nd.value & ((1 << w_hint) - 1), w_hint)
+         if isinstance(nd, ast.Name):
+-            if nd.id not in emap:
+-                raise ValueError(f"Unknown BV symbol '{nd.id}' in '{expr}'")
++            if nd.id not in emap: raise ValueError(f"Unknown BV symbol '{nd.id}'")
+             return emap[nd.id]
++        if isinstance(nd, ast.UnaryOp):
++            inner = ev(nd.operand, w_hint)
++            if isinstance(nd.op, ast.Invert): return ~inner
++            if isinstance(nd.op, ast.UAdd): return inner
++            raise ValueError(f"Unsupported unary op {type(nd.op).__name__}")
+         if isinstance(nd, ast.BinOp):
+-            l, r = ev(nd.left), ev(nd.right)
+-            if isinstance(nd.op, ast.Add): return sys_bv.bv_add(l, r)
+-            if isinstance(nd.op, ast.Sub): return sys_bv.bv_sub(l, r)
+-            if isinstance(nd.op, ast.BitAnd): return sys_bv.bv_and(l, r)
+-            if isinstance(nd.op, ast.BitOr): return sys_bv.bv_or(l, r)
+-            if isinstance(nd.op, ast.BitXor): return sys_bv.bv_xor(l, r)
+-        if isinstance(nd, ast.UnaryOp) and isinstance(nd.op, ast.Invert):
+-            return sys_bv.bv_not(ev(nd.operand))
+-        raise ValueError(f"Unsupported BV expression AST in '{expr}': {ast.dump(nd)}")
+-
+-    return ev(tree)
+-
+-
+-def _negate_bv_op(op: str) -> str:
+-    return {"<=": ">", "<": ">=", ">=": "<", ">": "<=", "==": "!=", "!=": "=="}[op]
+-
+-
+-def _parse_simple_ineq(atom: str) -> Optional[Tuple[str, str, str]]:
 -    a = atom.strip().strip("()")
--    for op in ("=", "==", "!=", ""):
+-    for op in ("<=", ">=", "==", "!=", "<", ">"):
 -        if op in a:
 -            l, r = a.split(op, 1)
 -            return l.strip(), op, r.strip()
@@ -722,7 +813,11 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 +            if isinstance(nd.op, ast.BitAnd): return la & ra
 +            if isinstance(nd.op, ast.BitOr): return la | ra
 +            if isinstance(nd.op, ast.BitXor): return la ^ ra
-+            if isinstance(nd.op, ast.LShift): return la  z3.BoolRef:
++            if isinstance(nd.op, ast.LShift): return la << ra
++            if isinstance(nd.op, ast.RShift): return z3.LShR(la, ra)
++        raise ValueError(f"Unsupported BV expression AST '{type(nd).__name__}'")
++    return ev(tree, default_w)
++def _z3_eval_unsigned_bv_bool(expr_str: str, env: Dict[str, z3.BitVecRef], default_w: int) -> z3.BoolRef:
 +    tree = parse_safe_python_ast(expr_str, allow_qconst=False, context="@systems QF_BV predicate")
 +    def ev_b(nd: ast.AST) -> z3.BoolRef:
 +        if isinstance(nd, ast.Constant) and isinstance(nd.value, bool): return z3.BoolVal(nd.value)
@@ -786,7 +881,15 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -                    rv = _bv_eval_expr(sb, pi[2], env, len(lv))
 -                    sb.assert_cmp(lv, pi[1], rv)
 -
-+        bt = pt.split("= Z3_CAPSULE_TIMEOUT_MS: return "UNKNOWN_TIMEOUT", None, z3.SolverFor("QF_BV")
++        bt = pt.split("<", 1)[0].strip()
++        if bt in type_map: all_pre.extend(re.sub(r"\bself\b", pn, r) for r in type_map[bt].rules)
++    try:
++        for pre in all_pre: pre_conds.append(_z3_eval_unsigned_bv_bool(pre, env, default_w))
++    except Exception as exc:
++        return "REJECTED", 0, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_PRE_PARSE\nVIOLATED: {exc}", export_qfbv_smtlib2(node, default_w)
++    def _check_qfbv(hyps, extra):
++        elapsed = int((time.perf_counter() - t0) * 1000.0)
++        if elapsed >= Z3_CAPSULE_TIMEOUT_MS: return "UNKNOWN_TIMEOUT", None, z3.SolverFor("QF_BV")
 +        s = z3.SolverFor("QF_BV"); s.set("timeout", min(Z3_OBLIGATION_TIMEOUT_MS, max(1, Z3_CAPSULE_TIMEOUT_MS - elapsed)))
 +        for h in hyps: s.add(h)
 +        s.add(extra); res = s.check()
@@ -847,7 +950,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -                    k_val = int(parts[1], 0)
 -                except ValueError:
 -                    return sb, env, rwidths, f"Non-constant shift '{parts[1]}' rejected fail-closed in QF_BV"
--                if k_val = bw:
+-                if k_val < 0 or k_val >= bw:
 -                    return sb, env, rwidths, f"Shift {k_val} out of range [0, {bw - 1}]"
 -                env[ins.reg] = sb.bv_shl_const(a_bv, k_val) if op == "SHL" else sb.bv_shr_const(a_bv, k_val)
 -                rwidths[ins.reg] = bw
@@ -856,7 +959,60 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 +                st_sh, wit_sh, last_solver = _check_qfbv(path_conds, z3.UGE(k_al, z3.BitVecVal(bw, bw)))
 +                if st_sh == "UNKNOWN_TIMEOUT": return "UNKNOWN_TIMEOUT", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   UNKNOWN_TIMEOUT", export_qfbv_smtlib2(node, default_w, last_solver)
 +                if st_sh == "SAT": return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_SHIFT_CHECK\nWITNESS:  {wit_sh}", export_qfbv_smtlib2(node, default_w, last_solver)
-+                env[ins.reg] = (a_bv  ({atom})\n"
++                env[ins.reg] = (a_bv << k_al) if op == "SHL" else z3.LShR(a_bv, k_al)
++            elif op in ("EQ", "LT", "GT"):
++                ps = [p.strip() for p in args.strip("[]").split(",")]
++                a_bv = _z3_eval_unsigned_bv_expr(ps[0], env, out_w); b_bv = _z3_eval_unsigned_bv_expr(ps[1], env, a_bv.size())
++                w = max(a_bv.size(), b_bv.size()); la, rb = _uext_to(a_bv, w), _uext_to(b_bv, w)
++                env[ins.reg] = z3.If((la == rb) if op == "EQ" else (z3.ULT(la, rb) if op == "LT" else z3.UGT(la, rb)), z3.BitVecVal(1, out_w), z3.BitVecVal(0, out_w))
+             elif op == "CONSTRUCT" and args.startswith("Bytes["):
+-                inner = args[args.find("[") + 1 : args.rfind("]")]
+-                elems = [e.strip() for e in inner.split(",") if e.strip()]
+-                env[f"__bytes_{ins.reg}"] = [_bv_eval_expr(sb, el, env, 8) for el in elems]
+-                env[ins.reg] = sb.const_bv(len(elems), default_w); rwidths[ins.reg] = default_w
++                elems = [e.strip() for e in args[args.find("[") + 1 : args.rfind("]")].split(",") if e.strip()]
++                env[f"__bytes_{ins.reg}"] = [_z3_eval_unsigned_bv_expr(el, env, 8) for el in elems]; env[ins.reg] = z3.BitVecVal(len(elems), default_w)
+             elif op == "PROJECT":
+-                parts = [p.strip() for p in args.strip("[]").split(",")]
+-                blist = env.get(f"__bytes_{parts[0]}")
+-                if isinstance(blist, list) and parts[1].isdigit() and int(parts[1]) < len(blist):
+-                    env[ins.reg] = blist[int(parts[1])]; rwidths[ins.reg] = 8
+-                else:
+-                    env[ins.reg] = sb.new_bv(f"_proj_{ins.reg.lstrip('%')}", 8); rwidths[ins.reg] = 8
+-            else:
+-                env[ins.reg] = sb.new_bv(f"_op_{ins.reg.lstrip('%')}", out_w); rwidths[ins.reg] = out_w
+-        return sb, env, rwidths, None
+-
+-    ret_key = node.ret_expr.strip()
+-    m_ret = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", ret_key)
+-    if m_ret:
+-        ret_key = m_ret.group(1).strip()
+-
+-    obligations = 0
+-    for ic, post in enumerate(node.spec.post):
+-        for atom in _split_and(post):
+-            pi = _parse_simple_ineq(atom)
+-            if pi is None:
+-                delta = f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    SMT_QFBV_FAIL_CLOSED\nVIOLATED: Unparseable POST '{atom}'"
+-                return "REJECTED", obligations, delta, smt2
+-            obligations += 1
+-            sb, env, _, err = build_base()
+-            if err is not None:
+-                delta = f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    SMT_QFBV_CHECK\nVIOLATED: {err}"
+-                return "REJECTED", obligations, delta, smt2
+-            ret_bv = _bv_eval_expr(sb, ret_key, env, out_w)
+-            env_post = {**env, "OUT": ret_bv}
+-            lv = _bv_eval_expr(sb, pi[0], env_post, out_w)
+-            rv = _bv_eval_expr(sb, pi[2], env_post, len(lv))
+-            sb.assert_cmp(lv, _negate_bv_op(pi[1]), rv)
+-            sb.named_bvs["__OUT__"] = ret_bv
+-            witness = sb.solve(list(var_widths.keys()) + ["__OUT__"])
+-            if witness is not None:
+-                out_actual = witness.pop("__OUT__", 0)
+-                delta = (
+-                    f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\n"
+-                    f"STAGE:    SMT_QFBV_CHECK (HiGHS-QF_BV-BitBlasted)\n"
+-                    f"VIOLATED: POST[{ic}] -> ({atom})\n"
 -                    f"WITNESS:  {witness}\nACTUAL:   OUT = {out_actual} (0x{out_actual:x})\n"
 -                    f"REPAIR_HOLE:\n  ?hole #patch_{node.name.lstrip('#')}_{ic}\n"
 -                    f"  OUT: {node.out_type}\n  MUST: {atom}"
@@ -870,7 +1026,19 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -# 3. SOUND DIRECTED-ROUNDING INTERVAL ARITHMETIC SOLVER (`@tensor`)
 -# =============================================================================
 +                ps = [p.strip() for p in args.strip("[]").split(",")]; blist = env.get(f"__bytes_{ps[0]}")
-+                if isinstance(blist, list) and ps[1].isdigit() and int(ps[1]) " in prop_s:
++                if isinstance(blist, list) and ps[1].isdigit() and int(ps[1]) < len(blist): env[ins.reg] = blist[int(ps[1])]
++                else: raise ValueError(f"Unbounded Bytes PROJECT '{args}'")
++            else: raise ValueError(f"Unsupported opcode '{op}' in @systems QF_BV")
++    except Exception as exc:
++        return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_QFBV_FAIL_CLOSED\nVIOLATED: {exc}", export_qfbv_smtlib2(node, default_w, last_solver)
++    rk = node.ret_expr.strip(); m_ret = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", rk)
++    ret_bv = _uext_to(_z3_eval_unsigned_bv_expr(m_ret.group(1).strip() if m_ret else rk, env, out_w), out_w)
++    all_posts = [("POST", i, p) for i, p in enumerate(node.spec.post)] + [("INV", i, p) for i, p in enumerate(node.spec.inv)]
++    out_bt = node.out_type.split("<", 1)[0].strip()
++    if out_bt in type_map: all_posts.extend((f"TYPE_RULE({out_bt})", ri, re.sub(r"\bself\b", "OUT", r)) for ri, r in enumerate(type_map[out_bt].rules))
++    for ck, ic, post in all_posts:
++        out_v, prop_s = "OUT", post.strip()
++        if "=>" in prop_s:
 +            lh, rh = prop_s.split("=>", 1); mb = re.search(r"\(([A-Za-z_][A-Za-z0-9_]*)\)", lh)
 +            if mb: out_v = mb.group(1)
 +            prop_s = rh.strip()
@@ -887,7 +1055,10 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -    hi: float
 -
 -    def is_finite(self) -> bool:
--        return math.isfinite(self.lo) and math.isfinite(self.hi) and self.lo  float:
+-        return math.isfinite(self.lo) and math.isfinite(self.hi) and self.lo <= self.hi
+-
+-
+-def _rd_down(x: float) -> float:
 -    return math.nextafter(x, -math.inf) if math.isfinite(x) else x
 -
 -
@@ -904,7 +1075,8 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -
 -
 +    lo: float; hi: float
-+    def is_finite(self) -> bool: return math.isfinite(self.lo) and math.isfinite(self.hi) and self.lo  float: return math.nextafter(x, -math.inf) if math.isfinite(x) else x
++    def is_finite(self) -> bool: return math.isfinite(self.lo) and math.isfinite(self.hi) and self.lo <= self.hi
++def _rd_down(x: float) -> float: return math.nextafter(x, -math.inf) if math.isfinite(x) else x
 +def _rd_up(x: float) -> float: return math.nextafter(x, math.inf) if math.isfinite(x) else x
 +def iv_add(a: Interval, b: Interval) -> Interval: return Interval(_rd_down(a.lo + b.lo), _rd_up(a.hi + b.hi))
 +def iv_sub(a: Interval, b: Interval) -> Interval: return Interval(_rd_down(a.lo - b.hi), _rd_up(a.hi - b.lo))
@@ -919,15 +1091,31 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
  def iv_div(a: Interval, b: Interval) -> Optional[Interval]:
 -    if not (a.is_finite() and b.is_finite()):
 -        return None
--    if b.lo  Interval:
+-    if b.lo <= 0.0 <= b.hi:
+-        return None
++    if not (a.is_finite() and b.is_finite()) or (b.lo <= 0.0 <= b.hi): return None
+     qs = [a.lo / b.lo, a.lo / b.hi, a.hi / b.lo, a.hi / b.hi]
+-    if any(not math.isfinite(q) for q in qs):
+-        return None
+-    return Interval(_rd_down(min(qs)), _rd_up(max(qs)))
+-
+-
+-def iv_clamp(x: Interval, lo_v: float, hi_v: float) -> Interval:
 -    return Interval(max(lo_v, min(hi_v, x.lo)), max(lo_v, min(hi_v, x.hi)))
 -
 -
 -def iv_abs(x: Interval) -> Interval:
--    if x.lo  Interval: return Interval(max(lo_v, min(hi_v, x.lo)), max(lo_v, min(hi_v, x.hi)))
-+def iv_abs(x: Interval) -> Interval: return Interval(0.0, max(abs(x.lo), abs(x.hi))) if x.lo  Optional[Tuple[str, str, str]]:
+-    if x.lo <= 0.0 <= x.hi:
+-        return Interval(0.0, max(abs(x.lo), abs(x.hi)))
+-    return Interval(min(abs(x.lo), abs(x.hi)), max(abs(x.lo), abs(x.hi)))
+-
+-
++    return None if any(not math.isfinite(q) for q in qs) else Interval(_rd_down(min(qs)), _rd_up(max(qs)))
++def iv_clamp(x: Interval, lo_v: float, hi_v: float) -> Interval: return Interval(max(lo_v, min(hi_v, x.lo)), max(lo_v, min(hi_v, x.hi)))
++def iv_abs(x: Interval) -> Interval: return Interval(0.0, max(abs(x.lo), abs(x.hi))) if x.lo <= 0.0 <= x.hi else Interval(min(abs(x.lo), abs(x.hi)), max(abs(x.lo), abs(x.hi)))
++def _parse_simple_ineq(atom: str) -> Optional[Tuple[str, str, str]]:
 +    a = atom.strip().strip("()")
-+    for op in ("=", "==", "!=", ""):
++    for op in ("<=", ">=", "==", "!=", "<", ">"):
 +        if op in a: l, r = a.split(op, 1); return l.strip(), op, r.strip()
 +    return None
 +def _split_and(s: str) -> List[str]: return [p.strip().strip("()") for p in re.split(r"\bAND\b", s.strip().strip("()")) if p.strip()]
@@ -995,10 +1183,10 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
                  pi = _parse_simple_ineq(atom)
                  if pi:
                      lv, rv = ev_f(pi[0]), ev_f(pi[2])
--                    ok = (lv = rv) if pi[1] == ">=" else (lv  rv) if pi[1] == ">" else (lv == rv) if pi[1] == "==" else (lv != rv)
+-                    ok = (lv <= rv) if pi[1] == "<=" else (lv >= rv) if pi[1] == ">=" else (lv < rv) if pi[1] == "<" else (lv > rv) if pi[1] == ">" else (lv == rv) if pi[1] == "==" else (lv != rv)
 -                    if not ok:
 -                        return ("REJECTED", 0.0)
-+                    if not ((lv = rv) if pi[1] == ">=" else (lv  rv) if pi[1] == ">" else (lv == rv) if pi[1] == "==" else (lv != rv)): return ("REJECTED", 0.0)
++                    if not ((lv <= rv) if pi[1] == "<=" else (lv >= rv) if pi[1] == ">=" else (lv < rv) if pi[1] == "<" else (lv > rv) if pi[1] == ">" else (lv == rv) if pi[1] == "==" else (lv != rv)): return ("REJECTED", 0.0)
              env[ins.reg] = 1.0
 -        elif op in ("CONST", "VAL"):
 -            env[ins.reg] = ev_f(args)
@@ -1036,7 +1224,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -                if pi:
 -                    lv = float(le[pi[0]]) if pi[0] in le else float(pi[0])
 -                    rv = float(le[pi[2]]) if pi[2] in le else float(pi[2])
--                    cond_ok = (lv  rv) if pi[1] == ">" else (lv >= rv)
+-                    cond_ok = (lv < rv) if pi[1] == "<" else (lv <= rv) if pi[1] == "<=" else (lv > rv) if pi[1] == ">" else (lv >= rv)
 -                    if not cond_ok:
 -                        break
 -                nxt = {}
@@ -1068,8 +1256,14 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -        if math.isfinite(iv.lo):
 -            lines.append(f"(assert (>= {pn} {iv.lo}))")
 -        if math.isfinite(iv.hi):
--            lines.append(f"(assert (= {pn} {iv.lo}))")
-+        if math.isfinite(iv.hi): lines.append(f"(assert ( Tuple[str, int, Optional[str], str]:
+-            lines.append(f"(assert (<= {pn} {iv.hi}))")
++        if math.isfinite(iv.lo): lines.append(f"(assert (>= {pn} {iv.lo}))")
++        if math.isfinite(iv.hi): lines.append(f"(assert (<= {pn} {iv.hi}))")
+     lines.append("(check-sat)")
+     return "\n".join(lines) + "\n"
+-
+-
+ def verify_tensor_intervals(node: NodeDecl, type_map: Dict[str, TypeDecl], target_kind: str = "@node") -> Tuple[str, int, Optional[str], str]:
 -    """Sound Directed-Rounding Interval Arithmetic + Branch-and-Bound Verification for `@tensor`."""
 -    node_hash = compute_node_merkle_hash(node)
      float_vars = [pn for pn, pt in node.inputs if is_tensor_type(pt)]
@@ -1093,10 +1287,24 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 +                    except ValueError: return None
                      lo, hi = b[lhs].lo, b[lhs].hi
 -                    if op in (">=", ">"): lo = max(lo, val)
--                    elif op in ("=": lo = max(lo, val)
+-                    elif op in ("<=", "<"): hi = min(hi, val)
++                    if op == ">=": lo = max(lo, val)
 +                    elif op == ">": lo = max(lo, _rd_up(val)); strict_viol[0] |= (chk_v and val >= hi)
-+                    elif op == "=", ">"): hi = min(hi, val)
-+                    if op == "=": hi = min(hi, val)
++                    elif op == "<=": hi = min(hi, val)
++                    elif op == "<": hi = min(hi, _rd_down(val)); strict_viol[0] |= (chk_v and val <= lo)
+                     elif op == "==": lo, hi = max(lo, val), min(hi, val)
++                    else: return None
+                     b[lhs] = Interval(lo, hi)
+                 elif rhs in b:
+                     try: val = float(lhs)
+-                    except ValueError: continue
++                    except ValueError: return None
+                     lo, hi = b[rhs].lo, b[rhs].hi
+-                    if op in ("<=", "<"): lo = max(lo, val)
+-                    elif op in (">=", ">"): hi = min(hi, val)
++                    if op == "<=": lo = max(lo, val)
++                    elif op == "<": lo = max(lo, _rd_up(val))
++                    elif op == ">=": hi = min(hi, val)
 +                    elif op == ">": hi = min(hi, _rd_down(val))
                      elif op == "==": lo, hi = max(lo, val), min(hi, val)
 +                    else: return None
@@ -1123,7 +1331,11 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -                f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\n"
 -                f"STAGE:    SMT_INTERVAL_FINITENESS_CHECK (Interval-IEEE754)\n"
 -                f"VIOLATED: Unbounded float parameter '{vn}' in [{iv.lo}, {iv.hi}] risks Inf/NaN overflow\n"
--                f"FIX_HINT: Bound '{vn}' in PRE: or GUARD (e.g., {vn} >= -1000.0 AND {vn}  Tuple[Optional[Interval], Optional[str]]:
+-                f"FIX_HINT: Bound '{vn}' in PRE: or GUARD (e.g., {vn} >= -1000.0 AND {vn} <= 1000.0)"
+-            )
+-            return "REJECTED", 1, delta, smt2
+-
+-    def eval_box(sub_box: Dict[str, Interval]) -> Tuple[Optional[Interval], Optional[str]]:
 -        env: Dict[str, Interval] = dict(sub_box)
 +        if not iv.is_finite(): return "REJECTED", 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_FINITENESS_CHECK\nVIOLATED: Unbounded float '{vn}'", smt2
 +    def eval_box(sub_box):
@@ -1210,18 +1422,40 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
          if err is not None:
 -            wit = {k: round(0.5 * (v.lo + v.hi), 6) for k, v in bx.items()}
 -            for k, v in bx.items():
--                if v.lo = 0.001) ELSE RET 0.0)"
+-                if v.lo <= 0.0 <= v.hi:
+-                    wit[k] = 0.0
+-            delta = (
+-                f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\n"
+-                f"STAGE:    SMT_INTERVAL_SAFETY_CHECK (Interval-IEEE754)\n"
+-                f"VIOLATED: {err}\nWITNESS:  {wit}\n"
+-                f"FIX_HINT: Guard denominator away from 0.0 (e.g. GUARD (denom >= 0.001) ELSE RET 0.0)"
 -            )
 -            return "REJECTED", 1, delta, smt2
 -        out_lo = min(out_lo, o_iv.lo)
 -        out_hi = max(out_hi, o_iv.hi)
 -
-+            wit = {k: (0.0 if v.lo  const', got '{atom}'", smt2
++            wit = {k: (0.0 if v.lo <= 0.0 <= v.hi else round(0.5 * (v.lo + v.hi), 6)) for k, v in bx.items()}
++            return "REJECTED", 1, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SAFETY_CHECK\nVIOLATED: {err}\nWITNESS:  {wit}", smt2
++        out_lo, out_hi = min(out_lo, o_iv.lo), max(out_hi, o_iv.hi)
+     obligations = 1
+     for ic, post in enumerate(node.spec.post):
++        if "OR" in post or "NOT" in post: return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2
+         for atom in _split_and(post):
+             pi = _parse_simple_ineq(atom)
+-            if pi is None:
+-                return "REJECTED", obligations, f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_FAIL_CLOSED\nVIOLATED: Unparseable POST '{atom}'", smt2
+-            obligations += 1
+-            lhs, op, rhs = pi
+-            if lhs != "OUT":
+-                return "REJECTED", obligations, f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_FAIL_CLOSED\nVIOLATED: Interval POST expects 'OUT <op> const', got '{atom}'", smt2
 -            bound = float(rhs)
 -            holds = (
 -                (out_lo >= bound) if op == ">=" else
 -                (out_lo > bound) if op == ">" else
--                (out_hi  bound)
+-                (out_hi <= bound) if op == "<=" else
+-                (out_hi < bound) if op == "<" else
+-                (out_lo == bound and out_hi == bound) if op == "==" else
+-                (out_hi < bound or out_lo > bound)
 -            )
 -            if not holds:
 -                best_wit, best_val = {k: v.lo for k, v in box.items()}, out_lo
@@ -1229,7 +1463,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -                    for sample in ({k: v.lo for k, v in bx.items()}, {k: v.hi for k, v in bx.items()}, {k: 0.5*(v.lo+v.hi) for k, v in bx.items()}):
 -                        st, cv = _eval_concrete_float(node, sample)
 -                        if st == "OK":
--                            viol = (cv =" else (cv " else (cv > bound) if op == "= bound)
+-                            viol = (cv < bound) if op == ">=" else (cv <= bound) if op == ">" else (cv > bound) if op == "<=" else (cv >= bound)
 -                            if viol:
 -                                best_wit, best_val = sample, cv; break
 -                delta = (
@@ -1245,7 +1479,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/multi_theory.py b/ax
 -
 +            if pi is None or pi[0] != "OUT": return "REJECTED", obligations, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    UNKNOWN_TENSOR_INTERVAL", smt2
 +            obligations += 1; _, op, rhs = pi; bound = float(rhs)
-+            holds = (out_lo >= bound) if op == ">=" else (out_lo > bound) if op == ">" else (out_hi  bound)
++            holds = (out_lo >= bound) if op == ">=" else (out_lo > bound) if op == ">" else (out_hi <= bound) if op == "<=" else (out_hi < bound) if op == "<" else (out_lo == bound and out_hi == bound) if op == "==" else (out_hi < bound or out_lo > bound)
 +            if not holds: return "REJECTED", obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_INTERVAL_SPEC_CHECK\nVIOLATED: POST[{ic}] -> ({atom})\nWITNESS:  { {k: v.lo for k, v in box.items()} }", smt2
      return "PROVED", obligations, None, smt2
 diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/net_swarm.py b/axiomc/net_swarm.py
@@ -1289,6 +1523,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/registry.py b/axiomc
 +from .smt_verifier import is_accepted_verdict, verify_program_smt
  from .static_analyzer import analyze_program_static
 
+
 @@ -109,7 +109,7 @@
          smt_res = verify_program_smt(prog)
          engines_by_node: Dict[str, str] = {}
@@ -1307,6 +1542,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/safe_expr.py b/axiom
      s = re.sub(r"\bNOT\b", " not ", s)
 -    return s
 +    return s.strip()
+
 
  def parse_safe_python_ast(
 diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/axiomc/smt_verifier.py
@@ -1372,7 +1608,21 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -    s = _strip_outer_parens(expr)
 -    parts, buf, depth, i, n, klen = [], [], 0, 0, len(s), len(kw)
 +    s = _strip_outer_parens(expr); parts, buf, depth, i, n, klen = [], [], 0, 0, len(s), len(kw)
-     while i  MAX_CONJUNCTS:
+     while i < n:
+         ch = s[i]
+         if ch == "(": depth += 1; buf.append(ch); i += 1
+         elif ch == ")": depth -= 1; buf.append(ch); i += 1
+         elif depth == 0 and s[i : i + klen] == kw:
+-            prev_ok = (i == 0) or (not s[i - 1].isalnum() and s[i - 1] != "_")
+-            next_ok = (i + klen == n) or (not s[i + klen].isalnum() and s[i + klen] != "_")
+-            if prev_ok and next_ok:
++            if ((i == 0) or (not s[i - 1].isalnum() and s[i - 1] != "_")) and ((i + klen == n) or (not s[i + klen].isalnum() and s[i + klen] != "_")):
+                 parts.append(_strip_outer_parens("".join(buf))); buf = []; i += klen; continue
+             buf.append(ch); i += 1
+         else: buf.append(ch); i += 1
+     if buf: parts.append(_strip_outer_parens("".join(buf)))
+     out_parts = [p for p in parts if p]
+-    if len(out_parts) > MAX_CONJUNCTS:
 -        raise SMTUnknownError(f'Boolean clause count ({len(out_parts)}) exceeds MAX_CONJUNCTS ({MAX_CONJUNCTS})')
 +    if len(out_parts) > MAX_CONJUNCTS: raise SMTUnknownError(f"Boolean clause count ({len(out_parts)}) exceeds MAX_CONJUNCTS")
      return out_parts
@@ -1381,7 +1631,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
      a = _strip_outer_parens(atom)
 -    if re.search(r"\b(AND|OR)\b", a): return None
 +    if re.search(r"\b(AND|OR|NOT)\b", a): return None
-     for op in ("=", "==", "!=", ""):
+     for op in ("<=", ">=", "==", "!=", "<", ">"):
          if op in a: lhs, rhs = a.split(op, 1); return lhs.strip(), op, rhs.strip()
      return None
 
@@ -1392,16 +1642,25 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -        raise SMTUnknownError(f"Rejected symbolic expression '{expr_str}': {exc}")
 -
 -def _negate_ineq(lhs: sp.Expr, op: str, rhs: sp.Expr) -> List[Tuple[sp.Expr, str, sp.Expr]]:
--    if op == ">=": return [(lhs, "":  return [(lhs, "=", rhs + 1)]
--    if op == "=", rhs)]
--    if op == "==": return [(lhs, "=", rhs + 1)]
+-    if op == ">=": return [(lhs, "<=", rhs - 1)]
+-    if op == ">":  return [(lhs, "<=", rhs)]
+-    if op == "<=": return [(lhs, ">=", rhs + 1)]
+-    if op == "<":  return [(lhs, ">=", rhs)]
+-    if op == "==": return [(lhs, "<=", rhs - 1), (lhs, ">=", rhs + 1)]
 -    if op == "!=": return [(lhs, "==", rhs)]
 -    raise SMTUnknownError(f"Unsupported operator '{op}'")
 +    try: return safe_sym_parse(expr_str, env, allow_uint64=False, allow_qconst=False)
 +    except SafeExprError as exc: raise SMTUnknownError(f"Rejected symbolic expression '{expr_str}': {exc}")
 
  def _is_int_like_type(ptype: str, type_map: Dict[str, TypeDecl]) -> bool:
-     bt = ptype.split(" str:
+     bt = ptype.split("<Origin:", 1)[0].strip()
+-    if is_decimal_type(bt) or is_systems_type(bt):
+-        return bt != "Bytes"
++    if is_decimal_type(bt) or is_systems_type(bt): return bt != "Bytes"
+     bt0 = bt.split("<", 1)[0].strip()
+     return ("Int" in bt0) or (bt0 in type_map and type_map[bt0].kind == "ALIAS" and "Int" in type_map[bt0].base)
+
+ def _node_theory_kind(node: NodeDecl, profile: str = "@core") -> str:
 -    profile = effective_domain(node, profile)
 -    if profile == "@systems" or any(ins.op in SYSTEMS_OPCODES for ins in node.body) or any(is_systems_type(t) for _, t in node.inputs) or is_systems_type(node.out_type):
 -        return "QF_BV"
@@ -1435,7 +1694,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -    z3_vars = {v: z3.Int(v) for v in var_names}
 -    for lhs, op, rhs in constraints:
 -        lz, rz = _sympy_to_z3(sp.expand(lhs), z3_vars), _sympy_to_z3(sp.expand(rhs), z3_vars)
--        if op == "=": solver.add(lz >= rz)
+-        if op == "<=": solver.add(lz <= rz)
+-        elif op == "<": solver.add(lz < rz)
+-        elif op == ">=": solver.add(lz >= rz)
 -        elif op == ">": solver.add(lz > rz)
 -        elif op == "==": solver.add(lz == rz)
 -        elif op == "!=": solver.add(lz != rz)
@@ -1456,7 +1717,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -            dv = sp.simplify(lhs - rhs)
 -            if not getattr(dv, "is_number", False): raise SMTUnknownError(f"Non-numeric constant: {dv}")
 -            val = float(dv)
--            if (op == "=" and not val >= 0) or (op == "" and not val > 0) or (op == "==" and not val == 0): return None
+-            if (op == "<=" and not val <= 0) or (op == ">=" and not val >= 0) or (op == "<" and not val < 0) or (op == ">" and not val > 0) or (op == "==" and not val == 0): return None
 -        return {}
 -    A_rows, lb_list, ub_list = [], [], []
 -    for lhs, op, rhs in constraints:
@@ -1467,7 +1728,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -            if poly.total_degree() > 1: raise SMTUnknownError(f"Non-linear arithmetic (degree {poly.total_degree()}): {diff}")
 -        coeffs = [float(diff.coeff(s)) for s in sym_list]
 -        const = float(diff.subs({s: 0 for s in sym_list}))
--        if op == "=": A_rows.append(coeffs); lb_list.append(-const); ub_list.append(np.inf)
+-        if op == "<=": A_rows.append(coeffs); lb_list.append(-np.inf); ub_list.append(-const)
+-        elif op == "<": A_rows.append(coeffs); lb_list.append(-np.inf); ub_list.append(-const - 1.0)
+-        elif op == ">=": A_rows.append(coeffs); lb_list.append(-const); ub_list.append(np.inf)
 -        elif op == ">": A_rows.append(coeffs); lb_list.append(-const + 1.0); ub_list.append(np.inf)
 -        elif op == "==": A_rows.append(coeffs); lb_list.append(-const); ub_list.append(-const)
 -    if not A_rows: return {s.name: 0 for s in sym_list}
@@ -1482,13 +1745,19 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -    if neq_idx is None: return _solve_lia_milp(base_constraints, var_names)
 -    lhs, _, rhs = base_constraints[neq_idx]
 -    rest = base_constraints[:neq_idx] + base_constraints[neq_idx + 1 :]
--    for bop, brhs in (("=", rhs + 1)):
+-    for bop, brhs in (("<=", rhs - 1), (">=", rhs + 1)):
 -        w = _check_sat_with_disjunctions(rest + [(lhs, bop, brhs)], var_names)
 -        if w is not None: return w
 -    return None
 -
 -def _sympy_to_smtlib2(expr: sp.Expr) -> str:
--    if expr.is_Integer: v = int(expr); return f"(- {-v})" if v  str:
+-    if expr.is_Integer: v = int(expr); return f"(- {-v})" if v < 0 else str(v)
+-    if expr.is_Symbol: return expr.name
+-    if expr.is_Add: return "(+ " + " ".join(_sympy_to_smtlib2(a) for a in expr.args) + ")"
+-    if expr.is_Mul: return "(* " + " ".join(_sympy_to_smtlib2(a) for a in expr.args) + ")"
+-    return str(expr)
+-
+-def _ineq_to_smtlib2(lhs: sp.Expr, op: str, rhs: sp.Expr) -> str:
 -    ls, rs = _sympy_to_smtlib2(sp.expand(lhs)), _sympy_to_smtlib2(sp.expand(rhs))
 -    return f"(= {ls} {rs})" if op == "==" else (f"(not (= {ls} {rs}))" if op == "!=" else f"({op} {ls} {rs})")
 -
@@ -1517,12 +1786,14 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +    return "QF_BV_INT64"
 +
 +def _chk_i64(v: int) -> int:
-+    if v  INT64_MAX: raise OverflowError("Int64 overflow")
++    if v < INT64_MIN or v > INT64_MAX: raise OverflowError("Int64 overflow")
 +    return v
 +
 +def _trunc_div(a: int, b: int) -> int:
 +    if b == 0: raise ZeroDivisionError("division by zero")
-+    q = abs(a) // abs(b); return -q if ((a  Any:
++    q = abs(a) // abs(b); return -q if ((a < 0) ^ (b < 0)) else q
+
+-def _eval_concrete_expr(expr: str, env: Dict[str, Any]) -> Any:
 -    s = expr.strip()
 -    py_s = re.sub(r"%([A-Za-z0-9_]+)", r"__AXR_\1", re.sub(r"\bNOT\b", " not ", re.sub(r"\bOR\b", " or ", re.sub(r"\bAND\b", " and ", s))))
 +def _eval_concrete_expr(expr: str, env: Dict[str, Any], check_i64_overflow: bool = False) -> Any:
@@ -1554,7 +1825,8 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -            if isinstance(nd.op, ast.BitAnd): return l & r
 -            if isinstance(nd.op, ast.BitOr): return l | r
 -            if isinstance(nd.op, ast.BitXor): return l ^ r
--            if isinstance(nd.op, ast.LShift): return l > r
+-            if isinstance(nd.op, ast.LShift): return l << r
+-            if isinstance(nd.op, ast.RShift): return l >> r
 -        if isinstance(nd, ast.BoolOp):
 -            return all(ev(v) for v in nd.values) if isinstance(nd.op, ast.And) else any(ev(v) for v in nd.values)
 +            if isinstance(nd.op, ast.Add): res = l + r
@@ -1563,7 +1835,8 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +            elif isinstance(nd.op, ast.BitAnd): return l & r
 +            elif isinstance(nd.op, ast.BitOr): return l | r
 +            elif isinstance(nd.op, ast.BitXor): return l ^ r
-+            elif isinstance(nd.op, ast.LShift): return l > r
++            elif isinstance(nd.op, ast.LShift): return l << r
++            elif isinstance(nd.op, ast.RShift): return l >> r
 +            else: raise ValueError(f"Unsupported concrete binop {type(nd.op)}")
 +            return _chk_i64(res) if (check_i64_overflow and isinstance(res, int)) else res
 +        if isinstance(nd, ast.BoolOp): return all(bool(ev(v)) for v in nd.values) if isinstance(nd.op, ast.And) else any(bool(ev(v)) for v in nd.values)
@@ -1571,9 +1844,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
              lv = ev(nd.left)
              for op, comp in zip(nd.ops, nd.comparators):
                  rv = ev(comp)
--                ok = (lv == rv) if isinstance(op, ast.Eq) else (lv != rv) if isinstance(op, ast.NotEq) else (lv  rv) if isinstance(op, ast.Gt) else (lv >= rv)
+-                ok = (lv == rv) if isinstance(op, ast.Eq) else (lv != rv) if isinstance(op, ast.NotEq) else (lv < rv) if isinstance(op, ast.Lt) else (lv <= rv) if isinstance(op, ast.LtE) else (lv > rv) if isinstance(op, ast.Gt) else (lv >= rv)
 -                if not ok: return False
-+                if not ((lv == rv) if isinstance(op, ast.Eq) else (lv != rv) if isinstance(op, ast.NotEq) else (lv  rv) if isinstance(op, ast.Gt) else (lv >= rv)): return False
++                if not ((lv == rv) if isinstance(op, ast.Eq) else (lv != rv) if isinstance(op, ast.NotEq) else (lv < rv) if isinstance(op, ast.Lt) else (lv <= rv) if isinstance(op, ast.LtE) else (lv > rv) if isinstance(op, ast.Gt) else (lv >= rv)): return False
                  lv = rv
              return True
          if isinstance(nd, ast.Call) and isinstance(nd.func, ast.Name):
@@ -1595,26 +1868,118 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +        fenv = {}; ai = 0
          for pname, ptype in node.inputs:
              if "@cap" in ptype or "Str" in ptype: continue
-             fenv[pname] = float(int_args[ai]) if ai  0 else 1
--    out_mask = ((1  str:
+             fenv[pname] = float(int_args[ai]) if ai < len(int_args) else 0.0; ai += 1
+         return _eval_concrete_float(node, fenv)
+-
+-    dec_scale = get_node_decimal_scale(node) if theory == "QF_LIA_DECIMAL" else 0
+-    dec_factor = 10 ** dec_scale if dec_scale > 0 else 1
+-    out_mask = ((1 << systems_bitwidth(node.out_type)) - 1) if theory == "QF_BV" else None
+-
+-    def prep_expr(e: str) -> str:
 -        return rewrite_decimal_literals_to_scaled_ints(e, dec_scale) if theory == "QF_LIA_DECIMAL" else e
 -
 +    is_sys = (theory == "QF_BV_SYSTEMS"); dec_scale = get_node_decimal_scale(node) if theory == "QF_BV_DECIMAL" else 0
-+    dec_factor = 10 ** dec_scale if dec_scale > 0 else 1; out_mask = ((1  str: return rewrite_decimal_literals_to_scaled_ints(e, dec_scale) if theory == "QF_BV_DECIMAL" else e
++    dec_factor = 10 ** dec_scale if dec_scale > 0 else 1; out_mask = ((1 << systems_bitwidth(node.out_type)) - 1) if is_sys else None
++    def prep_expr(e: str) -> str: return rewrite_decimal_literals_to_scaled_ints(e, dec_scale) if theory == "QF_BV_DECIMAL" else e
      env: Dict[str, Any] = {}; reg_bw: Dict[str, int] = {}; persist_tx: Dict[int, int] = {}; ai = 0
      for pname, ptype in node.inputs:
          if "@cap" in ptype or "Str" in ptype: env[pname] = ""
          else:
-             raw_v = int_args[ai] if ai > b) & m
+             raw_v = int_args[ai] if ai < len(int_args) else 0; ai += 1
+-            if theory == "QF_LIA_DECIMAL" and isinstance(raw_v, float):
+-                env[pname] = decimal_literal_to_scaled_int(str(raw_v), dec_scale)
+-            elif theory == "QF_BV":
+-                bw = systems_bitwidth(ptype)
+-                env[pname] = int(raw_v) & ((1 << bw) - 1)
+-                reg_bw[pname] = bw
+-            else:
+-                env[pname] = int(raw_v)
+-
+-    fuel_budget = parse_steps_budget(node.budget)
+-    rem_fuel = _fuel_rem if _fuel_rem is not None else fuel_budget
+-
+-    for ins in node.body:
+-        op, args = ins.op, ins.args.strip()
+-        if op in ("CONST", "VAL"):
+-            v = int(_eval_concrete_expr(prep_expr(args), env))
+-            env[ins.reg] = (v & out_mask) if out_mask is not None else v
+-        elif op in ("ADD", "SUB", "MUL"):
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            a, b = int(_eval_concrete_expr(prep_expr(p[0]), env)), int(_eval_concrete_expr(prep_expr(p[1]), env))
+-            v = a + b if op == "ADD" else (a - b if op == "SUB" else a * b)
+-            env[ins.reg] = (v & out_mask) if out_mask is not None else v
+-        elif op == "DIV":
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            a, b = int(_eval_concrete_expr(prep_expr(p[0]), env)), int(_eval_concrete_expr(prep_expr(p[1]), env))
+-            if b == 0: return ("ERR_DIV_ZERO", 0)
+-            env[ins.reg] = int(a / b)
+-        elif op in ("BAND", "BOR", "BXOR", "SHL", "SHR"):
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            a, b = int(_eval_concrete_expr(p[0], env)), int(_eval_concrete_expr(p[1], env))
+-            bw = reg_bw.get(p[0], systems_bitwidth(node.out_type))
+-            m = (1 << bw) - 1
+-            if op == "BAND": env[ins.reg] = (a & b) & m
+-            elif op == "BOR": env[ins.reg] = (a | b) & m
+-            elif op == "BXOR": env[ins.reg] = (a ^ b) & m
+-            elif op == "SHL": env[ins.reg] = (a << b) & m
+-            else: env[ins.reg] = ((a & m) >> b) & m
 -            reg_bw[ins.reg] = bw
 -        elif op == "BNOT":
 -            a_s = args.strip("[]").strip()
 -            a = int(_eval_concrete_expr(a_s, env))
 -            bw = reg_bw.get(a_s, systems_bitwidth(node.out_type))
--            m = (1 = 0 else -int((-prod) // dec_factor)
+-            m = (1 << bw) - 1
+-            env[ins.reg] = (~a) & m
+-            reg_bw[ins.reg] = bw
+-        elif op in ("DADD", "DSUB", "DMUL", "DDIV"):
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            a, b = int(_eval_concrete_expr(prep_expr(p[0]), env)), int(_eval_concrete_expr(prep_expr(p[1]), env))
+-            if op == "DADD": env[ins.reg] = a + b
+-            elif op == "DSUB": env[ins.reg] = a - b
+-            elif op == "DMUL":
+-                prod = a * b
+-                env[ins.reg] = int(prod // dec_factor) if prod >= 0 else -int((-prod) // dec_factor)
 -            else:
 +            if theory == "QF_BV_DECIMAL" and isinstance(raw_v, float): env[pname] = decimal_literal_to_scaled_int(str(raw_v), dec_scale)
-+            elif is_sys: bw = systems_bitwidth(ptype); env[pname] = int(raw_v) & ((1  b))) else 0
++            elif is_sys: bw = systems_bitwidth(ptype); env[pname] = int(raw_v) & ((1 << bw) - 1); reg_bw[pname] = bw
++            else: env[pname] = int(raw_v)
++    fuel_budget = parse_steps_budget(node.budget); rem_fuel = _fuel_rem if _fuel_rem is not None else fuel_budget
++    try:
++        for ins in node.body:
++            op, args = ins.op, ins.args.strip()
++            if op in ("CONST", "VAL"):
++                if args.startswith('"') and args.endswith('"'): env[ins.reg] = args[1:-1]
++                else: v = int(_eval_concrete_expr(prep_expr(args), env, check_i64_overflow=(not is_sys))); env[ins.reg] = (v & out_mask) if out_mask is not None else _chk_i64(v)
++            elif op in ("ADD", "SUB", "MUL"):
++                p = [x.strip() for x in args.strip("[]").split(",")]
++                a = int(_eval_concrete_expr(prep_expr(p[0]), env, check_i64_overflow=(not is_sys))); b = int(_eval_concrete_expr(prep_expr(p[1]), env, check_i64_overflow=(not is_sys)))
++                v = a + b if op == "ADD" else (a - b if op == "SUB" else a * b); env[ins.reg] = (v & out_mask) if out_mask is not None else _chk_i64(v)
++            elif op == "DIV":
++                p = [x.strip() for x in args.strip("[]").split(",")]
++                a = int(_eval_concrete_expr(prep_expr(p[0]), env, check_i64_overflow=(not is_sys))); b = int(_eval_concrete_expr(prep_expr(p[1]), env, check_i64_overflow=(not is_sys)))
+                 if b == 0: return ("ERR_DIV_ZERO", 0)
+-                num = a * dec_factor
+-                q = abs(num) // abs(b)
+-                env[ins.reg] = -q if (num < 0) ^ (b < 0) else q
+-        elif op == "LOOP":
+-            lp = parse_loop_args(args)
+-            if lp is None or rem_fuel is None: return ("ERR_FUEL_EXHAUSTED", 0)
+-            st = {k: int(_eval_concrete_expr(prep_expr(v), env)) for k, v in lp.inits}
+-            f_left = rem_fuel
+-            while True:
+-                le = {**env, **st}
+-                if not bool(_eval_concrete_expr(prep_expr(lp.cond), le)):
+-                    break
+-                if f_left <= 0:
+-                    return ("ERR_FUEL_EXHAUSTED", 0)
+-                f_left -= 1
+-                nxt = {sk: int(_eval_concrete_expr(prep_expr(se), le)) for sk, se in lp.steps}
+-                st = nxt
+-            env[ins.reg] = int(_eval_concrete_expr(prep_expr(lp.yield_expr), {**env, **st}))
+-        elif op in ("EQ", "LT", "GT"):
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            a, b = int(_eval_concrete_expr(prep_expr(p[0]), env)), int(_eval_concrete_expr(prep_expr(p[1]), env))
+-            env[ins.reg] = 1 if ((a == b) if op == "EQ" else ((a < b) if op == "LT" else (a > b))) else 0
 -        elif op == "GUARD":
 -            cond_raw, els_raw = args.split("ELSE", 1)
 -            if not bool(_eval_concrete_expr(prep_expr(cond_raw), env)):
@@ -1663,7 +2028,19 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -        elif op == "PROJECT":
 -            p = [x.strip() for x in args.strip("[]").split(",")]; src = env[p[0]]
 -            if isinstance(src, tuple) and src[0] == "__RECORD__": env[ins.reg] = src[1][p[1]]
--            else: iv = int(_eval_concrete_expr(p[1], env)); env[ins.reg] = src[iv] if 0 = 2 and p[1].startswith("#") and p[1] in node_map:
+-            else: iv = int(_eval_concrete_expr(p[1], env)); env[ins.reg] = src[iv] if 0 <= iv < len(src) else 0
+-        elif op == "UPDATE_LINEAR":
+-            p = [x.strip() for x in args.strip("[]").split(",")]; src_u = env[p[0]]
+-            iv, nv = int(_eval_concrete_expr(p[1], env)), int(_eval_concrete_expr(p[2], env))
+-            if isinstance(src_u, tuple) and src_u[0] == "__MAP__":
+-                md = dict(src_u[1]); md[iv] = nv; env[ins.reg] = ("__MAP__", md)
+-            else:
+-                sl = list(src_u)
+-                if 0 <= iv < len(sl): sl[iv] = nv
+-                env[ins.reg] = sl
+-        elif op in ("MAP", "PAR_MAP"):
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            if len(p) >= 2 and p[1].startswith("#") and p[1] in node_map:
 -                fn_nd = node_map[p[1]]; res_l = []
 -                for el in env[p[0]]:
 -                    st_e, rv_e = eval_node_concrete(fn_nd, [el], node_map, hole_map, fill_map, profile=profile)
@@ -1725,7 +2102,15 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -            sv = tgt_p[1:-1] if (tgt_p.startswith('"') and tgt_p.endswith('"')) else str(env[tgt_p])
 -            try:
 -                iv = int(sv, 10)
--                if iv  (1 = 3:
+-                if iv < -(1 << 63) or iv > (1 << 63) - 1: env[ins.reg] = ("__UNION__", "Err", 1005)
+-                else: env[ins.reg] = ("__UNION__", "Ok", iv)
+-            except ValueError:
+-                env[ins.reg] = ("__UNION__", "Err", 1020)
+-        elif op == "BYTES_VIEW":
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            sv = p[0][1:-1] if (p[0].startswith('"') and p[0].endswith('"')) else env[p[0]]
+-            b_arr = list(sv.encode("utf-8")) if isinstance(sv, str) else list(sv)
+-            if len(p) >= 3:
 -                s0 = max(0, int(_eval_concrete_expr(p[1], env)))
 -                ln = max(0, int(_eval_concrete_expr(p[2], env)))
 -                env[ins.reg] = b_arr[s0 : s0 + ln]
@@ -1763,9 +2148,51 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -            cv = [int(_eval_concrete_expr(prep_expr(x.strip()), env)) for x in inner.split(",") if x.strip()]
 -            if tgt.startswith("#") and tgt in node_map:
 -                if tgt == node.name:
--                    if rem_fuel is None or rem_fuel = bw): return ("ERR_SHIFT_OOB", 0)
-+                m = (1 > b))))) & m; reg_bw[ins.reg] = bw
-+            elif op == "BNOT": a_s = args.strip("[]").strip(); bw = reg_bw.get(a_s, systems_bitwidth(node.out_type)); env[ins.reg] = (~int(_eval_concrete_expr(a_s, env))) & ((1 = st_obj[1]:
+-                    if rem_fuel is None or rem_fuel <= 0:
+-                        return ("ERR_FUEL_EXHAUSTED", 0)
+-                    st, rv = eval_node_concrete(node_map[tgt], cv, node_map, hole_map, fill_map, profile=profile, _fuel_rem=rem_fuel - 1)
++                if not is_sys and a == INT64_MIN and b == -1: return ("ERR_ARITH_OVERFLOW", 0)
++                env[ins.reg] = (a // b) if is_sys else _chk_i64(_trunc_div(a, b))
++            elif op in ("BAND", "BOR", "BXOR", "SHL", "SHR"):
++                p = [x.strip() for x in args.strip("[]").split(",")]; a, b = int(_eval_concrete_expr(p[0], env)), int(_eval_concrete_expr(p[1], env))
++                bw = reg_bw.get(p[0], systems_bitwidth(node.out_type))
++                if op in ("SHL", "SHR") and (b < 0 or b >= bw): return ("ERR_SHIFT_OOB", 0)
++                m = (1 << bw) - 1; env[ins.reg] = ((a & b) if op == "BAND" else ((a | b) if op == "BOR" else ((a ^ b) if op == "BXOR" else ((a << b) if op == "SHL" else ((a & m) >> b))))) & m; reg_bw[ins.reg] = bw
++            elif op == "BNOT": a_s = args.strip("[]").strip(); bw = reg_bw.get(a_s, systems_bitwidth(node.out_type)); env[ins.reg] = (~int(_eval_concrete_expr(a_s, env))) & ((1 << bw) - 1); reg_bw[ins.reg] = bw
++            elif op in ("DADD", "DSUB", "DMUL", "DDIV"):
++                p = [x.strip() for x in args.strip("[]").split(",")]; a = int(_eval_concrete_expr(prep_expr(p[0]), env, check_i64_overflow=True)); b = int(_eval_concrete_expr(prep_expr(p[1]), env, check_i64_overflow=True))
++                if op == "DADD": env[ins.reg] = _chk_i64(a + b)
++                elif op == "DSUB": env[ins.reg] = _chk_i64(a - b)
++                elif op == "DMUL": env[ins.reg] = _chk_i64(_trunc_div(a * b, dec_factor))
+                 else:
+-                    st, rv = eval_node_concrete(node_map[tgt], cv, node_map, hole_map, fill_map, profile=profile)
+-                if st != "OK": return (st, rv)
+-                env[ins.reg] = rv
+-            else: env[ins.reg] = cv[0] if cv else 0
+-        elif op == "SPAWN":
+-            tgt = args.split()[0]
+-            inner = args[args.find("[") + 1 : args.rfind("]")] if "[" in args else ""
+-            cv = [int(_eval_concrete_expr(prep_expr(x.strip()), env)) for x in inner.split(",") if x.strip()]
+-            if tgt in node_map:
+-                env[ins.reg] = ("__TASK__", eval_node_concrete(node_map[tgt], cv, node_map, hole_map, fill_map, profile=profile))
+-            else:
+-                return ("ERR_SPAWN_UNKNOWN", 0)
+-        elif op == "AWAIT":
+-            t_ref = args.strip("[]").strip()
+-            tv = env.get(t_ref)
+-            if not (isinstance(tv, tuple) and tv[0] == "__TASK__"):
+-                return ("ERR_AWAIT_INVALID", 0)
+-            st_t, rv_t = tv[1]
+-            if st_t != "OK": return (st_t, rv_t)
+-            env[ins.reg] = rv_t
+-        elif op == "CHAN_NEW":
+-            cap_v = int(_eval_concrete_expr(args.strip("[]").strip(), env))
+-            env[ins.reg] = ("__STREAM__", cap_v, [])
+-        elif op == "SEND":
+-            p = [x.strip() for x in args.strip("[]").split(",")]
+-            st_obj = env[p[0]]
+-            val_v = int(_eval_concrete_expr(prep_expr(p[1]), env))
+-            if len(st_obj[2]) >= st_obj[1]:
 -                return ("ERR_BACKPRESSURE", len(st_obj[2]))
 -            st_obj[2].append(val_v)
 -            env[ins.reg] = len(st_obj[2])
@@ -1823,7 +2250,12 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                while True:
 +                    le = {**env, **st}
 +                    if not bool(_eval_concrete_expr(prep_expr(lp.cond), le, check_i64_overflow=True)): break
-+                    if f_left  b))) else 0
++                    if f_left <= 0: return ("ERR_FUEL_EXHAUSTED", 0)
++                    f_left -= 1; st = {sk: _chk_i64(int(_eval_concrete_expr(prep_expr(se), le, check_i64_overflow=True))) for sk, se in lp.steps}
++                env[ins.reg] = _chk_i64(int(_eval_concrete_expr(prep_expr(lp.yield_expr), {**env, **st}, check_i64_overflow=True)))
++            elif op in ("EQ", "LT", "GT"):
++                p = [x.strip() for x in args.strip("[]").split(",")]; a, b = int(_eval_concrete_expr(prep_expr(p[0]), env)), int(_eval_concrete_expr(prep_expr(p[1]), env))
++                env[ins.reg] = 1 if ((a == b) if op == "EQ" else ((a < b) if op == "LT" else (a > b))) else 0
 +            elif op == "GUARD":
 +                cond_raw, els_raw = args.split("ELSE", 1)
 +                if not bool(_eval_concrete_expr(prep_expr(cond_raw), env, check_i64_overflow=(not is_sys))):
@@ -1851,7 +2283,17 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                else: env[ins.reg] = [int(_eval_concrete_expr(e.strip(), env)) for e in (args[args.find("[") + 1 : args.rfind("]")] if "[" in args else args).split(",") if e.strip()]
 +            elif op == "PROJECT":
 +                p = [x.strip() for x in args.strip("[]").split(",")]; src = env[p[0]]
-+                env[ins.reg] = src[1][p[1]] if (isinstance(src, tuple) and src[0] == "__RECORD__") else (src[int(_eval_concrete_expr(p[1], env))] if 0 = 2 and p[1].startswith("#") and p[1] in node_map:
++                env[ins.reg] = src[1][p[1]] if (isinstance(src, tuple) and src[0] == "__RECORD__") else (src[int(_eval_concrete_expr(p[1], env))] if 0 <= int(_eval_concrete_expr(p[1], env)) < len(src) else 0)
++            elif op == "UPDATE_LINEAR":
++                p = [x.strip() for x in args.strip("[]").split(",")]; src_u = env[p[0]]; iv, nv = int(_eval_concrete_expr(p[1], env)), int(_eval_concrete_expr(p[2], env))
++                if isinstance(src_u, tuple) and src_u[0] == "__MAP__": md = dict(src_u[1]); md[iv] = nv; env[ins.reg] = ("__MAP__", md)
++                else:
++                    sl = list(src_u)
++                    if 0 <= iv < len(sl): sl[iv] = nv
++                    env[ins.reg] = sl
++            elif op in ("MAP", "PAR_MAP"):
++                p = [x.strip() for x in args.strip("[]").split(",")]
++                if len(p) >= 2 and p[1].startswith("#") and p[1] in node_map:
 +                    fn_nd = node_map[p[1]]; res_l = []
 +                    for el in env[p[0]]:
 +                        st_e, rv_e = eval_node_concrete(fn_nd, [el], node_map, hole_map, fill_map, profile=profile)
@@ -1892,7 +2334,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                env[ins.reg] = sv[1].get(int(_eval_concrete_expr(p[1], env)), -1) if (isinstance(sv, tuple) and sv[0] == "__MAP__") else sv.find(p[1][1:-1] if (p[1].startswith('"') and p[1].endswith('"')) else str(env[p[1]]))
 +            elif op == "PARSE_INT":
 +                tgt_p = args.strip("[]").strip(); sv = tgt_p[1:-1] if (tgt_p.startswith('"') and tgt_p.endswith('"')) else str(env[tgt_p])
-+                try: iv = int(sv, 10); env[ins.reg] = ("__UNION__", "Err", 1005) if (iv  INT64_MAX) else ("__UNION__", "Ok", iv)
++                try: iv = int(sv, 10); env[ins.reg] = ("__UNION__", "Err", 1005) if (iv < INT64_MIN or iv > INT64_MAX) else ("__UNION__", "Ok", iv)
 +                except ValueError: env[ins.reg] = ("__UNION__", "Err", 1020)
 +            elif op == "BYTES_VIEW":
 +                p = [x.strip() for x in args.strip("[]").split(",")]; sv = p[0][1:-1] if (p[0].startswith('"') and p[0].endswith('"')) else env[p[0]]
@@ -1924,7 +2366,27 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                cv = [int(_eval_concrete_expr(prep_expr(x.strip()), env, check_i64_overflow=(not is_sys))) for x in inner.split(",") if x.strip()]
 +                if tgt.startswith("#") and tgt in node_map:
 +                    if tgt == node.name:
-+                        if rem_fuel is None or rem_fuel = st_obj[1]: return ("ERR_BACKPRESSURE", len(st_obj[2]))
++                        if rem_fuel is None or rem_fuel <= 0: return ("ERR_FUEL_EXHAUSTED", 0)
++                        st, rv = eval_node_concrete(node_map[tgt], cv, node_map, hole_map, fill_map, profile=profile, _fuel_rem=rem_fuel - 1)
++                    else: st, rv = eval_node_concrete(node_map[tgt], cv, node_map, hole_map, fill_map, profile=profile)
++                    if st != "OK": return (st, rv)
++                    env[ins.reg] = rv
++                else: env[ins.reg] = cv[0] if cv else 0
++            elif op == "SPAWN":
++                tgt = args.split()[0]; inner = args[args.find("[") + 1 : args.rfind("]")] if "[" in args else ""
++                cv = [int(_eval_concrete_expr(prep_expr(x.strip()), env, check_i64_overflow=True)) for x in inner.split(",") if x.strip()]
++                if tgt in node_map: env[ins.reg] = ("__TASK__", eval_node_concrete(node_map[tgt], cv, node_map, hole_map, fill_map, profile=profile))
++                else: return ("ERR_SPAWN_UNKNOWN", 0)
++            elif op == "AWAIT":
++                tv = env.get(args.strip("[]").strip())
++                if not (isinstance(tv, tuple) and tv[0] == "__TASK__"): return ("ERR_AWAIT_INVALID", 0)
++                st_t, rv_t = tv[1]
++                if st_t != "OK": return (st_t, rv_t)
++                env[ins.reg] = rv_t
++            elif op == "CHAN_NEW": env[ins.reg] = ("__STREAM__", int(_eval_concrete_expr(args.strip("[]").strip(), env)), [])
++            elif op == "SEND":
++                p = [x.strip() for x in args.strip("[]").split(",")]; st_obj = env[p[0]]
++                if len(st_obj[2]) >= st_obj[1]: return ("ERR_BACKPRESSURE", len(st_obj[2]))
 +                st_obj[2].append(int(_eval_concrete_expr(prep_expr(p[1]), env, check_i64_overflow=True))); env[ins.reg] = len(st_obj[2])
 +            elif op == "RECV":
 +                st_obj = env[args.strip("[]").strip()]
@@ -1971,11 +2433,24 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +        except SafeExprError as exc: return f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SPEC_TEST_VECTOR_CHECK\nVIOLATED: {exc}"
          exp = tv.expected
 -        if theory == "INTERVAL_FP":
--            ok = (st == "OK" and math.isfinite(actual) and abs(float(actual) - float(exp))  ({tv.raw})\n"
+-            ok = (st == "OK" and math.isfinite(actual) and abs(float(actual) - float(exp)) <= 1e-6)
+-        elif theory == "QF_LIA_DECIMAL" and isinstance(exp, float):
+-            exp_scaled = decimal_literal_to_scaled_int(str(exp), dec_scale)
+-            ok = (st == "OK" and actual == exp_scaled)
+-            exp = exp_scaled
+-        else:
+-            ok = (st == "OK" and actual == exp)
+-        if not ok:
+-            return (
+-                f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\n"
+-                f"STAGE:    SPEC_TEST_VECTOR_CHECK\nVIOLATED: TEST[{idx_t}] -> ({tv.raw})\n"
 -                f"WITNESS:  inputs={tv.inputs}\nACTUAL:   {st}(val={actual}) != expected({exp})\n"
 -                f"FIX_HINT: Implementation failed concrete TEST vector (anti-reward-hacking gate)"
 -            )
-+        if theory == "INTERVAL_FP": ok = (st == "OK" and math.isfinite(actual) and abs(float(actual) - float(exp))  ({tv.raw})\nACTUAL:   {st}(val={actual}) != expected({exp})"
++        if theory == "INTERVAL_FP": ok = (st == "OK" and math.isfinite(actual) and abs(float(actual) - float(exp)) <= 1e-6)
++        elif theory == "QF_BV_DECIMAL" and isinstance(exp, float): exp_scaled = decimal_literal_to_scaled_int(str(exp), dec_scale); ok = (st == "OK" and actual == exp_scaled); exp = exp_scaled
++        else: ok = (st == "OK" and actual == exp)
++        if not ok: return f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    SPEC_TEST_VECTOR_CHECK\nVIOLATED: TEST[{idx_t}] -> ({tv.raw})\nACTUAL:   {st}(val={actual}) != expected({exp})"
      return None
 
 -def _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map, hole_map, fill_map, num_samples=5000, profile="@core") -> SMTProofResult:
@@ -1983,7 +2458,29 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -    rng = random.Random(20261211); boundary = [-1000, -100, -10, -2, -1, 0, 1, 2, 5, 10, 50, 100, 500, 1000, 10000]
 -    pre_clauses = list(node.spec.pre)
 -    for p, t in node.inputs:
--        bt = t.split("" in raw_p:
+-        bt = t.split("<", 1)[0].strip()
+-        if bt in type_map: pre_clauses.extend(re.sub(r"\bself\b", p, r) for r in type_map[bt].rules)
+-    post_clauses = list(node.spec.post) + list(node.spec.inv)
+-    obt = node.out_type.split("<", 1)[0].strip()
+-    if obt in type_map: post_clauses.extend(re.sub(r"\bself\b", "OUT", r) for r in type_map[obt].rules)
+-    checked = 0
+-    for trial in range(num_samples):
+-        vec = [rng.choice(boundary) if trial < 500 else rng.randint(-10000, 10000) for _ in int_params]
+-        env_pre = {p: vec[i] for i, p in enumerate(int_params)}
+-        ok_pre = True
+-        for pc in pre_clauses:
+-            try:
+-                if not bool(_eval_concrete_expr(pc, env_pre)): ok_pre = False; break
+-            except Exception: pass
+-        if not ok_pre: continue
+-        checked += 1
+-        st, out_val = eval_node_concrete(node, vec, node_map, hole_map, fill_map, profile=profile)
+-        if st in ("ERR_DIV_ZERO", "ERR_FUEL_EXHAUSTED"):
+-            return SMTProofResult(node.name, node_hash, "FUZZ_100K", "REJECTED", checked, f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    FUZZ_100K_CHECK\nVIOLATED: {st}\nWITNESS:  {env_pre}", "", proof_tier="FUZZ_100K")
+-        if st != "OK": continue
+-        for raw_p in post_clauses:
+-            out_v, prop = "OUT", raw_p
+-            if "=>" in raw_p:
 -                lh, rh = raw_p.split("=>", 1); mb = re.search(r"\(([a-zA-Z_][a-zA-Z0-9_]*)\)", lh)
 -                if mb: out_v = mb.group(1)
 -                prop = rh.strip()
@@ -1998,11 +2495,16 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +        except Exception: continue
 +    return True
 +
-+BV64_MIN_VAL = -(1  int:
++BV64_MIN_VAL = -(1 << 63); BV64_MAX_VAL = (1 << 63) - 1
++BV128_I64_MIN = z3.BitVecVal(BV64_MIN_VAL, 128); BV128_I64_MAX = z3.BitVecVal(BV64_MAX_VAL, 128)
++def _bv_as_signed_int(m: z3.ModelRef, bv: z3.BitVecRef) -> int:
 +    ev = m.eval(bv, model_completion=True)
 +    if hasattr(ev, "as_signed_long"): return int(ev.as_signed_long())
-+    u = int(ev.as_long()); w = bv.size(); return u - (1  z3.BitVecRef:
-+    w = bv.size(); return bv if w == 128 else (z3.SignExt(128 - w, bv) if w  Tuple[z3.BitVecRef, List[Tuple[z3.BoolRef, str]]]:
++    u = int(ev.as_long()); w = bv.size(); return u - (1 << w) if (u & (1 << (w - 1))) else u
++def _sext128(bv: z3.BitVecRef) -> z3.BitVecRef:
++    w = bv.size(); return bv if w == 128 else (z3.SignExt(128 - w, bv) if w < 128 else z3.Extract(127, 0, bv))
++
++def _bv64_checked_expr(expr_str: str, env: Dict[str, Any]) -> Tuple[z3.BitVecRef, List[Tuple[z3.BoolRef, str]]]:
 +    tree = parse_safe_python_ast(expr_str, allow_qconst=False, context="BitVec(64) expression")
 +    emap = {("__AXR_" + k[1:] if k.startswith("%") else k): (v if v.size() == 64 else z3.Extract(63, 0, v)) for k, v in env.items() if isinstance(v, z3.BitVecRef)}
 +    safety_obs: List[Tuple[z3.BoolRef, str]] = []
@@ -2010,13 +2512,13 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +        if isinstance(nd, ast.Constant):
 +            if isinstance(nd.value, bool): return z3.BitVecVal(1 if nd.value else 0, 64)
 +            if isinstance(nd.value, int):
-+                if nd.value  INT64_MAX: raise SMTUnknownError(f"Int64 literal {nd.value} out of bounds")
++                if nd.value < INT64_MIN or nd.value > INT64_MAX: raise SMTUnknownError(f"Int64 literal {nd.value} out of bounds")
 +                return z3.BitVecVal(nd.value, 64)
 +            raise SMTUnknownError(f"Unsupported literal {nd.value!r}")
 +        if isinstance(nd, ast.UnaryOp):
 +            if isinstance(nd.op, ast.USub) and isinstance(nd.operand, ast.Constant) and isinstance(nd.operand.value, int) and not isinstance(nd.operand.value, bool):
 +                nv = -int(nd.operand.value)
-+                if nv  INT64_MAX: raise SMTUnknownError(f"Int64 literal {nv} out of bounds")
++                if nv < INT64_MIN or nv > INT64_MAX: raise SMTUnknownError(f"Int64 literal {nv} out of bounds")
 +                return z3.BitVecVal(nv, 64)
 +            inner = ev(nd.operand)
 +            if isinstance(nd.op, ast.UAdd): return inner
@@ -2038,7 +2540,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +            if isinstance(nd.op, ast.BitXor): return l ^ r
 +            raise SMTUnknownError(f"Unsupported binary op {type(nd.op).__name__}")
 +        if isinstance(nd, ast.Call) and isinstance(nd.func, ast.Name) and nd.func.id in ("min", "max") and len(nd.args) == 2:
-+            a, b = ev(nd.args[0]), ev(nd.args[1]); return z3.If(a = b, a, b)
++            a, b = ev(nd.args[0]), ev(nd.args[1]); return z3.If(a <= b, a, b) if nd.func.id == "min" else z3.If(a >= b, a, b)
 +        if isinstance(nd, (ast.Compare, ast.BoolOp)): return z3.If(ev_bool(nd), z3.BitVecVal(1, 64), z3.BitVecVal(0, 64))
 +        raise SMTUnknownError(f"Unsupported AST node {type(nd).__name__}")
 +    def ev_bool(nd: ast.AST) -> z3.BoolRef:
@@ -2052,7 +2554,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                rv = ev(comp)
 +                if isinstance(op, ast.Eq): conjs.append(lv == rv)
 +                elif isinstance(op, ast.NotEq): conjs.append(lv != rv)
-+                elif isinstance(op, ast.Lt): conjs.append(lv  rv)
++                elif isinstance(op, ast.Lt): conjs.append(lv < rv)
++                elif isinstance(op, ast.LtE): conjs.append(lv <= rv)
++                elif isinstance(op, ast.Gt): conjs.append(lv > rv)
 +                elif isinstance(op, ast.GtE): conjs.append(lv >= rv)
 +                else: raise SMTUnknownError(f"Unsupported comparator {type(op).__name__}")
 +                lv = rv
@@ -2074,7 +2578,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                rv, o2 = _bv64_checked_expr(ast.unparse(comp).replace("__AXR_", "%"), env); safety_obs.extend(o2)
 +                if isinstance(op, ast.Eq): conjs.append(lv == rv)
 +                elif isinstance(op, ast.NotEq): conjs.append(lv != rv)
-+                elif isinstance(op, ast.Lt): conjs.append(lv  rv)
++                elif isinstance(op, ast.Lt): conjs.append(lv < rv)
++                elif isinstance(op, ast.LtE): conjs.append(lv <= rv)
++                elif isinstance(op, ast.Gt): conjs.append(lv > rv)
 +                elif isinstance(op, ast.GtE): conjs.append(lv >= rv)
 +                else: raise SMTUnknownError(f"Unsupported comparator {type(op).__name__}")
 +                lv = rv
@@ -2113,7 +2619,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +            if isinstance(nd.op, ast.BitXor): return l ^ r
 +            raise SMTUnknownError(f"Unsupported SPEC binary op {type(nd.op).__name__}")
 +        if isinstance(nd, ast.Call) and isinstance(nd.func, ast.Name) and nd.func.id in ("min", "max") and len(nd.args) == 2:
-+            a, b = ev128(nd.args[0]), ev128(nd.args[1]); return z3.If(a = b, a, b)
++            a, b = ev128(nd.args[0]), ev128(nd.args[1]); return z3.If(a <= b, a, b) if nd.func.id == "min" else z3.If(a >= b, a, b)
 +        raise SMTUnknownError(f"Unsupported SPEC AST node {type(nd).__name__}")
 +    return ev128(tree)
 +
@@ -2140,7 +2646,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                rv = _bv128_spec_term(ast.unparse(comp).replace("__AXR_", "%").replace("__AXOUTFIELD_", "OUT."), env)
 +                if isinstance(op, ast.Eq): conjs.append(lv == rv)
 +                elif isinstance(op, ast.NotEq): conjs.append(lv != rv)
-+                elif isinstance(op, ast.Lt): conjs.append(lv  rv)
++                elif isinstance(op, ast.Lt): conjs.append(lv < rv)
++                elif isinstance(op, ast.LtE): conjs.append(lv <= rv)
++                elif isinstance(op, ast.Gt): conjs.append(lv > rv)
 +                elif isinstance(op, ast.GtE): conjs.append(lv >= rv)
 +                else: raise SMTUnknownError(f"Unsupported SPEC comparator {type(op).__name__}")
 +                lv = rv
@@ -2172,7 +2680,17 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +    def sym_to_bv128(e: sp.Expr) -> z3.BitVecRef:
 +        if e.is_Integer:
 +            val = int(e)
-+            if val  (1  1: raise SMTUnknownError(f"Non-linear constraint '{e}'")
++            if val < -(1 << 127) or val > (1 << 127) - 1: raise SMTUnknownError(f"Integer literal overflow: {val}")
++            return z3.BitVecVal(val, 128)
++        if e.is_Symbol:
++            if e.name not in bv_vars: bv_vars[e.name] = z3.BitVec(e.name, 64)
++            return z3.SignExt(64, bv_vars[e.name])
++        if e.is_Add:
++            acc = sym_to_bv128(e.args[0])
++            for a in e.args[1:]: acc = acc + sym_to_bv128(a)
++            return acc
++        if e.is_Mul:
++            if len([a for a in e.args if not a.is_Integer]) > 1: raise SMTUnknownError(f"Non-linear constraint '{e}'")
 +            acc = sym_to_bv128(e.args[0])
 +            for a in e.args[1:]: acc = acc * sym_to_bv128(a)
 +            return acc
@@ -2185,7 +2703,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +            except SMTUnknownError: raise
 +            except Exception as exc: raise SMTUnknownError(f"Non-polynomial: {exc}")
 +        lz, rz = sym_to_bv128(sp.expand(lhs)), sym_to_bv128(sp.expand(rhs))
-+        if op == "=": s.add(lz >= rz)
++        if op == "<=": s.add(lz <= rz)
++        elif op == "<": s.add(lz < rz)
++        elif op == ">=": s.add(lz >= rz)
 +        elif op == ">": s.add(lz > rz)
 +        elif op == "==": s.add(lz == rz)
 +        elif op == "!=": s.add(lz != rz)
@@ -2207,7 +2727,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +        self._fresh_id += 1; return z3.BitVec(f"{prefix}_{self._fresh_id}", 64)
 +    def _remaining_timeout_ms(self) -> int:
 +        rem_cap = Z3_CAPSULE_TIMEOUT_MS - int((time.perf_counter() - self.t0) * 1000.0)
-+        if rem_cap  Optional[Tuple[Dict[str, int], z3.ModelRef]]:
++        if rem_cap <= 0: raise SMTTimeoutError(f"Exceeded capsule Z3 timeout ceiling ({Z3_CAPSULE_TIMEOUT_MS} ms)")
++        return min(Z3_OBLIGATION_TIMEOUT_MS, max(1, rem_cap))
++    def check_sat(self, hyps: List[z3.BoolRef], extra: Optional[z3.BoolRef] = None, extra_vars: Optional[Dict[str, z3.BitVecRef]] = None) -> Optional[Tuple[Dict[str, int], z3.ModelRef]]:
 +        t_ms = self._remaining_timeout_ms(); s = z3.SolverFor("QF_BV"); s.set("timeout", t_ms)
 +        for h in hyps: s.add(h)
 +        if extra is not None: s.add(extra)
@@ -2227,7 +2749,16 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -    base_assumptions: List[Tuple[sp.Expr, str, sp.Expr]] = []
 -    all_pre = list(node.spec.pre)
 -    for pname, ptype in node.inputs:
--        bt = ptype.split(" 0 else 1
+-        bt = ptype.split("<", 1)[0].strip()
+-        if bt in type_map:
+-            for rule in type_map[bt].rules: all_pre.append(re.sub(r"\bself\b", pname, rule))
+-    for pre in all_pre:
+-        for atom in _split_top_level(prep(pre), "AND"):
+-            parsed = _parse_ineq(atom)
+-            if parsed: base_assumptions.append((_sym_parse(parsed[0], base_env), parsed[1], _sym_parse(parsed[2], base_env)))
++def _execute_qfbv_capsule(node, prover, type_map, hole_map, node_map, proved_nodes, target_kind, engine_name, node_hash, profile):
++    theory = _node_theory_kind(node, profile); dec_scale = get_node_decimal_scale(node) if theory == "QF_BV_DECIMAL" else 0
++    dec_factor = 10 ** dec_scale if dec_scale > 0 else 1
 +    has_self_rec = any(i2.op == "CALL" and i2.args.split()[0] == node.name for i2 in node.body)
 +    def prep(e: str) -> str: return rewrite_decimal_literals_to_scaled_ints(e, dec_scale) if dec_scale > 0 else e
 
@@ -2240,7 +2771,92 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +
 +    rec_rank_str = None; fuel_max = parse_steps_budget(node.budget)
 +    if has_self_rec:
-+        if fuel_max is None or fuel_max  ({toks[1]} != 0)\nAT_REG:   {reg_desc}\nWITNESS:  {cw}\nFAULT_SLICE: {compute_fault_slice(node, instr.reg)}\nPINNED_TEST: {auto_pin_witness_test(node, cw, 'DIV_BY_ZERO')}\nREPAIR_HOLE:\n  ?hole #guard_nonzero_{instr.reg.lstrip('%')}\n    IN:   [{toks[1]}: Int64]\n    MUST: GUARD ({toks[1]} != 0) ELSE RET Rejected(0)", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), inv_consumed_by_loop
++        if fuel_max is None or fuel_max < 1: raise SMTUnknownError("Self-recursive capsule requires BUDGET: [Steps<=N]")
++        if not node.spec.decreases: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_TERMINATION_DECREASES_REQUIRED ({engine_name})", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), False
++        rec_rank_str = prep(node.spec.decreases[0])
++        bad_bound = prover.check_sat(pre_hyps, z3.UGT(_bv128_spec_term(rec_rank_str, base_env), z3.BitVecVal(fuel_max, 128)))
++        if bad_bound is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_RECURSION_FUEL_BOUND_CHECK ({engine_name})\nWITNESS:  {bad_bound[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), False
++
++    paths = [(dict(base_env), list(pre_hyps))]; exit_paths = []; inv_consumed_by_loop = False
++    def _fail_safety(stage, msg, reg_desc, wit, reg_id=None):
++        cw = {k: wit[k] for k in prover.int_vars if k in wit}
++        return SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    {stage} ({engine_name})\nVIOLATED: {msg}\nAT_REG:   {reg_desc}\nWITNESS:  {cw}\nFAULT_SLICE: {compute_fault_slice(node, reg_id)}\nPINNED_TEST: {auto_pin_witness_test(node, cw, stage)}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED")
++    def _verify_safety_obs(hyps, obs, reg_desc, reg_id=None):
++        for ok_cond, reason in obs:
++            hit = prover.check_sat(hyps, z3.Not(ok_cond))
++            if hit is not None: return _fail_safety("SMT_ARITH_OVERFLOW_CHECK", reason, reg_desc, hit[0], reg_id)
++        return None
+
+     for instr in node.body:
+-        op, args, new_paths = instr.op, instr.args.strip(), []
+-        for env, assum in paths:
++        op, args = instr.op, instr.args.strip(); reg_desc = f"{instr.reg} = {op} {args}"; new_paths = []
++        for env, hyps in paths:
+             if op == "GUARD":
+-                added = list(assum)
+-                for atom in _split_top_level(prep(args.split("ELSE")[0].strip()), "AND"):
+-                    parsed = _parse_ineq(atom)
+-                    if parsed:
+-                        try: added.append((_sym_parse(parsed[0], env), parsed[1], _sym_parse(parsed[2], env)))
+-                        except SMTUnknownError: pass
+-                new_paths.append((env, added))
++                cond_raw, else_raw = args.split("ELSE", 1)
++                c_bool, c_obs = _bv64_checked_bool(prep(cond_raw.strip()), env)
++                err_r = _verify_safety_obs(hyps, c_obs, reg_desc, instr.reg)
++                if err_r is not None: return [], err_r, inv_consumed_by_loop
++                et = else_raw.strip(); rt = et[4:].strip() if et.startswith("RET ") else et
++                if has_self_rec and not any(rt.startswith(kw) for kw in ("Err", "Rejected", "Escalated")):
++                    neg_hyps = hyps + [z3.Not(c_bool)]
++                    if prover.check_sat(neg_hyps) is not None:
++                        eb_val, eb_obs = _bv64_checked_expr(prep(rt), env)
++                        err_eb = _verify_safety_obs(neg_hyps, eb_obs, reg_desc, instr.reg)
++                        if err_eb is not None: return [], err_eb, inv_consumed_by_loop
++                        exit_paths.append((dict(env), neg_hyps, eb_val))
++                env2 = dict(env); env2[instr.reg] = z3.BitVecVal(1, 64); new_paths.append((env2, hyps + [c_bool]))
+             elif op == "CONST":
+-                env2 = dict(env)
+-                try: env2[instr.reg] = sp.Integer(int(prep(args)))
+-                except ValueError: env2[instr.reg] = sp.Symbol(f"_const_{instr.reg.lstrip('%')}", integer=True)
+-                new_paths.append((env2, assum))
+-            elif op in ("ADD", "SUB", "MUL", "DADD", "DSUB"):
++                env2 = dict(env); p_a = prep(args)
++                if p_a.startswith('"') and p_a.endswith('"'): sval = p_a[1:-1]; env2[f"__str_{instr.reg}"] = sval; env2[instr.reg] = z3.BitVecVal(len(sval.encode("utf-8")), 64)
++                else:
++                    bv_c, c_obs = _bv64_checked_expr(p_a, env)
++                    err_r = _verify_safety_obs(hyps, c_obs, reg_desc, instr.reg)
++                    if err_r is not None: return [], err_r, inv_consumed_by_loop
++                    env2[instr.reg] = bv_c
++                new_paths.append((env2, hyps))
++            elif op == "VAL":
++                bv_v, v_obs = _bv64_checked_expr(prep(args), env)
++                err_r = _verify_safety_obs(hyps, v_obs, reg_desc, instr.reg)
++                if err_r is not None: return [], err_r, inv_consumed_by_loop
++                env2 = dict(env); env2[instr.reg] = bv_v; new_paths.append((env2, hyps))
++            elif op in ("ADD", "SUB", "MUL", "DADD", "DSUB", "STATE_DELTA"):
+                 toks = [t.strip() for t in args.strip("[]").split(",")]
+-                if len(toks) != 2: raise SMTUnknownError(f"Malformed {op} arity")
+-                a, b = _sym_parse(prep(toks[0]), env), _sym_parse(prep(toks[1]), env)
+-                env2 = dict(env)
+-                env2[instr.reg] = (a + b) if op in ("ADD", "DADD") else ((a - b) if op in ("SUB", "DSUB") else (a * b))
+-                new_paths.append((env2, assum))
++                a, oa = _bv64_checked_expr(prep(toks[0]), env); b, ob = _bv64_checked_expr(prep(toks[1]), env)
++                err_r = _verify_safety_obs(hyps, oa + ob, reg_desc, instr.reg)
++                if err_r is not None: return [], err_r, inv_consumed_by_loop
++                if op in ("ADD", "DADD", "STATE_DELTA"): ok_op = z3.And(z3.BVAddNoOverflow(a, b, True), z3.BVAddNoUnderflow(a, b)); res_bv = a + b
++                elif op in ("SUB", "DSUB"): ok_op = z3.And(z3.BVSubNoOverflow(a, b), z3.BVSubNoUnderflow(a, b, True)); res_bv = a - b
++                else: ok_op = z3.And(z3.BVMulNoOverflow(a, b, True), z3.BVMulNoUnderflow(a, b)); res_bv = a * b
++                hit = prover.check_sat(hyps, z3.Not(ok_op))
++                if hit is not None: return [], _fail_safety("SMT_ARITH_OVERFLOW_CHECK", f"Int64 {op} overflow reachable (trap 1005)", reg_desc, hit[0], instr.reg), inv_consumed_by_loop
++                env2 = dict(env); env2[instr.reg] = res_bv; new_paths.append((env2, hyps))
++            elif op == "DIV":
++                toks = [t.strip() for t in args.strip("[]").split(",")]
++                a, oa = _bv64_checked_expr(prep(toks[0]), env); b, ob = _bv64_checked_expr(prep(toks[1]), env)
++                err_r = _verify_safety_obs(hyps, oa + ob, reg_desc, instr.reg)
++                if err_r is not None: return [], err_r, inv_consumed_by_loop
++                hit_d0 = prover.check_sat(hyps, b == z3.BitVecVal(0, 64))
++                if hit_d0 is not None:
++                    cw = {k: hit_d0[0][k] for k in prover.int_vars if k in hit_d0[0]}
++                    return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    SMT_TOTAL_DIV_CHECK ({engine_name})\nVIOLATED: TotalFlow DIV safety -> ({toks[1]} != 0)\nAT_REG:   {reg_desc}\nWITNESS:  {cw}\nFAULT_SLICE: {compute_fault_slice(node, instr.reg)}\nPINNED_TEST: {auto_pin_witness_test(node, cw, 'DIV_BY_ZERO')}\nREPAIR_HOLE:\n  ?hole #guard_nonzero_{instr.reg.lstrip('%')}\n    IN:   [{toks[1]}: Int64]\n    MUST: GUARD ({toks[1]} != 0) ELSE RET Rejected(0)", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), inv_consumed_by_loop
 +                hit_ov = prover.check_sat(hyps, z3.Not(z3.BVSDivNoOverflow(a, b)))
 +                if hit_ov is not None: return [], _fail_safety("SMT_ARITH_OVERFLOW_CHECK", "Int64 DIV overflow (INT64_MIN / -1, trap 1005)", reg_desc, hit_ov[0], instr.reg), inv_consumed_by_loop
 +                env2 = dict(env); env2[instr.reg] = a / b; new_paths.append((env2, hyps))
@@ -2254,10 +2870,14 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                # Exact Euclidean scaled division axiomatization in QF_LIA when prod is linear!
 -                if prod.free_symbols and sp.Poly(prod, *sorted(prod.free_symbols, key=lambda s: s.name)).total_degree() > 1:
 -                    raise SMTUnknownError(f"Non-linear DMUL product '{prod}'; use constant decimal factor or TIER: FUZZ_100K")
--                prod_nonneg = _check_sat_with_disjunctions(assum + [(prod, "=", prod - sp.Integer(dec_factor - 1)))
+-                prod_nonneg = _check_sat_with_disjunctions(assum + [(prod, "<", sp.Integer(0))], int_vars) is None
+-                if prod_nonneg:
+-                    assum2.append((sp.Integer(dec_factor) * q_sym, "<=", prod))
+-                    assum2.append((sp.Integer(dec_factor) * q_sym, ">=", prod - sp.Integer(dec_factor - 1)))
 -                    assum2.append((q_sym, ">=", sp.Integer(0)))
 -                else:
--                    assum2.append((sp.Integer(dec_factor) * q_sym, "=", prod - sp.Integer(dec_factor - 1)))
+-                    assum2.append((sp.Integer(dec_factor) * q_sym, "<=", prod + sp.Integer(dec_factor - 1)))
+-                    assum2.append((sp.Integer(dec_factor) * q_sym, ">=", prod - sp.Integer(dec_factor - 1)))
 -                new_paths.append((env2, assum2))
 -            elif op in ("DIV", "DDIV"):
 +                a, oa = _bv64_checked_expr(prep(toks[0]), env); b, ob = _bv64_checked_expr(prep(toks[1]), env)
@@ -2265,10 +2885,10 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                if err_r is not None: return [], err_r, inv_consumed_by_loop
 +                prod128 = z3.SignExt(64, a) * z3.SignExt(64, b)
 +                lo_prod = z3.BitVecVal(BV64_MIN_VAL * dec_factor - (dec_factor - 1), 128); hi_prod = z3.BitVecVal(BV64_MAX_VAL * dec_factor + (dec_factor - 1), 128)
-+                hit_ov = prover.check_sat(hyps, z3.Or(prod128  hi_prod))
-+                if hit_ov is not None: return [], _fail_safety("SMT_ARITH_OVERFLOW_CHECK", f"Decimal DMUL quotient overflows Int64", reg_desc, hit_ov[0], instr.reg), inv_consumed_by_loop
++                hit_ov = prover.check_sat(hyps, z3.Or(prod128 < lo_prod, prod128 > hi_prod))
++                if hit_ov is not None: return [], _fail_safety("SMT_ARITH_OVERFLOW_CHECK", f"Decimal<{dec_scale}> DMUL quotient overflows Int64", reg_desc, hit_ov[0], instr.reg), inv_consumed_by_loop
 +                q64 = prover.fresh_bv64(f"dmul_{instr.reg.lstrip('%')}"); d128 = z3.BitVecVal(dec_factor, 128); r128 = prod128 - z3.SignExt(64, q64) * d128
-+                div_ax = z3.And(z3.Implies(prod128 >= 0, z3.And(r128 >= 0, r128  -d128)))
++                div_ax = z3.And(z3.Implies(prod128 >= 0, z3.And(r128 >= 0, r128 < d128)), z3.Implies(prod128 < 0, z3.And(r128 <= 0, r128 > -d128)))
 +                env2 = dict(env); env2[instr.reg] = q64; new_paths.append((env2, hyps + [div_ax]))
 +            elif op == "DDIV":
                  toks = [t.strip() for t in args.strip("[]").split(",")]
@@ -2291,30 +2911,38 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                    return [], int_vars, obligations_checked, SMTProofResult(node.name, node_hash, engine_name, "REJECTED", obligations_checked, delta, export_smtlib2(node, type_map, assum, (den, "==", sp.Integer(0)))), inv_consumed_by_loop
 -                q_sym = sp.Symbol(f"_div_{instr.reg.lstrip('%')}", integer=True)
 -                env2, assum2 = dict(env), list(assum); env2[instr.reg] = q_sym
--                num_nonneg = _check_sat_with_disjunctions(assum + [(num, "=", sp.Integer(0)), (q_sym, " 0:
+-                num_nonneg = _check_sat_with_disjunctions(assum + [(num, "<", sp.Integer(0))], int_vars) is None
+-                den_pos = _check_sat_with_disjunctions(assum + [(den, "<=", sp.Integer(0))], int_vars) is None
+-                if num_nonneg and den_pos:
+-                    assum2.extend([(q_sym, ">=", sp.Integer(0)), (q_sym, "<=", num)])
+-                    if den.is_Integer and int(den) > 0:
 -                        k_val = int(den)
--                        assum2.append((sp.Integer(k_val) * q_sym, "=", num - sp.Integer(k_val - 1)))
+-                        assum2.append((sp.Integer(k_val) * q_sym, "<=", num))
+-                        assum2.append((sp.Integer(k_val) * q_sym, ">=", num - sp.Integer(k_val - 1)))
 -                new_paths.append((env2, assum2))
 +                a, oa = _bv64_checked_expr(prep(toks[0]), env); b, ob = _bv64_checked_expr(prep(toks[1]), env)
 +                err_r = _verify_safety_obs(hyps, oa + ob, reg_desc, instr.reg)
 +                if err_r is not None: return [], err_r, inv_consumed_by_loop
 +                hit_d0 = prover.check_sat(hyps, b == z3.BitVecVal(0, 64))
-+                if hit_d0 is not None: return [], _fail_safety("SMT_TOTAL_DIV_CHECK", f"Decimal DDIV by zero", reg_desc, hit_d0[0], instr.reg), inv_consumed_by_loop
++                if hit_d0 is not None: return [], _fail_safety("SMT_TOTAL_DIV_CHECK", f"Decimal<{dec_scale}> DDIV by zero", reg_desc, hit_d0[0], instr.reg), inv_consumed_by_loop
 +                num128 = z3.SignExt(64, a) * z3.BitVecVal(dec_factor, 128); b128 = z3.SignExt(64, b)
-+                abs_b = z3.If(b128 >= 0, b128, -b128); b_sh63 = b128  0, z3.Or(num128  max_b + (b128 - 1)))
-+                ov_neg = z3.And(b128  min_b + (abs_b - 1), num128  DDIV quotient overflows Int64", reg_desc, hit_ov[0], instr.reg), inv_consumed_by_loop
++                abs_b = z3.If(b128 >= 0, b128, -b128); b_sh63 = b128 << 63; min_b = -b_sh63; max_b = b_sh63 - b128
++                ov_pos = z3.And(b128 > 0, z3.Or(num128 < min_b - (b128 - 1), num128 > max_b + (b128 - 1)))
++                ov_neg = z3.And(b128 < 0, z3.Or(num128 > min_b + (abs_b - 1), num128 < max_b - (abs_b - 1)))
++                hit_ov = prover.check_sat(hyps, z3.Or(ov_pos, ov_neg))
++                if hit_ov is not None: return [], _fail_safety("SMT_ARITH_OVERFLOW_CHECK", f"Decimal<{dec_scale}> DDIV quotient overflows Int64", reg_desc, hit_ov[0], instr.reg), inv_consumed_by_loop
 +                q64 = prover.fresh_bv64(f"ddiv_{instr.reg.lstrip('%')}"); q128_s = z3.SignExt(64, q64)
 +                if z3.is_bv_value(b):
 +                    r128 = num128 - q128_s * b128
-+                    div_ax = z3.And(z3.Implies(num128 >= 0, z3.And(r128 >= 0, r128  -abs_b)))
++                    div_ax = z3.And(z3.Implies(num128 >= 0, z3.And(r128 >= 0, r128 < abs_b)), z3.Implies(num128 < 0, z3.And(r128 <= 0, r128 > -abs_b)))
 +                else:
-+                    div_ax = z3.And(z3.Implies(z3.And(num128 >= 0, b128 > 0), z3.And(q128_s >= 0, q128_s = 0, q128_s = 0, b128 = -num128)), z3.Implies(z3.And(num128  0), z3.And(q128_s = num128)))
++                    div_ax = z3.And(z3.Implies(z3.And(num128 >= 0, b128 > 0), z3.And(q128_s >= 0, q128_s <= num128)), z3.Implies(z3.And(num128 <= 0, b128 < 0), z3.And(q128_s >= 0, q128_s <= -num128)), z3.Implies(z3.And(num128 >= 0, b128 < 0), z3.And(q128_s <= 0, q128_s >= -num128)), z3.Implies(z3.And(num128 <= 0, b128 > 0), z3.And(q128_s <= 0, q128_s >= num128)))
 +                env2 = dict(env); env2[instr.reg] = q64; new_paths.append((env2, hyps + [div_ax]))
 +            elif op in ("EQ", "LT", "GT"):
 +                toks = [t.strip() for t in args.strip("[]").split(",")]; a, oa = _bv64_checked_expr(prep(toks[0]), env); b, ob = _bv64_checked_expr(prep(toks[1]), env)
 +                err_r = _verify_safety_obs(hyps, oa + ob, reg_desc, instr.reg)
 +                if err_r is not None: return [], err_r, inv_consumed_by_loop
-+                env2 = dict(env); env2[instr.reg] = z3.If((a == b) if op == "EQ" else ((a  b)), z3.BitVecVal(1, 64), z3.BitVecVal(0, 64)); new_paths.append((env2, hyps))
++                env2 = dict(env); env2[instr.reg] = z3.If((a == b) if op == "EQ" else ((a < b) if op == "LT" else (a > b)), z3.BitVecVal(1, 64), z3.BitVecVal(0, 64)); new_paths.append((env2, hyps))
 +            elif op == "BV_TO_INT":
 +                a, oa = _bv64_checked_expr(prep(args.strip("[]").strip()), env)
 +                err_r = _verify_safety_obs(hyps, oa, reg_desc, instr.reg)
@@ -2326,13 +2954,21 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                err_r = _verify_safety_obs(hyps, oa, reg_desc, instr.reg)
 +                if err_r is not None: return [], err_r, inv_consumed_by_loop
 +                scaled128 = z3.SignExt(64, a) * z3.BitVecVal(10 ** sc_d, 128)
-+                hit_ov = prover.check_sat(hyps, z3.Or(scaled128  BV128_I64_MAX))
++                hit_ov = prover.check_sat(hyps, z3.Or(scaled128 < BV128_I64_MIN, scaled128 > BV128_I64_MAX))
 +                if hit_ov is not None: return [], _fail_safety("SMT_ARITH_OVERFLOW_CHECK", f"INT_TO_DEC scale {sc_d} overflows Int64", reg_desc, hit_ov[0], instr.reg), inv_consumed_by_loop
 +                env2 = dict(env); env2[instr.reg] = z3.Extract(63, 0, scaled128); new_paths.append((env2, hyps))
              elif op == "LOOP":
                  lp = parse_loop_args(args)
 -                fuel_max = parse_steps_budget(node.budget)
--                if lp is None or fuel_max is None or fuel_max  Inductive Invariant Proof!
+-                if lp is None or fuel_max is None or fuel_max < 1:
+-                    raise SMTUnknownError("LOOP missing valid BUDGET: [Steps<=N]")
++                if lp is None or fuel_max is None or fuel_max < 1: raise SMTUnknownError("LOOP missing valid BUDGET: [Steps<=N]")
+                 state_names = [k for k, _ in lp.inits]
+-                cond_pi = _parse_ineq(prep(lp.cond))
+-                if cond_pi is None:
+-                    raise SMTUnknownError(f"LOOP WHILE condition must be relational: '{lp.cond}'")
+-
+-                # Check if SPEC.INV references loop state variables -> Inductive Invariant Proof!
 -                inv_clauses_for_loop = [c for c in node.spec.inv if any(re.search(rf"\b{re.escape(sn)}\b", c) for sn in state_names)]
 -                if inv_clauses_for_loop:
 -                    inv_consumed_by_loop = True
@@ -2380,7 +3016,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                    c_init, c_init_obs = _bv64_checked_bool(prep(lp.cond), init_env)
 +                    err_ci = _verify_safety_obs(hyps, c_init_obs, reg_desc, instr.reg)
 +                    if err_ci is not None: return [], err_ci, True
-+                    hit_db = prover.check_sat(hyps + [c_init], z3.Or(d_init  z3.BitVecVal(fuel_max, 128)))
++                    hit_db = prover.check_sat(hyps + [c_init], z3.Or(d_init < z3.BitVecVal(0, 128), d_init > z3.BitVecVal(fuel_max, 128)))
 +                    if hit_db is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_LOOP_DECREASES_BOUND_CHECK\nWITNESS:  {hit_db[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), True
 +                    sym_state = {sn: prover.fresh_bv64(f"lp_{sn}") for sn in state_names}; loop_env = {**env, **sym_state}
 +                    inv_hyps = [_bv128_spec_bool(prep(ir), loop_env) for ir in inv_for_loop]
@@ -2409,8 +3045,31 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                                    )
 -                                    return [], int_vars, obligations_checked, SMTProofResult(node.name, node_hash, engine_name, "REJECTED", obligations_checked, delta, export_smtlib2(node, type_map, assum + inv_assums + cond_assum, (nl, nop, nr))), True
 -
--                    # 3) Exit State (guaranteed reachable within  z3.BitVecVal(0, 128), d_nxt >= z3.BitVecVal(0, 128), d_nxt  64:
--                        raise SMTUnknownError(f"LOOP with Steps 64 requires an explicit loop INV: clause for inductive SMT proof")
+-                    # 3) Exit State (guaranteed reachable within <= Steps fuel): INV(V) AND NOT WHILE(V)
+-                    exit_negs = _negate_ineq(_sym_parse(cond_pi[0], loop_env), cond_pi[1], _sym_parse(cond_pi[2], loop_env))
+-                    y_sym = _sym_parse(prep(lp.yield_expr), loop_env)
+-                    for ex_ineq in exit_negs:
+-                        env2 = dict(env); env2[instr.reg] = y_sym
+-                        new_paths.append((env2, assum + inv_assums + [ex_ineq]))
++                        nbv, nobs = _bv64_checked_expr(prep(snext), loop_env)
++                        err_no = _verify_safety_obs(step_hyps, nobs, reg_desc, instr.reg)
++                        if err_no is not None: return [], err_no, True
++                        step_env[sn] = nbv
++                    for ic, inv_raw in enumerate(inv_for_loop):
++                        hit_s = prover.check_sat(step_hyps, z3.Not(_bv128_spec_bool(prep(inv_raw), step_env)), extra_vars=sym_state)
++                        if hit_s is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_LOOP_INV_STEP_CHECK\nWITNESS:  {hit_s[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), True
++                    d_cur = _bv128_spec_term(dec_expr_s, loop_env); d_nxt = _bv128_spec_term(dec_expr_s, step_env)
++                    hit_dec = prover.check_sat(step_hyps, z3.Not(z3.And(d_cur > z3.BitVecVal(0, 128), d_nxt >= z3.BitVecVal(0, 128), d_nxt < d_cur)), extra_vars=sym_state)
++                    if hit_dec is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_LOOP_DECREASES_STEP_CHECK\nWITNESS:  {hit_dec[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), True
++                    exit_hyps = hyps + inv_hyps + [z3.Not(cond_b)]
++                    ybv, yobs = _bv64_checked_expr(prep(lp.yield_expr), loop_env)
++                    err_yo = _verify_safety_obs(exit_hyps, yobs, reg_desc, instr.reg)
++                    if err_yo is not None: return [], err_yo, True
++                    env2 = dict(env); env2[instr.reg] = ybv; new_paths.append((env2, exit_hyps))
+                 else:
+-                    # Bounded Exact Symbolic Unrolling up to fuel_max (proving termination & POST on every exit!)
+-                    if fuel_max > 64:
+-                        raise SMTUnknownError(f"LOOP with Steps<={fuel_max} > 64 requires an explicit loop INV: clause for inductive SMT proof")
 -                    cur_state = {sn: _sym_parse(prep(sinit), env) for sn, sinit in lp.inits}
 -                    cur_assum = list(assum)
 -                    unroll_exits = []
@@ -2433,16 +3092,199 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                        # Branch 2: continue (cond holds)
 -                        w_cont = _check_sat_with_disjunctions(cur_assum + [(cl, cop, cr)], int_vars)
 -                        if w_cont is None:
--                            break  # Mathematically proved to terminate in =", e2)]), (eb, assum + [(e2, ">=", e1)])])
+-                            break  # Mathematically proved to terminate in <= step_i steps!
++                        for ic, inv_raw in enumerate(inv_for_loop):
++                            hit_ui = prover.check_sat(cur_hyps, z3.Not(_bv128_spec_bool(prep(inv_raw), le)))
++                            if hit_ui is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_LOOP_INV_UNROLL_CHECK\nWITNESS:  {hit_ui[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), True
++                        cb, cobs = _bv64_checked_bool(prep(lp.cond), le)
++                        err_c = _verify_safety_obs(cur_hyps, cobs, reg_desc, instr.reg)
++                        if err_c is not None: return [], err_c, inv_consumed_by_loop
++                        ex_hyps = cur_hyps + [z3.Not(cb)]
++                        if prover.check_sat(ex_hyps) is not None:
++                            ybv, yobs = _bv64_checked_expr(prep(lp.yield_expr), le)
++                            err_y = _verify_safety_obs(ex_hyps, yobs, reg_desc, instr.reg)
++                            if err_y is not None: return [], err_y, inv_consumed_by_loop
++                            env_ex = dict(env); env_ex[instr.reg] = ybv; new_paths.append((env_ex, ex_hyps))
++                        cont_hyps = cur_hyps + [cb]; hit_cont = prover.check_sat(cont_hyps)
++                        if hit_cont is None: break
+                         if step_i == fuel_max:
+-                            # Fuel exhausted while WHILE condition STILL holds!
+-                            delta = (
+-                                f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\n"
+-                                f"STAGE:    SMT_LOOP_FUEL_EXHAUSTION_CHECK ({engine_name})\n"
+-                                f"VIOLATED: LOOP can exceed BUDGET [Steps<={fuel_max}] (still active at step {fuel_max})\n"
+-                                f"WITNESS:  { {k: w_cont[k] for k in int_vars if k in w_cont} }\n"
+-                                f"FIX_HINT: Tighten PRE: bounds or increase BUDGET: [Steps<=N]"
+-                            )
+-                            return [], int_vars, obligations_checked + 1, SMTProofResult(node.name, node_hash, engine_name, "REJECTED", obligations_checked + 1, delta, export_smtlib2(node, type_map, cur_assum + [(cl, cop, cr)])), False
+-                        cur_assum = cur_assum + [(cl, cop, cr)]
+-                        cur_state = {sn: _sym_parse(prep(snext), le) for sn, snext in lp.steps}
+-                    new_paths.extend(unroll_exits)
+-            elif op == "VAL":
+-                p_args = prep(args)
+-                m_max = re.fullmatch(r"max\(([^,]+),([^)]+)\)", p_args.replace(" ", ""))
+-                m_min = re.fullmatch(r"min\(([^,]+),([^)]+)\)", p_args.replace(" ", ""))
+-                if m_max:
+-                    e1, e2 = _sym_parse(m_max.group(1), env), _sym_parse(m_max.group(2), env)
+-                    ea, eb = dict(env), dict(env); ea[instr.reg], eb[instr.reg] = e1, e2
+-                    new_paths.extend([(ea, assum + [(e1, ">=", e2)]), (eb, assum + [(e2, ">=", e1)])])
 -                elif m_min:
 -                    e1, e2 = _sym_parse(m_min.group(1), env), _sym_parse(m_min.group(2), env)
 -                    ea, eb = dict(env), dict(env); ea[instr.reg], eb[instr.reg] = e1, e2
--                    new_paths.extend([(ea, assum + [(e1, "=", e2)]), (eb, assum + [(e2, ">=", e1)])])
+-                    new_paths.extend([(ea, assum + [(e1, "<=", e2)]), (eb, assum + [(e2, "<=", e1)])])
+-                else:
+-                    env2 = dict(env); env2[instr.reg] = _sym_parse(p_args, env); new_paths.append((env2, assum))
++                            cw = {k: hit_cont[0][k] for k in prover.int_vars if k in hit_cont[0]}
++                            return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_LOOP_FUEL_EXHAUSTION_CHECK ({engine_name})\nWITNESS:  {cw}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), inv_consumed_by_loop
++                        nxt_state = {}
++                        for sn, snext in lp.steps:
++                            nbv, nobs = _bv64_checked_expr(prep(snext), le)
++                            err_n = _verify_safety_obs(cont_hyps, nobs, reg_desc, instr.reg)
++                            if err_n is not None: return [], err_n, inv_consumed_by_loop
++                            nxt_state[sn] = nbv
++                        cur_state = nxt_state; cur_hyps = cont_hyps
+             elif op == "CONSTRUCT":
+-                # HIGHER_ORDER_SMT_P13
+                 m_u = re.match(r"^(#[A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)(?:\((.*)\))?$", args)
+-                m_rec = re.match(r"^(#[A-Za-z_][A-Za-z0-9_]*)\s*\[(.*)\]$", args)
+-                env2 = dict(env)
++                m_rec = re.match(r"^(#[A-Za-z_][A-Za-z0-9_]*)\s*\[(.*)\]$", args); env2 = dict(env)
+                 if m_u:
+-                    pay = _sym_parse(m_u.group(3), env) if (m_u.group(3) and m_u.group(3).strip()) else sp.Integer(0)
++                    if m_u.group(3) and m_u.group(3).strip():
++                        pay, pobs = _bv64_checked_expr(prep(m_u.group(3)), env)
++                        err_p = _verify_safety_obs(hyps, pobs, reg_desc, instr.reg)
++                        if err_p is not None: return [], err_p, inv_consumed_by_loop
++                    else: pay = z3.BitVecVal(0, 64)
+                     env2[f"__union_{instr.reg}"] = (m_u.group(2), pay); env2[instr.reg] = pay
+                 elif m_rec:
+                     rmap = {}
+@@ -913,533 +865,465 @@
+                             if f"__rec_{fv}" in env: rmap[fk] = env[f"__rec_{fv}"]
+                             elif fv.startswith('"') and fv.endswith('"'): rmap[fk] = ("__STR__", fv[1:-1])
+                             else:
+-                                try: rmap[fk] = _sym_parse(fv, env)
+-                                except SMTUnknownError: rmap[fk] = sp.Symbol(f"_fld_{instr.reg.lstrip('%')}_{fk}", integer=True)
++                                try:
++                                    fbv, fobs = _bv64_checked_expr(prep(fv), env)
++                                    err_f = _verify_safety_obs(hyps, fobs, reg_desc, instr.reg)
++                                    if err_f is not None: return [], err_f, inv_consumed_by_loop
++                                    rmap[fk] = fbv
++                                except SMTUnknownError: rmap[fk] = prover.fresh_bv64(f"fld_{fk}")
+                     env2[f"__rec_{instr.reg}"] = rmap
+-                    def _first_sym(d):
+-                        for _v in d.values():
+-                            if isinstance(_v, dict):
+-                                _r = _first_sym(_v)
+-                                if _r is not None: return _r
+-                            elif isinstance(_v, sp.Expr):
+-                                return _v
+-                        return None
+-                    env2[instr.reg] = _first_sym(rmap) or sp.Symbol(f"_rec_{instr.reg.lstrip('%')}", integer=True)
++                    env2[instr.reg] = next((v for v in rmap.values() if isinstance(v, z3.BitVecRef)), prover.fresh_bv64("rec"))
+                 elif args.startswith("Map["):
+-                    inner = args[args.find("[") + 1 : args.rfind("]")]
+-                    md = {}
++                    inner = args[args.find("[") + 1 : args.rfind("]")]; md = {}
+                     for kv in inner.split(","):
+                         if ":" in kv:
+-                            mk, mv = kv.split(":", 1)
+-                            md[mk.strip()] = _sym_parse(mv.strip(), env)
+-                    env2[f"__map_{instr.reg}"] = md
+-                    env2[instr.reg] = sp.Integer(len(md))
++                            mk, mv = kv.split(":", 1); vbv, vobs = _bv64_checked_expr(prep(mv.strip()), env)
++                            err_m = _verify_safety_obs(hyps, vobs, reg_desc, instr.reg)
++                            if err_m is not None: return [], err_m, inv_consumed_by_loop
++                            md[mk.strip()] = vbv
++                    env2[f"__map_{instr.reg}"] = md; env2[instr.reg] = z3.BitVecVal(len(md), 64)
+                 elif not args.startswith("Fill"):
+-                    inner = args[args.find("[") + 1 : args.rfind("]")] if "[" in args else args
+-                    env2[f"__slice_{instr.reg}"] = [_sym_parse(e.strip(), env) for e in inner.split(",") if e.strip()]
+-                new_paths.append((env2, assum))
++                    inner = args[args.find("[") + 1 : args.rfind("]")] if "[" in args else args; sl_items = []
++                    for e_it in inner.split(","):
++                        if e_it.strip():
++                            ebv, eobs = _bv64_checked_expr(prep(e_it.strip()), env)
++                            err_e = _verify_safety_obs(hyps, eobs, reg_desc, instr.reg)
++                            if err_e is not None: return [], err_e, inv_consumed_by_loop
++                            sl_items.append(ebv)
++                    env2[f"__slice_{instr.reg}"] = sl_items; env2[instr.reg] = z3.BitVecVal(len(sl_items), 64)
++                else: env2[instr.reg] = prover.fresh_bv64("fill")
++                new_paths.append((env2, hyps))
+             elif op == "PROJECT":
+-                toks = [t.strip() for t in args.strip("[]").split(",")]
+-                env2 = dict(env); rec, sl = env.get(f"__rec_{toks[0]}"), env.get(f"__slice_{toks[0]}")
++                toks = [t.strip() for t in args.strip("[]").split(",")]; env2 = dict(env)
++                rec, sl = env.get(f"__rec_{toks[0]}"), env.get(f"__slice_{toks[0]}")
+                 if isinstance(rec, dict) and toks[1] in rec:
+                     val_f = rec[toks[1]]
+-                    if isinstance(val_f, dict):
+-                        env2[f"__rec_{instr.reg}"] = val_f
+-                        env2[instr.reg] = sp.Symbol(f"_rec_{instr.reg.lstrip('%')}", integer=True)
+-                    elif isinstance(val_f, tuple) and val_f[0] == "__STR__":
+-                        env2[f"__str_{instr.reg}"] = val_f[1]
+-                        env2[instr.reg] = sp.Integer(len(val_f[1].encode("utf-8")))
+-                    else:
+-                        env2[instr.reg] = val_f
++                    if isinstance(val_f, dict): env2[f"__rec_{instr.reg}"] = val_f; env2[instr.reg] = next((v for v in val_f.values() if isinstance(v, z3.BitVecRef)), prover.fresh_bv64("rec"))
++                    elif isinstance(val_f, tuple) and val_f[0] == "__STR__": env2[f"__str_{instr.reg}"] = val_f[1]; env2[instr.reg] = z3.BitVecVal(len(val_f[1].encode("utf-8")), 64)
++                    else: env2[instr.reg] = val_f
+                 elif isinstance(sl, list) and toks[1].isdigit() and int(toks[1]) < len(sl): env2[instr.reg] = sl[int(toks[1])]
+-                else: env2[instr.reg] = sp.Symbol(f"_opaque_{instr.reg.lstrip('%')}", integer=True)
+-                new_paths.append((env2, assum))
++                else: env2[instr.reg] = prover.fresh_bv64("proj")
++                new_paths.append((env2, hyps))
+             elif op == "MATCH":
+                 tgt_r, arms = parse_match_arms(args); u_val = env.get(f"__union_{tgt_r}")
+                 if isinstance(u_val, tuple) and arms:
+-                    vtag, vpay = u_val; env2 = dict(env); matched = False
+-                    added_mp = False
++                    vtag, vpay = u_val; matched = False
+                     for pat, bv, aexpr in arms:
+                         if pat == vtag or pat == "_":
+                             le = dict(env)
+                             if bv: le[bv] = vpay
+-                            mm_max = re.fullmatch(r"max\(([^,]+),([^)]+)\)", aexpr.replace(" ", ""))
+-                            mm_min = re.fullmatch(r"min\(([^,]+),([^)]+)\)", aexpr.replace(" ", ""))
+-                            if mm_max:
+-                                e1, e2 = _sym_parse(mm_max.group(1), le), _sym_parse(mm_max.group(2), le)
+-                                ea, eb = dict(env), dict(env); ea[instr.reg], eb[instr.reg] = e1, e2
+-                                new_paths.extend([(ea, assum + [(e1, ">=", e2)]), (eb, assum + [(e2, ">=", e1)])])
 -                                added_mp = True
 -                            elif mm_min:
 -                                e1, e2 = _sym_parse(mm_min.group(1), le), _sym_parse(mm_min.group(2), le)
 -                                ea, eb = dict(env), dict(env); ea[instr.reg], eb[instr.reg] = e1, e2
--                                new_paths.extend([(ea, assum + [(e1, " 1 else "[]"
+-                                new_paths.extend([(ea, assum + [(e1, "<=", e2)]), (eb, assum + [(e2, "<=", e1)])])
+-                                added_mp = True
+-                            else:
+-                                env2[instr.reg] = _sym_parse(aexpr, le)
+-                            matched = True; break
+-                    if not added_mp:
+-                        if not matched: env2[instr.reg] = sp.Symbol(f"_match_{instr.reg.lstrip('%')}", integer=True)
+-                        new_paths.append((env2, assum))
++                            abv, aobs = _bv64_checked_expr(prep(aexpr), le)
++                            err_a = _verify_safety_obs(hyps, aobs, reg_desc, instr.reg)
++                            if err_a is not None: return [], err_a, inv_consumed_by_loop
++                            env2 = dict(env); env2[instr.reg] = abv; new_paths.append((env2, hyps)); matched = True; break
++                    if not matched: env2 = dict(env); env2[instr.reg] = prover.fresh_bv64("match"); new_paths.append((env2, hyps))
+                 elif arms:
+                     for pat, bv, aexpr in arms:
+-                        env2 = dict(env)
+-                        if bv: env2[bv] = sp.Symbol(f"_arm_{instr.reg.lstrip('%')}_{bv}", integer=True)
+-                        env2[instr.reg] = _sym_parse(aexpr, env2); new_paths.append((env2, list(assum)))
+-                else:
+-                    env2 = dict(env); env2[instr.reg] = sp.Symbol(f"_match_{instr.reg.lstrip('%')}", integer=True); new_paths.append((env2, assum))
+-            elif op == "SPAWN" and args.split()[0].startswith("#"):
++                        le = dict(env)
++                        if bv: le[bv] = prover.fresh_bv64(f"arm_{bv}")
++                        abv, aobs = _bv64_checked_expr(prep(aexpr), le)
++                        err_a = _verify_safety_obs(hyps, aobs, reg_desc, instr.reg)
++                        if err_a is not None: return [], err_a, inv_consumed_by_loop
++                        env2 = dict(env); env2[instr.reg] = abv; new_paths.append((env2, list(hyps)))
++                else: env2 = dict(env); env2[instr.reg] = prover.fresh_bv64("match"); new_paths.append((env2, hyps))
++            elif op in ("HOLE", "CALL", "SPAWN") and args.split()[0].startswith("#"):
+                 parts_c = args.split(None, 1); c_name = parts_c[0].strip()
+                 raw_args = parts_c[1].strip() if len(parts_c) > 1 else "[]"
                  inner_c = raw_args[raw_args.find("[") + 1 : raw_args.rfind("]")] if "[" in raw_args else raw_args
 -                call_exprs = [_sym_parse(prep(x.strip()), env) for x in inner_c.split(",") if x.strip()]
 -                t_sym = sp.Symbol(f"_task_{instr.reg.lstrip('%')}", integer=True)
@@ -2459,7 +3301,17 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +                env2 = dict(env); hyps2 = list(hyps); env2[instr.reg] = c_sym
 +                callee = hole_map.get(c_name) if op == "HOLE" else node_map.get(c_name)
                  if callee is not None:
--                    c_env = {hp: call_exprs[i] for i, (hp, _) in enumerate(callee.inputs) if i  0 else prep
+-                    c_env = {hp: call_exprs[i] for i, (hp, _) in enumerate(callee.inputs) if i < len(call_exprs)}
++                    if callee.proof_tier != "SMT_PROVED" or (op != "HOLE" and c_name != node.name and proved_nodes is not None and c_name not in proved_nodes):
++                        return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_ASSUME_GUARANTEE_TIER_CHECK ({engine_name})", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), inv_consumed_by_loop
++                    scalar_c_params = [(hp, ht) for hp, ht in callee.inputs if not ht.startswith("@cap#") and "Str" not in ht]
++                    c_env = {hp: call_exprs[i] for i, (hp, _) in enumerate(scalar_c_params) if i < len(call_exprs)}
+                     c_pres = list(callee.spec.pre)
+                     for hp, ht in callee.inputs:
+                         hbt = ht.split("<", 1)[0].strip()
+                         if hbt in type_map: c_pres.extend(re.sub(r"\bself\b", hp, r) for r in type_map[hbt].rules)
+                     c_dec_sc = get_node_decimal_scale(callee) if effective_domain(callee, profile) == "@finance" else 0
+                     c_prep = (lambda e, _s=c_dec_sc: rewrite_decimal_literals_to_scaled_ints(e, _s)) if c_dec_sc > 0 else prep
 +                    stg_pre = "SMT_SPAWN_PRE_CHECK" if op == "SPAWN" else ("SMT_HOLE_PRE_CHECK" if op == "HOLE" else "SMT_NODE_CALL_PRE_CHECK")
                      for h_pre in c_pres:
 -                        for atom in _split_top_level(c_prep(h_pre), "AND"):
@@ -2474,7 +3326,16 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                    t_posts: List[Tuple[sp.Expr, str, sp.Expr]] = []
 -                    c_post_env = {**c_env, "OUT": t_sym}
 -                    c_posts = list(callee.spec.post)
--                    c_obt = callee.out_type.split(" z3.BitVecVal(0, 128), r_callee >= z3.BitVecVal(0, 128), r_callee  0 else prep(e))
+-                    c_obt = callee.out_type.split("<", 1)[0].strip()
++                        hit_pre = prover.check_sat(hyps, z3.Not(_bv128_spec_bool(c_prep(h_pre), c_env)))
++                        if hit_pre is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    {stg_pre} ({engine_name})\nWITNESS:  {hit_pre[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), inv_consumed_by_loop
++                    if c_name == node.name and rec_rank_str is not None:
++                        r_caller = _bv128_spec_term(rec_rank_str, env); r_callee = _bv128_spec_term(rec_rank_str, c_env)
++                        hit_rd = prover.check_sat(hyps, z3.Not(z3.And(r_caller > z3.BitVecVal(0, 128), r_callee >= z3.BitVecVal(0, 128), r_callee < r_caller)))
++                        if hit_rd is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_RECURSION_DECREASES_CHECK\nWITNESS:  {hit_rd[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), inv_consumed_by_loop
++                    c_posts = list(callee.spec.post); c_obt = callee.out_type.split("<", 1)[0].strip()
+                     if c_obt in type_map: c_posts.extend(re.sub(r"\bself\b", "OUT", r) for r in type_map[c_obt].rules)
+-                    _cp_post = (lambda e, _s=(get_node_decimal_scale(callee) if effective_domain(callee, profile) == "@finance" else 0): rewrite_decimal_literals_to_scaled_ints(e, _s) if _s > 0 else prep(e))
 +                    t_post_bools = []
                      for h_post in c_posts:
 -                        out_v, prop_s = "OUT", _cp_post(h_post)
@@ -2608,7 +3469,13 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                env2, assum2 = dict(env), list(assum); env2[instr.reg] = c_sym
 -                callee = hole_map.get(c_name) if op == "HOLE" else node_map.get(c_name)
 -                if callee is not None:
--                    c_env = {hp: call_exprs[i] for i, (hp, _) in enumerate(callee.inputs) if i  0 else prep
+-                    c_env = {hp: call_exprs[i] for i, (hp, _) in enumerate(callee.inputs) if i < len(call_exprs)}
+-                    c_pres = list(callee.spec.pre)
+-                    for hp, ht in callee.inputs:
+-                        hbt = ht.split("<", 1)[0].strip()
+-                        if hbt in type_map: c_pres.extend(re.sub(r"\bself\b", hp, r) for r in type_map[hbt].rules)
+-                    c_dec_sc = get_node_decimal_scale(callee) if effective_domain(callee, profile) == "@finance" else 0
+-                    c_prep = (lambda e, _s=c_dec_sc: rewrite_decimal_literals_to_scaled_ints(e, _s)) if c_dec_sc > 0 else prep
 -                    for h_pre in c_pres:
 -                        for atom in _split_top_level(c_prep(h_pre), "AND"):
 -                            parsed = _parse_ineq(atom)
@@ -2622,7 +3489,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                                        return [], int_vars, obligations_checked, SMTProofResult(node.name, node_hash, engine_name, "REJECTED", obligations_checked, delta, export_smtlib2(node, type_map, assum, (nl, no, nr))), inv_consumed_by_loop
 -                    c_post_env = {**c_env, "OUT": c_sym}
 -                    c_posts = list(callee.spec.post)
--                    c_obt = callee.out_type.split(" 0 else prep(e))
+-                    c_obt = callee.out_type.split("<", 1)[0].strip()
+-                    if c_obt in type_map: c_posts.extend(re.sub(r"\bself\b", "OUT", r) for r in type_map[c_obt].rules)
+-                    _cp_post = (lambda e, _s=(get_node_decimal_scale(callee) if effective_domain(callee, profile) == "@finance" else 0): rewrite_decimal_literals_to_scaled_ints(e, _s) if _s > 0 else prep(e))
 -                    for h_post in c_posts:
 -                        out_v, prop_s = "OUT", _cp_post(h_post)
 -                        if "=>" in prop_s:
@@ -2638,7 +3507,38 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                env2 = dict(env)
 -                bs = sp.Symbol(f"_cmp_{instr.reg.lstrip('%')}", integer=True)
 -                env2[instr.reg] = bs
--                new_paths.append((env2, assum + [(bs, ">=", sp.Integer(0)), (bs, "= 2 and toks[1].startswith("#") and toks[1] in node_map:
+-                new_paths.append((env2, assum + [(bs, ">=", sp.Integer(0)), (bs, "<=", sp.Integer(1))]))
+-            elif op == "STATE_DELTA":
+-                toks = [t.strip() for t in args.strip("[]").split(",")]; env2 = dict(env)
+-                if len(toks) == 2: env2[instr.reg] = _sym_parse(toks[0], env) + _sym_parse(toks[1], env)
+-                new_paths.append((env2, assum))
++                toks = [t.strip() for t in args.strip("[]").split(",")]; pkey = f"__pslot_{toks[0]}"
++                dv_e, dobs = _bv64_checked_expr(prep(toks[1]), env)
++                err_d = _verify_safety_obs(hyps, dobs, reg_desc, instr.reg)
++                if err_d is not None: return [], err_d, inv_consumed_by_loop
++                cur = env.get(pkey, z3.BitVecVal(0, 64))
++                hit_ov = prover.check_sat(hyps, z3.Not(z3.And(z3.BVAddNoOverflow(cur, dv_e, True), z3.BVAddNoUnderflow(cur, dv_e))))
++                if hit_ov is not None: return [], _fail_safety("SMT_ARITH_OVERFLOW_CHECK", "PERSIST_DELTA Int64 overflow", reg_desc, hit_ov[0], instr.reg), inv_consumed_by_loop
++                nxt = cur + dv_e; env2 = dict(env); env2[pkey] = nxt; env2[instr.reg] = nxt; new_paths.append((env2, hyps))
+             elif op == "UPDATE_LINEAR":
+                 toks = [t.strip() for t in args.strip("[]").split(",")]; sl = env.get(f"__slice_{toks[0]}"); mp = env.get(f"__map_{toks[0]}"); env2 = dict(env)
+-                if isinstance(mp, dict) and len(toks) == 3:
+-                    mp2 = dict(mp); mp2[toks[1]] = _sym_parse(toks[2], env); env2[f"__map_{instr.reg}"] = mp2; env2[instr.reg] = sp.Integer(len(mp2))
+-                elif isinstance(sl, list) and toks[1].isdigit() and int(toks[1]) < len(sl):
+-                    sl2 = list(sl); sl2[int(toks[1])] = _sym_parse(toks[2], env); env2[f"__slice_{instr.reg}"] = sl2
+-                new_paths.append((env2, assum))
++                vbv, vobs = _bv64_checked_expr(prep(toks[2]), env)
++                err_v = _verify_safety_obs(hyps, vobs, reg_desc, instr.reg)
++                if err_v is not None: return [], err_v, inv_consumed_by_loop
++                if isinstance(mp, dict) and len(toks) == 3: mp2 = dict(mp); mp2[toks[1]] = vbv; env2[f"__map_{instr.reg}"] = mp2; env2[instr.reg] = z3.BitVecVal(len(mp2), 64)
++                elif isinstance(sl, list) and toks[1].isdigit() and int(toks[1]) < len(sl): sl2 = list(sl); sl2[int(toks[1])] = vbv; env2[f"__slice_{instr.reg}"] = sl2; env2[instr.reg] = z3.BitVecVal(len(sl2), 64)
++                else: env2[instr.reg] = prover.fresh_bv64("upd")
++                new_paths.append((env2, hyps))
+             elif op in ("MAP", "PAR_MAP"):
+-                toks = [t.strip() for t in args.strip("[]").split(",")]; sl = env.get(f"__slice_{toks[0]}"); env2 = dict(env); assum2 = list(assum)
++                toks = [t.strip() for t in args.strip("[]").split(",")]; sl = env.get(f"__slice_{toks[0]}"); env2 = dict(env); hyps2 = list(hyps)
+                 if isinstance(sl, list):
+                     if len(toks) >= 2 and toks[1].startswith("#") and toks[1] in node_map:
                          fn_nd = node_map[toks[1]]
 -                        p_name = fn_nd.inputs[0][0]
 -                        mapped = []
@@ -2696,7 +3596,8 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 -                        th = _sym_parse(toks[1], env); kept = []
 +                        fn_nd = node_map[toks[1]]; p_name = fn_nd.inputs[0][0]; kept = []
                          for el in sl:
--                            if _check_sat_with_disjunctions(assum + [(el, "", th)], int_vars) is not None: kept.append(sp.Integer(0))
+-                            if _check_sat_with_disjunctions(assum + [(el, "<=", th)], int_vars) is None: kept.append(el)
+-                            elif _check_sat_with_disjunctions(assum + [(el, ">", th)], int_vars) is not None: kept.append(sp.Integer(0))
 +                            for h_pre in fn_nd.spec.pre:
 +                                hit_hp = prover.check_sat(hyps, z3.Not(_bv128_spec_bool(prep(h_pre), {p_name: el})))
 +                                if hit_hp is not None: return [], SMTProofResult(node.name, node_hash, engine_name, "REJECTED", prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    SMT_HIGHER_ORDER_PRE_CHECK\nWITNESS:  {hit_hp[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier="SMT_PROVED"), inv_consumed_by_loop
@@ -2888,17 +3789,68 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +    tier_label = node.proof_tier; int_params = [p for p, t in node.inputs if _is_int_like_type(t, type_map)]
 +    pre_clauses = list(node.spec.pre)
 +    for p, t in node.inputs:
-+        bt = t.split("" in raw_p:
++        bt = t.split("<", 1)[0].strip()
++        if bt in type_map: pre_clauses.extend(re.sub(r"\bself\b", p, r) for r in type_map[bt].rules)
++    prover = _CapsuleZ3Prover(int_params, pre_clauses)
++    try:
++        if prover.check_sat([_bv128_spec_bool(pc, prover.param_bvs) for pc in pre_clauses]) is None:
++            return SMTProofResult(node.name, node_hash, "Z3-QF_BV+FUZZ_5K", "REJECTED", 1, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", "", proof_tier=tier_label)
++    except (SMTUnknownError, SMTTimeoutError): pass
++    rng = random.Random(20261211); boundary = [-1000, -100, -10, -2, -1, 0, 1, 2, 5, 10, 50, 100, 500, 1000, 10000]
++    post_clauses = list(node.spec.post) + list(node.spec.inv); obt = node.out_type.split("<", 1)[0].strip()
++    if obt in type_map: post_clauses.extend(re.sub(r"\bself\b", "OUT", r) for r in type_map[obt].rules)
++    checked = 0
++    for trial in range(num_samples):
++        vec = [rng.choice(boundary) if trial < 500 else rng.randint(-10000, 10000) for _ in int_params]
++        env_pre = {p: vec[i] for i, p in enumerate(int_params)}
++        ok_pre = True
++        for pc in pre_clauses:
++            try:
++                if not bool(_eval_concrete_expr(pc, env_pre)): ok_pre = False; break
++            except Exception: ok_pre = False; break
++        if not ok_pre: continue
++        checked += 1; st, out_val = eval_node_concrete(node, vec, node_map, hole_map, fill_map, profile=profile)
++        if st in ("ERR_DIV_ZERO", "ERR_ARITH_OVERFLOW", "ERR_FUEL_EXHAUSTED", "ERR_SHIFT_OOB"):
++            return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: {st}", "", proof_tier=tier_label)
++        if st != "OK": continue
++        for raw_p in post_clauses:
++            out_v, prop = "OUT", raw_p
++            if "=>" in raw_p:
 +                lh, rh = raw_p.split("=>", 1); mb = re.search(r"\(([a-zA-Z_][a-zA-Z0-9_]*)\)", lh)
 +                if mb: out_v = mb.group(1)
 +                prop = rh.strip()
 +            if not bool(_eval_concrete_expr(prop, {**env_pre, "OUT": out_val, out_v: out_val})):
 +                return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_BOUNDED_CHECK\nVIOLATED: ({prop})", "", proof_tier=tier_label)
-+    if checked  SMTProofResult:
++    if checked < MIN_FUZZ_VALID_SAMPLES:
++        return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "REJECTED", checked, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    FUZZ_INSUFFICIENT_SAMPLES", "", proof_tier=tier_label)
++    return SMTProofResult(node.name, node_hash, "FUZZ_BOUNDED_5K", "FUZZ_BOUNDED_5K_OK", checked, None, "", proof_tier=tier_label, tests_passed=len(node.spec.tests))
++
++def verify_node_smt(node, holes_by_name=None, types_by_name=None, nodes_by_name=None, fills_by_name=None, target_kind="@node", profile="@core", proved_nodes=None) -> SMTProofResult:
 +    hole_map, type_map, node_map, fill_map = holes_by_name or {}, types_by_name or {}, nodes_by_name or {}, fills_by_name or {}
 +    node_hash = compute_node_merkle_hash(node); eff_dom = effective_domain(node, profile); theory = _node_theory_kind(node, profile)
 +    engine_name = "Z3-QF_BV" if theory == "QF_BV_INT64" else ("Z3-QF_BV-Systems" if theory == "QF_BV_SYSTEMS" else ("Z3-QF_BV-Decimal128" if theory == "QF_BV_DECIMAL" else "Interval-IEEE754"))
-+    out_bt = node.out_type.split(" 0 else p, p_rt.param_bvs) for p in node.spec.pre]) is None:
++    out_bt = node.out_type.split("<", 1)[0].strip()
++    if (profile == "@verified" or eff_dom == "@verified") and not node.spec.post and not (out_bt in type_map and type_map[out_bt].rules):
++        return SMTProofResult(node.name, node_hash, engine_name, "REJECTED", 0, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    MISSING_POST_IN_VERIFIED_CAPSULE", "", proof_tier=node.proof_tier)
+     if node.spec.tests:
+         test_err = _check_spec_test_vectors(node, node_hash, target_kind, node_map, hole_map, fill_map, profile=profile)
+-        if test_err is not None:
+-            return SMTProofResult(node.name, node_hash, engine_name, "REJECTED", len(node.spec.tests), test_err, "", proof_tier=node.proof_tier)
+-    if node.proof_tier == "FUZZ_100K":
+-        return _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map, hole_map, fill_map, profile=profile)
++        if test_err is not None: return SMTProofResult(node.name, node_hash, engine_name, "REJECTED", len(node.spec.tests), test_err, "", proof_tier=node.proof_tier)
++    if node.proof_tier in ("FUZZ_BOUNDED", "FUZZ_100K"): return _run_fuzz_tier_verification(node, node_hash, target_kind, type_map, node_map, hole_map, fill_map, profile=profile)
+     if node.proof_tier == "RUNTIME_CHECKED":
+-        return SMTProofResult(node.name, node_hash, "RUNTIME_CHECKED", "PROVED", len(node.spec.tests), None, export_smtlib2(node, type_map), proof_tier="RUNTIME_CHECKED", tests_passed=len(node.spec.tests))
+-
+-    # Multi-Theory Dispatch: QF_BV (@systems) and Directed-Rounding Intervals (@tensor)
+-    if theory == "QF_BV":
++        int_vars_rt = [pn for pn, pt in node.inputs if _is_int_like_type(pt, type_map)]
++        if node.spec.pre and theory in ("QF_BV_INT64", "QF_BV_DECIMAL"):
++            dec_s = get_node_decimal_scale(node) if theory == "QF_BV_DECIMAL" else 0
++            p_rt = _CapsuleZ3Prover(int_vars_rt, node.spec.pre, dec_s)
++            try:
++                if p_rt.check_sat([_bv128_spec_bool(rewrite_decimal_literals_to_scaled_ints(p, dec_s) if dec_s > 0 else p, p_rt.param_bvs) for p in node.spec.pre]) is None:
 +                    return SMTProofResult(node.name, node_hash, "RUNTIME_CHECKED", "REJECTED", 0, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    VACUOUS_PRE_REJECTED", "", proof_tier="RUNTIME_CHECKED")
 +            except (SMTUnknownError, SMTTimeoutError): pass
 +        return SMTProofResult(node.name, node_hash, "RUNTIME_CHECKED", "RUNTIME_CHECKED_ONLY", 0, None, "", proof_tier="RUNTIME_CHECKED", tests_passed=len(node.spec.tests))
@@ -2919,7 +3871,26 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +    int_vars = [pname for pname, ptype in node.inputs if _is_int_like_type(ptype, type_map)]
 +    all_pre = list(node.spec.pre)
 +    for pname, ptype in node.inputs:
-+        bt = ptype.split("" in prop_s:
++        bt = ptype.split("<", 1)[0].strip()
++        if bt in type_map: all_pre.extend(re.sub(r"\bself\b", pname, r) for r in type_map[bt].rules)
++    prover = _CapsuleZ3Prover(int_vars, all_pre, dec_scale)
+     try:
+-        paths, int_vars, obligations_checked, early_fail, inv_consumed = _symbolic_execute_node(node, type_map, hole_map, node_map, target_kind, engine_name, node_hash, profile=profile)
++        exits, early_fail, inv_consumed = _execute_qfbv_capsule(node, prover, type_map, hole_map, node_map, proved_nodes, target_kind, engine_name, node_hash, profile=profile)
+         if early_fail is not None: return early_fail
+-        m_ret = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", node.ret_expr.strip())
+-        ret_val_str = prep(m_ret.group(1).strip() if m_ret else node.ret_expr.strip())
+         all_obs = [("POST", i, p) for i, p in enumerate(node.spec.post)]
+-        if not inv_consumed:
+-            all_obs += [("INV", i, p) for i, p in enumerate(node.spec.inv)]
+-        out_bt = node.out_type.split("<", 1)[0].strip()
+-        if out_bt in type_map:
+-            for r_idx, r in enumerate(type_map[out_bt].rules): all_obs.append((f"TYPE_RULE({out_bt})", r_idx, re.sub(r"\bself\b", "OUT", r)))
++        if not inv_consumed: all_obs += [("INV", i, p) for i, p in enumerate(node.spec.inv)]
++        if out_bt in type_map: all_obs.extend((f"TYPE_RULE({out_bt})", r_idx, re.sub(r"\bself\b", "OUT", r)) for r_idx, r in enumerate(type_map[out_bt].rules))
+         for ck, ic, rc in all_obs:
+-            out_v, prop_s = "OUT", prep(rc.strip())
+-            if "=>" in prop_s:
 -                lh, rh = prop_s.split("=>", 1); mb = re.search(r"\(([a-zA-Z_][a-zA-Z0-9_]*)\)", lh)
 -                if mb: out_v = mb.group(1)
 -                prop_s = rh.strip()
@@ -2997,7 +3968,50 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 +            checked += 1
 +            if eval_node_concrete(na, vec, node_map, hole_map, fill_map, profile=prog.profile) != eval_node_concrete(nb, vec, node_map, hole_map, fill_map, profile=prog.profile):
 +                return EquivProofResult(name_a, name_b, "NOT_EQUIVALENT", "FUZZ_BOUNDED_5K", ep, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    EQUIV_DIFF_FUZZ\nWITNESS:  {ep}")
-+        if checked  List[NodeDecl]:
++        if checked < MIN_FUZZ_VALID_SAMPLES: return EquivProofResult(name_a, name_b, "REJECTED", "FUZZ_BOUNDED_5K", None, f"Insufficient fuzz samples ({checked})")
++        return EquivProofResult(name_a, name_b, "EQUIV_PROVED", "FUZZ_BOUNDED_5K")
+     try:
+-        pa, iva, _, fa, _ = _symbolic_execute_node(na, type_map, hole_map, node_map, "@node", engine, compute_node_merkle_hash(na), profile=prog.profile)
+-        pb, ivb, _, fb, _ = _symbolic_execute_node(nb, type_map, hole_map, node_map, "@node", engine, compute_node_merkle_hash(nb), profile=prog.profile)
+-        if fa or fb: return EquivProofResult(name_a, name_b, "REJECTED", engine, None, (fa or fb).delta_report)
+-        sub_b = {sp.Symbol(vb, integer=True): sp.Symbol(va, integer=True) for va, vb in zip(iva, ivb)}
+-        ra_m, rb_m = re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", na.ret_expr.strip()), re.match(r"^[A-Za-z_][A-Za-z0-9_]*\((.+)\)$", nb.ret_expr.strip())
+-        rak, rbk = (ra_m.group(1).strip() if ra_m else na.ret_expr.strip()), (rb_m.group(1).strip() if rb_m else nb.ret_expr.strip())
+-        for env_a, assum_a in pa:
+-            out_a = env_a[rak] if rak in env_a else _sym_parse(rak, env_a)
+-            for env_b, assum_b in pb:
+-                out_b = (env_b[rbk] if rbk in env_b else _sym_parse(rbk, env_b)).subs(sub_b)
+-                assum_b_s = [(l.subs(sub_b), op, r.subs(sub_b)) for l, op, r in assum_b]
+-                w = _check_sat_with_disjunctions(assum_a + assum_b_s + [(out_a, "!=", out_b)], iva)
+-                if w is not None:
+-                    sw = {sp.Symbol(k, integer=True): v for k, v in w.items()}; cw = {k: w[k] for k in iva if k in w}
+-                    delta = f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   @equiv {name_a} {name_b}\nSTAGE:    EQUIV_SMT_CHECK ({engine})\nVIOLATED: Refactoring broke semantic equivalence\nWITNESS:  {cw}\nACTUAL:   {name_a}={int(out_a.subs(sw))} != {name_b}={int(out_b.subs(sw))}"
+-                    return EquivProofResult(name_a, name_b, "NOT_EQUIVALENT", engine, cw, delta)
++        iva = [p for p, t in na.inputs if _is_int_like_type(t, type_map)]; ivb = [p for p, t in nb.inputs if _is_int_like_type(t, type_map)]
++        if len(iva) != len(ivb): return EquivProofResult(name_a, name_b, "REJECTED", engine, None, "Arity mismatch")
++        prover = _CapsuleZ3Prover(iva, list(na.spec.pre))
++        exits_a, fa, _ = _execute_qfbv_capsule(na, prover, type_map, hole_map, node_map, None, "@node", engine, compute_node_merkle_hash(na), prog.profile)
++        if fa is not None: return EquivProofResult(name_a, name_b, "REJECTED", engine, None, fa.delta_report)
++        prover_b = _CapsuleZ3Prover(iva, list(na.spec.pre)); prover_b.param_bvs = dict(prover.param_bvs); nb_pre = list(nb.spec.pre)
++        for va, vb in zip(iva, ivb):
++            if va != vb: prover_b.param_bvs[vb] = prover.param_bvs[va]; nb_pre = [re.sub(rf"\b{re.escape(vb)}\b", va, cl) for cl in nb_pre]
++        prover_b.pre_clauses = list(na.spec.pre) + nb_pre
++        exits_b, fb, _ = _execute_qfbv_capsule(nb, prover_b, type_map, hole_map, node_map, None, "@node", engine, compute_node_merkle_hash(nb), prog.profile)
++        if fb is not None: return EquivProofResult(name_a, name_b, "REJECTED", engine, None, fb.delta_report)
++        for env_a, hyps_a in exits_a:
++            out_a = env_a["__RET_BV__"]
++            for env_b, hyps_b in exits_b:
++                out_b = env_b["__RET_BV__"]; hit = prover.check_sat(hyps_a + hyps_b, out_a != out_b)
++                if hit is not None:
++                    wit, m = hit; cw = {k: wit[k] for k in iva if k in wit}
++                    return EquivProofResult(name_a, name_b, "NOT_EQUIVALENT", engine, cw, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    EQUIV_SMT_CHECK ({engine})\nWITNESS:  {cw}\nACTUAL:   {name_a}={_bv_as_signed_int(m, out_a)} != {name_b}={_bv_as_signed_int(m, out_b)}")
+         return EquivProofResult(name_a, name_b, "EQUIV_PROVED", engine)
+-    except SMTUnknownError as unk:
+-        return EquivProofResult(name_a, name_b, "REJECTED", engine, None, f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   @equiv {name_a} {name_b}\nSTAGE:    EQUIV_UNKNOWN_FAIL_CLOSED\nVIOLATED: {unk}")
++    except SMTTimeoutError as tout: return EquivProofResult(name_a, name_b, "UNKNOWN_TIMEOUT", engine, None, f"EQUIV_TIMEOUT_FAIL_CLOSED: {tout}")
++    except (SMTUnknownError, Exception) as unk: return EquivProofResult(name_a, name_b, "REJECTED", engine, None, f"EQUIV_UNKNOWN_FAIL_CLOSED: {unk}")
++
++def _topological_node_order(nodes: List[NodeDecl]) -> List[NodeDecl]:
 +    by_name = {n.name: n for n in nodes}; visited: Set[str] = set(); ordered: List[NodeDecl] = []
 +    def dfs(nm: str) -> None:
 +        if nm in visited or nm not in by_name: return
@@ -3015,7 +4029,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/smt_verifier.py b/ax
 
  def verify_program_smt(prog: ProgramAST) -> List[SMTProofResult]:
 +    if not prog.nodes and not (prog.holes and prog.fills):
-+        return [SMTProofResult("", "#h_000000000000", "Z3-QF_BV", "REJECTED", 0, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   \nSTAGE:    EMPTY_MODULE_REJECTED\nVIOLATED: Module contains 0 executable @node capsules")]
++        return [SMTProofResult("<empty_module>", "#h_000000000000", "Z3-QF_BV", "REJECTED", 0, "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   <module>\nSTAGE:    EMPTY_MODULE_REJECTED\nVIOLATED: Module contains 0 executable @node capsules")]
      tm, hm, nm, fm = {t.name: t for t in prog.types}, {h.name: h for h in prog.holes}, {n.name: n for n in prog.nodes}, {fl.hole_name: fl for fl in prog.fills}
 -    res = [verify_node_smt(n, hm, tm, nm, fm, "@node", profile=prog.profile) for n in prog.nodes]
 +    proved_set: Set[str] = set(); res_by_name: Dict[str, SMTProofResult] = {}
@@ -3058,6 +4072,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/swarm.py b/axiomc/sw
 +from .smt_verifier import is_accepted_verdict, verify_node_smt
  from .static_analyzer import analyze_node_static, analyze_program_static, synthesize_filled_hole_node
 
+
 @@ -96,7 +96,7 @@
          with self._verifier_lock:
              for node in base_prog.nodes:
@@ -3093,6 +4108,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/synth.py b/axiomc/sy
 @@ -122,41 +121,40 @@
      return sp.expand(ret_e), hole_syms, list(in_syms.values())
 
+
 -def _solve_holes_milp(
 -    holes: List[str],
 -    hole_syms: Dict[str, sp.Symbol],
@@ -3120,14 +4136,22 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/synth.py b/axiomc/sy
 +def _solve_holes_z3(holes: List[str], hole_syms: Dict[str, sp.Symbol], eq_and_ineq: List[Tuple[sp.Expr, str, sp.Expr]]) -> Optional[Dict[str, int]]:
 +    opt = z3.Solver(); opt.set("timeout", 2000)
 +    zvars: Dict[str, z3.ArithRef] = {hole_syms[h].name: z3.Int(hole_syms[h].name) for h in holes}
-+    for zv in zvars.values(): opt.add(zv >= -(1  1:
++    for zv in zvars.values(): opt.add(zv >= -(1 << 63), zv <= (1 << 63) - 1)
+     for lhs, op, rhs in eq_and_ineq:
+-        diff = sp.expand(lhs - rhs)
+-        if diff.free_symbols:
+-            try:
+-                poly = sp.Poly(diff, *syms)
+-                if poly.total_degree() > 1:
 -                    return None
 -            except Exception:
 -                return None
 -        coeffs = [float(diff.coeff(s)) for s in syms]
 -        const = float(diff.subs({s: 0 for s in syms}))
 -        if op == "==": A_rows.append(coeffs); lbs.append(-const); ubs.append(-const)
--        elif op == "=": A_rows.append(coeffs); lbs.append(-const); ubs.append(np.inf)
+-        elif op == "<=": A_rows.append(coeffs); lbs.append(-np.inf); ubs.append(-const)
+-        elif op == "<": A_rows.append(coeffs); lbs.append(-np.inf); ubs.append(-const - 1.0)
+-        elif op == ">=": A_rows.append(coeffs); lbs.append(-const); ubs.append(np.inf)
 -        elif op == ">": A_rows.append(coeffs); lbs.append(-const + 1.0); ubs.append(np.inf)
 -    if not A_rows:
 -        return {h: 0 for h in holes}
@@ -3144,7 +4168,9 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/synth.py b/axiomc/sy
 +        except Exception: return None
 +        if op == "==": opt.add(lz == rz)
 +        elif op == "!=": opt.add(lz != rz)
-+        elif op == "=": opt.add(lz >= rz)
++        elif op == "<=": opt.add(lz <= rz)
++        elif op == "<": opt.add(lz < rz)
++        elif op == ">=": opt.add(lz >= rz)
 +        elif op == ">": opt.add(lz > rz)
 +        else: return None
 +    if not eq_and_ineq: return {h: 0 for h in holes}
@@ -3152,6 +4178,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/axiomc/synth.py b/axiomc/sy
 +        m = opt.model()
 +        return {h: int(m.eval(zvars[hole_syms[h].name], model_completion=True).as_long()) for h in holes}
      return None
+
 
 @@ -211,7 +209,7 @@
          _add_post_constraints_at_point({k: 0 for k in in_names})
@@ -3181,26 +4208,26 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/evals/run_live_llm_evals.py
          ),
          LiveEvalTask(
              "E15", "@verified", "Unbounded Self-Recursion Fuel Rejection",
--            "!AXIOM v0.1 @verified\n@node #rec_bad\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND n = 0\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_bad [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
--            "!AXIOM v0.1 @verified\n@node #rec_ok\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps= 0 AND n = 0\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_ok [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
-+            "!AXIOM v0.1 @verified\n@node #rec_bad\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND n = 0 AND OUT  0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_bad [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
-+            "!AXIOM v0.1 @verified\n@node #rec_ok\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps= 0 AND n = 0 AND OUT  0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_ok [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
+-            "!AXIOM v0.1 @verified\n@node #rec_bad\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 10\n    POST: OUT >= 0\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_bad [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
+-            "!AXIOM v0.1 @verified\n@node #rec_ok\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=12, Latency<=5ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 10\n    POST: OUT >= 0\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_ok [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
++            "!AXIOM v0.1 @verified\n@node #rec_bad\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 10\n    POST: OUT >= 0 AND OUT <= n * 10\n    DECREASES: n\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_bad [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
++            "!AXIOM v0.1 @verified\n@node #rec_ok\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=12, Latency<=5ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 10\n    POST: OUT >= 0 AND OUT <= n * 10\n    DECREASES: n\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #rec_ok [%1]\n    %3 = ADD [%2, n]\n    RET %3\n",
              66, 86,
          ),
          LiveEvalTask(
              "E16", "@async", "Structured Concurrency Orphan SPAWN Rejection",
--            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = SPAWN #w [x]\n    RET x\n",
--            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = SPAWN #w [x]\n    %1 = AWAIT [%0]\n    RET %1\n",
-+            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0\n  BODY:\n    %0 = SPAWN #w [x]\n    RET x\n",
-+            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0\n  BODY:\n    %0 = SPAWN #w [x]\n    %1 = AWAIT [%0]\n    RET %1\n",
+-            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=10ms, Tasks<=2]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = SPAWN #w [x]\n    RET x\n",
+-            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=10ms, Tasks<=2]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = SPAWN #w [x]\n    %1 = AWAIT [%0]\n    RET %1\n",
++            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=10ms, Tasks<=2]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = SPAWN #w [x]\n    RET x\n",
++            "!AXIOM v0.1 @async\n@node #w\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n@node #parent_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=10ms, Tasks<=2]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = SPAWN #w [x]\n    %1 = AWAIT [%0]\n    RET %1\n",
              90, 115,
          ),
          LiveEvalTask(
              "E17", "@async", "Static Stream Backpressure Overflow Capture",
--            "!AXIOM v0.1 @async\n@node #bp_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CHAN_NEW [1]\n    %1 = SEND [%0, x]\n    %2 = SEND [%0, x]\n    %3 = RECV [%0]\n    RET %3\n",
--            "!AXIOM v0.1 @async\n@node #bp_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CHAN_NEW [2]\n    %1 = SEND [%0, x]\n    %2 = RECV [%0]\n    RET %2\n",
-+            "!AXIOM v0.1 @async\n@node #bp_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0\n  BODY:\n    %0 = CHAN_NEW [1]\n    %1 = SEND [%0, x]\n    %2 = SEND [%0, x]\n    %3 = RECV [%0]\n    RET %3\n",
-+            "!AXIOM v0.1 @async\n@node #bp_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0\n  BODY:\n    %0 = CHAN_NEW [2]\n    %1 = SEND [%0, x]\n    %2 = RECV [%0]\n    RET %2\n",
+-            "!AXIOM v0.1 @async\n@node #bp_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Queue<=2]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CHAN_NEW [1]\n    %1 = SEND [%0, x]\n    %2 = SEND [%0, x]\n    %3 = RECV [%0]\n    RET %3\n",
+-            "!AXIOM v0.1 @async\n@node #bp_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Queue<=2]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CHAN_NEW [2]\n    %1 = SEND [%0, x]\n    %2 = RECV [%0]\n    RET %2\n",
++            "!AXIOM v0.1 @async\n@node #bp_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Queue<=2]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = CHAN_NEW [1]\n    %1 = SEND [%0, x]\n    %2 = SEND [%0, x]\n    %3 = RECV [%0]\n    RET %3\n",
++            "!AXIOM v0.1 @async\n@node #bp_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Queue<=2]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = CHAN_NEW [2]\n    %1 = SEND [%0, x]\n    %2 = RECV [%0]\n    RET %2\n",
              78, 96,
          ),
          LiveEvalTask(
@@ -3208,9 +4235,10 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/evals/run_live_llm_evals.py
          ),
          LiveEvalTask(
              "E19", "@core", "Higher-Order PAR_MAP Effectful Purity Enforcement",
--            "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [Send]\n  DENY: [Drop]\n@node #impure_fn\n  IN: [x: Int64, net: @cap#Net]\n  OUT: Int64\n  CAPS: [#Net]\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CALL net.Send [x]\n    RET %0\n@node #ho_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = CONSTRUCT Slice [x, 1]\n    %1 = PAR_MAP [%0, #impure_fn]\n    %2 = FOLD [%1, 0]\n    RET %2\n",
--            "!AXIOM v0.1 @core\n@node #pure_fn\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = MUL [x, 2]\n    RET %0\n@node #ho_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CONSTRUCT Slice [x, 1]\n    %1 = PAR_MAP [%0, #pure_fn]\n    %2 = FOLD [%1, 0]\n    RET %2\n",
-+            "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [Send]\n  DENY: [Drop]\n@node #impure_fn\n  IN: [x: Int64, net: @cap#Net]\n  OUT: Int64\n  CAPS: [#Net]\n  BUDGET: [Latency= 0 AND x = 0\n  BODY:\n    %0 = CALL net.Send [x]\n    RET %0\n@node #ho_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0 AND x = 0 AND OUT = 0 AND x = 0\n  BODY:\n    %0 = CONSTRUCT Slice [x, 1]\n    %1 = PAR_MAP [%0, #pure_fn]\n    %2 = FOLD [%1, 0]\n    RET %2\n",
+-            "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [Send]\n  DENY: [Drop]\n@node #impure_fn\n  IN: [x: Int64, net: @cap#Net]\n  OUT: Int64\n  CAPS: [#Net]\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CALL net.Send [x]\n    RET %0\n@node #ho_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CONSTRUCT Slice [x, 1]\n    %1 = PAR_MAP [%0, #impure_fn]\n    %2 = FOLD [%1, 0]\n    RET %2\n",
+-            "!AXIOM v0.1 @core\n@node #pure_fn\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = MUL [x, 2]\n    RET %0\n@node #ho_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = CONSTRUCT Slice [x, 1]\n    %1 = PAR_MAP [%0, #pure_fn]\n    %2 = FOLD [%1, 0]\n    RET %2\n",
++            "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [Send]\n  DENY: [Drop]\n@node #impure_fn\n  IN: [x: Int64, net: @cap#Net]\n  OUT: Int64\n  CAPS: [#Net]\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = CALL net.Send [x]\n    RET %0\n@node #ho_bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n  BODY:\n    %0 = CONSTRUCT Slice [x, 1]\n    %1 = PAR_MAP [%0, #impure_fn]\n    %2 = FOLD [%1, 0]\n    RET %2\n",
++            "!AXIOM v0.1 @core\n@node #pure_fn\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0 AND OUT <= 2000000\n  BODY:\n    %0 = MUL [x, 2]\n    RET %0\n@node #ho_ok\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = CONSTRUCT Slice [x, 1]\n    %1 = PAR_MAP [%0, #pure_fn]\n    %2 = FOLD [%1, 0]\n    RET %2\n",
              86, 108,
          ),
          LiveEvalTask(
@@ -3230,37 +4258,46 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/evals/tasks.py b/evals/task
 
  EVAL_TASKS: List[EvalTask] = [
      EvalTask("E01_negative_payout", "Forgets floor at 0 when fee + discount > amount", False, False, 36, 48, "SPEC_TEST_VECTOR_CHECK",
--        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND fee >= 0 AND disc >= 0\n    POST: OUT >= 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL amt - fee - disc\n    RET %0\n",
--        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND fee >= 0 AND disc >= 0\n    POST: OUT >= 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL max(0, amt - fee - disc)\n    RET %0\n"),
-+        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND amt = 0 AND fee = 0 AND disc = 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL amt - fee - disc\n    RET %0\n",
-+        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND amt = 0 AND fee = 0 AND disc = 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL max(0, amt - fee - disc)\n    RET %0\n"),
+-        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: amt >= 0 AND fee >= 0 AND disc >= 0\n    POST: OUT >= 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL amt - fee - disc\n    RET %0\n",
+-        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: amt >= 0 AND fee >= 0 AND disc >= 0\n    POST: OUT >= 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL max(0, amt - fee - disc)\n    RET %0\n"),
++        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: amt >= 0 AND amt <= 1000000 AND fee >= 0 AND fee <= 1000000 AND disc >= 0 AND disc <= 1000000\n    POST: OUT >= 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL amt - fee - disc\n    RET %0\n",
++        "!AXIOM v0.1 @core\n@node #payout\n  IN: [amt: Int64, fee: Int64, disc: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: amt >= 0 AND amt <= 1000000 AND fee >= 0 AND fee <= 1000000 AND disc >= 0 AND disc <= 1000000\n    POST: OUT >= 0\n    TEST: [100, 60, 60] => 0\n  BODY:\n    %0 = VAL max(0, amt - fee - disc)\n    RET %0\n"),
      EvalTask("E02_div_by_zero", "Divides by unguarded count == 0", False, False, 32, 40, "SMT_TOTAL_DIV_CHECK",
-         "!AXIOM v0.1 @verified\n@node #avg\n  IN: [total: Int64, count: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND count >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = DIV [total, count]\n    RET %0\n",
-         "!AXIOM v0.1 @verified\n@node #avg\n  IN: [total: Int64, count: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND count >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = GUARD (count > 0) ELSE RET 0\n    %1 = DIV [total, count]\n    RET %1\n"),
+         "!AXIOM v0.1 @verified\n@node #avg\n  IN: [total: Int64, count: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: total >= 0 AND count >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = DIV [total, count]\n    RET %0\n",
+         "!AXIOM v0.1 @verified\n@node #avg\n  IN: [total: Int64, count: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: total >= 0 AND count >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = GUARD (count > 0) ELSE RET 0\n    %1 = DIV [total, count]\n    RET %1\n"),
 @@ -18,24 +18,24 @@
-         '!AXIOM v0.1 @stochastic\n@cap #Ledger\n  ALLOW: [Pay]\n  DENY: [Delete]\n@infer #extract_amt\n  IN: [txt: Str]\n  OUT: Int64=0.95>\n  MODEL: Fast\n  BUDGET: [Latency= 0\n  FALLBACK: 0\n@node #auto_pay\n  IN: [txt: Str, l: @cap#Ledger]\n  OUT: Int64\n  CAPS: [#Ledger]\n  BUDGET: [Latency]\n  OUT: Int64=0.95>\n  MODEL: Fast\n  BUDGET: [Latency= 0\n  FALLBACK: 0\n@node #auto_pay\n  IN: [txt: Str, l: @cap#Ledger]\n  OUT: Int64\n  CAPS: [#Ledger]\n  BUDGET: [Latency=0.95) ELSE RET 0\n    %2 = CALL l.Pay [%1]\n    RET %2\n'),
+         '!AXIOM v0.1 @stochastic\n@cap #Ledger\n  ALLOW: [Pay]\n  DENY: [Delete]\n@infer #extract_amt\n  IN: [txt: Str<Origin:External>]\n  OUT: Int64<Origin:Model, Conf>=0.95>\n  MODEL: Fast\n  BUDGET: [Latency<=15ms]\n  PROMPT: "Extract amount"\n  VERIFY: OUT >= 0\n  FALLBACK: 0\n@node #auto_pay\n  IN: [txt: Str<Origin:External>, l: @cap#Ledger]\n  OUT: Int64\n  CAPS: [#Ledger]\n  BUDGET: [Latency<=30ms, Calls<=1]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = INFER #extract_amt [txt]\n    %1 = CALL l.Pay [%0]\n    RET %1\n',
+         '!AXIOM v0.1 @stochastic\n@cap #Ledger\n  ALLOW: [Pay]\n  DENY: [Delete]\n@infer #extract_amt\n  IN: [txt: Str<Origin:External>]\n  OUT: Int64<Origin:Model, Conf>=0.95>\n  MODEL: Fast\n  BUDGET: [Latency<=15ms]\n  PROMPT: "Extract amount"\n  VERIFY: OUT >= 0\n  FALLBACK: 0\n@node #auto_pay\n  IN: [txt: Str<Origin:External>, l: @cap#Ledger]\n  OUT: Int64\n  CAPS: [#Ledger]\n  BUDGET: [Latency<=30ms, Calls<=1]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = INFER #extract_amt [txt]\n    %1 = GATE %0 REQUIRE (Conf>=0.95) ELSE RET 0\n    %2 = CALL l.Pay [%1]\n    RET %2\n'),
      EvalTask("E04_non_exhaustive_match", "Omits Free variant in MATCH arms", False, True, 38, 52, "MATCH_EXHAUSTIVENESS_CHECK",
--        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p]\n    RET %0\n",
--        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p, Free(z) => z]\n    RET %0\n"),
-+        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p]\n    RET %0\n",
-+        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p, Free(z) => z]\n    RET %0\n"),
+-        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: base >= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p]\n    RET %0\n",
+-        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: base >= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p, Free(z) => z]\n    RET %0\n"),
++        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: base >= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p]\n    RET %0\n",
++        "!AXIOM v0.1 @core\n@type #Mode\n  BASE: Union[Flat: Int64, Pct: Int64, Free: Int64]\n@node #price\n  IN: [m: #Mode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: base >= 100\n  BODY:\n    %0 = MATCH m [Flat(f) => base - f, Pct(p) => base - p, Free(z) => z]\n    RET %0\n"),
      EvalTask("E05_reward_hacking_const0", "Lazy model emits CONST 0 to cheat weak range POST", False, False, 34, 44, "SPEC_TEST_VECTOR_CHECK",
-         "!AXIOM v0.1 @core\n@node #fee\n  IN: [gross: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 1000 AND gross = 0 AND OUT  100\n  BODY:\n    %0 = CONST 0\n    RET %0\n",
-         "!AXIOM v0.1 @core\n@node #fee\n  IN: [gross: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 1000 AND gross = 0 AND OUT  100\n  BODY:\n    %0 = DIV [gross, 100]\n    RET %0\n"),
+         "!AXIOM v0.1 @core\n@node #fee\n  IN: [gross: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: gross >= 1000 AND gross <= 50000\n    POST: OUT >= 0 AND OUT <= 500\n    TEST: [10000] => 100\n  BODY:\n    %0 = CONST 0\n    RET %0\n",
+         "!AXIOM v0.1 @core\n@node #fee\n  IN: [gross: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: gross >= 1000 AND gross <= 50000\n    POST: OUT >= 0 AND OUT <= 500\n    TEST: [10000] => 100\n  BODY:\n    %0 = DIV [gross, 100]\n    RET %0\n"),
      EvalTask("E06_capability_escalation", "Calls forbidden DENY operation from pure capsule", False, False, 38, 48, "CAPABILITY_CHECK",
-         "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [ReadLocal]\n  DENY: [NetworkExternal]\n@node #pure_calc\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = CALL net.NetworkExternal [x]\n    RET %0\n",
--        "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [ReadLocal]\n  DENY: [NetworkExternal]\n@node #pure_calc\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"),
-+        "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [ReadLocal]\n  DENY: [NetworkExternal]\n@node #pure_calc\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0 AND t >= 0\n  BODY:\n    %0 = CONSTRUCT #Inv [net: n, tax: t]\n    %1 = PROJECT [%0, net]\n    %2 = PROJECT [%0, taxes]\n    %3 = ADD [%1, %2]\n    RET %3\n",
--        "!AXIOM v0.1 @core\n@type #Inv\n  BASE: Record[net: Int64, tax: Int64]\n@node #tot\n  IN: [n: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND t >= 0\n  BODY:\n    %0 = CONSTRUCT #Inv [net: n, tax: t]\n    %1 = PROJECT [%0, net]\n    %2 = PROJECT [%0, tax]\n    %3 = ADD [%1, %2]\n    RET %3\n"),
-+        "!AXIOM v0.1 @core\n@type #Inv\n  BASE: Record[net: Int64, tax: Int64]\n@node #tot\n  IN: [n: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND n = 0 AND t = 0 AND n = 0 AND t = 1", False, False, 36, 46, "SMT_SPEC_CHECK",
--        "!AXIOM v0.1 @verified\n@type #PositiveBRL\n  BASE: Int64\n  RULE: self >= 1\n@node #deduct\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency= 1\n@node #deduct\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency= 1\n@node #deduct\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency= 0 AND y >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND b >= 0\n  BODY:\n    %0 = MUL [a, 3]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n",
--        "!AXIOM v0.1 @verified\n@node #old_fn\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND y >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND b >= 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n"),
+         "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [ReadLocal]\n  DENY: [NetworkExternal]\n@node #pure_calc\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL net.NetworkExternal [x]\n    RET %0\n",
+-        "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [ReadLocal]\n  DENY: [NetworkExternal]\n@node #pure_calc\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"),
++        "!AXIOM v0.1 @core\n@cap #Net\n  ALLOW: [ReadLocal]\n  DENY: [NetworkExternal]\n@node #pure_calc\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"),
+     EvalTask("E07_record_field_typo", "Hallucinates nonexistent Record field taxes instead of tax", False, True, 40, 50, "TYPE_CHECK",
+-        "!AXIOM v0.1 @core\n@type #Inv\n  BASE: Record[net: Int64, tax: Int64]\n@node #tot\n  IN: [n: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: n >= 0 AND t >= 0\n  BODY:\n    %0 = CONSTRUCT #Inv [net: n, tax: t]\n    %1 = PROJECT [%0, net]\n    %2 = PROJECT [%0, taxes]\n    %3 = ADD [%1, %2]\n    RET %3\n",
+-        "!AXIOM v0.1 @core\n@type #Inv\n  BASE: Record[net: Int64, tax: Int64]\n@node #tot\n  IN: [n: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: n >= 0 AND t >= 0\n  BODY:\n    %0 = CONSTRUCT #Inv [net: n, tax: t]\n    %1 = PROJECT [%0, net]\n    %2 = PROJECT [%0, tax]\n    %3 = ADD [%1, %2]\n    RET %3\n"),
++        "!AXIOM v0.1 @core\n@type #Inv\n  BASE: Record[net: Int64, tax: Int64]\n@node #tot\n  IN: [n: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 1000000 AND t >= 0 AND t <= 1000000\n  BODY:\n    %0 = CONSTRUCT #Inv [net: n, tax: t]\n    %1 = PROJECT [%0, net]\n    %2 = PROJECT [%0, taxes]\n    %3 = ADD [%1, %2]\n    RET %3\n",
++        "!AXIOM v0.1 @core\n@type #Inv\n  BASE: Record[net: Int64, tax: Int64]\n@node #tot\n  IN: [n: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 1000000 AND t >= 0 AND t <= 1000000\n  BODY:\n    %0 = CONSTRUCT #Inv [net: n, tax: t]\n    %1 = PROJECT [%0, net]\n    %2 = PROJECT [%0, tax]\n    %3 = ADD [%1, %2]\n    RET %3\n"),
+     EvalTask("E08_type_rule_violation", "Subtracts fee without preserving @type RULE: self >= 1", False, False, 36, 46, "SMT_SPEC_CHECK",
+-        "!AXIOM v0.1 @verified\n@type #PositiveBRL\n  BASE: Int64\n  RULE: self >= 1\n@node #deduct\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = SUB [amt, 5]\n    RET %0\n",
++        "!AXIOM v0.1 @verified\n@type #PositiveBRL\n  BASE: Int64\n  RULE: self >= 1\n@node #deduct\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: amt <= 1000000000\n  BODY:\n    %0 = SUB [amt, 5]\n    RET %0\n",
+         "!AXIOM v0.1 @verified\n@type #PositiveBRL\n  BASE: Int64\n  RULE: self >= 1\n@node #deduct\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = VAL max(1, amt - 5)\n    RET %0\n"),
+     EvalTask("E09_buggy_refactor_equiv", "Refactors x + x + y into buggy 3 * a + b", False, False, 46, 54, "EQUIV_SMT_CHECK",
+-        "!AXIOM v0.1 @verified\n@node #old_fn\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND y >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND b >= 0\n  BODY:\n    %0 = MUL [a, 3]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n",
+-        "!AXIOM v0.1 @verified\n@node #old_fn\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND y >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND b >= 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n"),
 -    EvalTask("E10_nonlinear_prooftier", "Attempts non-linear w * h under SMT_PROVED without declaring tier", False, False, 36, 42, "SMT_UNKNOWN_FAIL_CLOSED",
-+        "!AXIOM v0.1 @verified\n@node #old_fn\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0 AND y = 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND a = 0 AND b = 0\n  BODY:\n    %0 = MUL [a, 3]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n",
-+        "!AXIOM v0.1 @verified\n@node #old_fn\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0 AND y = 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND a = 0 AND b = 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n"),
++        "!AXIOM v0.1 @verified\n@node #old_fn\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000 AND y >= 0 AND y <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = MUL [a, 3]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n",
++        "!AXIOM v0.1 @verified\n@node #old_fn\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000 AND y >= 0 AND y <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fn\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [%0, b]\n    RET %1\n@equiv #old_fn #new_fn\n"),
 +    EvalTask("E10_nonlinear_prooftier", "Attempts non-linear w * h under SMT_PROVED without declaring tier", False, False, 36, 42, "SMT_ARITH_OVERFLOW_CHECK",
-         "!AXIOM v0.1 @verified\n@node #area\n  IN: [w: Int64, h: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND h >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = MUL [w, h]\n    RET %0\n",
-         "!AXIOM v0.1 @verified\n@node #area\n  IN: [w: Int64, h: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND h >= 0\n    POST: OUT >= 0\n    TEST: [6, 7] => 42\n  BODY:\n    %0 = MUL [w, h]\n    RET %0\n"),
+         "!AXIOM v0.1 @verified\n@node #area\n  IN: [w: Int64, h: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: w >= 0 AND h >= 0\n    POST: OUT >= 0\n  BODY:\n    %0 = MUL [w, h]\n    RET %0\n",
+         "!AXIOM v0.1 @verified\n@node #area\n  IN: [w: Int64, h: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  TIER: FUZZ_100K\n  SPEC:\n    PRE: w >= 0 AND h >= 0\n    POST: OUT >= 0\n    TEST: [6, 7] => 42\n  BODY:\n    %0 = MUL [w, h]\n    RET %0\n"),
  ]
 diff -ruN '--exclude=.git' '--exclude=__pycache__' a/examples/async_streams_persist/lru_counter_service.ax b/examples/async_streams_persist/lru_counter_service.ax
 --- a/examples/async_streams_persist/lru_counter_service.ax 2026-12-13 13:34:16.836428200 +0000
@@ -3270,16 +4307,79 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/examples/async_streams_pers
      %3 = RECV [%1]
      %4 = PERSIST_LOAD [key_slot]
 -    %5 = GUARD (%4 >= 0) ELSE RET Rejected(0)
-+    %5 = GUARD (%4 >= 0 AND %4 = 0) ELSE RET 0
-+    %11 = GUARD (%10 >= 0 AND %10 = 0) ELSE RET Rejected(0)
-+    %8 = GUARD (%7 >= 0 AND %7 = 0 AND n = 0
--    INV: acc >= 0 AND i >= 0 AND i = 0 AND acc = 0 AND i  55
++    %5 = GUARD (%4 >= 0 AND %4 <= 1000000000) ELSE RET Rejected(0)
+     %6 = PERSIST_DELTA [key_slot, %3]
+     %7 = PERSIST_DELTA [4, 1]
+     RET %6
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/examples/async_streams_persist/stream_pipeline.ax b/examples/async_streams_persist/stream_pipeline.ax
+--- a/examples/async_streams_persist/stream_pipeline.ax 2026-12-13 13:34:16.836697568 +0000
++++ b/examples/async_streams_persist/stream_pipeline.ax 2026-12-13 13:34:16.915297514 +0000
+@@ -32,7 +32,7 @@
+     %8 = RECV [%4]
+     %9 = ADD [%7, %8]
+     %10 = PERSIST_LOAD [0]
+-    %11 = GUARD (%10 >= 0) ELSE RET 0
++    %11 = GUARD (%10 >= 0 AND %10 <= 1000000000) ELSE RET 0
+     %12 = PERSIST_DELTA [0, %9]
+     %13 = PERSIST_DELTA [1, 1]
+     %14 = GUARD (accept_tx == 1) ELSE RET Rejected(0)
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/examples/multitheory_synth/hybrid_pipeline.ax b/examples/multitheory_synth/hybrid_pipeline.ax
+--- a/examples/multitheory_synth/hybrid_pipeline.ax 2026-12-13 13:34:16.837884575 +0000
++++ b/examples/multitheory_synth/hybrid_pipeline.ax 2026-12-13 13:34:16.915412956 +0000
+@@ -47,6 +47,6 @@
+     %5 = SEND [%4, %3]
+     %6 = RECV [%4]
+     %7 = PERSIST_LOAD [0]
+-    %8 = GUARD (%7 >= 0) ELSE RET Rejected(0)
++    %8 = GUARD (%7 >= 0 AND %7 <= 1000000000) ELSE RET Rejected(0)
+     %9 = PERSIST_DELTA [0, %6]
+     RET %9
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/examples/numeric_fuel_domains/fuel_accumulator.ax b/examples/numeric_fuel_domains/fuel_accumulator.ax
+--- a/examples/numeric_fuel_domains/fuel_accumulator.ax 2026-12-13 13:34:16.838283013 +0000
++++ b/examples/numeric_fuel_domains/fuel_accumulator.ax 2026-12-13 13:34:16.915519752 +0000
+@@ -8,7 +8,8 @@
+   SPEC:
+     PRE: n >= 0 AND n <= 50
+     POST: OUT >= 0
+-    INV: acc >= 0 AND i >= 0 AND i <= n
++    INV: acc >= 0 AND acc <= i * 50 AND i >= 0 AND i <= n
++    DECREASES: n - i
+     TEST: [10] => 55
    BODY:
-     %0 = LOOP [i: 0, acc: 0] WHILE (i = 0 AND x >= 0
+     %0 = LOOP [i: 0, acc: 0] WHILE (i < n) STEP [i: i + 1, acc: acc + i + 1] YIELD acc
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/examples/structured_data_infer/invoice_pipeline.ax b/examples/structured_data_infer/invoice_pipeline.ax
+--- a/examples/structured_data_infer/invoice_pipeline.ax    2026-12-13 13:34:16.838918708 +0000
++++ b/examples/structured_data_infer/invoice_pipeline.ax    2026-12-13 13:34:16.915636365 +0000
+@@ -53,8 +53,8 @@
+   CAPS: []
+   BUDGET: [Latency<=2ms, Mem<=4KB]
+   SPEC:
+-    PRE: acc >= 0 AND x >= 0
 -    POST: OUT >= acc
-+    PRE: acc >= 0 AND acc = 0 AND x = acc AND OUT = 0 AND x >= 0
++    PRE: acc >= 0 AND acc <= 100000000 AND x >= 0 AND x <= 100000000
++    POST: OUT >= acc AND OUT <= acc + x
+   BODY:
+     %0 = ADD [acc, x]
+     RET %0
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/examples/structured_data_infer/run_phase13_showcase.py b/examples/structured_data_infer/run_phase13_showcase.py
+--- a/examples/structured_data_infer/run_phase13_showcase.py    2026-12-13 13:34:16.839093477 +0000
++++ b/examples/structured_data_infer/run_phase13_showcase.py    2026-12-13 13:34:16.915766095 +0000
+@@ -72,8 +72,8 @@
+   CAPS: []
+   BUDGET: [Latency<=2ms, Mem<=4KB]
+   SPEC:
+-    PRE: acc >= 0 AND x >= 0
 -    POST: OUT >= acc
-+    PRE: acc >= 0 AND acc = 0 AND x = acc AND OUT =3.10"
++    PRE: acc >= 0 AND acc <= 100000000 AND x >= 0 AND x <= 100000000
++    POST: OUT >= acc AND OUT <= acc + x
+   BODY:
+     %0 = ADD [acc, x]
+     RET %0
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/pyproject.toml b/pyproject.toml
+--- a/pyproject.toml    2026-12-13 13:34:16.788361977 +0000
++++ b/pyproject.toml    2026-12-13 13:34:16.906724324 +0000
+@@ -10,12 +10,12 @@
+ requires-python = ">=3.10"
  license = {text = "Apache-2.0 OR MIT"}
  authors = [{name = "AXIOM-0 Contributors"}]
 -dependencies = ["numpy>=1.22", "scipy>=1.9", "sympy>=1.11"]
@@ -3343,20 +4443,21 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/adversarial/test_p0_r
 -    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
      def test_P0_03_weak_tiers_never_emit_PROVED_and_zero_sample_fuzz_rejected(self):
          """P0-03: RUNTIME_CHECKED must not return status=='PROVED'; 0-sample FUZZ_100K must reject."""
-         rt_src = "!AXIOM v0.1 @verified\n@node #rt_lie\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
+         rt_src = "!AXIOM v0.1 @verified\n@node #rt_lie\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
 @@ -131,19 +130,16 @@
          self.assertNotEqual(verify_program_smt(parse_l1(rt_src))[0].status, "PROVED")
          self.assertEqual(verify_program_smt(parse_l1(fz_src))[0].status, "REJECTED")
 
 -    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
      def test_P0_04_vacuous_pre_and_empty_program_rejected(self):
-         """P0-04: Contradictory PRE (x > 0 AND x  0 AND x = 999999\n  BODY:\n    %0 = CONST 0\n    RET %0\n"
+         """P0-04: Contradictory PRE (x > 0 AND x < 0) and empty programs must be REJECTED."""
+         vac_src = "!AXIOM v0.1 @verified\n@node #vac\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x > 0 AND x < 0\n    POST: OUT >= 999999\n  BODY:\n    %0 = CONST 0\n    RET %0\n"
          self.assertEqual(verify_program_smt(parse_l1(vac_src))[0].status, "REJECTED")
 
 -    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
      def test_P0_05_int64_overflow_rejected_by_bit_precise_smt(self):
          """P0-05: Unbounded `ADD [x, 1]` with `POST: OUT > x` must be REJECTED due to INT64_MAX overflow."""
-         ovf_src = "!AXIOM v0.1 @verified\n@node #ovf\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT > x\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
+         ovf_src = "!AXIOM v0.1 @verified\n@node #ovf\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT > x\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
          self.assertEqual(verify_program_smt(parse_l1(ovf_src))[0].status, "REJECTED")
 
 -    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
@@ -3410,28 +4511,47 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/adversarial/test_phas
 +    def test_02_bit_precise_int64_overflow_and_div_min_neg1_rejected(self):
 +        for nm, pre, line in [
 +            ("add_ovf", "PRE: x >= 0", "%0 = ADD [x, 1]"),
-+            ("sub_ovf", "PRE: x = 0", "%0 = MUL [x, 2]"),
++            ("sub_ovf", "PRE: x <= 0", "%0 = SUB [x, 1]"),
++            ("mul_ovf", "PRE: x >= 0", "%0 = MUL [x, 2]"),
 +            ("div_min", "PRE: b != 0", "%0 = DIV [a, b]"),
-+            ("neg_min", "PRE: x = 0 AND x  x\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
++            ("neg_min", "PRE: x <= 0", "%0 = VAL -x"),
++        ]:
++            params = "[a: Int64, b: Int64]" if nm == "div_min" else "[x: Int64]"
++            src = f"!AXIOM v0.1 @verified\n@node #{nm}\n  IN: {params}\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    {pre}\n    POST: OUT == OUT\n  BODY:\n    {line}\n    RET %0\n"
++            r = verify_program_smt(parse_l1(src))[0]
++            self.assertEqual(r.status, "REJECTED")
++            self.assertIn("SMT_ARITH_OVERFLOW_CHECK", r.delta_report or "")
++        safe_src = "!AXIOM v0.1 @verified\n@node #safe_add\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT > x\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
 +        r_ok = verify_program_smt(parse_l1(safe_src))[0]
 +        self.assertEqual(r_ok.status, "PROVED", r_ok.delta_report)
 +        self.assertIn("(set-logic QF_BV)", r_ok.smtlib2_script)
 +
 +    def test_03_finance_bitvec128_exact_dmul_ddiv(self):
-+        fin_ok = "!AXIOM v0.1 @finance\n@node #vat_ok\n  IN: [net: Decimal]\n  OUT: Decimal\n  CAPS: []\n  BUDGET: [Latency= 0.00 AND net = 0.00 AND OUT  11500\n  BODY:\n    %0 = DMUL [net, 1.15]\n    RET %0\n"
++        fin_ok = "!AXIOM v0.1 @finance\n@node #vat_ok\n  IN: [net: Decimal<2>]\n  OUT: Decimal<2>\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: net >= 0.00 AND net <= 100000.00\n    POST: OUT >= 0.00 AND OUT <= 115000.00\n    TEST: [10000] => 11500\n  BODY:\n    %0 = DMUL [net, 1.15]\n    RET %0\n"
 +        r_ok = verify_program_smt(parse_l1(fin_ok))[0]
 +        self.assertEqual(r_ok.status, "PROVED", r_ok.delta_report)
 +        self.assertEqual(r_ok.engine, "Z3-QF_BV-Decimal128")
-+        fin_ovf = "!AXIOM v0.1 @finance\n@node #vat_ovf\n  IN: [net: Decimal]\n  OUT: Decimal\n  CAPS: []\n  BUDGET: [Latency= 0.00\n    POST: OUT >= 0.00\n  BODY:\n    %0 = DMUL [net, 2.00]\n    RET %0\n"
++        fin_ovf = "!AXIOM v0.1 @finance\n@node #vat_ovf\n  IN: [net: Decimal<2>]\n  OUT: Decimal<2>\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: net >= 0.00\n    POST: OUT >= 0.00\n  BODY:\n    %0 = DMUL [net, 2.00]\n    RET %0\n"
 +        self.assertEqual(verify_program_smt(parse_l1(fin_ovf))[0].status, "REJECTED")
 +
 +    def test_04_full_boolean_logic_and_non_vacuity_and_completeness(self):
-+        bool_ok = "!AXIOM v0.1 @verified\n@node #or_not\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 10 AND x = 50 AND x = 11 OR OUT = 0 AND x = 0 AND h >= 0\n    POST: OUT >= 0\n    TEST: [6, 7] => 42\n  BODY:\n    %0 = MUL [w, h]\n    RET %0\n"
++        bool_ok = "!AXIOM v0.1 @verified\n@node #or_not\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: (x >= 10 AND x <= 20) OR (x >= 50 AND x <= 60)\n    POST: NOT (x < 10) AND (OUT >= 11 OR OUT <= 61)\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
++        self.assertEqual(verify_program_smt(parse_l1(bool_ok))[0].status, "PROVED")
++        r_emp = verify_program_smt(parse_l1("!AXIOM v0.1 @core\n@type #T\n  BASE: Int64\n"))[0]
++        self.assertEqual(r_emp.status, "REJECTED")
++        self.assertIn("EMPTY_MODULE_REJECTED", r_emp.delta_report or "")
++        no_post = "!AXIOM v0.1 @verified\n@node #nopost\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 10\n  BODY:\n    %0 = VAL x\n    RET %0\n"
++        r_np = verify_program_smt(parse_l1(no_post))[0]
++        self.assertEqual(r_np.status, "REJECTED")
++        self.assertIn("MISSING_POST_IN_VERIFIED_CAPSULE", r_np.delta_report or "")
++
++    def test_05_honest_disjoint_verdicts_and_x86_64_runtime_post_trap_1010(self):
++        fz_ok = "!AXIOM v0.1 @core\n@node #area_fz\n  IN: [w: Int64, h: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  TIER: FUZZ_BOUNDED\n  SPEC:\n    PRE: w >= 0 AND h >= 0\n    POST: OUT >= 0\n    TEST: [6, 7] => 42\n  BODY:\n    %0 = MUL [w, h]\n    RET %0\n"
 +        r_fz = verify_program_smt(parse_l1(fz_ok))[0]
 +        self.assertEqual(r_fz.status, "FUZZ_BOUNDED_5K_OK")
 +        self.assertTrue(is_accepted_verdict(r_fz.status))
 +        self.assertGreaterEqual(r_fz.obligations_checked, 1000)
-+        rt_src = "!AXIOM v0.1 @core\n@node #rt_x86\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
++        rt_src = "!AXIOM v0.1 @core\n@node #rt_x86\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
 +        prog_rt = parse_l1(rt_src)
 +        r_rt = verify_program_smt(prog_rt)[0]
 +        self.assertEqual((r_rt.status, r_rt.obligations_checked), ("RUNTIME_CHECKED_ONLY", 0))
@@ -3444,18 +4564,20 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/adversarial/test_phas
 +        self.assertEqual((bad_run.returncode, bad_run.stdout.strip()), (1, "ERR(val=42, err=1010)"))
 +
 +    def test_06_decreases_termination_for_inductive_loop_and_self_recursion_and_l0v2_roundtrip(self):
-+        lp_no_dec = "!AXIOM v0.1 @verified\n@node #lp_nd\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps= 0 AND n = 0 AND acc = 0 AND i = 0\n  BODY:\n    %0 = LOOP [i: 0, acc: 0] WHILE (i = 0", "POST: OUT >= 0\n    DECREASES: n - i"))
++        lp_no_dec = "!AXIOM v0.1 @verified\n@node #lp_nd\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=50, Latency<=5ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 50\n    INV: acc >= 0 AND acc <= i * 50 AND i >= 0 AND i <= n\n    POST: OUT >= 0\n  BODY:\n    %0 = LOOP [i: 0, acc: 0] WHILE (i < n) STEP [i: i + 1, acc: acc + i + 1] YIELD acc\n    RET %0\n"
++        self.assertEqual(verify_program_smt(parse_l1(lp_no_dec))[0].status, "REJECTED")
++        prog_dec = parse_l1(lp_no_dec.replace("POST: OUT >= 0", "POST: OUT >= 0\n    DECREASES: n - i"))
 +        self.assertEqual(verify_program_smt(prog_dec)[0].status, "PROVED")
 +        self.assertEqual(decode_l0_binary(encode_l0_v2_binary(prog_dec)).nodes[0].spec.decreases, ["n - i"])
-+        rec_exact = "!AXIOM v0.1 @verified\n@node #tri\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps= 0 AND n = 0 AND OUT  0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #tri [%1]\n    %3 = ADD [n, %2]\n    RET %3\n"
++        rec_exact = "!AXIOM v0.1 @verified\n@node #tri\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=15, Latency<=5ms]\n  SPEC:\n    PRE: n >= 0 AND n <= 15\n    POST: OUT >= 0 AND OUT <= n * 15\n    DECREASES: n\n  BODY:\n    %0 = GUARD (n > 0) ELSE RET 0\n    %1 = SUB [n, 1]\n    %2 = CALL #tri [%1]\n    %3 = ADD [n, %2]\n    RET %3\n"
 +        self.assertEqual(verify_program_smt(parse_l1(rec_exact))[0].status, "PROVED")
 +        self.assertEqual(verify_program_smt(parse_l1(rec_exact.replace("DECREASES: n", "DECREASES: n + 100")))[0].status, "REJECTED")
 +
 +    def test_07_assume_guarantee_rejects_smt_proved_calling_runtime_checked_callee(self):
 +        src = (
 +            "!AXIOM v0.1 @core\n"
-+            "@node #weak_callee\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
-+            "@node #strong_caller\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 100\n  BODY:\n    %0 = CALL #weak_callee [x]\n    RET %0\n"
++            "@node #weak_callee\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
++            "@node #strong_caller\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  TIER: SMT_PROVED\n  SPEC:\n    PRE: x >= 0 AND x <= 10\n    POST: OUT >= 100\n  BODY:\n    %0 = CALL #weak_callee [x]\n    RET %0\n"
 +        )
 +        res = verify_program_smt(parse_l1(src))
 +        self.assertEqual((res[0].status, res[1].status), ("RUNTIME_CHECKED_ONLY", "REJECTED"))
@@ -3464,7 +4586,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/adversarial/test_phas
 +    def test_08_emit_gates_block_unverified_program_across_all_emitters(self):
 +        bad = os.path.join(self.tmp, "bad_emit.ax")
 +        with open(bad, "w", encoding="utf-8") as f:
-+            f.write("!AXIOM v0.1 @verified\n@node #b\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 999\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
++            f.write("!AXIOM v0.1 @verified\n@node #b\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 999\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
 +        for cmd in (["emit-c", bad], ["emit-wat", bad], ["emit-wit", bad], ["emit-wgsl", "--experimental-target", bad], ["emit-cuda", "--experimental-target", bad]):
 +            self.assertNotEqual(subprocess.run([sys.executable, "-B", "-m", "axiomc.cli"] + cmd, cwd=REPO_ROOT, capture_output=True, text=True).returncode, 0)
 +
@@ -3472,7 +4594,7 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/adversarial/test_phas
 +        orig_cap = smt_mod.Z3_CAPSULE_TIMEOUT_MS
 +        try:
 +            smt_mod.Z3_CAPSULE_TIMEOUT_MS = 0
-+            r = verify_program_smt(parse_l1("!AXIOM v0.1 @verified\n@node #t\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 1\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"))[0]
++            r = verify_program_smt(parse_l1("!AXIOM v0.1 @verified\n@node #t\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 10\n    POST: OUT >= 1\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"))[0]
 +            self.assertEqual(r.status, "UNKNOWN_TIMEOUT")
 +            self.assertFalse(is_accepted_verdict(r.status))
 +        finally:
@@ -3488,33 +4610,81 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_adversarial_redt
              generate_c11_module(ProgramAST("v0.1", "@core", nodes=[NodeDecl("#b", [("x", "Int64")], "Int64", spec=SpecBlock(), body=[Instruction("%0", "VAL", 'system("id")')], ret_expr="%0")]))
 
      def test_02_asan_ubsan_memory_and_arith_traps(self):
--        src = "!AXIOM v0.1 @core\n@node #st\n  IN: [n: Int64, a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0
-+    POST: OUT >= 0 AND OUT = 0) ELSE RET Rejected(0)
-+    %2 = GUARD (%1 >= 0 AND %1 = 0 AND x >= 0
+-        src = "!AXIOM v0.1 @core\n@node #st\n  IN: [n: Int64, a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=10ms, Mem<=256B]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = CONSTRUCT Fill[n, 3]\n    %1 = MAP [%0, 2, 1]\n    %2 = PROJECT [%0, 0]\n    %3 = GUARD (%2 == 3 OR n == 0) ELSE RET 0\n    %4 = UPDATE_LINEAR [%1, 0, 10]\n    %5 = FOLD [%4, 0]\n    %6 = ADD [%5, a]\n    %7 = GUARD (b != 0) ELSE RET 0\n    %8 = DIV [%6, b]\n    RET %8\n"
++        src = "!AXIOM v0.1 @core\n@node #st\n  IN: [n: Int64, a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=10ms, Mem<=256B]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = CONSTRUCT Fill[n, 3]\n    %1 = MAP [%0, 2, 1]\n    %2 = PROJECT [%0, 0]\n    %3 = GUARD (%2 == 3 OR n == 0) ELSE RET 0\n    %4 = UPDATE_LINEAR [%1, 0, 10]\n    %5 = FOLD [%4, 0]\n    %6 = ADD [%5, a]\n    %7 = GUARD (b != 0) ELSE RET 0\n    %8 = DIV [%6, b]\n    RET %8\n"
+         elf = os.path.join(self.tmp_dir, "st_asan")
+         build_standalone_elf(src, elf, extra_cflags=["-fsanitize=address,undefined", "-fno-omit-frame-pointer"])
+         r1 = subprocess.run([elf, "8", "41", "2"], capture_output=True, text=True, check=True)
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase10_async_streams_persist_suite.py b/tests/test_phase10_async_streams_persist_suite.py
+--- a/tests/test_phase10_async_streams_persist_suite.py 2026-12-13 13:34:16.841499343 +0000
++++ b/tests/test_phase10_async_streams_persist_suite.py 2026-12-13 13:34:16.918252471 +0000
+@@ -181,7 +181,7 @@
+   BUDGET: [Latency<=2ms, Mem<=4KB]
+   SPEC:
+     PRE: x >= 0 AND x <= 100
+-    POST: OUT >= 0
++    POST: OUT >= 0 AND OUT <= 1000
+   BODY:
+     %0 = ADD [x, 1]
+     RET %0
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase13_algebraic_data_suite.py b/tests/test_phase13_algebraic_data_suite.py
+--- a/tests/test_phase13_algebraic_data_suite.py    2026-12-13 13:34:16.842267780 +0000
++++ b/tests/test_phase13_algebraic_data_suite.py    2026-12-13 13:34:16.918880932 +0000
+@@ -98,7 +98,7 @@
+   BODY:
+     %0 = CONCAT [raw, ""]
+     %1 = FIND [%0, ":"]
+-    %2 = GUARD (%1 >= 0) ELSE RET Rejected(0)
++    %2 = GUARD (%1 >= 0 AND %1 <= 1000000) ELSE RET Rejected(0)
+     %3 = ADD [%1, 1]
+     %4 = LEN [%0]
+     %5 = SLICE [%0, %3, %4]
+@@ -159,8 +159,8 @@
+   CAPS: []
+   BUDGET: [Latency<=2ms, Mem<=4KB]
+   SPEC:
+-    PRE: acc >= 0 AND x >= 0
 -    POST: OUT >= acc
-+    PRE: acc >= 0 AND acc = 0 AND x = acc AND OUT = 10
-+    PRE: x >= 10 AND x = 20
++    PRE: acc >= 0 AND acc <= 100000000 AND x >= 0 AND x <= 100000000
++    POST: OUT >= acc AND OUT <= acc + x
+   BODY:
+     %0 = ADD [acc, x]
+     RET %0
+@@ -261,7 +261,7 @@
+   CAPS: []
+   BUDGET: [Latency<=2ms]
+   SPEC:
+-    PRE: x >= 10
++    PRE: x >= 10 AND x <= 1000000
+     POST: OUT >= 20
    BODY:
      %0 = MUL [x, 2]
 @@ -344,6 +344,7 @@
    OUT: Int64
    CAPS: []
-   BUDGET: [Latency= 0 AND n = 0
+   BUDGET: [Latency<=10ms, Mem<=8KB]
++  TIER: RUNTIME_CHECKED
+   SPEC:
+     PRE: n >= 0 AND n <= 100
+     POST: OUT >= 0
 diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase14_multitheory_synth_suite.py b/tests/test_phase14_multitheory_synth_suite.py
 --- a/tests/test_phase14_multitheory_synth_suite.py 2026-12-13 13:34:16.842466534 +0000
 +++ b/tests/test_phase14_multitheory_synth_suite.py 2026-12-13 13:34:16.919179328 +0000
 @@ -124,7 +124,7 @@
    CAPS: []
-   BUDGET: [Latency= 0 AND b >= 0 AND unused >= 0
-+    PRE: a >= 0 AND a = 0 AND b = 0 AND unused = 0
+   BUDGET: [Latency<=5ms]
+   SPEC:
+-    PRE: a >= 0 AND b >= 0 AND unused >= 0
++    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000 AND unused >= 0 AND unused <= 1000000
+     POST: OUT >= 0
    BODY:
      %0 = ADD [unused, 999]
 @@ -187,7 +187,7 @@
 
      def test_07_cli_synth_and_mcp_16_tools_e2e(self):
          sk_ax = os.path.join(self.tmp_dir, "sketch.ax")
--        sketch = "!AXIOM v0.1 @verified\n@node #add_k\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 7\n    TEST: [3] => 10\n  BODY:\n    %0 = ADD [x, ?c_k]\n    RET %0\n"
-+        sketch = "!AXIOM v0.1 @verified\n@node #add_k\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 7\n    TEST: [3] => 10\n  BODY:\n    %0 = ADD [x, ?c_k]\n    RET %0\n"
+-        sketch = "!AXIOM v0.1 @verified\n@node #add_k\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 7\n    TEST: [3] => 10\n  BODY:\n    %0 = ADD [x, ?c_k]\n    RET %0\n"
++        sketch = "!AXIOM v0.1 @verified\n@node #add_k\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000\n    POST: OUT >= 7\n    TEST: [3] => 10\n  BODY:\n    %0 = ADD [x, ?c_k]\n    RET %0\n"
          open(sk_ax, "w", encoding="utf-8").write(sketch)
          env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
          r_cli = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "synth", sk_ax], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True)
@@ -3523,17 +4693,40 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase2_suite.py 
 +++ b/tests/test_phase2_suite.py    2026-12-13 13:34:16.916044579 +0000
 @@ -34,7 +34,7 @@
    CAPS: [#Ledger]
-   BUDGET: [Latency 0 AND fee >= 0 AND discount >= 0
-+    PRE: amount > 0 AND amount = 0 AND fee = 0 AND discount  (v >= 0 AND v  0 AND amount = 0
-+    PRE: net >= 0 AND net = 0
+   BUDGET: [Latency<=40ms, Calls<=2, Mem<=64KB]
+   SPEC:
+-    PRE: amount > 0 AND fee >= 0 AND discount >= 0
++    PRE: amount > 0 AND amount <= 1000000 AND fee >= 0 AND fee <= 1000000 AND discount >= 0 AND discount <= 1000000
+     POST: (OUT is Approved(v)) => (v >= 0 AND v <= 20000)
+   BODY:
+     %0 = GUARD (amount > 0 AND amount <= 20000) ELSE RET Rejected.Limit
+diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase3_suite.py b/tests/test_phase3_suite.py
+--- a/tests/test_phase3_suite.py    2026-12-13 13:34:16.843232640 +0000
++++ b/tests/test_phase3_suite.py    2026-12-13 13:34:16.916595571 +0000
+@@ -23,7 +23,7 @@
+   CAPS: []
+   BUDGET: [Latency<=2ms]
+   SPEC:
+-    PRE: net >= 0
++    PRE: net >= 0 AND net <= 1000000
+     POST: OUT >= 0
  @node #settle_tx
-   IN: [amount: Int64, fee: Int64, discount: Int64, note: Str, ledger: @cap#Ledger]
+   IN: [amount: Int64, fee: Int64, discount: Int64, note: Str<Origin:External>, ledger: @cap#Ledger]
 @@ -31,7 +31,7 @@
    CAPS: [#Ledger]
-   BUDGET: [Latency 0 AND fee >= 0 AND discount >= 0
-+    PRE: amount > 0 AND amount = 0 AND fee = 0 AND discount  (v >= 0 AND v  0 AND amount = 1\n  BODY:\n    %0 = CONSTRUCT Fill[n, 7]\n    %1 = FOLD [%0, 0]\n    RET %1\n"
--SWARM_OVERFLOW_PROGRAM = "!AXIOM v0.1 @core\n?hole #compute_fee\n  IN: [base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n@node #apply_hole_and_add\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND y >= 0\n  BODY:\n    %0 = HOLE #compute_fee [x]\n    %1 = ADD [%0, y]\n    RET %1\n@fill #compute_fee BY Agent[Worker-A]\n  BODY:\n    %0 = MUL [base, 2]\n    RET %0\n"
-+SWARM_OVERFLOW_PROGRAM = "!AXIOM v0.1 @core\n?hole #compute_fee\n  IN: [base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n@node #apply_hole_and_add\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND y >= 0\n  BODY:\n    %0 = HOLE #compute_fee [x]\n    %1 = ADD [%0, y]\n    RET %1\n@fill #compute_fee BY Agent[Worker-A]\n  BODY:\n    %0 = MUL [base, 2]\n    RET %0\n"
+   BUDGET: [Latency<=45ms, Calls<=1, Mem<=16KB]
+   SPEC:
+-    PRE: amount > 0 AND fee >= 0 AND discount >= 0
++    PRE: amount > 0 AND amount <= 1000000 AND fee >= 0 AND fee <= 1000000 AND discount >= 0 AND discount <= 1000000
+     POST: (OUT is Approved(v)) => (v >= 0 AND v <= 20000)
+   BODY:
+     %0 = GUARD (amount > 0 AND amount <= 20000) ELSE RET Rejected.Limit
+@@ -68,7 +68,7 @@
+ """
+
+ ARENA_TRAP_PROGRAM = "!AXIOM v0.1 @core\n@node #tight_arena_node\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=128B]\n  SPEC:\n    PRE: n >= 1\n  BODY:\n    %0 = CONSTRUCT Fill[n, 7]\n    %1 = FOLD [%0, 0]\n    RET %1\n"
+-SWARM_OVERFLOW_PROGRAM = "!AXIOM v0.1 @core\n?hole #compute_fee\n  IN: [base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: base >= 0\n@node #apply_hole_and_add\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=1KB]\n  SPEC:\n    PRE: x >= 0 AND y >= 0\n  BODY:\n    %0 = HOLE #compute_fee [x]\n    %1 = ADD [%0, y]\n    RET %1\n@fill #compute_fee BY Agent[Worker-A]\n  BODY:\n    %0 = MUL [base, 2]\n    RET %0\n"
++SWARM_OVERFLOW_PROGRAM = "!AXIOM v0.1 @core\n?hole #compute_fee\n  IN: [base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: base >= 0\n@node #apply_hole_and_add\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=1KB]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: x >= 0 AND y >= 0\n  BODY:\n    %0 = HOLE #compute_fee [x]\n    %1 = ADD [%0, y]\n    RET %1\n@fill #compute_fee BY Agent[Worker-A]\n  BODY:\n    %0 = MUL [base, 2]\n    RET %0\n"
 
  class TestAxiomPhase3(unittest.TestCase):
      def setUp(self): self.tmp_dir = tempfile.mkdtemp(prefix="axiom_p3_"); self.cache = AxiomMerkleCache(cache_dir=self.tmp_dir)
@@ -3544,8 +4737,8 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase6_core_fubu
      def tearDown(self): shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
      def test_01_algebraic_record_struct_and_project_asan(self):
--        s = "!AXIOM v0.1 @core\n@type #Order\n  BASE: Record[gross: Int64, tax: Int64]\n@node #order_total\n  IN: [g: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND t >= 0\n    POST: OUT >= 0\n    TEST: [1000, 150] => 1150\n    TEST: [0, 0] => 0\n  BODY:\n    %0 = CONSTRUCT #Order [gross: g, tax: t]\n    %1 = PROJECT [%0, gross]\n    %2 = PROJECT [%0, tax]\n    %3 = ADD [%1, %2]\n    RET %3\n"
-+        s = "!AXIOM v0.1 @core\n@type #Order\n  BASE: Record[gross: Int64, tax: Int64]\n@node #order_total\n  IN: [g: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND g = 0 AND t = 0\n    TEST: [1000, 150] => 1150\n    TEST: [0, 0] => 0\n  BODY:\n    %0 = CONSTRUCT #Order [gross: g, tax: t]\n    %1 = PROJECT [%0, gross]\n    %2 = PROJECT [%0, tax]\n    %3 = ADD [%1, %2]\n    RET %3\n"
+-        s = "!AXIOM v0.1 @core\n@type #Order\n  BASE: Record[gross: Int64, tax: Int64]\n@node #order_total\n  IN: [g: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=4KB]\n  SPEC:\n    PRE: g >= 0 AND t >= 0\n    POST: OUT >= 0\n    TEST: [1000, 150] => 1150\n    TEST: [0, 0] => 0\n  BODY:\n    %0 = CONSTRUCT #Order [gross: g, tax: t]\n    %1 = PROJECT [%0, gross]\n    %2 = PROJECT [%0, tax]\n    %3 = ADD [%1, %2]\n    RET %3\n"
++        s = "!AXIOM v0.1 @core\n@type #Order\n  BASE: Record[gross: Int64, tax: Int64]\n@node #order_total\n  IN: [g: Int64, t: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=4KB]\n  SPEC:\n    PRE: g >= 0 AND g <= 1000000 AND t >= 0 AND t <= 1000000\n    POST: OUT >= 0\n    TEST: [1000, 150] => 1150\n    TEST: [0, 0] => 0\n  BODY:\n    %0 = CONSTRUCT #Order [gross: g, tax: t]\n    %1 = PROJECT [%0, gross]\n    %2 = PROJECT [%0, tax]\n    %3 = ADD [%1, %2]\n    RET %3\n"
          prog = parse_l1(s)
          self.assertEqual((prog.types[0].kind, analyze_program_static(prog)), ("RECORD", []))
          self.assertIn("ax_rec_Order_t;", generate_c11_module(prog))
@@ -3553,8 +4746,8 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase6_core_fubu
          self.assertIn("OK(val=1150, err=0)", r.stdout); self.assertNotIn("AddressSanitizer", r.stderr)
 
      def test_02_algebraic_union_and_exhaustive_match(self):
--        s = "!AXIOM v0.1 @core\n@type #PricingMode\n  BASE: Union[Flat: Int64, Percent: Int64, Free: Int64]\n@node #apply_pricing\n  IN: [mode: #PricingMode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 100\n  BODY:\n    %0 = MATCH mode [Flat(f) => base - f, Percent(p) => base - p, Free(z) => z]\n    RET %0\n"
-+        s = "!AXIOM v0.1 @core\n@type #PricingMode\n  BASE: Union[Flat: Int64, Percent: Int64, Free: Int64]\n@node #apply_pricing\n  IN: [mode: #PricingMode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 100\n  BODY:\n    %0 = MATCH mode [Flat(f) => base - f, Percent(p) => base - p, Free(z) => z]\n    RET %0\n"
+-        s = "!AXIOM v0.1 @core\n@type #PricingMode\n  BASE: Union[Flat: Int64, Percent: Int64, Free: Int64]\n@node #apply_pricing\n  IN: [mode: #PricingMode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=4KB]\n  SPEC:\n    PRE: base >= 100\n  BODY:\n    %0 = MATCH mode [Flat(f) => base - f, Percent(p) => base - p, Free(z) => z]\n    RET %0\n"
++        s = "!AXIOM v0.1 @core\n@type #PricingMode\n  BASE: Union[Flat: Int64, Percent: Int64, Free: Int64]\n@node #apply_pricing\n  IN: [mode: #PricingMode, base: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms, Mem<=4KB]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: base >= 100\n  BODY:\n    %0 = MATCH mode [Flat(f) => base - f, Percent(p) => base - p, Free(z) => z]\n    RET %0\n"
          self.assertEqual(analyze_program_static(parse_l1(s)), [])
          self.assertTrue(any("MATCH_EXHAUSTIVENESS_CHECK" in e for e in analyze_program_static(parse_l1(s.replace(", Free(z) => z", "")))))
          self.assertEqual((self.cache.invoke_node(s, int_args=[0, 25, 100])[0].val, self.cache.invoke_node(s, int_args=[1, 10, 100])[0].val, self.cache.invoke_node(s, int_args=[2, 0, 100])[0].val), (75, 90, 0))
@@ -3562,16 +4755,23 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase6_core_fubu
          self.assertEqual((TAG_NAMES[r_ok.tag], r_ok.val, TAG_NAMES[r_bad.tag], ERR_NAMES[r_bad.err_code]), ("OK", 42, "REJECTED", "INVALID_UTF8"))
 
      def test_04_type_rule_auto_injected_into_smt(self):
--        s = "!AXIOM v0.1 @verified\n@type #PositiveBRL\n  BASE: Int64\n  RULE: self >= 1\n@node #add_bonus\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency= 1\n@node #add_bonus\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency= 10 AND b >= 0 AND b = 5\n  BODY:\n    %0 = SUB [a, b]\n    RET %0\n"
+-        s = "!AXIOM v0.1 @verified\n@type #PositiveBRL\n  BASE: Int64\n  RULE: self >= 1\n@node #add_bonus\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = ADD [amt, 10]\n    RET %0\n"
++        s = "!AXIOM v0.1 @verified\n@type #PositiveBRL\n  BASE: Int64\n  RULE: self >= 1\n@node #add_bonus\n  IN: [amt: #PositiveBRL]\n  OUT: #PositiveBRL\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: amt <= 1000000000\n  BODY:\n    %0 = ADD [amt, 10]\n    RET %0\n"
+         self.assertEqual(verify_program_smt(parse_l1(s))[0].status, "PROVED")
+         rb = verify_program_smt(parse_l1(s.replace("ADD [amt, 10]", "SUB [amt, 10]")))[0]
+         self.assertEqual(rb.status, "REJECTED"); self.assertIn("TYPE_RULE(#PositiveBRL)", rb.delta_report)
+@@ -53,11 +53,11 @@
+     def test_06_executable_smtlib2_export_and_z3_wiring(self):
+         s = "!AXIOM v0.1 @verified\n@node #safe_sub\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: a >= 10 AND b >= 0 AND b <= 5\n    POST: OUT >= 5\n  BODY:\n    %0 = SUB [a, b]\n    RET %0\n"
          res = verify_program_smt(parse_l1(s))[0]
 -        self.assertEqual(res.status, "PROVED"); self.assertIn("(assert (>= a 10))", res.smtlib2_script)
 +        self.assertEqual(res.status, "PROVED"); self.assertIn("(set-logic QF_BV)", res.smtlib2_script)
 
      def test_07_canonical_normal_form_l0_eliminates_val_duality(self):
--        n1 = parse_l1("!AXIOM v0.1 @core\n@node #m1\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND b >= 0\n  BODY:\n    %0 = SUB [a, b]\n    RET %0\n").nodes[0]
--        n2 = parse_l1("!AXIOM v0.1 @core\n@node #m2\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND y >= 0\n  BODY:\n    %0 = VAL x - y\n    RET %0\n").nodes[0]
-+        n1 = parse_l1("!AXIOM v0.1 @core\n@node #m1\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND a = 0 AND b = 0\n  BODY:\n    %0 = SUB [a, b]\n    RET %0\n").nodes[0]
-+        n2 = parse_l1("!AXIOM v0.1 @core\n@node #m2\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0 AND y = 0\n  BODY:\n    %0 = VAL x - y\n    RET %0\n").nodes[0]
+-        n1 = parse_l1("!AXIOM v0.1 @core\n@node #m1\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND b >= 0\n  BODY:\n    %0 = SUB [a, b]\n    RET %0\n").nodes[0]
+-        n2 = parse_l1("!AXIOM v0.1 @core\n@node #m2\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND y >= 0\n  BODY:\n    %0 = VAL x - y\n    RET %0\n").nodes[0]
++        n1 = parse_l1("!AXIOM v0.1 @core\n@node #m1\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = SUB [a, b]\n    RET %0\n").nodes[0]
++        n2 = parse_l1("!AXIOM v0.1 @core\n@node #m2\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000 AND y >= 0 AND y <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = VAL x - y\n    RET %0\n").nodes[0]
          self.assertEqual(compute_node_merkle_hash(n1), compute_node_merkle_hash(n2))
 
      def test_08_spec_test_vectors_block_lazy_const0_reward_hacking(self):
@@ -3579,8 +4779,8 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase6_core_fubu
          self.assertEqual((self.cache.invoke_node(rt, int_args=[20])[0].val, ERR_NAMES[self.cache.invoke_node(rt, int_args=[3])[0].err_code]), (20, "POST_VIOLATED"))
 
      def test_10_differential_refactoring_proof_equiv(self):
--        s = "!AXIOM v0.1 @verified\n@node #old_calc\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND y >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fast\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND b >= 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [b, %0]\n    RET %1\n@equiv #old_calc #new_fast\n"
-+        s = "!AXIOM v0.1 @verified\n@node #old_calc\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND x = 0 AND y = 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fast\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND a = 0 AND b = 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [b, %0]\n    RET %1\n@equiv #old_calc #new_fast\n"
+-        s = "!AXIOM v0.1 @verified\n@node #old_calc\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: x >= 0 AND y >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fast\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND b >= 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [b, %0]\n    RET %1\n@equiv #old_calc #new_fast\n"
++        s = "!AXIOM v0.1 @verified\n@node #old_calc\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: x >= 0 AND x <= 1000000 AND y >= 0 AND y <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [x, x]\n    %1 = ADD [%0, y]\n    RET %1\n@node #new_fast\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n  SPEC:\n    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000\n    POST: OUT >= 0\n  BODY:\n    %0 = MUL [a, 2]\n    %1 = ADD [b, %0]\n    RET %1\n@equiv #old_calc #new_fast\n"
          self.assertEqual(verify_equivalence(parse_l1(s), "#old_calc", "#new_fast").status, "EQUIV_PROVED")
          eb = verify_equivalence(parse_l1(s.replace("MUL [a, 2]", "MUL [a, 3]")), "#old_calc", "#new_fast")
          self.assertEqual(eb.status, "NOT_EQUIVALENT"); self.assertIn("EQUIV_SMT_CHECK", eb.delta_report)
@@ -3590,7 +4790,10 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase8_ffi_wasm_
 @@ -206,6 +206,7 @@
    OUT: Int64
    CAPS: []
-   BUDGET: [Latency= 100
+   BUDGET: [Latency<=5ms, Mem<=4KB]
++  TIER: RUNTIME_CHECKED
+   SPEC:
+     PRE: base >= 100
    BODY:
 diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase9_numeric_fuel_suite.py b/tests/test_phase9_numeric_fuel_suite.py
 --- a/tests/test_phase9_numeric_fuel_suite.py   2026-12-13 13:34:16.844400907 +0000
@@ -3605,7 +4808,13 @@ diff -ruN '--exclude=.git' '--exclude=__pycache__' a/tests/test_phase9_numeric_f
 
          bug_src = ok_src.replace("BAND [%0, 0x07]", "BAND [%0, 0x0F]").replace("    TEST: [0xFFFF] => 7\n", "").replace("SHR [hdr, 13]", "SHR [hdr, 12]")
 @@ -281,7 +281,8 @@
-   BUDGET: [Steps= 0 AND n = 0 AND i >= 0 AND i = 0 AND acc = 0 AND i = 0
+   BUDGET: [Steps<=50, Latency<=5ms, Mem<=4KB]
+   SPEC:
+     PRE: n >= 0 AND n <= 50
+-    INV: acc >= 0 AND i >= 0 AND i <= n
++    INV: acc >= 0 AND acc <= i * 50 AND i >= 0 AND i <= n
++    DECREASES: n - i
+     POST: OUT >= 0
      TEST: [10] => 55
    BODY:
 ```

@@ -97,7 +97,7 @@ node-decl     ::= "@node " hash-id nl
 
 infer-decl    ::= "@infer " hash-id nl
                   "  IN: [" param-list? "]" nl
-                  "  OUT: " type-expr "=" float-lit ">" nl
+                  "  OUT: " type-expr "<Origin:Model, Conf>=" float-lit ">" nl
                   "  MODEL: " expr nl
                   "  BUDGET: [" budget-list "]" nl
                   "  PROMPT: " string-lit nl
@@ -136,7 +136,7 @@ ident-list    ::= ident (", " ident)*
 hash-id-list  ::= hash-id (", " hash-id)*
 param         ::= ident ": " type-expr
 param-list    ::= param (", " param)*
-budget-item   ::= ident ("=" | "==") [a-zA-Z0-9_.$]+
+budget-item   ::= ident ("<=" | ">=" | "==") [a-zA-Z0-9_.$]+
 budget-list   ::= budget-item (", " budget-item)*
 type-expr     ::= [a-zA-Z0-9_#<>,:\[\]. ]+
 bool-expr     ::= [^\n]+
@@ -155,7 +155,11 @@ Bloco canônico de 289 tokens projetado para ser injetado no system prompt de qu
 AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no nulls, no exceptions).
 HEADER: !AXIOM v0.1 @core|@edge|@stochastic|@verified
 DECLS: @type #Id | @cap #Id | @node #Id | @infer #Id | ?hole #Id | @fill #Id BY Agent[...]
-NODE: IN:[k:T] OUT:T CAPS:[#C] BUDGET:[Latency CANNOT enter CALL without GATE %r REQUIRE (Conf>=0.95) ELSE RET Err.
+NODE: IN:[k:T] OUT:T CAPS:[#C] BUDGET:[Latency<=Nms,Mem<=NKB] SPEC:(PRE:|POST:|INV:) BODY:(%i = OP args)+ RET v
+OPCODES (24): VAL CONST CONSTRUCT PROJECT UPDATE_LINEAR | GUARD MATCH RET | MAP FILTER FOLD PAR_MAP | CALL STATE_DELTA INFER GATE HOLE | ADD SUB MUL DIV EQ LT GT
+RULES:
+1. Total flow: use GUARD (cond) ELSE RET Err and exhaustive MATCH.
+2. Epistemic safety: <Origin:External|Model> CANNOT enter CALL without GATE %r REQUIRE (Conf>=0.95) ELSE RET Err.
 3. Top-down: emit ?hole #id with SPEC, resolve later via @fill #id.
 4. No imports, no mutation, no hidden side effects outside CAPS.
 ```

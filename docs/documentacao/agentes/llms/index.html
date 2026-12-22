@@ -739,6 +739,10 @@
     
       
         
+          
+        
+      
+        
       
         
       
@@ -768,8 +772,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../exemplos/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -783,8 +788,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
@@ -796,6 +807,8 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
             
               
                 
@@ -3370,6 +3383,8 @@
       
         
           
+        
+      
         
       
         
@@ -7507,6 +7522,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase37/ax-phase37-004-friccoes-site-r2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Correção das fricções do site — rodada 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -7903,50 +7946,50 @@
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>## Endpoints
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>- Modo Agente: https://verticecyber.github.io/AXIOM-0/documentacao/agent-mode/
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>- Manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>- Pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>- Manifesto (canônico): https://verticecyber.github.io/AXIOM-0/agent-index.json; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/agent-index.json
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>- Pacote normativo (canônico): https://verticecyber.github.io/AXIOM-0/llms-normative.txt; espelho: https://verticecyber.github.io/AXIOM-0/documentacao/llms-normative.txt
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>- Quickstart de estudo: https://verticecyber.github.io/AXIOM-0/study/quickstart.html
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>- Quickstart de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/quickstart.md
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>- Arquivo em português (gerado): https://verticecyber.github.io/AXIOM-0/documentacao/
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>- Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
 <a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>- Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>- Superfícies: /study/ canônica (agentes); /documentacao/ arquivo. Status por fase (versão/commit/data): agent-index.json &gt; metadata.canonical_status.
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>- Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. Status por fase: agent-index.json &gt; metadata.canonical_status.
 <a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>- Limites: sem playground que prove (navegador só valida forma); sem pacote estável (0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>Comando de negociação do protocolo: axiom negotiate &lt;proposal&gt;.
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>- Cópias do roteador: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt e https://verticecyber.github.io/AXIOM-0/llms.txt; a cópia da raiz do repo é llms.txt.
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>- Roteador canônico: https://verticecyber.github.io/AXIOM-0/llms.txt; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt (raiz do repo: llms.txt).
 <a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>- Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.
 <a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>
 <a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>## Trinta exemplos executáveis
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>- 01 Soma com limites declarados — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/01-01_soma_limitada.md; source path: examples/casos_de_uso/01_soma_limitada.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/01_soma_limitada.ax
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>- 02 Subtração que nunca fica negativa — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/02-02_subtracao_nao_negativa.md; source path: examples/casos_de_uso/02_subtracao_nao_negativa.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/02_subtracao_nao_negativa.ax
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>- 03 Divisão inteira com guarda — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/03-03_divisao_protegida.md; source path: examples/casos_de_uso/03_divisao_protegida.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/03_divisao_protegida.ax
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>- 04 Máximo entre dois valores sem desvio — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/04-04_maximo.md; source path: examples/casos_de_uso/04_maximo.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/04_maximo.ax
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>- 05 Clamp de percentual entre 0 e 100 — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/05-05_clamp.md; source path: examples/casos_de_uso/05_clamp.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/05_clamp.ax
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>- 06 Média inteira de dois valores — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/06-06_media.md; source path: examples/casos_de_uso/06_media.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/06_media.ax
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>- 07 Multiplicação com teto provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/07-07_multiplicacao_limitada.md; source path: examples/casos_de_uso/07_multiplicacao_limitada.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/07_multiplicacao_limitada.ax
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>- 08 Soma que transborda: rejeição provada — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/08-08_soma_transbordante_rejeitada.md; source path: examples/casos_de_uso/08_soma_transbordante_rejeitada.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/08_soma_transbordante_rejeitada.ax
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>- 09 Valor absoluto por seleção aritmética — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/09-09_absoluto.md; source path: examples/casos_de_uso/09_absoluto.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/09_absoluto.ax
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>- 10 Acumulador monotônico — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/10-10_soma_acumuladora.md; source path: examples/casos_de_uso/10_soma_acumuladora.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/10_soma_acumuladora.ax
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>- 11 Divisão por zero vira rejeição sentinela — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/11-11_divisao_com_sentinela.md; source path: examples/casos_de_uso/11_divisao_com_sentinela.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/11_divisao_com_sentinela.ax
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>- 12 Sinal em três vias (-1, 0, 1) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/12-12_sinal.md; source path: examples/casos_de_uso/12_sinal.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/12_sinal.ax
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>- 13 Faixa etária por comparação somada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/13-13_faixa_etaria.md; source path: examples/casos_de_uso/13_faixa_etaria.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/13_faixa_etaria.ax
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>- 14 Desconto progressivo em dois níveis — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/14-14_desconto_progressivo.md; source path: examples/casos_de_uso/14_desconto_progressivo.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/14_desconto_progressivo.ax
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>- 15 Soma 1..n com laço provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/15-15_soma_ate_n.md; source path: examples/casos_de_uso/15_soma_ate_n.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/15_soma_ate_n.ax
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>- 16 Contagem de passos com invariante — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/16-16_contagem_passos.md; source path: examples/casos_de_uso/16_contagem_passos.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/16_contagem_passos.ax
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>- 17 Registro estruturado (CONSTRUCT/PROJECT) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/17-17_registro_ponto.md; source path: examples/casos_de_uso/17_registro_ponto.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/17_registro_ponto.ax
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>- 18 União Approved/Rejected tipada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/18-18_uniao_aprovado.md; source path: examples/casos_de_uso/18_uniao_aprovado.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/18_uniao_aprovado.ax
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>- 19 Fatura Decimal com imposto — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/19-19_decimal_fatura.md; source path: examples/casos_de_uso/19_decimal_fatura.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/19_decimal_fatura.ax
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>- 20 Desconto Decimal com DSUB — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/20-20_decimal_desconto.md; source path: examples/casos_de_uso/20_decimal_desconto.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/20_decimal_desconto.ax
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>- 21 Extração de campo por máscara de bits — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/21-21_mascara_bits.md; source path: examples/casos_de_uso/21_mascara_bits.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/21_mascara_bits.ax
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>- 22 Composição de nós via CALL — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/22-22_composicao_call.md; source path: examples/casos_de_uso/22_composicao_call.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/22_composicao_call.ax
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>- 23 Efeito auditado via @cap — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/23-23_cap_auditoria.md; source path: examples/casos_de_uso/23_cap_auditoria.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/23_cap_auditoria.ax
-<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>- 24 Buraco ?hole consumido por um nó — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/24-24_hole_e_no.md; source path: examples/casos_de_uso/24_hole_e_no.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/24_hole_e_no.ax
-<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>- 25 Canal local CHAN/SEND/RECV — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/25-25_canal_local.md; source path: examples/casos_de_uso/25_canal_local.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/25_canal_local.ax
-<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>- 26 Vetores de teste na SPEC — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/26-26_testes_embutidos.md; source path: examples/casos_de_uso/26_testes_embutidos.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/26_testes_embutidos.ax
-<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>- 27 Contexto para agente + journal de proveniência — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/27-27_contexto_e_jornal.md; source path: examples/casos_de_uso/27_contexto_e_jornal.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/27_contexto_e_jornal.ax
-<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>- 28 Edição cirúrgica add_guard — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/28-28_edicao_guard.md; source path: examples/casos_de_uso/28_edicao_guard.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/28_edicao_guard.ax
-<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>- 29 Spec impossível negociada (anti-bluff) — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/29-29_negociacao_spec.md; source path: examples/casos_de_uso/29_negociacao_spec.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/29_negociacao_spec.ax
-<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>- 30 Publicação endereçada por conteúdo (#h3_) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/30-30_registro_publicacao.md; source path: examples/casos_de_uso/30_registro_publicacao.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/30_registro_publicacao.ax
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>- 01 Soma com limites declarados — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/01-01_soma_limitada.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/01_soma_limitada.ax
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>- 02 Subtração que nunca fica negativa — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/02-02_subtracao_nao_negativa.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/02_subtracao_nao_negativa.ax
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>- 03 Divisão inteira com guarda — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/03-03_divisao_protegida.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/03_divisao_protegida.ax
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>- 04 Máximo entre dois valores sem desvio — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/04-04_maximo.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/04_maximo.ax
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>- 05 Clamp de percentual entre 0 e 100 — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/05-05_clamp.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/05_clamp.ax
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>- 06 Média inteira de dois valores — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/06-06_media.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/06_media.ax
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>- 07 Multiplicação com teto provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/07-07_multiplicacao_limitada.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/07_multiplicacao_limitada.ax
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>- 08 Soma que transborda: rejeição provada — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/08-08_soma_transbordante_rejeitada.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/08_soma_transbordante_rejeitada.ax
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>- 09 Valor absoluto por seleção aritmética — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/09-09_absoluto.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/09_absoluto.ax
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>- 10 Acumulador monotônico — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/10-10_soma_acumuladora.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/10_soma_acumuladora.ax
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>- 11 Divisão por zero vira rejeição sentinela — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/11-11_divisao_com_sentinela.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/11_divisao_com_sentinela.ax
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>- 12 Sinal em três vias (-1, 0, 1) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/12-12_sinal.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/12_sinal.ax
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>- 13 Faixa etária por comparação somada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/13-13_faixa_etaria.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/13_faixa_etaria.ax
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>- 14 Desconto progressivo em dois níveis — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/14-14_desconto_progressivo.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/14_desconto_progressivo.ax
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>- 15 Soma 1..n com laço provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/15-15_soma_ate_n.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/15_soma_ate_n.ax
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>- 16 Contagem de passos com invariante — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/16-16_contagem_passos.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/16_contagem_passos.ax
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>- 17 Registro estruturado (CONSTRUCT/PROJECT) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/17-17_registro_ponto.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/17_registro_ponto.ax
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>- 18 União Approved/Rejected tipada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/18-18_uniao_aprovado.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/18_uniao_aprovado.ax
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>- 19 Fatura Decimal com imposto — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/19-19_decimal_fatura.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/19_decimal_fatura.ax
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>- 20 Desconto Decimal com DSUB — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/20-20_decimal_desconto.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/20_decimal_desconto.ax
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>- 21 Extração de campo por máscara de bits — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/21-21_mascara_bits.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/21_mascara_bits.ax
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>- 22 Composição de nós via CALL — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/22-22_composicao_call.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/22_composicao_call.ax
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>- 23 Efeito auditado via @cap — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/23-23_cap_auditoria.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/23_cap_auditoria.ax
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>- 24 Buraco ?hole consumido por um nó — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/24-24_hole_e_no.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/24_hole_e_no.ax
+<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>- 25 Canal local CHAN/SEND/RECV — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/25-25_canal_local.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/25_canal_local.ax
+<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>- 26 Vetores de teste na SPEC — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/26-26_testes_embutidos.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/26_testes_embutidos.ax
+<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>- 27 Contexto para agente + journal de proveniência — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/27-27_contexto_e_jornal.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/27_contexto_e_jornal.ax
+<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>- 28 Edição cirúrgica add_guard — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/28-28_edicao_guard.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/28_edicao_guard.ax
+<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>- 29 Spec impossível negociada (anti-bluff) — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/29-29_negociacao_spec.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/29_negociacao_spec.ax
+<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>- 30 Publicação endereçada por conteúdo (#h3_) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/30-30_registro_publicacao.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/30_registro_publicacao.ax
 <a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>
 <a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>## Limites de evidência
 <a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a>- PROVED significa prova formal executada conforme o contrato da fase.

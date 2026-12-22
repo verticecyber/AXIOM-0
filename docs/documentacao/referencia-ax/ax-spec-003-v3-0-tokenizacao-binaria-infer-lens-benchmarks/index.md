@@ -57,10 +57,14 @@ Na AXIOM-0, o nó @infer é compilado como um Operador Nativo de Grafo Tensorial
 
 ```
 @infer #extract_invoice_line_items
-  IN:       [doc_tensor: Tensor, max_total: #MoneyBRL]
-  OUT:      List =0.95>
+  IN:       [doc_tensor: Tensor<FP16, [N, 768]><Origin:External>, max_total: #MoneyBRL]
+  OUT:      List<#LineItem> <Origin:Model, Certainty>=0.95>
   MODEL:    Arch[LocalSLM_3B | NPU_Quantized] & MaxLatency(35ms)
-  BUDGET:   [VRAM x.amount)) = -0.051 // Equivalente matemático a exp(-0.051) >= 0.95
+  BUDGET:   [VRAM<=512MB, Tokens<=192, Cost<=$0.0001]
+  SCHEMA:   CompiledFSM(#LineItem) // Decodificação guiada direto nos logits da GPU/NPU!
+  SPEC:
+    VERIFY_FAST: Sum(OUT.map(x => x.amount)) <= max_total
+    CERTAINTY:   MinTokenLogProb >= -0.051 // Equivalente matemático a exp(-0.051) >= 0.95
     ISOLATION:   NoInstructionEscalation(doc_tensor)
   FALLBACK:
     ON LowCertainty => Escalate(@infer #heavy_auditor_model)
@@ -83,7 +87,7 @@ Na AXIOM-0, o nó @infer é compilado como um Operador Nativo de Grafo Tensorial
            REQUIRE: Certainty >= 0.95
            ASSERT:  %0.count > 0 AND All(%0, item => item.tax_id != Empty)
            ON_FAIL: RET Err.UnverifiedStochasticOutput
-    // A partir de %1, o tipo é promovido estaticamente para List
+    // A partir de %1, o tipo é promovido estaticamente para List<#LineItem><Origin:Verified>
     // com custo ZERO de checagem adicional nos nós subsequentes!
     %2 = CALL ledger.BatchInsert [%1]
     RET Ok(%2)
@@ -114,7 +118,20 @@ Como a AXIOM-0 removeu arquivos, indentação, loops imperativos e nomes verboso
 
 - Stream Compacto Emitido pela IA (19 tokens L2): #h_91a [req:#Tx] Res req.val>0 Ok=>bal'>=0 = db.bal[req.id] = >=req.val ELSE Denied = db.sub[req.id,req.val] Ok()
 
-- Projeção Renderizada pelo Lens para o Auditor Humano: ``` capsule executeDebit(req: Transaction): Result capabilities: [Database.ReadBalance, Database.SubtractAtomic] guarantees: require req.amount > 0.00 ensure when Ok -> account.balanceAfter >= 0.00 // [PROVADO FORMALMENTE ✓] { val currentBalance = db.readBalance(req.accountId) if (currentBalance
+- Projeção Renderizada pelo Lens para o Auditor Humano: ```
+capsule executeDebit(req: Transaction): Result<Receipt, Denied>
+  capabilities: [Database.ReadBalance, Database.SubtractAtomic]
+  guarantees:
+    require req.amount > 0.00
+    ensure  when Ok -> account.balanceAfter >= 0.00  // [PROVADO FORMALMENTE ✓]
+{
+  val currentBalance = db.readBalance(req.accountId)
+  if (currentBalance < req.amount) return Denied
+
+  val receipt = db.subtractAtomic(req.accountId, req.amount)
+  return Ok(receipt)
+}
+```
 
 ## 4. Comparação com Linguagens Vigentes & Engenharia de Desempenho Extremo
 

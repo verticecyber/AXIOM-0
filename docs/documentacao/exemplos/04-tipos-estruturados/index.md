@@ -24,7 +24,11 @@ Problema real. Agrupar coordenadas nomeadas e lê-las de volta sem perder a liga
   IN: [x: Int64, y: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND x = 0 AND y = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000000 AND y >= 0 AND y <= 1000000
+    POST: OUT >= 0 AND OUT <= 2000000
+    TEST: [10, 32] => 42
   BODY:
     %ponto = CONSTRUCT #Ponto [x: x, y: y]
     %cx = PROJECT [%ponto, x]
@@ -52,7 +56,22 @@ Problema real. Devolver sucesso ou recusa tipados no mesmo canal, sem códigos m
   IN: [valor: Int64]
   OUT: Union[Approved: Int64, Rejected: Enum[ForaDoLimite]]
   CAPS: []
-  BUDGET: [Latency= 0 AND valor  (v >= 0 AND v  ... — o contrato fala só do ramo aprovado, como deve ser.
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: valor >= 0 AND valor <= 1000000
+    POST: (OUT is Approved(v)) => (v >= 0 AND v <= 1000000)
+  BODY:
+    %guard = GUARD (valor <= 10000) ELSE RET Rejected.ForaDoLimite
+    RET Approved(valor)
+```
+
+Verificar: axiom check examples/casos_de_uso/18_uniao_aprovado.ax --json → esperado PROVED.
+
+O que a prova garante. Fora do limite sai Rejected.ForaDoLimite pelo canal de rejeição; aprovado carrega o valor dentro de [0,1000000] provado na POST condicional.
+
+Pontos da linguagem: Union, Enum, GUARD rejeição tipada, RET Approved(v).
+
+Experimente. Inspecione a POST: (OUT is Approved(v)) => ... — o contrato fala só do ramo aprovado, como deve ser.
 
 ## 19 — Fatura Decimal com imposto
 
@@ -62,10 +81,14 @@ Problema real. Aplicar 10% de imposto sobre subtotal monetário sem erro de pont
 !AXIOM v0.1 @finance
 
 @node #fatura_com_imposto
-  IN: [subtotal: Decimal]
-  OUT: Decimal
+  IN: [subtotal: Decimal<2>]
+  OUT: Decimal<2>
   CAPS: []
-  BUDGET: [Latency= 0.00 AND subtotal = 0.00 AND OUT  220.0
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: subtotal >= 0.00 AND subtotal <= 100000.00
+    POST: OUT >= 0.00 AND OUT <= 110000.00
+    TEST: [200.0] => 220.0
   BODY:
     %imposto = DMUL [subtotal, 0.10]
     %total = DADD [subtotal, %imposto]
@@ -88,10 +111,14 @@ Problema real. Aplicar 15% de desconto preservando centavos e nunca negativar o 
 !AXIOM v0.1 @finance
 
 @node #preco_com_desconto
-  IN: [preco: Decimal]
-  OUT: Decimal
+  IN: [preco: Decimal<2>]
+  OUT: Decimal<2>
   CAPS: []
-  BUDGET: [Latency= 0.00 AND preco = 0.00 AND OUT  42.5
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: preco >= 0.00 AND preco <= 100000.00
+    POST: OUT >= 0.00 AND OUT <= 100000.00
+    TEST: [50.0] => 42.5
   BODY:
     %desconto = DMUL [preco, 0.15]
     %final = DSUB [preco, %desconto]
@@ -117,7 +144,11 @@ Problema real. Extrair os 12 bits baixos de um cabeçalho de pacote (0x0FFF) de 
   IN: [pacote: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND pacote = 0 AND OUT  256
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: pacote >= 0 AND pacote <= 65535
+    POST: OUT >= 0 AND OUT <= 4095
+    TEST: [20736] => 256
   BODY:
     %campo = BAND [pacote, 4095]
     RET %campo

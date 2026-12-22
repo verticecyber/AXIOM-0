@@ -43,9 +43,17 @@ REPAIR_HOLE:
 
   [NATIVE EXEC] Cold build 205.79 ms | Exec 90658 ns | Result=4500
   [GATE SAFETY] Low-confidence (74%) & Prompt-Injection blocked with 0 capability leaks ✓
-  [MERKLE O(1)] Cold=203.63 ms -> Alpha-Equiv Disk Hit=1.872 ms | Mem Hit=2.600 ms ( Auto-Repaired & Native Exec=49950 ✓
+  [MERKLE O(1)] Cold=203.63 ms -> Alpha-Equiv Disk Hit=1.872 ms | Mem Hit=2.600 ms (< 5ms DoD ✓)
+  [FBIP + SIMD] Result=385 | FBIP In-Place=2, CoW=1 ✓
+  [ARENA TRAP]  512B alloc inside 128B BUDGET trapped cleanly (MEM_BUDGET_EXCEEDED, 0 SIGSEGV) ✓
+  [HOLE + OVF]  Swarm @fill inlined natively & 64-bit signed overflow trapped cleanly ✓
+  [LOCAL @infer] LlamaCpp (.gbnf + logprobs) & Ollama HTTP adapters verified end-to-end ✓
+  [CLI E2E]     `axiomc run` executed native binary & emitted !AXIOM-TELEMETRY ✓
+
+  [ASSUME-GUARANTEE] Architect #release_escrow PROVED modularly (12 obligations) before Workers ran; task slice=236 chars ✓
+  [SWARM ZERO-TRUST] 3/3 holes converged in 587.00 ms | Blocked 1 Cap-Attack + 1 SMT-Bug -> Auto-Repaired & Native Exec=49950 ✓
   [AXIOM LENS]       Contract-Only view & Full De-SSA FBIP/Epistemic Heatmap verified ✓
-  [BIDIR LENS EDIT]  Human tightened ensure (v Stale BODY invalidated (#h_4e0def27d8a2 -> #h_00b72b1e4d97) & ?hole emitted ✓
+  [BIDIR LENS EDIT]  Human tightened ensure (v<=25000) -> Stale BODY invalidated (#h_4e0def27d8a2 -> #h_00b72b1e4d97) & ?hole emitted ✓
   [STANDALONE ELF]   `./axiom build -o` produced native ELF (16464 B); direct OS exec -> val=11850 ✓
 
   [WHEEL BUILD] Built axiom0-0.7.0-py3-none-any.whl with bundled C11 runtime + Primer + GBNF ✓
@@ -55,7 +63,12 @@ REPAIR_HOLE:
   [P7 L2 BIDIR]  Lossless L1 -> L2 -> AST round-trip (#h_6170aaf21479 == #h_6170aaf21479) + tamper check ✓
   [P7 SCOPED GBNF] Locked regs (%0|%1), granted CAPS only, DENY excluded, pure ?hole CALL disabled ✓
   [P7 QUERY IDX] Deduplicated alpha-equiv capsules across 3 files -> compact card: #h_e926952c8c48 | @node #fee_a | IN:[Int64] -> Int64 | CAPS:[none] | TIER:SMT_PROVED | PRE:x... ✓
-  [P7 MCP HOT]   8 tools + 2 resources | Warm check=0.962ms, Warm C11 run=1.920ms (
+  [P7 MCP HOT]   8 tools + 2 resources | Warm check=0.962ms, Warm C11 run=1.920ms (< 5ms DoD ✓), 0 state leakage ✓
+  [P7 MCP STDIO] Dual transport (newline JSON-RPC + Content-Length framing) verified ✓
+  [P7 LSP LIVE]  publishDiagnostics (!AXIOM-DELTA), hover (#h_... card), codeAction (REPAIR_HOLE) & live clear ✓
+  [P7 EVALS]     10/10 Slop Capture: AXIOM-0=100.0% vs Rust=20.0% vs Python=0.0% | pass@2=100.0% | C11=100.0% ✓
+  [P7 LAUNCH]    Verified v0.1.0-alpha checklist, MkDocs DX/Evals pages & CI workflow gates ✓
+```
 
 ## 3. Anti-Slop Empirical Evals Summary (evals/run_evals.py)
 

@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 179,
-    "documentacao": 234,
+    "archive": 180,
+    "documentacao": 235,
     "example": 38,
     "examples": 30,
     "normative": 42,
     "reference": 18,
     "study": 13,
-    "total": 277
+    "total": 278
   },
   "documents": [
     {
@@ -2793,6 +2793,25 @@
       "title": "Veredito peer — Fase 37 (AX-AGENT-MODE), re-auditoria R2"
     },
     {
+      "approx_tokens_md": 1080,
+      "bytes_md": 4426,
+      "headings": [
+        "# Correção das fricções do site — rodada 2",
+        "## Antes e depois",
+        "## Execução",
+        "## Suíte completa"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase37/ax-phase37-004-friccoes-site-r2/index.html",
+      "id": "arquivo-auditoria-fase37-ax-phase37-004-friccoes-site-r2-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase37/ax-phase37-004-friccoes-site-r2/index.md",
+      "sha256_md": "c7cfd0d404e47440672c697a1ae879e7b5d6c12d280e579eb2ae23a4531b5eb0",
+      "source_repo_path": "docs/project/auditoria-fase37/AX-PHASE37-004_FRICCOES_SITE_R2.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "Correção das fricções do site — rodada 2"
+    },
+    {
       "approx_tokens_md": 2464,
       "bytes_md": 10182,
       "headings": [
@@ -3050,8 +3069,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções"
     },
     {
-      "approx_tokens_md": 8555,
-      "bytes_md": 34989,
+      "approx_tokens_md": 8586,
+      "bytes_md": 35120,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3059,7 +3078,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "1fa297514dd6ab45a31138d61156f97fce955e9e85e80d84af6249f5e9e31034",
+      "sha256_md": "fd19f02819b7fa642b85db139632553ef5b61bf98679a560ddc611b3d7cd1938",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -3695,7 +3714,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "e24348b624eb4c2c6acc8c88d320563a1fb67de79733229719d192a9e0fb93cd",
+      "sha256_md": "dc2f1195a2e61713d8dbad568b50b234e248485cd3706bd3ce98487aa74eecdd",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -5852,7 +5871,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a0)"
     },
-    "counts_explained": "Two partitions of the same total (277): surfaces documentacao+study+examples=277; tiers normative+reference+archive+example=277. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (278): surfaces documentacao+study+examples=278; tiers normative+reference+archive+example=278. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {

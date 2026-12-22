@@ -72,7 +72,24 @@ Re-audite somente estes dois PoCs mais a regressão completa — mas tente furar
 
 ```
 # PoC 1 (R1): veredito vácuo
-cat > /tmp/nospec.ax  /tmp/edge.ax
+cat > /tmp/nospec.ax <<'EOF'
+!AXIOM v0.1 @core
+@node #n
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: []
+  BODY:
+    %0 = ADD [x, 1]
+    RET %0
+EOF
+axiom-native check /tmp/nospec.ax; echo rc=$?   # esperado: 1 (rejeita, sem INTERVAL_VERIFIED)
+# Variantes obrigatórias: SPEC vazio; só PRE; só INV; só TEST;
+# POST presente mas em outro nó (nó A com POST, nó B sem — B deve rejeitar);
+# POST só em comentário/forma inválida; INV-only com TEST correto.
+
+# PoC 2 (R1): profile proibido
+sed 's/@core/@edge/' programa_valido.ax > /tmp/edge.ax
 axiom-native check /tmp/edge.ax; echo rc=$?    # esperado: 2
 axiom-native build /tmp/edge.ax --target x86_64 -o /tmp/edge_bin; echo rc=$?  # esperado: 2
 axiom-native run /tmp/edge.ax --ints=5; echo rc=$?  # esperado: 2

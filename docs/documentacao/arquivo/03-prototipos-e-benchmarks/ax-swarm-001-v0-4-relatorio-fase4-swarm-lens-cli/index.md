@@ -72,13 +72,32 @@ capability EscrowVault {
   deny:  [ExportRawKeys, NetworkExternal, DeleteVault]
 }
 
-neural dispute_classifier(evidence: Str) -> Int64=0.95>
-  model:    Capability[DisputeRisk] & Latency= 0 AND OUT  Int64  [FILLED BY Agent[Edge-SLM-3B] | #h_08d7a7eb16f8 | PROVED ✓]
-  require gross >= 1000 AND gross = 0 AND OUT  Int64  [FILLED BY Agent[Untrusted-External-7B] | #h_b4d130eca092 | PROVED ✓]
-  require tier_bonus >= 0 AND tier_bonus = 0 AND OUT  Int64  [FILLED BY Agent[Fast-Coder-7B] | #h_487d4cc2e8e9 | PROVED ✓]
-  require gross >= 1000 AND gross = 0 AND fee = 0 AND rebate = 0 AND OUT , vault: @cap#EscrowVault) -> Union[Approved: Int64, Rejected: Enum[Bounds, DisputeRisk]]
+neural dispute_classifier(evidence: Str<Origin:External>) -> Int64<Origin:Model, Conf>=0.95>
+  model:    Capability[DisputeRisk] & Latency<=25ms
+  budget:   [Latency<=25ms, Tokens<=96]
+  verify:   OUT >= 0 AND OUT <= 100
+  fallback: Return(Err.EscalateHuman)
+
+hole calc_platform_fee(gross: Int64) -> Int64  [FILLED BY Agent[Edge-SLM-3B] | #h_08d7a7eb16f8 | PROVED ✓]
+  require gross >= 1000 AND gross <= 50000
+  ensure  OUT >= 0 AND OUT <= 500
+
+hole calc_vip_rebate(tier_bonus: Int64) -> Int64  [FILLED BY Agent[Untrusted-External-7B] | #h_b4d130eca092 | PROVED ✓]
+  require tier_bonus >= 0 AND tier_bonus <= 200
+  ensure  OUT >= 0 AND OUT <= 200
+
+hole net_escrow_settlement(gross: Int64, fee: Int64, rebate: Int64) -> Int64  [FILLED BY Agent[Fast-Coder-7B] | #h_487d4cc2e8e9 | PROVED ✓]
+  require gross >= 1000 AND gross <= 50000 AND fee >= 0 AND fee <= 500 AND rebate >= 0 AND rebate <= 200
+  ensure  OUT >= 0 AND OUT <= 50000
+
+// Canonical L0 Merkle ID: #h_53ed1746e518
+capsule release_escrow(gross: Int64, tier_bonus: Int64, evidence: Str<Origin:External>, vault: @cap#EscrowVault) -> Union[Approved: Int64, Rejected: Enum[Bounds, DisputeRisk]]
   capabilities: [#EscrowVault]
-  budget:       [Latency= 1000 AND tier_bonus >= 0 AND tier_bonus  (v >= 0 AND v
+  budget:       [Latency<=40ms, Calls<=1, Mem<=16KB]
+  guarantees [PROVADO FORMALMENTE ✓]:
+    require   gross >= 1000 AND tier_bonus >= 0 AND tier_bonus <= 200
+    ensure    (OUT is Approved(v)) => (v >= 0 AND v <= 50000)
+```
 
 ## 4. Critério de Aceite da Fase 4 (Definition of Done)
 

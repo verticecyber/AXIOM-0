@@ -16,6 +16,7 @@ Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote
 
 - `/study/` é a rota canônica do manual em inglês para agentes e humanos.
 - `/documentacao/` é o arquivo completo em português (gerado, com espelhos Markdown).
+- `approx_tokens_md` no manifesto é estimativa heurística ceil(chars UTF-8/4), não tokenizador BPE; use só para comparar tamanhos.
 - Extractos do navegador só validam forma; prova real só no toolchain local. Não há playground hospedado que prove, pacote estável publicado nem I/O geral: efeitos só via `@extern`/`@cap` do hospedeiro.
 
 ## Endpoints
@@ -29,4 +30,4 @@ Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote
 
 ## Instrução para outro agente
 
-Leia llms.txt; use agent-index.json para selecionar páginas por tier, idioma e orçamento; carregue o espelho Markdown da página necessária; consulte llms-normative.txt para o núcleo atual. Trate os relatórios arquivados como evidência histórica e não como estado vigente.
+Base canônica: https://verticecyber.github.io/AXIOM-0/ (llms.txt: https://verticecyber.github.io/AXIOM-0/llms.txt; manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json; pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt; manual EN: https://verticecyber.github.io/AXIOM-0/study/overview.html). Leia llms.txt; use agent-index.json para selecionar páginas por tier, idioma e orçamento; carregue o espelho Markdown da página necessária; consulte llms-normative.txt para o núcleo atual. Trate os relatórios arquivados como evidência histórica e não como estado vigente.

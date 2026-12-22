@@ -49,7 +49,7 @@ Todo nó executável declara explicitamente em seu cabeçalho 100% do seu univer
 ```
 @capsule #auth_check
   IN:  [cred: Type#RawCredential, store: Cap#ReadUserHash]
-  OUT: Result
+  OUT: Result<Val#SessionToken, Err#AuthDenied>
   FX:  [IO.Read, Time.Max(40ms), Determinism.Strict]
 ```
 
@@ -59,7 +59,7 @@ Um programa incompleto é um programa válido e compilável parcialmente. Posso 
 
 ```
 ?hole #calculo_risco
-  EXPECTS: [historico: List, valor: Currency#BRL]
+  EXPECTS: [historico: List<Tx>, valor: Currency#BRL]
   YIELDS:  Score[0.0 .. 1.0]
   MUST:    (valor == 0) => (output == 0.0)
 ```
@@ -99,7 +99,7 @@ Abaixo está uma representação visual de como o fluxo linear de tokens seria e
   FIELDS: [
     from_acc: ID#Account,
     to_acc:   ID#Account,
-    amount:   #MoneyBRL
+    amount:   #MoneyBRL <Origin: ExternalInput>
   ]
   RULE: from_acc != to_acc
 
@@ -114,7 +114,10 @@ Abaixo está uma representação visual de como o fluxo linear de tokens seria e
 @capsule #execute_transfer
   IN:     [req: #TransferReq, ledger: @cap #LedgerAccess]
   OUT:    Union[Ok: #Receipt, Err: Enum[InsufficientFunds, AccountLocked]]
-  BUDGET: [Latency  0
+  BUDGET: [Latency <= 25ms, Determinism: Strict, Loops: Bounded]
+
+  SPEC:
+    PRE:  req.amount > 0
     POST: (OUT is Ok) => (
             ledger.after(req.from_acc) == ledger.before(req.from_acc) - req.amount AND
             ledger.after(req.to_acc)   == ledger.before(req.to_acc)   + req.amount

@@ -70,7 +70,7 @@ Reportar por braço: runs, resolvidos@1, resolvidos@≤k, indisponíveis, custo 
 .venv/bin/python3 -m evals.heldout_eval --validate-refs
 
 # Run live real (requer endpoint; primer+GBNF+seed em todos os adaptadores):
-AXIOM_EVAL_ENDPOINT= AXIOM_EVAL_MODEL= \
+AXIOM_EVAL_ENDPOINT=<url> AXIOM_EVAL_MODEL=<modelo> \
 .venv/bin/python3 -m evals.heldout_eval --backend openai --log runs.jsonl
 
 # Legado interno (fixtures, sem LLM, sem alegação empírica):

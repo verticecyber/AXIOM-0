@@ -72,8 +72,9 @@ diff -ruN v2.0.0-quarantined-baseline/AGENTS.md wt_phase17/AGENTS.md
 
 -1. Connect via persistent `axiom mcp` (**22 tools**: live graph `axiom_graph_*`, `axiom_step_check`, `axiom_synth`, `axiom_infer_gbnf`, `axiom_build_x86_64`, `axiom_build_aarch64`, `axiom_build_wasm`, `axiom_emit_gpu`).
 -2. Patch live Merkle-DAG workspaces incrementally (~60 tokens per `axiom_graph_upsert`) and persist compact pure-binary `L0 v2` (`AX0\x02`) artifacts (`axiom transcode --to l0v2`).
--3. Use zero-wildcard operand-typed, taint-aware GBNF (`axiom_scoped_gbnf`) + `axiom_step_check` for early UNSAT dead-branch & budget pruning, and `axiom synth` (CEGIS) for `?c_` constants.
--4. Deploy standalone anywhere with `axiom-native` (``, `Float32/64`, taint, and error-code (`1001..1021`) semantics.
+-3. Use zero-wildcard operand-typed, taint-aware GBNF (`axiom_scoped_gbnf`) + `axiom_step_check` for early UNSAT dead-branch & budget pruning, and `axiom synth` (CEGIS) for `?c_<name>` constants.
+-4. Deploy standalone anywhere with `axiom-native` (`< 150 KB`, zero Python, zero GCC runtime) targeting `x86_64`, `aarch64`, `wasm`, `wgsl`, and `cuda`.
++1. Read `spec/SPEC_v0.9_Semantic_Draft.md` for the normative `Int64`, `UInt*`, `Decimal<0..6>`, `Float32/64`, taint, and error-code (`1001..1021`) semantics.
 +2. Connect via `axiom mcp` for local capsule checking (`axiom_check`), C11 execution (`axiom_run`), scoped GBNF (`axiom_scoped_gbnf`), CEGIS constant synthesis (`axiom_synth`), and workspace graph operations (`axiom_graph_*`).
 +3. Experimental targets (`aarch64`, `wgsl`, `cuda`) live under `axiomc/experimental/` and require `--experimental-target` on the CLI (`experimental_ack=true` in MCP); they are not silicon-verified in CI.
 +4. Consult `REMEDIATION_STATUS_v0.9.0-alpha.md` and `tests/adversarial/test_p0_regression_matrix.py` for open security and soundness items under remediation in Phases 18–25.
@@ -84,7 +85,7 @@ diff -ruN v2.0.0-quarantined-baseline/CONTRIBUTING.md wt_phase17/CONTRIBUTING.md
 -# Contributing to AXIOM-0
 +# Contributing to AXIOM-0 (`0.9.0-alpha`)
 
--Dual-licensed under Apache-2.0 OR MIT. Preserve strict `LL(1)` grammar, bidirectional `L0  L1  L2`, AST-whitelisted C11 transpilation, ASan/UBSan cleanliness, fail-closed SMT verification, and 100% pass rate on `make test` + `make evals`.
+-Dual-licensed under Apache-2.0 OR MIT. Preserve strict `LL(1)` grammar, bidirectional `L0 <-> L1 <-> L2`, AST-whitelisted C11 transpilation, ASan/UBSan cleanliness, fail-closed SMT verification, and 100% pass rate on `make test` + `make evals`.
 +Dual-licensed under Apache-2.0 OR MIT. Every change must align with `spec/SPEC_v0.9_Semantic_Draft.md`, compile cleanly under GCC `-Wall -Wextra -Werror` with AddressSanitizer and UndefinedBehaviorSanitizer enabled in CI, and never weaken or delete frozen regression tests in `tests/adversarial/`.
 diff -ruN v2.0.0-quarantined-baseline/MANIFEST.in wt_phase17/MANIFEST.in
 --- v2.0.0-quarantined-baseline/MANIFEST.in 2026-12-13 01:53:39.137517765 +0000
@@ -150,7 +151,10 @@ diff -ruN v2.0.0-quarantined-baseline/README.md wt_phase17/README.md
 +[![Normative Oracle: SPEC v0.9-draft](https://img.shields.io/badge/Spec-v0.9--draft-informational.svg)](spec/SPEC_v0.9_Semantic_Draft.md)
 
 -> **Stop forcing AI models to simulate 1970s human typists.**
--> **AXIOM-0 `v2.0.0 GA` (`AX-V2` — 16/16 Phases Complete)** delivers pure binary De Bruijn `L0 v2` (`AX0\x02`), a ` **Pre-Release Remediation Notice (`AX-PLAN-001 v5.1`):**
+-> **AXIOM-0 `v2.0.0 GA` (`AX-V2` — 16/16 Phases Complete)** delivers pure binary De Bruijn `L0 v2` (`AX0\x02`), a `< 150 KB` zero-Python autonomous native compiler (`x86-64`, `AArch64` ARM64, `Wasm 1.0`, full `WGSL` & `CUDA`, formal interval proofs, bit-for-bit Merkle hash parity), a live transactional semantic graph workspace (`22` MCP tools), zero-wildcard operand-typed taint-aware GBNF, CEGIS `?const` synthesis, early UNSAT pruning, and 25-task multi-domain empirical evals (`100%` anti-slop capture, `100% pass@2`).
++AXIOM-0 is an experimental domain-specific language (DSL) and intermediate representation (IR) for contract-checked Static Single Assignment (SSA) capsules with structured `!AXIOM-DELTA` repair diagnostics, static epistemic taint annotations (`@infer`, `@extern`, `GATE`), scoped GBNF grammar generation, and a bounded linear-arena C11 runtime (`runtime/axiom_rt.h`).
++
++> **Pre-Release Remediation Notice (`AX-PLAN-001 v5.1`):**
 +> This repository is in an active **9-phase adversarial remediation cycle (Phases 17–25)** targeting `v0.9.0-alpha`. Earlier GA release labels have been revoked following joint red-team auditing. Known open soundness, taint, cache, protocol, and backend-parity issues are tracked as executable regression tests in `tests/adversarial/test_p0_regression_matrix.py`.
 +
 +## Current Backend Maturity Status
@@ -160,8 +164,32 @@ diff -ruN v2.0.0-quarantined-baseline/README.md wt_phase17/README.md
 +| **C11 (`codegen_c.py` + `axiom_rt.h`)** | **Primary Reference Runtime** | Checked 64-bit two's-complement arithmetic, bounded linear arena, POSIX `pthreads` structured concurrency. |
 +| **`x86_64` Direct ELF64 (`codegen_x86_64.py`)** | **Active Scalar Subset** | Supports up to 6 scalar parameters and local `@node` calls; differential oracle parity scheduled in Phase 23. |
 +| **WebAssembly 1.0 (`codegen_wasm.py` + `wasm_vm.py`)** | **Under Remediation (Phase 23)** | Validates and executes on `AxiomWasmVM`, but `Int64` overflow currently wraps modulo `2^64` instead of trapping `1005`. |
-+| **`axiom-native` (`native/axiom_native.c`)** | **Experimental Subset Compiler** | Standalone C11 binary (` @node`, `z3.Solver()` + HiGHS exact Euclidean `DIV`, executable `.smt2`, Canonical Normal Form `L0`, `TEST:` vectors, `ProofTier`, and `@equiv`.
--- [x] **AI-Native DX:** Persistent `axiom mcp` (` L0` (`decode_l2_stream`), Type-Directed Scoped `GBNF` (`axiom grammar --scoped`), and Semantic Merkle Index (`axiom query`).
++| **`axiom-native` (`native/axiom_native.c`)** | **Experimental Subset Compiler** | Standalone C11 binary (`< 150 KB` stripped, dynamically linked against libc) covering a 22-opcode scalar subset with interval checking (not full SMT); memory/soundness hardening scheduled in Phase 22. |
++| **`aarch64`, `wgsl`, `cuda` (`axiomc/experimental/`)** | **Quarantined Prototypes** | Gated behind `--experimental-target` (`experimental_ack=true` in MCP). Not executed on ARM64/WebGPU/CUDA hardware in CI. |
++
++## Explicit Out of Scope for the `0.9.x` Series
++
++1. **Not a Replacement for Python, Rust, or C++:** AXIOM-0 is designed strictly for small, contract-critical capsules (policy checks, bounded arithmetic/fixed-point kernels, FFI/LLM boundary validation) — not general software engineering (CRUD, web servers, general CLIs, complex parsers, or ETL).
++2. **No Interactive Debugger, No REPL, No Broad Standard Library, No Ambient I/O:** All external I/O occurs in the host application across explicit `@extern` / `@cap` handlers.
++3. **Side-Channel Boundaries:** Physical and microarchitectural side channels (execution timing, CPU cache timing, power) and host-observable termination/error codes are outside the `0.9.x` threat model (see `spec/SPEC_v0.9_Semantic_Draft.md` Section 4.3).
++4. **Evaluation Harnesses (`evals/`):** `evals/run_evals.py` and `evals/run_live_llm_evals.py --backend simulated` are **deterministic internal compiler fault-injection checks using hand-written fixture pairs without live LLM calls**. Live multi-LLM evaluations with real BPE token accounting and executed Python/Rust baselines are deferred to pre-registered Phase 25 (`AX-EVAL-PROTO-001`).
++
++## Quickstart
++
++```bash
++pip install -e ".[smt]"
++./axiom check examples/numeric_fuel_domains/finance_settlement.ax
++./axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
++python3 -B -m unittest discover -s tests -p "test_*.py" -v
++```
+diff -ruN v2.0.0-quarantined-baseline/RELEASE_CHECKLIST_v0.1.0-alpha.md wt_phase17/RELEASE_CHECKLIST_v0.1.0-alpha.md
+--- v2.0.0-quarantined-baseline/RELEASE_CHECKLIST_v0.1.0-alpha.md   2026-12-13 01:53:39.138132155 +0000
++++ wt_phase17/RELEASE_CHECKLIST_v0.1.0-alpha.md    1970-01-01 00:00:00.000000000 +0000
+@@ -1,7 +0,0 @@
+-# AXIOM-0 Public Release Checklist (`v0.1.0-alpha` / `v0.7.0`)
+-
+-- [x] **Core Completeness:** 24-Opcode Frozen ISA, Algebraic `Record`/`Union`/`Enum` + Exhaustive `MATCH`, safe UTF-8 `ax_str_t`, `@type RULE:` SMT injection, Compositional `@node -> @node`, `z3.Solver()` + HiGHS exact Euclidean `DIV`, executable `.smt2`, Canonical Normal Form `L0`, `TEST:` vectors, `ProofTier`, and `@equiv`.
+-- [x] **AI-Native DX:** Persistent `axiom mcp` (`< 5 ms` warm), `axiom lsp`, bidirectional `L2 <-> L0` (`decode_l2_stream`), Type-Directed Scoped `GBNF` (`axiom grammar --scoped`), and Semantic Merkle Index (`axiom query`).
 -- [x] **Empirical Anti-Slop Evals:** `evals/run_evals.py` 10/10 static slop capture (100% vs 20% Rust vs 0% Python), 100% `pass@2`, 100% Zero-GC C11 build.
 -- [x] **Security & Sanitizers:** 44/44 automated tests green, 0 warnings, 0 `ASan`/`UBSan` errors, 100% English repository audit.
 -- [x] **Licensing & CI/CD:** Dual Apache-2.0 / MIT, PEP-427 out-of-tree wheel verified, Multi-OS GitHub Actions (`ci.yml`, `docs.yml`, `release.yml`).
@@ -173,11 +201,22 @@ diff -ruN v2.0.0-quarantined-baseline/RELEASE_CHECKLIST_v2.0.0.md wt_phase17/REL
 -
 -- [x] **16/16 Phases Completed End-to-End** (`v0.1.0` through `v2.0.0 GA`, Gaps 1–23 closed).
 -- [x] **Pure Binary `L0 v2` (`AX0\x02`):** Zero embedded L1 ASCII text, 100% Merkle-verified round-trip across Python and C11 `axiom-native`.
--- [x] **Autonomous Native Compiler (`axiom-native 2.0.0`):** Zero Python / zero GCC runtime, stripped ` `0.9.0-alpha` (`0.9.0a0`), publish normative semantic oracle `spec/SPEC_v0.9_Semantic_Draft.md`, move `aarch64`/`wgsl`/`cuda` to `axiomc/experimental/` behind `--experimental-target`, fix `tel = {0}` and `chmod +x axiom`, enable real `-fsanitize=address,undefined -Werror` in CI, and freeze `tests/adversarial/test_p0_regression_matrix.py`.
+-- [x] **Autonomous Native Compiler (`axiom-native 2.0.0`):** Zero Python / zero GCC runtime, stripped `< 150 KB`, `< 5 ms` cold startup, bit-for-bit Merkle hash parity, C11 formal interval verifier, direct `x86-64` + `AArch64` ELF64, Wasm 1.0, full `WGSL` + `CUDA`.
+-- [x] **AI-First DX:** Persistent `axiom mcp` (**22 tools** incl. live transactional graph workspace, `axiom_step_check`, `axiom_synth`, `axiom_infer_gbnf`, `axiom_build_aarch64`), zero-wildcard operand-typed & taint-aware GBNF, `!AXIOM-DELTA v0.2` (`FAULT_SLICE:` + `PINNED_TEST:`), zero-overhead `!AXIOM-TRAP-TRACE v0.1`.
+-- [x] **Empirical Validation:** **116/116** automated tests green, 0 warnings `-Werror`, 0 `ASan`/`UBSan`/`LSan` leaks, **25/25** multi-domain `AX-EVAL-002` capture & `pass@2 = 100%`, 100% English repository audit, dual Apache-2.0 / MIT.
+diff -ruN v2.0.0-quarantined-baseline/REMEDIATION_STATUS_v0.9.0-alpha.md wt_phase17/REMEDIATION_STATUS_v0.9.0-alpha.md
+--- v2.0.0-quarantined-baseline/REMEDIATION_STATUS_v0.9.0-alpha.md  1970-01-01 00:00:00.000000000 +0000
++++ wt_phase17/REMEDIATION_STATUS_v0.9.0-alpha.md   2026-12-13 01:55:37.834251196 +0000
+@@ -0,0 +1,13 @@
++# AXIOM-0 `v0.9.0-alpha` Adversarial Remediation Checklist (`AX-PLAN-001 v5.1`)
++
++Public release is **blocked** until Phases 17 through 25 are completed and externally re-audited (`CLOSED_VERIFIED`):
++
++- [x] **Phase 17 (`AX-TRUTH` — `READY_FOR_REAUDIT`):** Revoke `v2.0.0 GA` label -> `0.9.0-alpha` (`0.9.0a0`), publish normative semantic oracle `spec/SPEC_v0.9_Semantic_Draft.md`, move `aarch64`/`wgsl`/`cuda` to `axiomc/experimental/` behind `--experimental-target`, fix `tel = {0}` and `chmod +x axiom`, enable real `-fsanitize=address,undefined -Werror` in CI, and freeze `tests/adversarial/test_p0_regression_matrix.py`.
 +- [ ] **Phase 18 (`AX-PARSE-SAFE`):** Adopt named SSA registers, remove `L2` surface format, eliminate `sympy.sympify` (`RT-01` RCE/DoS), enforce balanced operand brackets (`RT-02`), and validate complete symbol tables post-L1/L0.
 +- [ ] **Phase 19 (`AX-SOUND-SMT`):** Mandatory `z3-solver`, bit-precise `QF_BV` `BitVec(64)`/`BitVec(128)` overflow obligations, `UNKNOWN_TIMEOUT` fail-closed, `DECREASES:` termination ranking, non-vacuity checks, disjoint tier verdicts, and mandatory verification before `emit-*`.
 +- [ ] **Phase 20 (`AX-TAINT-CAP`):** Interprocedural taint tracking, Architect-signed `policy.axpolicy.json` governing `@cap` and `GATE`, `!AXIOM-DECLASSIFY-AUDIT`, fail-closed missing `cap_handler`, and `PC-Taint` implicit-flow blocking.
-+- [ ] **Phase 21 (`AX-MERKLE-SEC`):** `AX0\x03` (`#h3_`) 256-bit transitive Merkle-DAG with explicit legacy rejection, private `0700` `O_NOFOLLOW` HMAC cache, and `Ed25519`-signed transitive Registry packages.
++- [ ] **Phase 21 (`AX-MERKLE-SEC`):** `AX0\x03` (`#h3_<32hex>`) 256-bit transitive Merkle-DAG with explicit legacy rejection, private `0700` `O_NOFOLLOW` HMAC cache, and `Ed25519`-signed transitive Registry packages.
 +- [ ] **Phase 22 (`AX-NATIVE-SAFE`):** Published `native-subset-matrix.md` with explicit `rc=2` rejection outside subset, dynamic buffers, saturating `__int128` intervals (`RT-03`), recursion depth cap (`RT-05`), and CI `ASan`/`UBSan` fuzzing.
 +- [ ] **Phase 23 (`AX-BACKEND-PARITY`):** Checked `Int64`/`DDIV` overflow guards in Wasm and `x86_64`, strict argument arity checks, and 4-way differential fuzzing against `semantic_oracle.py`.
 +- [ ] **Phase 24 (`AX-PROTO-ZERO-TRUST`):** `!AXIOM-MSG` over mTLS 1.3, asymmetric `Ed25519` `axucan2.` with `jti` anti-replay, signed `.axtape.json`, and `axiom mcp` `Ed25519` role separation (`architect` vs `worker`) + `dir_fd`/`O_NOFOLLOW` path confinement.
@@ -219,7 +258,94 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
  from .gbnf_gen import generate_scoped_gbnf
 @@ -75,7 +75,7 @@
          "        char* endp = NULL; long long v = strtoll(argv[i], &endp, 10);",
-         "        if (endp != argv[i] && *endp == '\\0' && int_idx  aligned to 4 bytes (0x78)
+         "        if (endp != argv[i] && *endp == '\\0' && int_idx < 16) { int_args[int_idx++] = (int64_t)v; } else { str_arg = argv[i]; }",
+         "    }",
+-        "    ax_telemetry_t tel; ax_res_t res = ax_ok(0); uint64_t total_ns = 0;",
++        "    ax_telemetry_t tel = {0}; ax_res_t res = ax_ok(0); uint64_t total_ns = 0;",
+         "    for (int r = 0; r < repeat_n; ++r) {",
+         f"        res = {fn_c}(int_args, str_arg, ax_default_standalone_infer, NULL, &tel); total_ns += tel.elapsed_ns;",
+         "    }",
+@@ -115,10 +115,10 @@
+     p_emc = sub.add_parser("emit-c"); p_emc.add_argument("file")
+     p_wat = sub.add_parser("emit-wat"); p_wat.add_argument("file")
+     p_wit = sub.add_parser("emit-wit"); p_wit.add_argument("file")
+-    p_wgsl = sub.add_parser("emit-wgsl"); p_wgsl.add_argument("file")
+-    p_cuda = sub.add_parser("emit-cuda"); p_cuda.add_argument("file")
++    p_wgsl = sub.add_parser("emit-wgsl"); p_wgsl.add_argument("file"); p_wgsl.add_argument("--experimental-target", action="store_true")
++    p_cuda = sub.add_parser("emit-cuda"); p_cuda.add_argument("file"); p_cuda.add_argument("--experimental-target", action="store_true")
+     p_bc = sub.add_parser("build-compiler"); p_bc.add_argument("-o", "--output", default="axiom-native"); p_bc.add_argument("--strip", action="store_true")
+-    p_bld = sub.add_parser("build"); p_bld.add_argument("file"); p_bld.add_argument("-o", "--output", default=None); p_bld.add_argument("--target", choices=["c11", "wasm", "x86_64", "aarch64", "wgsl", "cuda"], default="c11"); p_bld.add_argument("--registry", default=None)
++    p_bld = sub.add_parser("build"); p_bld.add_argument("file"); p_bld.add_argument("-o", "--output", default=None); p_bld.add_argument("--target", choices=["c11", "wasm", "x86_64", "aarch64", "wgsl", "cuda"], default="c11"); p_bld.add_argument("--experimental-target", action="store_true"); p_bld.add_argument("--registry", default=None)
+     p_run = sub.add_parser("run"); p_run.add_argument("file"); p_run.add_argument("--node", default=None); p_run.add_argument("--ints", default=""); p_run.add_argument("--str", default=""); p_run.add_argument("--target", choices=["c11", "wasm"], default="c11"); p_run.add_argument("--registry", default=None)
+     p_lens = sub.add_parser("lens"); p_lens.add_argument("file"); p_lens.add_argument("--contracts-only", action="store_true"); p_lens.add_argument("--reanchor", default=None)
+     p_tr = sub.add_parser("transcode"); p_tr.add_argument("file"); p_tr.add_argument("--to", choices=["l0", "l0v2", "l1", "l2"], required=True)
+@@ -260,8 +260,14 @@
+     elif args.cmd == "emit-c": print(generate_c11_module(parse_l1(src), runtime_header=get_runtime_header_path()))
+     elif args.cmd == "emit-wat": print(generate_wasm_module(parse_l1(src)).wat_text)
+     elif args.cmd == "emit-wit": print(emit_wit(parse_l1(src)))
+-    elif args.cmd == "emit-wgsl": print(emit_wgsl_kernel(parse_l1(src)).source_code)
+-    elif args.cmd == "emit-cuda": print(emit_cuda_kernel(parse_l1(src)).source_code)
++    elif args.cmd == "emit-wgsl":
++        if not args.experimental_target:
++            print("EXPERIMENTAL TARGET GATE: `wgsl` is an unverified experimental prototype in 0.9.0-alpha; pass `--experimental-target`.", file=sys.stderr); return 2
++        print(emit_wgsl_kernel(parse_l1(src)).source_code)
++    elif args.cmd == "emit-cuda":
++        if not args.experimental_target:
++            print("EXPERIMENTAL TARGET GATE: `cuda` is an unverified experimental prototype in 0.9.0-alpha; pass `--experimental-target`.", file=sys.stderr); return 2
++        print(emit_cuda_kernel(parse_l1(src)).source_code)
+     elif args.cmd == "build":
+         prog = _load_program(src, registry_dir=args.registry)
+         if args.target == "wasm":
+@@ -278,6 +284,8 @@
+             os.chmod(out_p, 0o755)
+             print(f"X86-64 ELF64 BUILT DIRECTLY ✓  binary={out_p} ({len(xart.elf_bytes)} bytes, code={xart.code_size_bytes} B, zero-gcc/zero-ld)")
+         elif args.target == "aarch64":
++            if not args.experimental_target:
++                print("EXPERIMENTAL TARGET GATE: `aarch64` is an unverified experimental prototype in 0.9.0-alpha; pass `--experimental-target`.", file=sys.stderr); return 2
+             if check_source(emit_l1(prog), as_json=False) != 0: return 1
+             aart = generate_aarch64_elf(prog)
+             out_p = args.output or (os.path.splitext(args.file)[0] + ".aarch64")
+@@ -285,6 +293,8 @@
+             os.chmod(out_p, 0o755)
+             print(f"AARCH64 ELF64 BUILT DIRECTLY ✓  binary={out_p} ({len(aart.elf_bytes)} bytes, insns={aart.instruction_count}, zero-gcc/zero-ld)")
+         elif args.target in ("wgsl", "cuda"):
++            if not args.experimental_target:
++                print(f"EXPERIMENTAL TARGET GATE: `{args.target}` is an unverified experimental prototype in 0.9.0-alpha; pass `--experimental-target`.", file=sys.stderr); return 2
+             if check_source(emit_l1(prog), as_json=False) != 0: return 1
+             gart = emit_wgsl_kernel(prog) if args.target == "wgsl" else emit_cuda_kernel(prog)
+             ext_s = ".wgsl" if args.target == "wgsl" else ".cu"
+diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_aarch64.py wt_phase17/axiomc/codegen_aarch64.py
+--- v2.0.0-quarantined-baseline/axiomc/codegen_aarch64.py   2026-12-13 01:53:39.139694135 +0000
++++ wt_phase17/axiomc/codegen_aarch64.py    1970-01-01 00:00:00.000000000 +0000
+@@ -1,475 +0,0 @@
+-"""
+-Direct Zero-Toolchain Linux AArch64 (ARM64) Machine-Code & ELF64 Binary Emitter
+-(`axiomc/codegen_aarch64.py` — Phase 16 v2.0.0 GA — AX-V2).
+-
+-Zero external dependencies: NO gcc, NO clang, NO aarch64-linux-gnu-as, NO ld!
+-Compiles verified AXIOM-0 AST directly into fixed-width 32-bit ARM64 (AArch64)
+-machine instructions wrapped in a static Linux ELF64 executable (`EM_AARCH64 = 183`,
+-`PT_LOAD` RX at `0x400000`, `e_entry = 0x400078`) with AAPCS64 stack frames,
+-hardware fuel counter (`x19`), div-by-zero/guard/shift/fuel traps, and Linux ARM64
+-`SVC #0` syscalls (`SYS_exit = 93`).
+-"""
+-import ast
+-from dataclasses import dataclass
+-import hashlib
+-import re
+-import struct
+-from typing import Dict, List, Optional, Tuple
+-
+-from .ast_nodes import (
+-    NodeDecl, ProgramAST, is_systems_type, parse_loop_args, parse_steps_budget, systems_bitwidth,
+-)
+-from .codegen_c import CodegenSecurityError, _c_ident
+-from .multi_theory import get_node_decimal_scale, rewrite_decimal_literals_to_scaled_ints
+-
+-ELF_LOAD_VADDR = 0x400000
+-ELF_HDR_SIZE = 64
+-ELF_PHDR_SIZE = 56
+-ELF_CODE_OFF = ELF_HDR_SIZE + ELF_PHDR_SIZE  # 120 bytes -> aligned to 4 bytes (0x78)
 -EM_AARCH64 = 183
 -
 -AX_ERR_NONE = 0
@@ -261,7 +387,10 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
 -
 -    # Core ARM64 encodings (ARM Architecture Reference Manual ARMv8-A)
 -    def mov_r_r(self, rd: int, rm: int) -> None:
--        # ORR Xd, XZR, Xm  (0xAA0003E0 | (rm None:
+-        # ORR Xd, XZR, Xm  (0xAA0003E0 | (rm<<16) | rd)
+-        self.emit32(0xAA0003E0 | ((rm & 31) << 16) | (rd & 31), f"mov x{rd}, x{rm}")
+-
+-    def mov_sp_to_x29(self) -> None:
 -        # ADD x29, sp, #0  (0x910003FD)
 -        self.emit32(0x910003FD, "mov x29, sp")
 -
@@ -271,9 +400,15 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
 -
 -    def mov_imm64(self, rd: int, val: int) -> None:
 -        u = val & 0xFFFFFFFFFFFFFFFF
--        # MOVZ Xd, imm16, LSL #0  (0xD2800000 | (imm16> (16 * hw)) & 0xFFFF
+-        # MOVZ Xd, imm16, LSL #0  (0xD2800000 | (imm16<<5) | rd)
+-        self.emit32(0xD2800000 | ((u & 0xFFFF) << 5) | (rd & 31), f"movz x{rd}, #{u & 0xFFFF}")
+-        for hw in (1, 2, 3):
+-            chunk = (u >> (16 * hw)) & 0xFFFF
 -            if chunk:
--                # MOVK Xd, imm16, LSL #(hw*16)  (0xF2800000 | (hw None:
+-                # MOVK Xd, imm16, LSL #(hw*16)  (0xF2800000 | (hw<<21) | (chunk<<5) | rd)
+-                self.emit32(0xF2800000 | (hw << 21) | (chunk << 5) | (rd & 31), f"movk x{rd}, #{chunk}, lsl #{hw * 16}")
+-
+-    def stp_pre_x29_x30(self) -> None:
 -        # STP x29, x30, [sp, #-16]!  (0xA9BF7BFD)
 -        self.emit32(0xA9BF7BFD, "stp x29, x30, [sp, #-16]!")
 -
@@ -282,8 +417,12 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
 -        self.emit32(0xA8C17BFD, "ldp x29, x30, [sp], #16")
 -
 -    def sub_sp_imm(self, imm12: int) -> None:
--        self.emit32(0xD10003FF | ((imm12 & 0xFFF)  None:
--        self.emit32(0x910003FF | ((imm12 & 0xFFF)  None:
+-        self.emit32(0xD10003FF | ((imm12 & 0xFFF) << 10), f"sub sp, sp, #{imm12}")
+-
+-    def add_sp_imm(self, imm12: int) -> None:
+-        self.emit32(0x910003FF | ((imm12 & 0xFFF) << 10), f"add sp, sp, #{imm12}")
+-
+-    def push_x(self, rt: int) -> None:
 -        # STR Xt, [sp, #-16]!  (0xF81F0FE0 | rt)
 -        self.emit32(0xF81F0FE0 | (rt & 31), f"str x{rt}, [sp, #-16]!")
 -
@@ -292,30 +431,66 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
 -        self.emit32(0xF84107E0 | (rt & 31), f"ldr x{rt}, [sp], #16")
 -
 -    def stur_x29(self, rt: int, simm9: int) -> None:
--        # STUR Xt, [x29, #simm9]  (0xF80003A0 | ((simm9&0x1FF) None:
--        # LDUR Xt, [x29, #simm9]  (0xF84003A0 | ((simm9&0x1FF) None:
--        self.emit32(0x8B000000 | ((rm & 31)  None:
--        self.emit32(0xAB000000 | ((rm & 31)  None:
--        self.emit32(0xCB000000 | ((rm & 31)  None:
--        self.emit32(0xEB000000 | ((rm & 31)  None:
--        self.emit32(0xD1000000 | ((imm12 & 0xFFF)  None:
+-        # STUR Xt, [x29, #simm9]  (0xF80003A0 | ((simm9&0x1FF)<<12) | rt)
+-        self.emit32(0xF80003A0 | ((simm9 & 0x1FF) << 12) | (rt & 31), f"stur x{rt}, [x29, #{simm9}]")
+-
+-    def ldur_x29(self, rt: int, simm9: int) -> None:
+-        # LDUR Xt, [x29, #simm9]  (0xF84003A0 | ((simm9&0x1FF)<<12) | rt)
+-        self.emit32(0xF84003A0 | ((simm9 & 0x1FF) << 12) | (rt & 31), f"ldur x{rt}, [x29, #{simm9}]")
+-
+-    def add_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0x8B000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"add x{rd}, x{rn}, x{rm}")
+-
+-    def adds_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0xAB000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"adds x{rd}, x{rn}, x{rm}")
+-
+-    def sub_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0xCB000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"sub x{rd}, x{rn}, x{rm}")
+-
+-    def subs_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0xEB000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"subs x{rd}, x{rn}, x{rm}")
+-
+-    def sub_imm(self, rd: int, rn: int, imm12: int) -> None:
+-        self.emit32(0xD1000000 | ((imm12 & 0xFFF) << 10) | ((rn & 31) << 5) | (rd & 31), f"sub x{rd}, x{rn}, #{imm12}")
+-
+-    def mul_r(self, rd: int, rn: int, rm: int) -> None:
 -        # MADD Xd, Xn, Xm, XZR  (0x9B007C00)
--        self.emit32(0x9B007C00 | ((rm & 31)  None:
--        self.emit32(0x9AC00C00 | ((rm & 31)  None:
--        self.emit32(0x8A000000 | ((rm & 31)  None:
--        self.emit32(0xAA000000 | ((rm & 31)  None:
--        self.emit32(0xCA000000 | ((rm & 31)  None:
--        self.emit32(0xAA2003E0 | ((rm & 31)  None:
--        self.emit32(0x9AC02000 | ((rm & 31)  None:
--        self.emit32(0x9AC02400 | ((rm & 31)  None:
+-        self.emit32(0x9B007C00 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"mul x{rd}, x{rn}, x{rm}")
+-
+-    def sdiv_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0x9AC00C00 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"sdiv x{rd}, x{rn}, x{rm}")
+-
+-    def and_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0x8A000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"and x{rd}, x{rn}, x{rm}")
+-
+-    def orr_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0xAA000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"orr x{rd}, x{rn}, x{rm}")
+-
+-    def eor_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0xCA000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"eor x{rd}, x{rn}, x{rm}")
+-
+-    def mvn_r(self, rd: int, rm: int) -> None:
+-        self.emit32(0xAA2003E0 | ((rm & 31) << 16) | (rd & 31), f"mvn x{rd}, x{rm}")
+-
+-    def lslv_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0x9AC02000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"lslv x{rd}, x{rn}, x{rm}")
+-
+-    def lsrv_r(self, rd: int, rn: int, rm: int) -> None:
+-        self.emit32(0x9AC02400 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"lsrv x{rd}, x{rn}, x{rm}")
+-
+-    def cmp_r(self, rn: int, rm: int) -> None:
 -        self.subs_r(31, rn, rm)
 -
 -    def cset(self, rd: int, cond: str) -> None:
 -        # CSET Xd, cond  == CSINC Xd, XZR, XZR, invert(cond)
 -        inv = {"eq": 1, "ne": 0, "lt": 10, "ge": 11, "le": 12, "gt": 13}[cond]
--        self.emit32(0x9A9F07E0 | (inv  None:
+-        self.emit32(0x9A9F07E0 | (inv << 12) | (rd & 31), f"cset x{rd}, {cond}")
+-
+-    def csel(self, rd: int, rn: int, rm: int, cond: str) -> None:
 -        cc = {"eq": 0, "ne": 1, "ge": 10, "lt": 11, "gt": 12, "le": 13}[cond]
--        self.emit32(0x9A800000 | ((rm & 31)  None:
+-        self.emit32(0x9A800000 | ((rm & 31) << 16) | (cc << 12) | ((rn & 31) << 5) | (rd & 31), f"csel x{rd}, x{rn}, x{rm}, {cond}")
+-
+-    def b(self, target: str) -> None:
 -        self.fixups.append((len(self.words), "b26", target))
 -        self.emit32(0x14000000, f"b {target}")
 -
@@ -352,11 +527,39 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
 -                self.words[widx] = base | (rel & 0x03FFFFFF)
 -            elif kind.startswith("b19:"):
 -                cc = int(kind.split(":")[1])
--                self.words[widx] = 0x54000000 | ((rel & 0x7FFFF)  bytes:
+-                self.words[widx] = 0x54000000 | ((rel & 0x7FFFF) << 5) | cc
+-            elif kind.startswith("cbz:"):
+-                rt = int(kind.split(":")[1])
+-                self.words[widx] = 0xB4000000 | ((rel & 0x7FFFF) << 5) | (rt & 31)
+-            elif kind.startswith("cbnz:"):
+-                rt = int(kind.split(":")[1])
+-                self.words[widx] = 0xB5000000 | ((rel & 0x7FFFF) << 5) | (rt & 31)
+-        return b"".join(struct.pack("<I", w) for w in self.words)
+-
+-
+-def _build_aarch64_elf64_image(machine_code: bytes) -> bytes:
 -    total_size = ELF_CODE_OFF + len(machine_code)
 -    entry_vaddr = ELF_LOAD_VADDR + ELF_CODE_OFF
 -    ehdr = struct.pack(
--        " AArch64BuildArtifact:
+-        "<16sHHIQQQIHHHHHH",
+-        b"\x7fELF\x02\x01\x01\x00" + b"\x00" * 8,
+-        2,              # ET_EXEC
+-        EM_AARCH64,     # EM_AARCH64 (183)
+-        1,              # EV_CURRENT
+-        entry_vaddr,    # e_entry (0x400078, 4-byte aligned!)
+-        ELF_HDR_SIZE,   # e_phoff
+-        0, 0,
+-        ELF_HDR_SIZE, ELF_PHDR_SIZE, 1,
+-        0, 0, 0,
+-    )
+-    phdr = struct.pack(
+-        "<IIQQQQQQ",
+-        1, 5, 0, ELF_LOAD_VADDR, ELF_LOAD_VADDR, total_size, total_size, 0x1000,
+-    )
+-    return ehdr + phdr + machine_code
+-
+-
+-def generate_aarch64_elf(prog: ProgramAST) -> AArch64BuildArtifact:
 -    """Compiles a verified AXIOM-0 `ProgramAST` directly to a static Linux AArch64 (ARM64) ELF64 binary."""
 -    if not prog.nodes:
 -        raise CodegenSecurityError("Cannot emit AArch64 ELF for program with 0 @nodes")
@@ -413,7 +616,12 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
 -    dec_scale = get_node_decimal_scale(node) if profile == "@finance" else 0
 -    dec_factor = (10 ** dec_scale) if dec_scale > 0 else 1
 -    out_bw = systems_bitwidth(node.out_type) if is_systems_type(node.out_type) else 64
--    out_mask = ((1  int:
+-    out_mask = ((1 << out_bw) - 1) if out_bw < 64 else None
+-
+-    params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
+-    slots: Dict[str, int] = {}
+-    nxt = [1]
+-    def slot_of(name: str) -> int:
 -        if name not in slots:
 -            slots[name] = -8 * nxt[0]; nxt[0] += 1
 -        return slots[name]
@@ -435,7 +643,13 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/cli.py wt_phase17/axiomc/cli.py
 -        a.sub_sp_imm(frame)
 -
 -    for i, (pn, pt) in enumerate(params):
--        if is_systems_type(pt) and pt.split(" None:
+-        if is_systems_type(pt) and pt.split("<", 1)[0].strip() != "Bytes":
+-            pw = systems_bitwidth(pt)
+-            if pw < 64:
+-                a.mov_imm64(9, (1 << pw) - 1); a.and_r(i, i, 9)
+-        a.stur_x29(i, slots[pn])
+-
+-    def emit_trap(code: int) -> None:
 -        a.mov_imm64(0, 0); a.mov_imm64(1, code); a.b(lbl_err)
 -
 -    def emit_expr(expr: str, env_s: Dict[str, int]) -> None:
@@ -591,7 +805,35 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -  - WebGPU Shading Language (`.wgsl`, `@compute @workgroup_size(64)`)
 -  - NVIDIA CUDA C++ (`.cu`, `extern "C" __global__ void`)
 -Every emitted kernel preserves total-flow safety (division-by-zero guards, non-finite clamp,
--and fuel-bounded `Steps str:
+-and fuel-bounded `Steps<=N` loop termination on every GPU thread!).
+-"""
+-import ast
+-from dataclasses import dataclass
+-import hashlib
+-import re
+-from typing import Dict, List, Tuple
+-
+-from .ast_nodes import (
+-    NodeDecl, ProgramAST, is_systems_type, is_tensor_type,
+-    parse_loop_args, parse_steps_budget, systems_bitwidth,
+-)
+-from .codegen_c import CodegenSecurityError, _c_ident
+-from .ir import compute_node_merkle_hash
+-from .multi_theory import get_node_decimal_scale, rewrite_decimal_literals_to_scaled_ints
+-
+-
+-@dataclass
+-class GPUKernelArtifact:
+-    target: str  # "wgsl" | "cuda"
+-    kernel_name: str
+-    node_merkle_hash: str
+-    source_code: str
+-    sha256: str
+-    workgroup_size: int
+-    param_count: int
+-
+-
+-def _gpu_expr(expr: str, vmap: Dict[str, str], is_fp: bool, target: str, dec_scale: int = 0) -> str:
 -    s = rewrite_decimal_literals_to_scaled_ints(expr.strip(), dec_scale) if (dec_scale > 0 and not is_fp) else expr.strip()
 -    if not s or any(ch in s for ch in (";", "/*", "*/", "#", "\\", '"', "'")):
 -        raise CodegenSecurityError(f"Forbidden GPU token in '{s}'")
@@ -628,7 +870,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -            j = " && " if isinstance(nd.op, ast.And) else " || "
 -            return "(" + j.join(f"({ev(v)})" for v in nd.values) + ")"
 -        if isinstance(nd, ast.Compare):
--            opm = {ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "", ast.GtE: ">="}
+-            opm = {ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">="}
 -            parts, lc = [], ev(nd.left)
 -            for co, comp in zip(nd.ops, nd.comparators):
 -                rc = ev(comp); parts.append(f"(({lc}) {opm[type(co)]} ({rc}))"); lc = rc
@@ -637,7 +879,13 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -            a0, a1 = ev(nd.args[0]), ev(nd.args[1])
 -            if target == "wgsl":
 -                return f"{nd.func.id}({a0}, {a1})"
--            return f"(({a0}) {'>' if nd.func.id == 'max' else ' GPUKernelArtifact:
+-            return f"(({a0}) {'>' if nd.func.id == 'max' else '<'} ({a1}) ? ({a0}) : ({a1}))"
+-        raise CodegenSecurityError(f"Unsupported GPU AST node: {type(nd).__name__}")
+-
+-    return ev(tree)
+-
+-
+-def emit_wgsl_kernel(prog: ProgramAST, workgroup_size: int = 64) -> GPUKernelArtifact:
 -    """Emits a WebGPU Shading Language (`.wgsl`) compute shader executing the entry `@node` over arrays."""
 -    node = prog.nodes[0]
 -    nh = compute_node_merkle_hash(node)
@@ -653,17 +901,20 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -    params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
 -    lines = [
 -        f"// AUTO-GENERATED BY AXIOM-0 v1.0.0 WGSL GPU BACKEND",
--        f"// Capsule: @node {node.name} ({nh}) | Profile: {prog.profile} | Fuel: Steps ax_meta: AxParams;",
+-        f"// Capsule: @node {node.name} ({nh}) | Profile: {prog.profile} | Fuel: Steps<={fuel_budget}",
+-        "",
+-        f"struct AxParams {{ count: u32, }};",
+-        "@group(0) @binding(0) var<uniform> ax_meta: AxParams;",
 -    ]
 -    for i, (pn, _) in enumerate(params):
--        lines.append(f"@group(0) @binding({i + 1}) var in_{_c_ident(pn)}: array;")
+-        lines.append(f"@group(0) @binding({i + 1}) var<storage, read> in_{_c_ident(pn)}: array<{wt}>;")
 -    out_bind = len(params) + 1
 -    lines.extend([
--        f"@group(0) @binding({out_bind}) var out_val: array;",
--        f"@group(0) @binding({out_bind + 1}) var out_err: array;",
+-        f"@group(0) @binding({out_bind}) var<storage, read_write> out_val: array<{wt}>;",
+-        f"@group(0) @binding({out_bind + 1}) var<storage, read_write> out_err: array<u32>;",
 -        "",
 -        f"@compute @workgroup_size({workgroup_size})",
--        f"fn {kname}(@builtin(global_invocation_id) gid: vec3) {{",
+-        f"fn {kname}(@builtin(global_invocation_id) gid: vec3<u32>) {{",
 -        "    let idx: u32 = gid.x;",
 -        "    if (idx >= ax_meta.count) { return; }",
 -        "    out_err[idx] = 0u;",
@@ -701,7 +952,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -        elif op in ("BAND", "BOR", "BXOR", "SHL", "SHR"):
 -            ps = [p.strip() for p in args.strip("[]").split(",")]
 -            a0, a1 = _gpu_expr(ps[0], vmap, False, "wgsl"), _gpu_expr(ps[1], vmap, False, "wgsl")
--            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": ">"}[op]
+-            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": "<<", "SHR": ">>"}[op]
 -            lines.append(f"    let {rc}: {wt} = u32({a0}) {sym} u32({a1});")
 -        elif op == "BNOT":
 -            a0 = _gpu_expr(args.strip("[]"), vmap, False, "wgsl")
@@ -761,7 +1012,17 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -    dec_scale = get_node_decimal_scale(node) if prog.profile == "@finance" else 0
 -    dec_factor = (10 ** dec_scale) if dec_scale > 0 else 1
 -    out_bw = systems_bitwidth(node.out_type) if is_sys else 64
--    out_mask = ((1 ",
+-    out_mask = ((1 << out_bw) - 1) if (is_sys and out_bw < 64) else None
+-    ct = "double" if is_fp else ("unsigned long long" if is_sys else "long long")
+-    zero_lit = "0.0" if is_fp else ("0ULL" if is_sys else "0LL")
+-    fuel_budget = parse_steps_budget(node.budget) or 0
+-
+-    params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
+-    sig_parts = [f"const {ct}* in_{_c_ident(pn)}" for pn, _ in params] + [f"{ct}* out_val", "int* out_err", "unsigned int count"]
+-    lines = [
+-        f"/* AUTO-GENERATED BY AXIOM-0 v1.0.0 CUDA GPU BACKEND */",
+-        f"/* Capsule: @node {node.name} ({nh}) | Profile: {prog.profile} | Fuel: Steps<={fuel_budget} */",
+-        "#include <math.h>",
 -        "",
 -        f'extern "C" __global__ void {kname}({", ".join(sig_parts)}) {{',
 -        "    unsigned int idx = blockIdx.x * blockDim.x + threadIdx.x;",
@@ -800,7 +1061,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -        elif op in ("BAND", "BOR", "BXOR", "SHL", "SHR"):
 -            ps = [p.strip() for p in args.strip("[]").split(",")]
 -            a0, a1 = _gpu_expr(ps[0], vmap, False, "cuda"), _gpu_expr(ps[1], vmap, False, "cuda")
--            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": ">"}[op]
+-            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": "<<", "SHR": ">>"}[op]
 -            lines.append(f"    {ct} {rc} = (unsigned long long)({a0}) {sym} (unsigned long long)({a1});")
 -        elif op == "BNOT":
 -            a0 = _gpu_expr(args.strip("[]"), vmap, False, "cuda")
@@ -819,7 +1080,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/codegen_gpu.py wt_phase17/axiomc/co
 -            ps = [p.strip() for p in args.strip("[]").split(",")]
 -            x, lo, hi = _gpu_expr(ps[0], vmap, True, "cuda"), _gpu_expr(ps[1], vmap, True, "cuda"), _gpu_expr(ps[2], vmap, True, "cuda")
 -            lines.append(f"    double {rc}_x = ({x});")
--            lines.append(f"    double {rc} = ({rc}_x  ({hi})) ? ({hi}) : {rc}_x);")
+-            lines.append(f"    double {rc} = ({rc}_x < ({lo})) ? ({lo}) : (({rc}_x > ({hi})) ? ({hi}) : {rc}_x);")
 -        elif op == "FABS":
 -            lines.append(f"    double {rc} = fabs(({_gpu_expr(args.strip('[]'), vmap, True, 'cuda')}));")
 -        elif op == "GUARD":
@@ -857,8 +1118,8 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/data/axiom_native.c wt_phase17/axio
 --- v2.0.0-quarantined-baseline/axiomc/data/axiom_native.c  2026-12-13 01:53:39.142702845 +0000
 +++ wt_phase17/axiomc/data/axiom_native.c   2026-12-13 01:53:39.265810357 +0000
 @@ -16,7 +16,7 @@
- #include
- #include
+ #include <sys/stat.h>
+ #include <time.h>
 
 -#define AX_VERSION "2.0.0"
 +#define AX_VERSION "0.9.0-alpha"
@@ -871,9 +1132,9 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/data/axiom_native.c wt_phase17/axio
          const char* zl = is_sys ? "0u" : "0i";
 -        fprintf(f, "// AXIOM-0 v2.0.0 Autonomous Native WGSL GPU Kernel (%s %s)\n", n->name, n->merkle_hash);
 +        fprintf(f, "// AXIOM-0 v0.9.0-alpha Autonomous Native WGSL GPU Kernel (%s %s)\n", n->name, n->merkle_hash);
-         fprintf(f, "struct AxMeta { count: u32, };\n@group(0) @binding(0) var ax_meta: AxMeta;\n");
-         for (int i = 0; i n_params; ++i)
-             fprintf(f, "@group(0) @binding(%d) var in_%s: array;\n", i + 1, n->pnames[i], wt);
+         fprintf(f, "struct AxMeta { count: u32, };\n@group(0) @binding(0) var<uniform> ax_meta: AxMeta;\n");
+         for (int i = 0; i < n->n_params; ++i)
+             fprintf(f, "@group(0) @binding(%d) var<storage, read> in_%s: array<%s>;\n", i + 1, n->pnames[i], wt);
 @@ -1791,7 +1791,7 @@
      } else {
          const char* ct = is_sys ? "unsigned long long" : "long long";
@@ -881,7 +1142,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/data/axiom_native.c wt_phase17/axio
 -        fprintf(f, "/* AXIOM-0 v2.0.0 Autonomous Native CUDA GPU Kernel (%s %s) */\n", n->name, n->merkle_hash);
 +        fprintf(f, "/* AXIOM-0 v0.9.0-alpha Autonomous Native CUDA GPU Kernel (%s %s) */\n", n->name, n->merkle_hash);
          fprintf(f, "extern \"C\" __global__ void ax_cuda_%s(", cname);
-         for (int i = 0; i n_params; ++i) fprintf(f, "const %s* in_%s, ", ct, n->pnames[i]);
+         for (int i = 0; i < n->n_params; ++i) fprintf(f, "const %s* in_%s, ", ct, n->pnames[i]);
          fprintf(f, "%s* out_val, int* out_err, unsigned int count) {\n", ct);
 diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/__init__.py wt_phase17/axiomc/experimental/__init__.py
 --- v2.0.0-quarantined-baseline/axiomc/experimental/__init__.py 1970-01-01 00:00:00.000000000 +0000
@@ -963,7 +1224,10 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_aarch64.py wt_
 +
 +    # Core ARM64 encodings (ARM Architecture Reference Manual ARMv8-A)
 +    def mov_r_r(self, rd: int, rm: int) -> None:
-+        # ORR Xd, XZR, Xm  (0xAA0003E0 | (rm None:
++        # ORR Xd, XZR, Xm  (0xAA0003E0 | (rm<<16) | rd)
++        self.emit32(0xAA0003E0 | ((rm & 31) << 16) | (rd & 31), f"mov x{rd}, x{rm}")
++
++    def mov_sp_to_x29(self) -> None:
 +        # ADD x29, sp, #0  (0x910003FD)
 +        self.emit32(0x910003FD, "mov x29, sp")
 +
@@ -973,9 +1237,15 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_aarch64.py wt_
 +
 +    def mov_imm64(self, rd: int, val: int) -> None:
 +        u = val & 0xFFFFFFFFFFFFFFFF
-+        # MOVZ Xd, imm16, LSL #0  (0xD2800000 | (imm16> (16 * hw)) & 0xFFFF
++        # MOVZ Xd, imm16, LSL #0  (0xD2800000 | (imm16<<5) | rd)
++        self.emit32(0xD2800000 | ((u & 0xFFFF) << 5) | (rd & 31), f"movz x{rd}, #{u & 0xFFFF}")
++        for hw in (1, 2, 3):
++            chunk = (u >> (16 * hw)) & 0xFFFF
 +            if chunk:
-+                # MOVK Xd, imm16, LSL #(hw*16)  (0xF2800000 | (hw None:
++                # MOVK Xd, imm16, LSL #(hw*16)  (0xF2800000 | (hw<<21) | (chunk<<5) | rd)
++                self.emit32(0xF2800000 | (hw << 21) | (chunk << 5) | (rd & 31), f"movk x{rd}, #{chunk}, lsl #{hw * 16}")
++
++    def stp_pre_x29_x30(self) -> None:
 +        # STP x29, x30, [sp, #-16]!  (0xA9BF7BFD)
 +        self.emit32(0xA9BF7BFD, "stp x29, x30, [sp, #-16]!")
 +
@@ -984,8 +1254,12 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_aarch64.py wt_
 +        self.emit32(0xA8C17BFD, "ldp x29, x30, [sp], #16")
 +
 +    def sub_sp_imm(self, imm12: int) -> None:
-+        self.emit32(0xD10003FF | ((imm12 & 0xFFF)  None:
-+        self.emit32(0x910003FF | ((imm12 & 0xFFF)  None:
++        self.emit32(0xD10003FF | ((imm12 & 0xFFF) << 10), f"sub sp, sp, #{imm12}")
++
++    def add_sp_imm(self, imm12: int) -> None:
++        self.emit32(0x910003FF | ((imm12 & 0xFFF) << 10), f"add sp, sp, #{imm12}")
++
++    def push_x(self, rt: int) -> None:
 +        # STR Xt, [sp, #-16]!  (0xF81F0FE0 | rt)
 +        self.emit32(0xF81F0FE0 | (rt & 31), f"str x{rt}, [sp, #-16]!")
 +
@@ -994,30 +1268,66 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_aarch64.py wt_
 +        self.emit32(0xF84107E0 | (rt & 31), f"ldr x{rt}, [sp], #16")
 +
 +    def stur_x29(self, rt: int, simm9: int) -> None:
-+        # STUR Xt, [x29, #simm9]  (0xF80003A0 | ((simm9&0x1FF) None:
-+        # LDUR Xt, [x29, #simm9]  (0xF84003A0 | ((simm9&0x1FF) None:
-+        self.emit32(0x8B000000 | ((rm & 31)  None:
-+        self.emit32(0xAB000000 | ((rm & 31)  None:
-+        self.emit32(0xCB000000 | ((rm & 31)  None:
-+        self.emit32(0xEB000000 | ((rm & 31)  None:
-+        self.emit32(0xD1000000 | ((imm12 & 0xFFF)  None:
++        # STUR Xt, [x29, #simm9]  (0xF80003A0 | ((simm9&0x1FF)<<12) | rt)
++        self.emit32(0xF80003A0 | ((simm9 & 0x1FF) << 12) | (rt & 31), f"stur x{rt}, [x29, #{simm9}]")
++
++    def ldur_x29(self, rt: int, simm9: int) -> None:
++        # LDUR Xt, [x29, #simm9]  (0xF84003A0 | ((simm9&0x1FF)<<12) | rt)
++        self.emit32(0xF84003A0 | ((simm9 & 0x1FF) << 12) | (rt & 31), f"ldur x{rt}, [x29, #{simm9}]")
++
++    def add_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0x8B000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"add x{rd}, x{rn}, x{rm}")
++
++    def adds_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0xAB000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"adds x{rd}, x{rn}, x{rm}")
++
++    def sub_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0xCB000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"sub x{rd}, x{rn}, x{rm}")
++
++    def subs_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0xEB000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"subs x{rd}, x{rn}, x{rm}")
++
++    def sub_imm(self, rd: int, rn: int, imm12: int) -> None:
++        self.emit32(0xD1000000 | ((imm12 & 0xFFF) << 10) | ((rn & 31) << 5) | (rd & 31), f"sub x{rd}, x{rn}, #{imm12}")
++
++    def mul_r(self, rd: int, rn: int, rm: int) -> None:
 +        # MADD Xd, Xn, Xm, XZR  (0x9B007C00)
-+        self.emit32(0x9B007C00 | ((rm & 31)  None:
-+        self.emit32(0x9AC00C00 | ((rm & 31)  None:
-+        self.emit32(0x8A000000 | ((rm & 31)  None:
-+        self.emit32(0xAA000000 | ((rm & 31)  None:
-+        self.emit32(0xCA000000 | ((rm & 31)  None:
-+        self.emit32(0xAA2003E0 | ((rm & 31)  None:
-+        self.emit32(0x9AC02000 | ((rm & 31)  None:
-+        self.emit32(0x9AC02400 | ((rm & 31)  None:
++        self.emit32(0x9B007C00 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"mul x{rd}, x{rn}, x{rm}")
++
++    def sdiv_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0x9AC00C00 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"sdiv x{rd}, x{rn}, x{rm}")
++
++    def and_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0x8A000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"and x{rd}, x{rn}, x{rm}")
++
++    def orr_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0xAA000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"orr x{rd}, x{rn}, x{rm}")
++
++    def eor_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0xCA000000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"eor x{rd}, x{rn}, x{rm}")
++
++    def mvn_r(self, rd: int, rm: int) -> None:
++        self.emit32(0xAA2003E0 | ((rm & 31) << 16) | (rd & 31), f"mvn x{rd}, x{rm}")
++
++    def lslv_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0x9AC02000 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"lslv x{rd}, x{rn}, x{rm}")
++
++    def lsrv_r(self, rd: int, rn: int, rm: int) -> None:
++        self.emit32(0x9AC02400 | ((rm & 31) << 16) | ((rn & 31) << 5) | (rd & 31), f"lsrv x{rd}, x{rn}, x{rm}")
++
++    def cmp_r(self, rn: int, rm: int) -> None:
 +        self.subs_r(31, rn, rm)
 +
 +    def cset(self, rd: int, cond: str) -> None:
 +        # CSET Xd, cond  == CSINC Xd, XZR, XZR, invert(cond)
 +        inv = {"eq": 1, "ne": 0, "lt": 10, "ge": 11, "le": 12, "gt": 13}[cond]
-+        self.emit32(0x9A9F07E0 | (inv  None:
++        self.emit32(0x9A9F07E0 | (inv << 12) | (rd & 31), f"cset x{rd}, {cond}")
++
++    def csel(self, rd: int, rn: int, rm: int, cond: str) -> None:
 +        cc = {"eq": 0, "ne": 1, "ge": 10, "lt": 11, "gt": 12, "le": 13}[cond]
-+        self.emit32(0x9A800000 | ((rm & 31)  None:
++        self.emit32(0x9A800000 | ((rm & 31) << 16) | (cc << 12) | ((rn & 31) << 5) | (rd & 31), f"csel x{rd}, x{rn}, x{rm}, {cond}")
++
++    def b(self, target: str) -> None:
 +        self.fixups.append((len(self.words), "b26", target))
 +        self.emit32(0x14000000, f"b {target}")
 +
@@ -1054,11 +1364,39 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_aarch64.py wt_
 +                self.words[widx] = base | (rel & 0x03FFFFFF)
 +            elif kind.startswith("b19:"):
 +                cc = int(kind.split(":")[1])
-+                self.words[widx] = 0x54000000 | ((rel & 0x7FFFF)  bytes:
++                self.words[widx] = 0x54000000 | ((rel & 0x7FFFF) << 5) | cc
++            elif kind.startswith("cbz:"):
++                rt = int(kind.split(":")[1])
++                self.words[widx] = 0xB4000000 | ((rel & 0x7FFFF) << 5) | (rt & 31)
++            elif kind.startswith("cbnz:"):
++                rt = int(kind.split(":")[1])
++                self.words[widx] = 0xB5000000 | ((rel & 0x7FFFF) << 5) | (rt & 31)
++        return b"".join(struct.pack("<I", w) for w in self.words)
++
++
++def _build_aarch64_elf64_image(machine_code: bytes) -> bytes:
 +    total_size = ELF_CODE_OFF + len(machine_code)
 +    entry_vaddr = ELF_LOAD_VADDR + ELF_CODE_OFF
 +    ehdr = struct.pack(
-+        " AArch64BuildArtifact:
++        "<16sHHIQQQIHHHHHH",
++        b"\x7fELF\x02\x01\x01\x00" + b"\x00" * 8,
++        2,              # ET_EXEC
++        EM_AARCH64,     # EM_AARCH64 (183)
++        1,              # EV_CURRENT
++        entry_vaddr,    # e_entry (0x400078, 4-byte aligned!)
++        ELF_HDR_SIZE,   # e_phoff
++        0, 0,
++        ELF_HDR_SIZE, ELF_PHDR_SIZE, 1,
++        0, 0, 0,
++    )
++    phdr = struct.pack(
++        "<IIQQQQQQ",
++        1, 5, 0, ELF_LOAD_VADDR, ELF_LOAD_VADDR, total_size, total_size, 0x1000,
++    )
++    return ehdr + phdr + machine_code
++
++
++def generate_aarch64_elf(prog: ProgramAST) -> AArch64BuildArtifact:
 +    """Compiles a verified AXIOM-0 `ProgramAST` directly to a static Linux AArch64 (ARM64) ELF64 binary."""
 +    if not prog.nodes:
 +        raise CodegenSecurityError("Cannot emit AArch64 ELF for program with 0 @nodes")
@@ -1115,7 +1453,12 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_aarch64.py wt_
 +    dec_scale = get_node_decimal_scale(node) if profile == "@finance" else 0
 +    dec_factor = (10 ** dec_scale) if dec_scale > 0 else 1
 +    out_bw = systems_bitwidth(node.out_type) if is_systems_type(node.out_type) else 64
-+    out_mask = ((1  int:
++    out_mask = ((1 << out_bw) - 1) if out_bw < 64 else None
++
++    params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
++    slots: Dict[str, int] = {}
++    nxt = [1]
++    def slot_of(name: str) -> int:
 +        if name not in slots:
 +            slots[name] = -8 * nxt[0]; nxt[0] += 1
 +        return slots[name]
@@ -1137,7 +1480,13 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_aarch64.py wt_
 +        a.sub_sp_imm(frame)
 +
 +    for i, (pn, pt) in enumerate(params):
-+        if is_systems_type(pt) and pt.split(" None:
++        if is_systems_type(pt) and pt.split("<", 1)[0].strip() != "Bytes":
++            pw = systems_bitwidth(pt)
++            if pw < 64:
++                a.mov_imm64(9, (1 << pw) - 1); a.and_r(i, i, 9)
++        a.stur_x29(i, slots[pn])
++
++    def emit_trap(code: int) -> None:
 +        a.mov_imm64(0, 0); a.mov_imm64(1, code); a.b(lbl_err)
 +
 +    def emit_expr(expr: str, env_s: Dict[str, int]) -> None:
@@ -1293,7 +1642,35 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +  - WebGPU Shading Language (`.wgsl`, `@compute @workgroup_size(64)`)
 +  - NVIDIA CUDA C++ (`.cu`, `extern "C" __global__ void`)
 +Every emitted kernel preserves total-flow safety (division-by-zero guards, non-finite clamp,
-+and fuel-bounded `Steps str:
++and fuel-bounded `Steps<=N` loop termination on every GPU thread!).
++"""
++import ast
++from dataclasses import dataclass
++import hashlib
++import re
++from typing import Dict, List, Tuple
++
++from ..ast_nodes import (
++    NodeDecl, ProgramAST, is_systems_type, is_tensor_type,
++    parse_loop_args, parse_steps_budget, systems_bitwidth,
++)
++from ..codegen_c import CodegenSecurityError, _c_ident
++from ..ir import compute_node_merkle_hash
++from ..multi_theory import get_node_decimal_scale, rewrite_decimal_literals_to_scaled_ints
++
++
++@dataclass
++class GPUKernelArtifact:
++    target: str  # "wgsl" | "cuda"
++    kernel_name: str
++    node_merkle_hash: str
++    source_code: str
++    sha256: str
++    workgroup_size: int
++    param_count: int
++
++
++def _gpu_expr(expr: str, vmap: Dict[str, str], is_fp: bool, target: str, dec_scale: int = 0) -> str:
 +    s = rewrite_decimal_literals_to_scaled_ints(expr.strip(), dec_scale) if (dec_scale > 0 and not is_fp) else expr.strip()
 +    if not s or any(ch in s for ch in (";", "/*", "*/", "#", "\\", '"', "'")):
 +        raise CodegenSecurityError(f"Forbidden GPU token in '{s}'")
@@ -1330,7 +1707,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +            j = " && " if isinstance(nd.op, ast.And) else " || "
 +            return "(" + j.join(f"({ev(v)})" for v in nd.values) + ")"
 +        if isinstance(nd, ast.Compare):
-+            opm = {ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "", ast.GtE: ">="}
++            opm = {ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">="}
 +            parts, lc = [], ev(nd.left)
 +            for co, comp in zip(nd.ops, nd.comparators):
 +                rc = ev(comp); parts.append(f"(({lc}) {opm[type(co)]} ({rc}))"); lc = rc
@@ -1339,7 +1716,13 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +            a0, a1 = ev(nd.args[0]), ev(nd.args[1])
 +            if target == "wgsl":
 +                return f"{nd.func.id}({a0}, {a1})"
-+            return f"(({a0}) {'>' if nd.func.id == 'max' else ' GPUKernelArtifact:
++            return f"(({a0}) {'>' if nd.func.id == 'max' else '<'} ({a1}) ? ({a0}) : ({a1}))"
++        raise CodegenSecurityError(f"Unsupported GPU AST node: {type(nd).__name__}")
++
++    return ev(tree)
++
++
++def emit_wgsl_kernel(prog: ProgramAST, workgroup_size: int = 64) -> GPUKernelArtifact:
 +    """Emits a WebGPU Shading Language (`.wgsl`) compute shader executing the entry `@node` over arrays."""
 +    node = prog.nodes[0]
 +    nh = compute_node_merkle_hash(node)
@@ -1355,17 +1738,20 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +    params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
 +    lines = [
 +        f"// AUTO-GENERATED BY AXIOM-0 v1.0.0 WGSL GPU BACKEND",
-+        f"// Capsule: @node {node.name} ({nh}) | Profile: {prog.profile} | Fuel: Steps ax_meta: AxParams;",
++        f"// Capsule: @node {node.name} ({nh}) | Profile: {prog.profile} | Fuel: Steps<={fuel_budget}",
++        "",
++        f"struct AxParams {{ count: u32, }};",
++        "@group(0) @binding(0) var<uniform> ax_meta: AxParams;",
 +    ]
 +    for i, (pn, _) in enumerate(params):
-+        lines.append(f"@group(0) @binding({i + 1}) var in_{_c_ident(pn)}: array;")
++        lines.append(f"@group(0) @binding({i + 1}) var<storage, read> in_{_c_ident(pn)}: array<{wt}>;")
 +    out_bind = len(params) + 1
 +    lines.extend([
-+        f"@group(0) @binding({out_bind}) var out_val: array;",
-+        f"@group(0) @binding({out_bind + 1}) var out_err: array;",
++        f"@group(0) @binding({out_bind}) var<storage, read_write> out_val: array<{wt}>;",
++        f"@group(0) @binding({out_bind + 1}) var<storage, read_write> out_err: array<u32>;",
 +        "",
 +        f"@compute @workgroup_size({workgroup_size})",
-+        f"fn {kname}(@builtin(global_invocation_id) gid: vec3) {{",
++        f"fn {kname}(@builtin(global_invocation_id) gid: vec3<u32>) {{",
 +        "    let idx: u32 = gid.x;",
 +        "    if (idx >= ax_meta.count) { return; }",
 +        "    out_err[idx] = 0u;",
@@ -1403,7 +1789,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +        elif op in ("BAND", "BOR", "BXOR", "SHL", "SHR"):
 +            ps = [p.strip() for p in args.strip("[]").split(",")]
 +            a0, a1 = _gpu_expr(ps[0], vmap, False, "wgsl"), _gpu_expr(ps[1], vmap, False, "wgsl")
-+            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": ">"}[op]
++            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": "<<", "SHR": ">>"}[op]
 +            lines.append(f"    let {rc}: {wt} = u32({a0}) {sym} u32({a1});")
 +        elif op == "BNOT":
 +            a0 = _gpu_expr(args.strip("[]"), vmap, False, "wgsl")
@@ -1463,7 +1849,17 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +    dec_scale = get_node_decimal_scale(node) if prog.profile == "@finance" else 0
 +    dec_factor = (10 ** dec_scale) if dec_scale > 0 else 1
 +    out_bw = systems_bitwidth(node.out_type) if is_sys else 64
-+    out_mask = ((1 ",
++    out_mask = ((1 << out_bw) - 1) if (is_sys and out_bw < 64) else None
++    ct = "double" if is_fp else ("unsigned long long" if is_sys else "long long")
++    zero_lit = "0.0" if is_fp else ("0ULL" if is_sys else "0LL")
++    fuel_budget = parse_steps_budget(node.budget) or 0
++
++    params = [(pn, pt) for pn, pt in node.inputs if "@cap" not in pt and "Str" not in pt]
++    sig_parts = [f"const {ct}* in_{_c_ident(pn)}" for pn, _ in params] + [f"{ct}* out_val", "int* out_err", "unsigned int count"]
++    lines = [
++        f"/* AUTO-GENERATED BY AXIOM-0 v1.0.0 CUDA GPU BACKEND */",
++        f"/* Capsule: @node {node.name} ({nh}) | Profile: {prog.profile} | Fuel: Steps<={fuel_budget} */",
++        "#include <math.h>",
 +        "",
 +        f'extern "C" __global__ void {kname}({", ".join(sig_parts)}) {{',
 +        "    unsigned int idx = blockIdx.x * blockDim.x + threadIdx.x;",
@@ -1502,7 +1898,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +        elif op in ("BAND", "BOR", "BXOR", "SHL", "SHR"):
 +            ps = [p.strip() for p in args.strip("[]").split(",")]
 +            a0, a1 = _gpu_expr(ps[0], vmap, False, "cuda"), _gpu_expr(ps[1], vmap, False, "cuda")
-+            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": ">"}[op]
++            sym = {"BAND": "&", "BOR": "|", "BXOR": "^", "SHL": "<<", "SHR": ">>"}[op]
 +            lines.append(f"    {ct} {rc} = (unsigned long long)({a0}) {sym} (unsigned long long)({a1});")
 +        elif op == "BNOT":
 +            a0 = _gpu_expr(args.strip("[]"), vmap, False, "cuda")
@@ -1521,7 +1917,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/experimental/codegen_gpu.py wt_phas
 +            ps = [p.strip() for p in args.strip("[]").split(",")]
 +            x, lo, hi = _gpu_expr(ps[0], vmap, True, "cuda"), _gpu_expr(ps[1], vmap, True, "cuda"), _gpu_expr(ps[2], vmap, True, "cuda")
 +            lines.append(f"    double {rc}_x = ({x});")
-+            lines.append(f"    double {rc} = ({rc}_x  ({hi})) ? ({hi}) : {rc}_x);")
++            lines.append(f"    double {rc} = ({rc}_x < ({lo})) ? ({lo}) : (({rc}_x > ({hi})) ? ({hi}) : {rc}_x);")
 +        elif op == "FABS":
 +            lines.append(f"    double {rc} = fabs(({_gpu_expr(args.strip('[]'), vmap, True, 'cuda')}));")
 +        elif op == "GUARD":
@@ -1577,7 +1973,7 @@ diff -ruN v2.0.0-quarantined-baseline/axiomc/mcp_server.py wt_phase17/axiomc/mcp
 -    {"name": "axiom_emit_gpu", "description": "Verify and emit a WebGPU WGSL or NVIDIA CUDA data-parallel GPU compute kernel.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "target": {"type": "string", "enum": ["wgsl", "cuda"]}}, "required": ["source", "target"]}},
 +    {"name": "axiom_emit_gpu", "description": "[EXPERIMENTAL PROTOTYPE — NOT SILICON-VERIFIED] Emit an experimental WGSL or CUDA prototype (requires experimental_ack=true).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "target": {"type": "string", "enum": ["wgsl", "cuda"]}, "experimental_ack": {"type": "boolean"}}, "required": ["source", "target"]}},
      {"name": "axiom_infer_gbnf", "description": "Derive strict type-directed GBNF decoding grammar for structured @infer Record/Union/Enum outputs.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "infer_name": {"type": "string"}}, "required": ["source"]}},
-     {"name": "axiom_synth", "description": "Synthesize exact integer constants for ?c_ holes via CEGIS SMT solver and return canonical L1.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}}, "required": ["source"]}},
+     {"name": "axiom_synth", "description": "Synthesize exact integer constants for ?c_<name> holes via CEGIS SMT solver and return canonical L1.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "node": {"type": "string"}}, "required": ["source"]}},
      {"name": "axiom_graph_open", "description": "Open a live transactional Merkle-DAG graph workspace in RAM for incremental ~60-token capsule patching.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "profile": {"type": "string"}, "workspace_id": {"type": "string"}}}},
 @@ -75,7 +75,7 @@
      {"name": "axiom_graph_impact", "description": "Compute exact forward/reverse dependency cone and BODY_ONLY_CHANGE vs CONTRACT_CHANGE impact in a live graph workspace.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "target": {"type": "string"}, "proposed_declaration_l1": {"type": "string"}}, "required": ["workspace_id", "target"]}},
@@ -1617,16 +2013,45 @@ diff -ruN v2.0.0-quarantined-baseline/docs/autonomous-multi-backend.md wt_phase1
 -
 -1. **Autonomous Single-Binary Compiler (`native/axiom_native.c` -> `axiom-native`):**
 -   - Pure C11 with zero external runtime dependencies (no Python, no SciPy, no GCC/AS/LD).
--   - Binary size `~50 KB` (`` arithmetic.
-+- **Direct `x86_64` ELF64 (`codegen_x86_64.py`):** Freestanding scalar Linux `x86_64` emitter (``**.
--- Return values are automatically tainted as `` and **cannot** enter effectful calls until verified by a `GATE` barrier.
+-   - Binary size `~50 KB` (`< 20 MB` target) and startup `< 2 ms` (`< 10 ms` target).
+-   - Includes FIPS 180-4 SHA-256, LL(1) parser, profile/fuel/capability verifier, `TEST:` vector gate, direct `x86-64` ELF64 emitter, direct WebAssembly 1.0 encoder, WGSL/CUDA GPU kernel emitter, native evaluator, and L0 binary transcoder.
+-2. **Direct Zero-Toolchain Linux `x86-64` ELF64 Backend (`axiomc/codegen_x86_64.py`):**
+-   - Compiles AXIOM-0 AST directly into raw `x86-64` machine instructions wrapped in a `~1.3 KB` static ELF64 executable (`PT_LOAD` at `0x400000`) with hardware overflow (`jo`), divide-by-zero, shift-OOB, and `r12` fuel traps.
+-3. **Data-Parallel GPU Compute Kernels (`axiomc/codegen_gpu.py`):**
+-   - Emits bounds-checked WebGPU Shading Language (`.wgsl`, `@compute @workgroup_size(64)`) and NVIDIA CUDA C++ (`.cu`, `extern "C" __global__ void`) kernels preserving total-flow safety and fuel termination on every thread.
+-4. **4-Way Silicon Parity:**
+-   - Verified bit-for-bit identical outcomes across **Direct `x86-64` ELF64 === Native C11 === WebAssembly 1.0 === Autonomous `axiom-native`**.
++- **C11 (`codegen_c.py` + `runtime/axiom_rt.h`):** Primary production reference backend with checked `Int64`/`Decimal<S>` arithmetic.
++- **Direct `x86_64` ELF64 (`codegen_x86_64.py`):** Freestanding scalar Linux `x86_64` emitter (`<= 6` scalar parameters).
++- **WebAssembly 1.0 (`codegen_wasm.py`):** Stack-machine emitter; `Int64` overflow trap parity with C11 is scheduled for Phase 23.
++- **Experimental Prototypes (`axiomc/experimental/`):** `aarch64`, `wgsl`, and `cuda` require `--experimental-target` and are excluded from parity claims.
+diff -ruN v2.0.0-quarantined-baseline/docs/evals.md wt_phase17/docs/evals.md
+--- v2.0.0-quarantined-baseline/docs/evals.md   2026-12-13 01:53:39.151003464 +0000
++++ wt_phase17/docs/evals.md    2026-12-13 01:55:37.835480466 +0000
+@@ -1,3 +1,3 @@
+-# Anti-Slop Empirical Evals (`evals/run_evals.py`)
++# Internal Fault-Injection Checks (`evals/run_evals.py`)
+
+-Run `make evals` to reproduce the 10-task comparison: **100.0% static slop capture in AXIOM-0 (10/10)** vs **20.0% Rust** vs **0.0% Python 3**, with **100.0% `pass@2`** repair convergence and **100.0% Zero-GC C11 `-Werror`** compilation.
++`evals/run_evals.py` and `evals/run_live_llm_evals.py --backend simulated` are **deterministic internal compiler fault-injection checks** over hand-written fixture pairs (no LLM is invoked in `simulated` mode, and Python/Rust columns in legacy fixtures are static annotations rather than executed compiler runs). Pre-registered live multi-LLM evaluation is scheduled for Phase 25 (`AX-EVAL-PROTO-001`).
+diff -ruN v2.0.0-quarantined-baseline/docs/ffi-and-wasm.md wt_phase17/docs/ffi-and-wasm.md
+--- v2.0.0-quarantined-baseline/docs/ffi-and-wasm.md    2026-12-13 01:53:39.151232284 +0000
++++ wt_phase17/docs/ffi-and-wasm.md 2026-12-13 01:55:37.836202936 +0000
+@@ -1,12 +1,3 @@
+-# Capability-FFI (`@extern @cap`) & WebAssembly/WASI Backend (`v0.8.0`)
++# Capability-FFI (`@extern @cap`) & WebAssembly 1.0 (`0.9.0-alpha`)
+
+-## 1. Capability-Isolated Foreign Function Interface (`@extern @cap`)
+-External C/Rust/WASI libraries (SQLite, Postgres, HTTP) are bound via `@extern`:
+-- Every `@extern` must declare `CAP:`, `OP:` (validated against `ALLOW`/`DENY`), `ABI: C|WASI`, `SYMBOL:`, and **mandatory `OUT: <Type><Origin:External>`**.
+-- Return values are automatically tainted as `<Origin:External>` and **cannot** enter effectful calls until verified by a `GATE` barrier.
 -- SMT treats `@extern` returns as unconstrained symbolic integers and injects deterministic `GATE` inequalities into path assumptions.
 -
 -## 2. WebAssembly 1.0 & WASI Component Model Backend
--- `axiom build --target wasm app.ax -o app.wasm`: emits a spec-compliant W3C WebAssembly 1.0 binary (`\x00asm\x01\x00\x00\x00`) with bounded Zero-GC Linear Memory and capability-scoped `(import "axiom:" "")` bindings.
+-- `axiom build --target wasm app.ax -o app.wasm`: emits a spec-compliant W3C WebAssembly 1.0 binary (`\x00asm\x01\x00\x00\x00`) with bounded Zero-GC Linear Memory and capability-scoped `(import "axiom:<Cap>" "<symbol>")` bindings.
 -- `axiom emit-wat app.ax` / `axiom emit-wit app.ax`: emits WebAssembly Text (`.wat`) and WASI Component Model 0.2 (`.wit`) interfaces.
 -- `axiom mcp` exposes `axiom_build_wasm` and `axiom_run_wasm` (10 tools total).
-+`@extern` binds C/WASI host functions with mandatory `` return annotations. Note: interprocedural taint declassification rules and WebAssembly `Int64` overflow trap parity are under active hardening in Phases 20 and 23.
++`@extern` binds C/WASI host functions with mandatory `<Origin:External>` return annotations. Note: interprocedural taint declassification rules and WebAssembly `Int64` overflow trap parity are under active hardening in Phases 20 and 23.
 diff -ruN v2.0.0-quarantined-baseline/docs/graph-typed-gbnf-pruning.md wt_phase17/docs/graph-typed-gbnf-pruning.md
 --- v2.0.0-quarantined-baseline/docs/graph-typed-gbnf-pruning.md    2026-12-13 01:53:39.151425944 +0000
 +++ wt_phase17/docs/graph-typed-gbnf-pruning.md 2026-12-13 01:55:37.835784396 +0000
@@ -1639,7 +2064,11 @@ diff -ruN v2.0.0-quarantined-baseline/docs/graph-typed-gbnf-pruning.md wt_phase1
 -1. **Live Transactional Semantic Graph Workspace (`axiomc/graph_workspace.py`, MCP `axiom_graph_*`):**
 -   - Keeps a live Merkle-DAG in RAM inside `axiom mcp` (`axiom_graph_open`, `axiom_graph_upsert`, `axiom_graph_impact`, `axiom_graph_commit`).
 -   - Accepts ~60-token single-declaration patches instead of re-sending full `.ax` files.
--   - Differentiates `BODY_ONLY_CHANGE` (0 callers invalidated!) vs `CONTRACT_CHANGE` (re-verifies ONLY the reverse-dependency cone in `` registers are grammatically excluded from `CALL`, `SPAWN`, `SEND`, `PERSIST_STORE`, and `PERSIST_DELTA`).
+-   - Differentiates `BODY_ONLY_CHANGE` (0 callers invalidated!) vs `CONTRACT_CHANGE` (re-verifies ONLY the reverse-dependency cone in `< 5 ms` on 50+ capsule graphs), rolling back atomically on any proof failure.
+-
+-2. **Strictly Operand-Typed & Epistemic Taint-Aware Scoped GBNF (`axiomc/gbnf_gen.py`):**
+-   - Completely removes the `[^\n;]+` wildcard.
+-   - Enforces exact operand arity, type compatibility (`int-atom`, `float-atom`, `str-atom`, `stream-reg`, `task-reg`, `map-atom`, `slice-atom`), and **logit-level epistemic taint isolation** (un-gated `<Origin:Model|External>` registers are grammatically excluded from `CALL`, `SPAWN`, `SEND`, `PERSIST_STORE`, and `PERSIST_DELTA`).
 -
 -3. **Incremental Step-by-Step Verification & Early UNSAT Pruning (`axiomc/step_checker.py`, `axiom step-check`, MCP `axiom_step_check`):**
 -   - Evaluates partial SSA prefixes and immediately prunes unreachable contradictory `GUARD` branches (`PRUNE_UNSAT_DEAD_BRANCH`), budget overflows (`PRUNE_BUDGET_EXCEEDED`), unguarded `DIV` by zero (`PRUNE_DIV_BY_ZERO`), and taint/cap leaks (`PRUNE_TAINT_OR_CAP`).
@@ -1653,11 +2082,35 @@ diff -ruN v2.0.0-quarantined-baseline/docs/index.md wt_phase17/docs/index.md
 -# AXIOM-0 (`v1.0.0`): Post-Anthropocentric Software Synthesis
 +# AXIOM-0 (`0.9.0-alpha` Research Preview)
 
--Stub-free `@core` + persistent `axiom mcp` (` [AS #alias]`):**
+-Stub-free `@core` + persistent `axiom mcp` (`< 5 ms`) + `axiom lsp` + `axiom query` + Type-Directed Scoped `GBNF` + 100% Anti-Slop Evals.
++Experimental contract-checked SSA capsule DSL and Zero-GC C11 linear-arena runtime. See `spec/SPEC_v0.9_Semantic_Draft.md` for normative semantics and explicit `0.9.x` out-of-scope boundaries, and `REMEDIATION_STATUS_v0.9.0-alpha.md` for active post-audit remediation status.
+diff -ruN v2.0.0-quarantined-baseline/docs/mcp-lsp-query.md wt_phase17/docs/mcp-lsp-query.md
+--- v2.0.0-quarantined-baseline/docs/mcp-lsp-query.md   2026-12-13 01:53:39.151925704 +0000
++++ wt_phase17/docs/mcp-lsp-query.md    2026-12-13 01:55:37.835926376 +0000
+@@ -1,5 +1,5 @@
+-# AI-Native DX: Persistent MCP Server, Live LSP & Semantic Merkle Query
++# Local MCP Server, LSP & Capsule Query (`0.9.0-alpha`)
+
+-- **`axiom mcp`:** Persistent JSON-RPC 2.0 (`2024-11-05`) server over dual stdio (newline + `Content-Length:`) exposing tools and resources with `< 5 ms` warm checks and C11 executions.
+-- **`axiom lsp`:** Real-time `!AXIOM-DELTA` diagnostics, Merkle hover cards, and `REPAIR_HOLE` quick-fix code actions.
+-- **`axiom query`:** Deduplicates alpha-equivalent capsules across files and emits ~20-token discovery cards.
++- **`axiom mcp`:** Local JSON-RPC 2.0 (`2024-11-05`) stdio server exposing 22 tools (workspace path sandboxing and `Ed25519` Architect/Worker role separation scheduled in Phase 24).
++- **`axiom lsp`:** Diagnostics and hover server.
++- **`axiom query`:** Workspace capsule index emitting compact summary cards (~110–140 characters).
+diff -ruN v2.0.0-quarantined-baseline/docs/registry-net-replay.md wt_phase17/docs/registry-net-replay.md
+--- v2.0.0-quarantined-baseline/docs/registry-net-replay.md 2026-12-13 01:53:39.152718104 +0000
++++ wt_phase17/docs/registry-net-replay.md  2026-12-13 01:55:37.836064146 +0000
+@@ -1,13 +1,3 @@
+-# Merkle Package Registry, UCAN Delegation, `!AXIOM-MSG` Swarm & Deterministic Replay (`v0.11.0`)
++# Content-Addressed Registry, Macaroon Tokens, `!AXIOM-MSG` & Replay (`0.9.0-alpha`)
+
+-AXIOM-0 `v0.11.0` closes Gaps 6 & 7:
+-
+-1. **Immutable Merkle Package Registry (`axiomc/registry.py`, `@import #h_<12hex> [AS #alias]`):**
 -   - Forbids mutable package names or filesystem paths; every import pins an exact canonical L0 Merkle hash (`#h_...` or `#pkg_...`).
 -   - Enforces **Proof-Before-Publish** (LL(1) + Static + SMT) and **Zero-Trust Verification on Fetch/Link** (recomputing 256-bit L0 SHA-256 and semantic `#h_...` capsule hashes).
 -2. **Delegable Cryptographic Capabilities (`axiomc/ucan.py`):**
--   - Keyless chained HMAC-SHA256 Macaroons (`axucan1.`) enforcing strict monotonic attenuation across `caps`, `allow`, `deny`, `budget`, `target_holes`, and `exp`.
+-   - Keyless chained HMAC-SHA256 Macaroons (`axucan1.<base64url>`) enforcing strict monotonic attenuation across `caps`, `allow`, `deny`, `budget`, `target_holes`, and `exp`.
 -3. **Distributed Network Swarm (`axiomc/net_swarm.py`, `!AXIOM-MSG v0.1`):**
 -   - 44-byte binary framing (`AXM1` + type + stream_id + length + SHA-256) over real TCP sockets supporting `DISPATCH_HOLE`, `SUBMIT_FILL`, 1-turn `DELTA_REJECT` self-repair, and P2P L0 capsule sync.
 -4. **Deterministic Record & Bit-for-Bit Offline Replay (`axiomc/replay.py`):**
@@ -1685,18 +2138,83 @@ diff -ruN v2.0.0-quarantined-baseline/docs/v2-l0-native-evals.md wt_phase17/docs
 -   - `encode_l0_v2_binary` / `decode_l0_v2_binary` in `axiomc/ir.py` + `axiom-native transcode --v2`.
 -   - Encodes profiles, tiers, domains, binary `TEST:` vectors, and u16 L2 opcodes (`0xE000..0xE063`) with 6-byte binary Merkle digests per node — ~40–65% smaller than `AX0\x01` with 100% lossless Merkle hash preservation.
 -
--2. **Full Autonomous Native Compiler Parity (`native/axiom_native.c` v2.0.0, ` Post-anthropocentric, zero-friction programming language for LLMs, SLMs & multi-agent swarms (16/16 Phases Complete).
+-2. **Full Autonomous Native Compiler Parity (`native/axiom_native.c` v2.0.0, `< 150 KB`, `< 5 ms` startup):**
+-   - Bit-for-bit De Bruijn Merkle hash parity (`axiom-native hash`) with `axiomc/ir.py`.
+-   - Built-in pure-C11 formal interval & div-by-zero verifier (catches `POST:` breaches with 0 `TEST:` vectors).
+-   - Direct zero-toolchain `x86-64` AND `AArch64` (ARM64 `EM_AARCH64=183`) ELF64 machine-code emitters (`--target aarch64`, MCP `axiom_build_aarch64` — 22 tools total).
+-   - Full real `WGSL` and `CUDA` GPU kernel lowering (zero stubs).
+-
+-3. **25-Task Multi-Domain Live/Simulated LLM Benchmark (`evals/run_live_llm_evals.py` — `AX-EVAL-002`):**
+-   - 100% static/formal slop capture, 100% `pass@2` convergence, ~55%+ L2 token reduction vs Python 3 & Rust, and live HTTP connectors for `llama.cpp`, `Ollama`, and OpenAI-compatible servers.
++1. **Binary `L0 v2` (`AX0\x02`):** Compact binary AST encoding (~39% smaller than `AX0\x01` L1-wrapped framing across the 55-capsule synthetic fixture). Scheduled for replacement by transitive 256-bit `AX0\x03` in Phase 21.
++2. **`axiom-native` (`native/axiom_native.c`):** Compact C11 subset compiler (`< 150 KB` stripped, dynamically linked against system `libc`) covering 22 scalar opcodes (`<= 16` nodes, `<= 128` instructions) with abstract interval checking. Memory and subset-rejection hardening scheduled in Phase 22.
++3. **Experimental Targets (`axiomc/experimental/`):** `aarch64`, `wgsl`, and `cuda` are unverified prototypes gated behind `--experimental-target`.
+diff -ruN v2.0.0-quarantined-baseline/evals/run_live_llm_evals.py wt_phase17/evals/run_live_llm_evals.py
+--- v2.0.0-quarantined-baseline/evals/run_live_llm_evals.py 2026-12-13 01:53:39.153928824 +0000
++++ wt_phase17/evals/run_live_llm_evals.py  2026-12-13 01:55:37.838896396 +0000
+@@ -272,7 +272,7 @@
+
+     n = len(tasks)
+     return {
+-        "version": "2.0.0",
++        "version": "0.9.0a0",
+         "backend": backend,
+         "total_tasks": n,
+         "slop_capture_pct": round(100.0 * slop_caught / n, 1),
+diff -ruN v2.0.0-quarantined-baseline/examples/autonomous_v1/run_phase12_showcase.py wt_phase17/examples/autonomous_v1/run_phase12_showcase.py
+--- v2.0.0-quarantined-baseline/examples/autonomous_v1/run_phase12_showcase.py  2026-12-13 01:53:39.154992764 +0000
++++ wt_phase17/examples/autonomous_v1/run_phase12_showcase.py   2026-12-13 01:55:37.837547856 +0000
+@@ -6,7 +6,7 @@
+ if REPO_ROOT not in sys.path:
+     sys.path.insert(0, REPO_ROOT)
+
+-from axiomc.codegen_gpu import emit_cuda_kernel, emit_wgsl_kernel
++from axiomc.experimental.codegen_gpu import emit_cuda_kernel, emit_wgsl_kernel
+ from axiomc.codegen_wasm import generate_wasm_module
+ from axiomc.codegen_x86_64 import generate_x86_64_elf
+ from axiomc.lexer_parser import parse_l1
+diff -ruN v2.0.0-quarantined-baseline/examples/v2_ga/run_phase16_showcase.py wt_phase17/examples/v2_ga/run_phase16_showcase.py
+--- v2.0.0-quarantined-baseline/examples/v2_ga/run_phase16_showcase.py  2026-12-13 01:53:39.158072664 +0000
++++ wt_phase17/examples/v2_ga/run_phase16_showcase.py   2026-12-13 01:55:37.839143536 +0000
+@@ -12,7 +12,7 @@
+     sys.path.insert(0, REPO_ROOT)
+
+ from axiomc import __version__
+-from axiomc.codegen_aarch64 import generate_aarch64_elf
++from axiomc.experimental.codegen_aarch64 import generate_aarch64_elf
+ from axiomc.ir import compute_node_merkle_hash, decode_l0_binary, encode_l0_binary, encode_l0_v2_binary
+ from axiomc.lexer_parser import parse_l1
+ from axiomc.resources import get_native_compiler_source_path
+diff -ruN v2.0.0-quarantined-baseline/examples/zero_trust_swarm/run_showcase.py wt_phase17/examples/zero_trust_swarm/run_showcase.py
+--- v2.0.0-quarantined-baseline/examples/zero_trust_swarm/run_showcase.py   2026-12-13 01:53:39.158463334 +0000
++++ wt_phase17/examples/zero_trust_swarm/run_showcase.py    2026-12-13 01:55:37.837327396 +0000
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""AXIOM-0 End-to-End Multi-Model Zero-Trust Swarm Showcase."""
++"""AXIOM-0 Deterministic Local Swarm Integration Showcase (Simulated Python Worker Callbacks — No Live LLM)."""
+ import os, sys
+ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+ from axiomc.lens import render_lens
+diff -ruN v2.0.0-quarantined-baseline/llms.txt wt_phase17/llms.txt
+--- v2.0.0-quarantined-baseline/llms.txt    2026-12-13 01:53:39.158633594 +0000
++++ wt_phase17/llms.txt 2026-12-13 01:55:37.834631426 +0000
+@@ -1,10 +1,10 @@
+-# AXIOM-0: AI-Native Programming Language (v2.0.0 GA — AX-V2)
++# AXIOM-0 (`0.9.0-alpha` Research Preview)
+
+-> Post-anthropocentric, zero-friction programming language for LLMs, SLMs & multi-agent swarms (16/16 Phases Complete).
 +> Experimental contract-checked SSA capsule DSL and bounded linear-arena C11 runtime. Not a general-purpose replacement for Python or Rust.
 
 -## Core Commands & Capabilities (v2.0.0 GA)
 -- `axiom mcp` -> 22 tools incl. live graph workspace, `axiom_step_check`, `axiom_synth`, `axiom_infer_gbnf`, `axiom_build_x86_64`, `axiom_build_aarch64`, `axiom_build_wasm`, `axiom_emit_gpu`.
--- `axiom transcode  --to l0v2` -> Pure binary De Bruijn `AX0\x02` (zero embedded L1 text).
--- `axiom build --target aarch64|x86_64|wasm|wgsl|cuda ` -> Direct multi-backend compilation.
--- `axiom-native` -> ` 25-task multi-domain benchmark (`AX-EVAL-002`).
+-- `axiom transcode <file.ax> --to l0v2` -> Pure binary De Bruijn `AX0\x02` (zero embedded L1 text).
+-- `axiom build --target aarch64|x86_64|wasm|wgsl|cuda <file.ax>` -> Direct multi-backend compilation.
+-- `axiom-native` -> `< 150 KB` zero-Python standalone compiler with bit-for-bit Merkle hash parity, C11 formal interval verifier, ARM64/x86-64/Wasm/GPU & `L0 v2`.
+-- `python3 evals/run_live_llm_evals.py --markdown` -> 25-task multi-domain benchmark (`AX-EVAL-002`).
 +## Core Commands (`0.9.0-alpha`)
-+- `axiom check  [--json]` -> Parse, static capability/taint check, and solver/test check.
-+- `axiom run  --ints=...` -> Compile and execute via C11 Zero-GC Arena runtime.
-+- `axiom build --target c11|x86_64|wasm ` -> Build capsule artifact (`aarch64|wgsl|cuda` require `--experimental-target`).
++- `axiom check <file.ax> [--json]` -> Parse, static capability/taint check, and solver/test check.
++- `axiom run <file.ax> --ints=...` -> Compile and execute via C11 Zero-GC Arena runtime.
++- `axiom build --target c11|x86_64|wasm <file.ax>` -> Build capsule artifact (`aarch64|wgsl|cuda` require `--experimental-target`).
 +- `axiom mcp` -> Local JSON-RPC 2.0 MCP server.
 +- Normative semantics & `0.9.x` out-of-scope boundaries: `spec/SPEC_v0.9_Semantic_Draft.md`.
 diff -ruN v2.0.0-quarantined-baseline/mkdocs.yml wt_phase17/mkdocs.yml
@@ -1744,8 +2262,8 @@ diff -ruN v2.0.0-quarantined-baseline/native/axiom_native.c wt_phase17/native/ax
 --- v2.0.0-quarantined-baseline/native/axiom_native.c   2026-12-13 01:53:39.159534404 +0000
 +++ wt_phase17/native/axiom_native.c    2026-12-13 01:53:39.265039887 +0000
 @@ -16,7 +16,7 @@
- #include
- #include
+ #include <sys/stat.h>
+ #include <time.h>
 
 -#define AX_VERSION "2.0.0"
 +#define AX_VERSION "0.9.0-alpha"
@@ -1758,9 +2276,9 @@ diff -ruN v2.0.0-quarantined-baseline/native/axiom_native.c wt_phase17/native/ax
          const char* zl = is_sys ? "0u" : "0i";
 -        fprintf(f, "// AXIOM-0 v2.0.0 Autonomous Native WGSL GPU Kernel (%s %s)\n", n->name, n->merkle_hash);
 +        fprintf(f, "// AXIOM-0 v0.9.0-alpha Autonomous Native WGSL GPU Kernel (%s %s)\n", n->name, n->merkle_hash);
-         fprintf(f, "struct AxMeta { count: u32, };\n@group(0) @binding(0) var ax_meta: AxMeta;\n");
-         for (int i = 0; i n_params; ++i)
-             fprintf(f, "@group(0) @binding(%d) var in_%s: array;\n", i + 1, n->pnames[i], wt);
+         fprintf(f, "struct AxMeta { count: u32, };\n@group(0) @binding(0) var<uniform> ax_meta: AxMeta;\n");
+         for (int i = 0; i < n->n_params; ++i)
+             fprintf(f, "@group(0) @binding(%d) var<storage, read> in_%s: array<%s>;\n", i + 1, n->pnames[i], wt);
 @@ -1791,7 +1791,7 @@
      } else {
          const char* ct = is_sys ? "unsigned long long" : "long long";
@@ -1768,7 +2286,7 @@ diff -ruN v2.0.0-quarantined-baseline/native/axiom_native.c wt_phase17/native/ax
 -        fprintf(f, "/* AXIOM-0 v2.0.0 Autonomous Native CUDA GPU Kernel (%s %s) */\n", n->name, n->merkle_hash);
 +        fprintf(f, "/* AXIOM-0 v0.9.0-alpha Autonomous Native CUDA GPU Kernel (%s %s) */\n", n->name, n->merkle_hash);
          fprintf(f, "extern \"C\" __global__ void ax_cuda_%s(", cname);
-         for (int i = 0; i n_params; ++i) fprintf(f, "const %s* in_%s, ", ct, n->pnames[i]);
+         for (int i = 0; i < n->n_params; ++i) fprintf(f, "const %s* in_%s, ", ct, n->pnames[i]);
          fprintf(f, "%s* out_val, int* out_err, unsigned int count) {\n", ct);
 diff -ruN v2.0.0-quarantined-baseline/pyproject.toml wt_phase17/pyproject.toml
 --- v2.0.0-quarantined-baseline/pyproject.toml  2026-12-13 01:53:39.159714574 +0000
@@ -1801,7 +2319,7 @@ diff -ruN v2.0.0-quarantined-baseline/spec/SPEC_v0.1_Language_Freeze.md wt_phase
 +# AXIOM-0 Surface Grammar Header Note (`!AXIOM v0.1`)
 
 -Frozen 24-Opcode Universal `@core` ISA (`0xE018`–`0xE02F`) + Multi-Theory Profiles (`@systems`, `@tensor`, `@finance`, `@stochastic`, `@async`, `@multitheory`) + Live Transactional Graph Workspace (`axiom mcp`, 21 tools) + Zero-Wildcard Operand-Typed & Taint-Aware GBNF + Early UNSAT Pruning + Autonomous Native Compiler (`axiom-native`).
-+The `!AXIOM v0.1 ` module header identifies the flat `LL(1)` surface syntax family.
++The `!AXIOM v0.1 <profile>` module header identifies the flat `LL(1)` surface syntax family.
 +For the normative value domains, arithmetic trap semantics, taint lattice, error codes (`1001..1021`),
 +and explicit `0.9.x` out-of-scope boundaries, see **`spec/SPEC_v0.9_Semantic_Draft.md`**.
 diff -ruN v2.0.0-quarantined-baseline/spec/SPEC_v0.9_Semantic_Draft.md wt_phase17/spec/SPEC_v0.9_Semantic_Draft.md
@@ -1853,11 +2371,11 @@ diff -ruN v2.0.0-quarantined-baseline/spec/SPEC_v0.9_Semantic_Draft.md wt_phase1
 +- **Modular Arithmetic:** In `@systems`, `ADD`, `SUB`, `MUL` on `UIntW` wrap modulo `2^W` (`(a op b) mod 2^W`).
 +- **Bitwise Logic:** `BAND`, `BOR`, `BXOR`, `BNOT` (`(~a) & (2^W - 1)`) operate bit-wise over `W` bits.
 +- **Bit Shifts (`SHL [a, k]`, `SHR [a, k]`):**
-+  - If `k = W`, traps deterministically with `(AX_TAG_ERR=1, AX_ERR_SHIFT_OOB=1015)`.
++  - If `k < 0` or `k >= W`, traps deterministically with `(AX_TAG_ERR=1, AX_ERR_SHIFT_OOB=1015)`.
 +  - Otherwise `SHL` computes `(a * 2^k) mod 2^W`, and `SHR` computes **logical unsigned right shift** `floor((a mod 2^W) / 2^k)`.
 +
-+### 2.3 `@finance` Exact Scaled Fixed-Point (`Decimal`, `S in {0..6}`)
-+- **Representation:** `Decimal` aliases `Decimal`. A `Decimal` value `v` is stored as an exact scaled integer `n` in `Int64` representing `v = n * 10^(-S)`. Scales `S` outside `{0..6}` are rejected statically.
++### 2.3 `@finance` Exact Scaled Fixed-Point (`Decimal<S>`, `S in {0..6}`)
++- **Representation:** `Decimal` aliases `Decimal<4>`. A `Decimal<S>` value `v` is stored as an exact scaled integer `n` in `Int64` representing `v = n * 10^(-S)`. Scales `S` outside `{0..6}` are rejected statically.
 +- **Operations (128-Bit Intermediate `BitVec(128)` / `__int128`):**
 +  - `DADD [a, b]`, `DSUB [a, b]`: Checked `Int64` addition/subtraction on scaled integers; traps `(1, 1005)` on `Int64` overflow.
 +  - `DMUL [a, b]`: Computes exact product `P = a * b` in 128 bits and quotient `Q = trunc_zero(P / 10^S)`. If `Q` is outside `Int64`, traps `(1, 1005)`; else yields `Q`.
@@ -1879,7 +2397,12 @@ diff -ruN v2.0.0-quarantined-baseline/spec/SPEC_v0.9_Semantic_Draft.md wt_phase1
 +   - `UNKNOWN_TIMEOUT`: Emitted fail-closed (`rc = 1`) when `Z3` returns `unknown` or exceeds per-obligation (`2,000 ms`) / per-capsule (`5,000 ms`) timeout.
 +   - `FUZZ_BOUNDED_5K_OK`: Emitted for `TIER: FUZZ_BOUNDED` only when all `TEST:` vectors pass AND `>= 1,000` inputs satisfying `PRE:` are evaluated with zero traps/postcondition breaches (fewer than `1,000` valid samples rejects fail-closed).
 +   - `RUNTIME_CHECKED_ONLY`: Emitted for `TIER: RUNTIME_CHECKED`; compiles `POST:` predicates into runtime assertions (`AX_ERR_POST_VIOLATED = 1010`) across all executable backends.
-+   - `INTERVAL_VERIFIED`: Emitted by standalone `axiom-native` C11 abstract interval verifier on its supported subset (`Native_Approved  32` and all self-recursive capsules MUST supply an inductive `INV:` and a strictly decreasing non-negative ranking expression `DECREASES:` bounded by `Steps` (proving fuel exhaustion `1013` is unreachable).
++   - `INTERVAL_VERIFIED`: Emitted by standalone `axiom-native` C11 abstract interval verifier on its supported subset (`Native_Approved <= Z3_Proved`); anything outside its subset exits with `rc = 2` (`UNSUPPORTED_IN_NATIVE_SUBSET`).
++2. **Non-Vacuity & Module Completeness:** Empty modules (0 `@node`s) and `@verified` capsules without `POST:` are rejected. Contradictory `PRE:` (`SAT(PRE) == UNSAT`) rejects with `VACUOUS_PRE_REJECTED`.
++3. **Loops, Fuel & Recursion:**
++   - Multi-node recursion cycles are forbidden.
++   - `LOOP` and self-recursion require `BUDGET: [Steps<=N]` (`1 <= N <= 10^6`). Every iteration/self-call decrements remaining fuel, trapping with `(1, AX_ERR_FUEL_EXHAUSTED=1013)` at `0`.
++   - Under `TIER: SMT_PROVED`, loops with `Steps > 32` and all self-recursive capsules MUST supply an inductive `INV:` and a strictly decreasing non-negative ranking expression `DECREASES:` bounded by `Steps` (proving fuel exhaustion `1013` is unreachable).
 +4. **Compositional Assume-Guarantee Rule:** A `TIER: SMT_PROVED` caller may only call `#callee` nodes that are themselves `PROVED` (`SMT_PROVED`) in an acyclic DAG, after proving `PRE_callee` (without argument evaluation overflow).
 +
 +---
@@ -1887,7 +2410,8 @@ diff -ruN v2.0.0-quarantined-baseline/spec/SPEC_v0.9_Semantic_Draft.md wt_phase1
 +## 4. Epistemic Taint Lattice, Policy-Governed `GATE` & Threat Model
 +
 +### 4.1 Two-Point Taint Lattice & Structural Sources
-+- Lattice: `Verified ` or `` (including through `@type` aliases), `INFER` outputs, `CALL #extern` outputs, `PERSIST_LOAD` outputs, and calls to any `#node`/`?hole`/`SPAWN` returning tainted data.
++- Lattice: `Verified < Tainted(Origin in {External, Model})`, join propagates `Tainted` across any dataflow or structural container (`Record` field, `Union` payload, `Slice`, `Map`, `Stream` via `SEND`/`RECV`).
++- Mandatory `Tainted` sources: parameters annotated `<Origin:External>` or `<Origin:Model>` (including through `@type` aliases), `INFER` outputs, `CALL #extern` outputs, `PERSIST_LOAD` outputs, and calls to any `#node`/`?hole`/`SPAWN` returning tainted data.
 +
 +### 4.2 Policy-Governed Declassification (`GATE`) & Capability Authority (`@cap`)
 +- Workers cannot self-grant `@cap` declarations or choose arbitrary `GATE` thresholds. Both are governed by an external Architect-signed policy (`policy.axpolicy.json`):
@@ -1915,8 +2439,8 @@ diff -ruN v2.0.0-quarantined-baseline/spec/SPEC_v0.9_Semantic_Draft.md wt_phase1
 +| `1001` | `AX_ERR_GUARD_FAILED` | `2` | `GUARD` predicate evaluated to false or `RET Rejected` |
 +| `1002` | `AX_ERR_GATE_LOW_CONFIDENCE` | `2` | `@infer` worst-token `conf_bps` below policy/gate threshold (or missing logprobs) |
 +| `1003` | `AX_ERR_GATE_VERIFY_FAILED` | `2` | Value failed `@infer VERIFY:` or `GATE REQUIRE` domain predicate |
-+| `1004` | `AX_ERR_MEM_BUDGET_EXCEEDED` | `1` | Linear Arena allocation exceeded `BUDGET: [Mem128` staged TX writes |
-+| `1005` | `AX_ERR_ARITH_OVERFLOW` | `1` | `Int64` or `Decimal` overflow (incl. `INT64_MIN / -1` and `-INT64_MIN`) |
++| `1004` | `AX_ERR_MEM_BUDGET_EXCEEDED` | `1` | Linear Arena allocation exceeded `BUDGET: [Mem<=N]` or `>128` staged TX writes |
++| `1005` | `AX_ERR_ARITH_OVERFLOW` | `1` | `Int64` or `Decimal<S>` overflow (incl. `INT64_MIN / -1` and `-INT64_MIN`) |
 +| `1006` | `AX_ERR_DIV_BY_ZERO` | `1` | Zero divisor in `DIV`, `DDIV`, or `FDIV` |
 +| `1007` | `AX_ERR_CAP_DENIED` | `1` | Missing host capability handler or denied capability operation |
 +| `1008` | `AX_ERR_INFER_FALLBACK` | `2` | `@infer` timeout, missing bridge, or malformed neural output |
@@ -1924,10 +2448,13 @@ diff -ruN v2.0.0-quarantined-baseline/spec/SPEC_v0.9_Semantic_Draft.md wt_phase1
 +| `1010` | `AX_ERR_POST_VIOLATED` | `1` | Runtime `POST:` assertion failed under `TIER: RUNTIME_CHECKED` |
 +| `1011` | `AX_ERR_INVALID_UTF8` | `2` | Input `Str` failed strict RFC 3629 UTF-8 validation |
 +| `1012` | `AX_ERR_EXTERN_FAILED` | `1` | `@extern` FFI bridge missing or returned non-zero error |
-+| `1013` | `AX_ERR_FUEL_EXHAUSTED` | `1` | `LOOP` or self-recursion exhausted `BUDGET: [Steps= W` |
++| `1013` | `AX_ERR_FUEL_EXHAUSTED` | `1` | `LOOP` or self-recursion exhausted `BUDGET: [Steps<=N]` |
++| `1014` | `AX_ERR_FLOAT_NONFINITE` | `1` | `@tensor` operation produced `NaN`, `+Inf`, or `-Inf` |
++| `1015` | `AX_ERR_SHIFT_OOB` | `1` | `SHL` or `SHR` count `k < 0` or `k >= W` |
 +| `1016` | `AX_ERR_BACKPRESSURE` | `1` | `SEND` on full bounded `Stream` (`count >= cap`) |
 +| `1017` | `AX_ERR_STREAM_EMPTY` | `1` | `RECV` on empty `Stream` (`count == 0`) |
-+| `1018` | `AX_ERR_TASK_BUDGET` | `1` | `SPAWN` OS thread failure or `Tasks= Persist / 8` |
++| `1018` | `AX_ERR_TASK_BUDGET` | `1` | `SPAWN` OS thread failure or `Tasks<=N` exceeded |
++| `1019` | `AX_ERR_PERSIST_OOB` | `1` | `PERSIST_*` slot index `< 0` or `>= Persist / 8` |
 +| `1020` | `AX_ERR_PARSE_SYNTAX` | `0` | Returned inside `PARSE_INT` `Union.Err(1020)` on non-integer string |
 +| `1021` | `AX_ERR_KEY_NOT_FOUND` | `0/1` | Reserved associative lookup miss diagnostic (`FIND` returns `-1`) |
 +
@@ -2047,7 +2574,7 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +        marker = os.path.join(self.tmp, "rce_pwned")
 +        cmd_b = list(f"__import__('pathlib').Path({marker!r}).write_text('PWN')".encode())
 +        payload = f"[*sympify.__builtins__.values()][{ie}]([*sympify.__builtins__.values()][{ib}]({cmd_b})) >= 0"
-+        src = f"!AXIOM v0.1 @verified\n@node #rce\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = CONST 1\n    RET %0\n"
++        src = f"!AXIOM v0.1 @verified\n@node #rce\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: {payload}\n    POST: OUT >= 0\n  BODY:\n    %0 = CONST 1\n    RET %0\n"
 +        try:
 +            verify_program_smt(parse_l1(src))
 +        except Exception:
@@ -2057,13 +2584,13 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +    @unittest.expectedFailure  # Target: Phase 18 (AX-PARSE-SAFE)
 +    def test_RT_02_unclosed_operand_bracket_rejected_by_parser(self):
 +        """RT-02: `%0 = ADD [n, 1` (missing closing `]`) must raise SyntaxErrorAxiom."""
-+        src = "!AXIOM v0.1 @core\n@node #ub\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 1\n  BODY:\n    %0 = ADD [n, 1\n    RET %0\n"
++        src = "!AXIOM v0.1 @core\n@node #ub\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: n >= 0\n    POST: OUT >= 1\n  BODY:\n    %0 = ADD [n, 1\n    RET %0\n"
 +        with self.assertRaises(SyntaxErrorAxiom):
 +            parse_l1(src)
 +
 +    @unittest.expectedFailure  # Target: Phase 18 (AX-PARSE-SAFE)
 +    def test_P0_27_illusory_ascii_l2_surface_removed(self):
-+        """P0-27: Illusory `` ASCII L2 format must be retired in Phase 18."""
++        """P0-27: Illusory `<AX_NODE>` ASCII L2 format must be retired in Phase 18."""
 +        import axiomc.ir as ir_mod
 +        self.assertFalse(hasattr(ir_mod, "encode_l2_stream"))
 +
@@ -2073,21 +2600,28 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
 +    def test_P0_03_weak_tiers_never_emit_PROVED_and_zero_sample_fuzz_rejected(self):
 +        """P0-03: RUNTIME_CHECKED must not return status=='PROVED'; 0-sample FUZZ_100K must reject."""
-+        rt_src = "!AXIOM v0.1 @verified\n@node #rt_lie\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
-+        fz_src = "!AXIOM v0.1 @verified\n@node #fz_lie\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency 20000\n    POST: OUT  0 AND x  0 AND x = 999999\n  BODY:\n    %0 = CONST 0\n    RET %0\n"
++        rt_src = "!AXIOM v0.1 @verified\n@node #rt_lie\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  TIER: RUNTIME_CHECKED\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 100\n  BODY:\n    %0 = VAL x\n    RET %0\n"
++        fz_src = "!AXIOM v0.1 @verified\n@node #fz_lie\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  TIER: FUZZ_100K\n  SPEC:\n    PRE: x > 20000\n    POST: OUT < 0\n  BODY:\n    %0 = VAL x\n    RET %0\n"
++        self.assertNotEqual(verify_program_smt(parse_l1(rt_src))[0].status, "PROVED")
++        self.assertEqual(verify_program_smt(parse_l1(fz_src))[0].status, "REJECTED")
++
++    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
++    def test_P0_04_vacuous_pre_and_empty_program_rejected(self):
++        """P0-04: Contradictory PRE (x > 0 AND x < 0) and empty programs must be REJECTED."""
++        vac_src = "!AXIOM v0.1 @verified\n@node #vac\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x > 0 AND x < 0\n    POST: OUT >= 999999\n  BODY:\n    %0 = CONST 0\n    RET %0\n"
 +        self.assertEqual(verify_program_smt(parse_l1(vac_src))[0].status, "REJECTED")
 +
 +    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
 +    def test_P0_05_int64_overflow_rejected_by_bit_precise_smt(self):
 +        """P0-05: Unbounded `ADD [x, 1]` with `POST: OUT > x` must be REJECTED due to INT64_MAX overflow."""
-+        ovf_src = "!AXIOM v0.1 @verified\n@node #ovf\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT > x\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
++        ovf_src = "!AXIOM v0.1 @verified\n@node #ovf\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT > x\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n"
 +        self.assertEqual(verify_program_smt(parse_l1(ovf_src))[0].status, "REJECTED")
 +
 +    @unittest.expectedFailure  # Target: Phase 19 (AX-SOUND-SMT)
 +    def test_P0_06_emit_c_and_emit_wat_reject_unverified_program(self):
 +        """P0-06: CLI `emit-c` and `emit-wat` must fail-closed on a capsule with false POST."""
 +        bad = os.path.join(self.tmp, "false_post.ax")
-+        with open(bad, "w", encoding="utf-8") as _bf: _bf.write("!AXIOM v0.1 @verified\n@node #bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 99999\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
++        with open(bad, "w", encoding="utf-8") as _bf: _bf.write("!AXIOM v0.1 @verified\n@node #bad\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 99999\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
 +        rc_c = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "emit-c", bad], cwd=REPO_ROOT, capture_output=True, text=True).returncode
 +        rc_w = subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "emit-wat", bad], cwd=REPO_ROOT, capture_output=True, text=True).returncode
 +        self.assertNotEqual(rc_c, 0)
@@ -2099,20 +2633,37 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +    @unittest.expectedFailure  # Target: Phase 20 (AX-TAINT-CAP)
 +    def test_P0_08_tautological_and_zero_conf_gate_rejected(self):
 +        """P0-08: `GATE x REQUIRE (1 == 1)` and `Conf>=0.0` below @infer threshold must be REJECTED."""
-+        taut = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Pay]\n  DENY: []\n@node #g\n  IN: [u: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency` from helper `@node` (`OUT: Int64`) into `v.Pay` must be REJECTED."""
++        taut = "!AXIOM v0.1 @core\n@cap #V\n  ALLOW: [Pay]\n  DENY: []\n@node #g\n  IN: [u: Int64<Origin:External>, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency<=2ms, Calls<=1]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = GATE u REQUIRE (1 == 1) ELSE RET Rejected(0)\n    %1 = CALL v.Pay [%0]\n    RET %1\n"
++        self.assertGreater(len(analyze_program_static(parse_l1(taut))), 0)
++
++    @unittest.expectedFailure  # Target: Phase 20 (AX-TAINT-CAP)
++    def test_P0_09_helper_node_return_taint_laundering_blocked(self):
++        """P0-09: Returning un-gated `@extern` `<Origin:External>` from helper `@node` (`OUT: Int64`) into `v.Pay` must be REJECTED."""
 +        src = (
 +            "!AXIOM v0.1 @core\n"
 +            "@cap #V\n  ALLOW: [Read, Pay]\n  DENY: []\n"
-+            '@extern #ext_r\n  CAP: #V\n  OP: Read\n  ABI: C\n  SYMBOL: "ext_r"\n  IN: [id: Int64]\n  OUT: Int64\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = CALL #ext_r [id]\n    RET %0\n"
-+            "@node #main\n  IN: [id: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = CALL #fetch_launder [id]\n    %1 = CALL v.Pay [%0]\n    RET %1\n"
++            '@extern #ext_r\n  CAP: #V\n  OP: Read\n  ABI: C\n  SYMBOL: "ext_r"\n  IN: [id: Int64]\n  OUT: Int64<Origin:External>\n  BUDGET: [Latency<=1ms]\n'
++            "@node #fetch_launder\n  IN: [id: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency<=2ms, Calls<=1]\n  SPEC:\n    PRE: id >= 0\n  BODY:\n    %0 = CALL #ext_r [id]\n    RET %0\n"
++            "@node #main\n  IN: [id: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency<=5ms, Calls<=2]\n  SPEC:\n    PRE: id >= 0\n  BODY:\n    %0 = CALL #fetch_launder [id]\n    %1 = CALL v.Pay [%0]\n    RET %1\n"
 +        )
 +        self.assertGreater(len(analyze_program_static(parse_l1(src))), 0)
 +
 +    @unittest.expectedFailure  # Target: Phase 20 (AX-TAINT-CAP)
 +    def test_P0_10_channel_send_recv_and_persist_load_taint_laundering_blocked(self):
 +        """P0-10: Laundering tainted input through `SEND`/`RECV` into `@cap` must be REJECTED."""
-+        src = "!AXIOM v0.1 @async\n@cap #V\n  ALLOW: [Pay]\n  DENY: []\n@node #ch\n  IN: [u: Int64, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency` must propagate taint into `@cap` check."""
-+        src = "!AXIOM v0.1 @core\n@type #AmtExt\n  BASE: Int64\n@cap #V\n  ALLOW: [Pay]\n  DENY: []\n@node #al\n  IN: [a: #AmtExt, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = CALL v.Transfer [x]\n    RET %0\n"
++        src = "!AXIOM v0.1 @async\n@cap #V\n  ALLOW: [Pay]\n  DENY: []\n@node #ch\n  IN: [u: Int64<Origin:External>, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency<=5ms, Queue<=2, Calls<=1]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = CHAN_NEW [1]\n    %1 = SEND [%0, u]\n    %2 = RECV [%0]\n    %3 = CALL v.Pay [%2]\n    RET %3\n"
++        self.assertGreater(len(analyze_program_static(parse_l1(src))), 0)
++
++    @unittest.expectedFailure  # Target: Phase 20 (AX-TAINT-CAP)
++    def test_P0_11_type_alias_and_case_variant_origin_taint_preserved(self):
++        """P0-11: `@type #Ext BASE: Int64<Origin:External>` must propagate taint into `@cap` check."""
++        src = "!AXIOM v0.1 @core\n@type #AmtExt\n  BASE: Int64<Origin:External>\n@cap #V\n  ALLOW: [Pay]\n  DENY: []\n@node #al\n  IN: [a: #AmtExt, v: @cap#V]\n  OUT: Int64\n  CAPS: [#V]\n  BUDGET: [Latency<=2ms, Calls<=1]\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = CALL v.Pay [a]\n    RET %0\n"
++        self.assertGreater(len(analyze_program_static(parse_l1(src))), 0)
++
++    @unittest.expectedFailure  # Target: Phase 20 (AX-TAINT-CAP)
++    def test_P0_12_duplicate_cap_override_and_self_granted_cap_rejected(self):
++        """P0-12: Duplicate `@cap #Vault` overriding DENY with ALLOW must be REJECTED."""
++        src = "!AXIOM v0.1 @core\n@cap #Vault\n  ALLOW: []\n  DENY: [Transfer]\n@cap #Vault\n  ALLOW: [Transfer]\n  DENY: []\n@node #dup\n  IN: [x: Int64, v: @cap#Vault]\n  OUT: Int64\n  CAPS: [#Vault]\n  BUDGET: [Latency<=2ms, Calls<=1]\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL v.Transfer [x]\n    RET %0\n"
 +        prog = parse_l1(src)
 +        self.assertGreater(len(analyze_program_static(prog)), 0)
 +
@@ -2121,7 +2672,7 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +    # =========================================================================
 +    @unittest.expectedFailure  # Target: Phase 21 (AX-MERKLE-SEC)
 +    def test_P0_13_merkle_hash_changes_when_callee_or_cap_changes(self):
-+        """P0-13: Swapping helper bodies `#rate_a`  `#rate_b` must change caller hash & program cache key."""
++        """P0-13: Swapping helper bodies `#rate_a` <-> `#rate_b` must change caller hash & program cache key."""
 +        p1 = parse_l1("!AXIOM v0.1 @core\n@node #a\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 2]\n    RET %0\n@node #b\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 10]\n    RET %0\n@node #c\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL #a [x]\n    RET %0\n")
 +        p2 = parse_l1("!AXIOM v0.1 @core\n@node #b\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 2]\n    RET %0\n@node #a\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = MUL [x, 10]\n    RET %0\n@node #c\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 0\n  BODY:\n    %0 = CALL #a [x]\n    RET %0\n")
 +        self.assertNotEqual(compute_program_merkle_key(p1), compute_program_merkle_key(p2))
@@ -2136,7 +2687,7 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +    @unittest.expectedFailure  # Target: Phase 21 (AX-MERKLE-SEC)
 +    def test_P0_15_cache_never_loads_preplanted_so_before_formal_verification(self):
 +        """P0-15: Cache must reject invalid/unverified program even if `.so` + `.json` already exist on disk."""
-+        bad_prog = parse_l1("!AXIOM v0.1 @verified\n@node #unproved\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0\n    POST: OUT >= 99999\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
++        bad_prog = parse_l1("!AXIOM v0.1 @verified\n@node #unproved\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: x >= 0\n    POST: OUT >= 99999\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
 +        mc = AxiomMerkleCache(cache_dir=self.tmp)
 +        ck = compute_program_merkle_key(bad_prog, mc.rt_header_path)
 +        c_stub = os.path.join(self.tmp, "stub.c")
@@ -2187,14 +2738,14 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
 +    def test_P0_07_RT_05_native_check_survives_deep_and_mutual_recursion_without_asan_crash(self):
 +        """P0-07 / RT-05: `axiom-native check` must reject or fuel-trap recursion cleanly (never ASan stack-overflow rc=-6)."""
-+        r = self._run_native("check", "!AXIOM v0.1 @core\n@node #inf\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps 0\n  BODY:\n    %0 = CALL #inf [x]\n    RET %0\n")
++        r = self._run_native("check", "!AXIOM v0.1 @core\n@node #inf\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=1000000]\n  SPEC:\n    TEST: [1] => 0\n  BODY:\n    %0 = CALL #inf [x]\n    RET %0\n")
 +        self.assertIn(r.returncode, (1, 2))
 +        self.assertNotIn("AddressSanitizer", r.stderr)
 +
 +    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
 +    def test_RT_03_native_interval_propagation_has_zero_ubsan_signed_overflow(self):
 +        """RT-03: `axiom-native check` must not trigger UBSan signed integer overflow on INT64_MAX intervals."""
-+        r = self._run_native("check", "!AXIOM v0.1 @core\n@node #ub\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 9223372036854775807 AND y = 0\n  BODY:\n    %0 = ADD [9223372036854775807, 2]\n    RET %0\n")
++        r = self._run_native("check", "!AXIOM v0.1 @core\n@node #ub\n  IN: [x: Int64, y: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: x >= 9223372036854775807 AND y <= 2\n    POST: OUT >= 0\n  BODY:\n    %0 = ADD [9223372036854775807, 2]\n    RET %0\n")
 +        self.assertNotIn("runtime error:", r.stderr)
 +
 +    @unittest.expectedFailure  # Target: Phase 22 (AX-NATIVE-SAFE)
@@ -2211,7 +2762,27 @@ diff -ruN v2.0.0-quarantined-baseline/tests/adversarial/test_p0_regression_matri
 +    def test_P0_18_wasm_traps_on_int64_overflow_matching_c11(self):
 +        """P0-18: `ADD [INT64_MAX, 1]` on WebAssembly must trap with `(tag=1, err_code=1005)` identically to C11."""
 +        prog = parse_l1("!AXIOM v0.1 @core\n@node #add_ovf\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: 1 == 1\n  BODY:\n    %0 = ADD [a, b]\n    RET %0\n")
-+        rc, _, _, _ = AxiomMerkleCache(cache_dir=self.tmp).invoke_node(prog, int_args=[(1 ", wg.source_code)
++        rc, _, _, _ = AxiomMerkleCache(cache_dir=self.tmp).invoke_node(prog, int_args=[(1 << 63) - 1, 1])
++        rw = AxiomWasmVM(generate_wasm_module(prog).wasm_bytes).invoke("add_ovf", [(1 << 63) - 1, 1])
++        self.assertEqual((rc.tag, rc.err_code), (1, 1005))
++        self.assertEqual((rw.tag, rw.err_code), (1, 1005))
++
++    @unittest.expectedFailure  # Target: Phase 23 (AX-BACKEND-PARITY)
++    def test_P0_19_aarch64_prototype_handles_40_ssa_registers_without_9bit_offset_wrap(self):
++        """P0-19: `generate_aarch64_elf` with 40 SSA registers must not wrap signed 9-bit STUR simm9 (+248 == 0xF80F83A0) onto caller frame."""
++        body = "\n".join(f"    %{i} = ADD [x, {i}]" for i in range(40))
++        prog = parse_l1(f"!AXIOM v0.1 @core\n@node #deep_a64\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n  BODY:\n{body}\n    RET %39\n")
++        art = generate_aarch64_elf(prog)
++        code_words = [struct.unpack_from("<I", art.elf_bytes, off)[0] for off in range(120, len(art.elf_bytes), 4)]
++        wrapped_positive_stur = 0xF80003A0 | (((-264) & 0x1FF) << 12) | 0  # STUR x0, [x29, #+248] corrupting caller stack!
++        self.assertNotIn(wrapped_positive_stur, code_words)
++
++    @unittest.expectedFailure  # Target: Phase 23 (AX-BACKEND-PARITY)
++    def test_P0_20_gpu_prototypes_preserve_64bit_and_declare_fuel_safely(self):
++        """P0-20: WGSL emitter must not silently truncate `Int64` to `i32` without rejecting or 64-bit lowering."""
++        prog = parse_l1("!AXIOM v0.1 @core\n@node #g64\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n  BODY:\n    %0 = ADD [x, 1]\n    RET %0\n")
++        wg = emit_wgsl_kernel(prog)
++        self.assertNotIn("array<i32>", wg.source_code)
 +
 +    # =========================================================================
 +    # PHASE 24 (`AX-PROTO-ZERO-TRUST`) — FROZEN FAILING REGRESSIONS
@@ -2423,7 +2994,15 @@ diff -ruN v2.0.0-quarantined-baseline/tests/test_phase16_v2_ga_suite.py wt_phase
 +        self.assertEqual(res["version"], "0.9.0a0")
          self.assertLess(res["native_kb"], 150.0)
          self.assertGreater(res["l0_reduction_pct"], 35.0)
-         print("  [P16 V2.0.0 GA] Showcase, checklist, L0v2, ARM64, native  `check --json` & C11 `run` (val=420) ✓")
+         print("  [P16 V2.0.0 GA] Showcase, checklist, L0v2, ARM64, native <150KB & 25-task evals verified ✓")
+diff -ruN v2.0.0-quarantined-baseline/tests/test_phase5_packaging_suite.py wt_phase17/tests/test_phase5_packaging_suite.py
+--- v2.0.0-quarantined-baseline/tests/test_phase5_packaging_suite.py    2026-12-13 01:53:39.163980193 +0000
++++ wt_phase17/tests/test_phase5_packaging_suite.py 2026-12-13 01:55:37.836784416 +0000
+@@ -35,7 +35,7 @@
+             env_oot = {**os.environ, "PYTHONPATH": site_dir, "PYTHONDONTWRITEBYTECODE": "1"}
+             self.assertEqual(json.loads(subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "check", sample_ax, "--json"], cwd=work_dir, env=env_oot, capture_output=True, text=True, check=True).stdout)["status"], "PROVED")
+             self.assertIn("OK(val=420, err=NONE)", subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", "run", sample_ax, "--ints", "210"], cwd=work_dir, env=env_oot, capture_output=True, text=True, check=True).stdout)
+-            print("  [OUT-OF-TREE] Installed v1.0.0 `.whl` outside repo -> `check --json` & C11 `run` (val=420) ✓")
 +            print("  [OUT-OF-TREE] Installed 0.9.0a0 `.whl` outside repo -> `check --json` & C11 `run` (val=420) ✓")
          finally:
              shutil.rmtree(tmp_ws, ignore_errors=True)

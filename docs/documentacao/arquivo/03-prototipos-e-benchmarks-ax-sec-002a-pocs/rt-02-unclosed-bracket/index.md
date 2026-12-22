@@ -14,7 +14,9 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-02-unc
   IN: [n: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0
+  BUDGET: [Latency<=1ms]
+  SPEC:
+    PRE: n >= 0
     POST: OUT >= 1
   BODY:
     %0 = ADD [n, 1

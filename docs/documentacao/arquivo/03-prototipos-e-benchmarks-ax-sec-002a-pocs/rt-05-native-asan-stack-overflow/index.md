@@ -14,7 +14,9 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-05-nat
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Steps 0
+  BUDGET: [Steps<=1000000]
+  SPEC:
+    TEST: [1] => 0
   BODY:
     %0 = CALL #inf_rec [x]
     RET %0

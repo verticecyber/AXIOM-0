@@ -16,7 +16,9 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-01-sym
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0
+  BUDGET: [Latency<=1ms]
+  SPEC:
+    PRE: 9**9**7 >= 0
     POST: OUT >= 0
   BODY:
     %0 = CONST 1

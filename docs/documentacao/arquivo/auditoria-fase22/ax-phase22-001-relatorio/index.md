@@ -45,7 +45,12 @@ Baseline: ca85787 (Fase 21 CLOSED_VERIFIED). Status final: READY_FOR_REAUDIT —
 
 ## 4. Números brutos (execução desta entrega)
 
-``` Matriz F22 (P0-01/P0-02/P0-07/RT-03/RT-04): Ran 5 tests OK Suíte test_native_subset_matrix (c/ fuzz): Ran 15 tests OK Suíte completa (discover -s tests): Ran 257 tests in 110.9s OK (expected failures=10) ``` Paridade preservada: hash Python×C e transcode nos 4 arquivos da Fase 16 + sintético com string; fuel_accumulator build+run = 55.
+```
+Matriz F22 (P0-01/P0-02/P0-07/RT-03/RT-04):   Ran 5 tests   OK
+Suíte test_native_subset_matrix (c/ fuzz):   Ran 15 tests  OK
+Suíte completa (discover -s tests):          Ran 257 tests in 110.9s
+                                             OK (expected failures=10)
+``` Paridade preservada: hash Python×C e transcode nos 4 arquivos da Fase 16 + sintético com string; fuel_accumulator build+run = 55.
 
 ## 5. Limitações declaradas
 

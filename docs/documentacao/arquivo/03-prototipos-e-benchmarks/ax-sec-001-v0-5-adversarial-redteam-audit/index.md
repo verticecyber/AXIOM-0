@@ -64,9 +64,17 @@ REPAIR_HOLE:
 
   [NATIVE EXEC] Cold build 197.05 ms | Exec 152551 ns | Result=4500
   [GATE SAFETY] Low-confidence (74%) & Prompt-Injection blocked with 0 capability leaks ✓
-  [MERKLE O(1)] Cold=210.61 ms -> Alpha-Equiv Disk Hit=2.683 ms | Mem Hit=3.160 ms ( Auto-Repaired & Native Exec=49950 ✓
+  [MERKLE O(1)] Cold=210.61 ms -> Alpha-Equiv Disk Hit=2.683 ms | Mem Hit=3.160 ms (< 5ms DoD ✓)
+  [FBIP + SIMD] Result=385 | FBIP In-Place=2, CoW=1 ✓
+  [ARENA TRAP]  512B alloc inside 128B BUDGET trapped cleanly (MEM_BUDGET_EXCEEDED, 0 SIGSEGV) ✓
+  [HOLE + OVF]  Swarm @fill inlined natively & 64-bit signed overflow trapped cleanly ✓
+  [LOCAL @infer] LlamaCpp (.gbnf + logprobs) & Ollama HTTP adapters verified end-to-end ✓
+  [CLI E2E]     `axiomc run` executed native binary & emitted !AXIOM-TELEMETRY ✓
+
+  [ASSUME-GUARANTEE] Architect #release_escrow PROVED modularly (12 obligations) before Workers ran; task slice=236 chars ✓
+  [SWARM ZERO-TRUST] 3/3 holes converged in 492.65 ms | Blocked 1 Cap-Attack + 1 SMT-Bug -> Auto-Repaired & Native Exec=49950 ✓
   [AXIOM LENS]       Contract-Only view & Full De-SSA FBIP/Epistemic Heatmap verified ✓
-  [BIDIR LENS EDIT]  Human tightened ensure (v Stale BODY invalidated (#h_8346cde05d5f -> #h_040cf91c448a) & ?hole emitted ✓
+  [BIDIR LENS EDIT]  Human tightened ensure (v<=25000) -> Stale BODY invalidated (#h_8346cde05d5f -> #h_040cf91c448a) & ?hole emitted ✓
   [STANDALONE ELF]   `./axiom build -o` produced native ELF (16376 B); direct OS exec -> val=11850 ✓
 
   [WHEEL BUILD] Built axiom0-0.5.5-py3-none-any.whl (50785 B) with bundled C11 runtime + Primer + GBNF ✓

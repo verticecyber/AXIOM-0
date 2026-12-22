@@ -20,7 +20,7 @@ diff -ruN clean_p17/REMEDIATION_STATUS_v0.9.0-alpha.md clean_p18/REMEDIATION_STA
 +- [x] **Phase 18 (`AX-PARSE-SAFE` — `READY_FOR_REAUDIT`):** Adopt named SSA registers, remove `L2` surface format, eliminate `sympy.sympify` (`RT-01` RCE/DoS), enforce balanced operand brackets (`RT-02`), and validate complete symbol tables post-L1/L0.
  - [ ] **Phase 19 (`AX-SOUND-SMT`):** Mandatory `z3-solver`, bit-precise `QF_BV` `BitVec(64)`/`BitVec(128)` overflow obligations, `UNKNOWN_TIMEOUT` fail-closed, `DECREASES:` termination ranking, non-vacuity checks, disjoint tier verdicts, and mandatory verification before `emit-*`.
  - [ ] **Phase 20 (`AX-TAINT-CAP`):** Interprocedural taint tracking, Architect-signed `policy.axpolicy.json` governing `@cap` and `GATE`, `!AXIOM-DECLASSIFY-AUDIT`, fail-closed missing `cap_handler`, and `PC-Taint` implicit-flow blocking.
- - [ ] **Phase 21 (`AX-MERKLE-SEC`):** `AX0\x03` (`#h3_`) 256-bit transitive Merkle-DAG with explicit legacy rejection, private `0700` `O_NOFOLLOW` HMAC cache, and `Ed25519`-signed transitive Registry packages.
+ - [ ] **Phase 21 (`AX-MERKLE-SEC`):** `AX0\x03` (`#h3_<32hex>`) 256-bit transitive Merkle-DAG with explicit legacy rejection, private `0700` `O_NOFOLLOW` HMAC cache, and `Ed25519`-signed transitive Registry packages.
 diff -ruN clean_p17/axiomc/cli.py clean_p18/axiomc/cli.py
 --- clean_p17/axiomc/cli.py 2026-12-13 02:53:47.266952660 +0000
 +++ clean_p18/axiomc/cli.py 2026-12-13 03:00:12.930589990 +0000
@@ -127,10 +127,10 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 -- L1: Universal ASCII LL(1) Stream
 -- L2: Compact Single-Token ISA (`0xE000`..`0xE050`) with lossless `encode_l2_stream` & `decode_l2_stream`
 -  preserving exact L0 Merkle hash (`#h_...`), CAPS, BUDGET, TIER, SPEC/TEST:, and BODY.
-+Dual-Layer Isomorphic IR Codec (L1 Canonical ASCII  L0 Binary Merkle-DAG, Phase 18 `AX-PARSE-SAFE`).
++Dual-Layer Isomorphic IR Codec (L1 Canonical ASCII <-> L0 Binary Merkle-DAG, Phase 18 `AX-PARSE-SAFE`).
 +- L1: Universal ASCII LL(1) Stream with Semantic Named SSA Registers (`%net_payout`, `ADR-002.1`)
 +- L0: Binary Merkle-DAG (`AX0\x01` / `AX0\x02`, scheduled for 256-bit `AX0\x03` upgrade in Phase 21)
-+Note: The legacy ASCII `` L2 surface format was permanently retired in Phase 18 (`P0-27`).
++Note: The legacy ASCII `<AX_NODE>` L2 surface format was permanently retired in Phase 18 (`P0-27`).
  """
  import ast, hashlib, re, struct
  from typing import Any, Dict, List, Optional, Tuple
@@ -139,42 +139,42 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 +from .lexer_parser import SyntaxErrorAxiom, parse_l1, validate_wellformed_ast
 
 -L2_HEX: Dict[str, Tuple[int, str]] = {
--    "@extern": (0xE000, ""), "@type": (0xE001, ""), "@cap": (0xE002, ""), "@node": (0xE003, ""),
--    "@infer": (0xE004, ""), "?hole": (0xE005, ""), "@fill": (0xE006, ""),
--    "IN:": (0xE007, ""), "OUT:": (0xE008, ""), "CAPS:": (0xE009, ""),
--    "SPEC:": (0xE010, ""), "PRE:": (0xE011, ""), "POST:": (0xE012, ""),
--    "INV:": (0xE013, ""), "BUDGET:": (0xE014, ""), "BODY:": (0xE015, ""),
--    "TEST:": (0xE016, ""), "TIER:": (0xE017, ""),
--    "CONST": (0xE018, ""), "VAL": (0xE019, ""), "CONSTRUCT": (0xE01A, ""),
--    "PROJECT": (0xE01B, ""), "UPDATE_LINEAR": (0xE01C, ""),
--    "MAP": (0xE01D, ""), "FILTER": (0xE01E, ""), "FOLD": (0xE01F, ""),
--    "GT": (0xE020, ""), "GUARD": (0xE021, ""), "GATE": (0xE022, ""),
--    "MATCH": (0xE023, ""), "CALL": (0xE024, ""), "PAR_MAP": (0xE025, ""),
--    "STATE_DELTA": (0xE026, ""), "INFER": (0xE027, ""), "HOLE": (0xE028, ""),
--    "ADD": (0xE029, ""), "SUB": (0xE02A, ""), "MUL": (0xE02B, ""),
--    "DIV": (0xE02C, ""), "EQ": (0xE02D, ""), "LT": (0xE02E, ""),
--    "RET": (0xE02F, ""),
+-    "@extern": (0xE000, "<AX_EXTERN>"), "@type": (0xE001, "<AX_TYPE>"), "@cap": (0xE002, "<AX_CAP>"), "@node": (0xE003, "<AX_NODE>"),
+-    "@infer": (0xE004, "<AX_INFER>"), "?hole": (0xE005, "<AX_HOLE>"), "@fill": (0xE006, "<AX_FILL>"),
+-    "IN:": (0xE007, "<AX_IN>"), "OUT:": (0xE008, "<AX_OUT>"), "CAPS:": (0xE009, "<AX_CAPS>"),
+-    "SPEC:": (0xE010, "<AX_SPEC>"), "PRE:": (0xE011, "<AX_PRE>"), "POST:": (0xE012, "<AX_POST>"),
+-    "INV:": (0xE013, "<AX_INV>"), "BUDGET:": (0xE014, "<AX_BUDGET>"), "BODY:": (0xE015, "<AX_BODY>"),
+-    "TEST:": (0xE016, "<AX_TEST>"), "TIER:": (0xE017, "<AX_TIER>"),
+-    "CONST": (0xE018, "<AX_CONST>"), "VAL": (0xE019, "<AX_VAL>"), "CONSTRUCT": (0xE01A, "<AX_CONSTRUCT>"),
+-    "PROJECT": (0xE01B, "<AX_PROJECT>"), "UPDATE_LINEAR": (0xE01C, "<AX_UPD_LIN>"),
+-    "MAP": (0xE01D, "<AX_MAP>"), "FILTER": (0xE01E, "<AX_FILTER>"), "FOLD": (0xE01F, "<AX_FOLD>"),
+-    "GT": (0xE020, "<AX_GT>"), "GUARD": (0xE021, "<AX_GUARD>"), "GATE": (0xE022, "<AX_GATE>"),
+-    "MATCH": (0xE023, "<AX_MATCH>"), "CALL": (0xE024, "<AX_CALL>"), "PAR_MAP": (0xE025, "<AX_PAR>"),
+-    "STATE_DELTA": (0xE026, "<AX_STATE>"), "INFER": (0xE027, "<AX_INFER_OP>"), "HOLE": (0xE028, "<AX_HOLE_OP>"),
+-    "ADD": (0xE029, "<AX_ADD>"), "SUB": (0xE02A, "<AX_SUB>"), "MUL": (0xE02B, "<AX_MUL>"),
+-    "DIV": (0xE02C, "<AX_DIV>"), "EQ": (0xE02D, "<AX_EQ>"), "LT": (0xE02E, "<AX_LT>"),
+-    "RET": (0xE02F, "<AX_RET>"),
 -    # Phase 9 Extended Domain & Fuel-Bounded Loop Opcodes (0xE040..0xE050)
--    "LOOP": (0xE040, ""),
--    "BAND": (0xE041, ""), "BOR": (0xE042, ""), "BXOR": (0xE043, ""),
--    "BNOT": (0xE044, ""), "SHL": (0xE045, ""), "SHR": (0xE046, ""),
--    "FADD": (0xE047, ""), "FSUB": (0xE048, ""), "FMUL": (0xE049, ""),
--    "FDIV": (0xE04A, ""), "FCLAMP": (0xE04B, ""), "FABS": (0xE04C, ""),
--    "DADD": (0xE04D, ""), "DSUB": (0xE04E, ""), "DMUL": (0xE04F, ""),
--    "DDIV": (0xE050, ""),
+-    "LOOP": (0xE040, "<AX_LOOP>"),
+-    "BAND": (0xE041, "<AX_BAND>"), "BOR": (0xE042, "<AX_BOR>"), "BXOR": (0xE043, "<AX_BXOR>"),
+-    "BNOT": (0xE044, "<AX_BNOT>"), "SHL": (0xE045, "<AX_SHL>"), "SHR": (0xE046, "<AX_SHR>"),
+-    "FADD": (0xE047, "<AX_FADD>"), "FSUB": (0xE048, "<AX_FSUB>"), "FMUL": (0xE049, "<AX_FMUL>"),
+-    "FDIV": (0xE04A, "<AX_FDIV>"), "FCLAMP": (0xE04B, "<AX_FCLAMP>"), "FABS": (0xE04C, "<AX_FABS>"),
+-    "DADD": (0xE04D, "<AX_DADD>"), "DSUB": (0xE04E, "<AX_DSUB>"), "DMUL": (0xE04F, "<AX_DMUL>"),
+-    "DDIV": (0xE050, "<AX_DDIV>"),
 -    # Phase 10 Structured @async Concurrency, Streams & Transactional Persistence (0xE051..0xE058)
--    "SPAWN": (0xE051, ""), "AWAIT": (0xE052, ""),
--    "CHAN_NEW": (0xE053, ""), "SEND": (0xE054, ""), "RECV": (0xE055, ""),
--    "PERSIST_LOAD": (0xE056, ""), "PERSIST_STORE": (0xE057, ""),
--    "PERSIST_DELTA": (0xE058, ""),
--    "@import": (0xE059, ""),
+-    "SPAWN": (0xE051, "<AX_SPAWN>"), "AWAIT": (0xE052, "<AX_AWAIT>"),
+-    "CHAN_NEW": (0xE053, "<AX_CHAN_NEW>"), "SEND": (0xE054, "<AX_SEND>"), "RECV": (0xE055, "<AX_RECV>"),
+-    "PERSIST_LOAD": (0xE056, "<AX_PLOAD>"), "PERSIST_STORE": (0xE057, "<AX_PSTORE>"),
+-    "PERSIST_DELTA": (0xE058, "<AX_PDELTA>"),
+-    "@import": (0xE059, "<AX_IMPORT>"),
 -    # Phase 13 First-Class Algebraic Data & String/Bytes Primitives (0xE05A..0xE05F)
--    "LEN": (0xE05A, ""), "SLICE": (0xE05B, ""),
--    "CONCAT": (0xE05C, ""), "FIND": (0xE05D, ""),
--    "PARSE_INT": (0xE05E, ""), "BYTES_VIEW": (0xE05F, ""),
+-    "LEN": (0xE05A, "<AX_LEN>"), "SLICE": (0xE05B, "<AX_SLICE>"),
+-    "CONCAT": (0xE05C, "<AX_CONCAT>"), "FIND": (0xE05D, "<AX_FIND>"),
+-    "PARSE_INT": (0xE05E, "<AX_PARSE_INT>"), "BYTES_VIEW": (0xE05F, "<AX_BYTES_VIEW>"),
 -    # Phase 14 Multi-Theory Capsule Domain & Explicit Total Boundary Conversions (0xE060..0xE063)
--    "DOMAIN:": (0xE060, ""), "BV_TO_INT": (0xE061, ""),
--    "INT_TO_DEC": (0xE062, ""), "DEC_TO_FLOAT": (0xE063, ""),
+-    "DOMAIN:": (0xE060, "<AX_DOMAIN>"), "BV_TO_INT": (0xE061, "<AX_BV2INT>"),
+-    "INT_TO_DEC": (0xE062, "<AX_INT2DEC>"), "DEC_TO_FLOAT": (0xE063, "<AX_DEC2F64>"),
 +_BIN_OP_TO_U16: Dict[str, int] = {
 +    "CONST": 0xE018, "VAL": 0xE019, "CONSTRUCT": 0xE01A, "PROJECT": 0xE01B, "UPDATE_LINEAR": 0xE01C,
 +    "MAP": 0xE01D, "FILTER": 0xE01E, "FOLD": 0xE01F, "GT": 0xE020, "GUARD": 0xE021, "GATE": 0xE022,
@@ -189,7 +189,7 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 +    "BV_TO_INT": 0xE061, "INT_TO_DEC": 0xE062, "DEC_TO_FLOAT": 0xE063,
  }
 -for _i in range(16):
--    L2_HEX[f"%{_i}"] = (0xE030 + _i, f"")
+-    L2_HEX[f"%{_i}"] = (0xE030 + _i, f"<R{_i}>")
 -
 -L2_TOK_TO_L1: Dict[str, str] = {tok: k for k, (_, tok) in L2_HEX.items()}
 -L2_HEX_TO_L1: Dict[int, str] = {hx: k for k, (hx, _) in L2_HEX.items()}
@@ -200,6 +200,7 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 
 @@ -221,184 +190,6 @@
      except SyntaxErrorAxiom as exc: raise ValueError(f"L0 LL(1) error: {exc}")
+
 
 -def encode_l2_stream(node: NodeDecl) -> Tuple[List[str], bytes]:
 -    node_hash = compute_node_merkle_hash(node)
@@ -227,14 +228,18 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 -        toks.extend([L2_HEX["TIER:"][1], node.proof_tier])
 -        raw.extend(struct.pack(">H", L2_HEX["TIER:"][0]))
 -
--    reg_map = {ins.reg: f"" for i, ins in enumerate(node.body)}
+-    reg_map = {ins.reg: f"<R{i}>" for i, ins in enumerate(node.body)}
 -    in_map = {name: f"$I{i}" for i, (name, _) in enumerate(node.inputs)}
 -
 -    def norm_ids(s: str) -> str:
 -        out = s
 -        for k in sorted({**reg_map, **in_map}.keys(), key=len, reverse=True):
 -            v = reg_map.get(k, in_map.get(k, k))
--            out = re.sub(rf"(?H", L2_HEX["SPEC:"][0]))
+-            out = re.sub(rf"(?<![A-Za-z0-9_%]){re.escape(k)}(?![A-Za-z0-9_])", v, out)
+-        return out.strip()
+-
+-    if node.spec.pre or node.spec.post or node.spec.inv or node.spec.tests:
+-        toks.append(L2_HEX["SPEC:"][1]); raw.extend(struct.pack(">H", L2_HEX["SPEC:"][0]))
 -        for p in node.spec.pre:
 -            toks.extend([L2_HEX["PRE:"][1], norm_ids(p)]); raw.extend(struct.pack(">H", L2_HEX["PRE:"][0]))
 -        for p in node.spec.post:
@@ -248,7 +253,7 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 -    toks.append(L2_HEX["BODY:"][1]); raw.extend(struct.pack(">H", L2_HEX["BODY:"][0]))
 -    for i, ins in enumerate(node.body):
 -        op_hex, op_tok = L2_HEX.get(ins.op, (0xE019, ins.op))
--        toks.extend([f"", op_tok, norm_ids(ins.args)])
+-        toks.extend([f"<R{i}>", op_tok, norm_ids(ins.args)])
 -        raw.extend(struct.pack(">HH", 0xE030 + (i % 16), op_hex))
 -
 -    toks.extend([L2_HEX["RET"][1], norm_ids(node.ret_expr)])
@@ -261,64 +266,93 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 -    node_name: Optional[str] = None,
 -    verify_merkle: bool = True,
 -) -> NodeDecl:
--    if not toks or toks[0] != "":
--        raise ValueError("Invalid L2 stream: must start with ''")
--    if len(toks)  str:
+-    if not toks or toks[0] != "<AX_NODE>":
+-        raise ValueError("Invalid L2 stream: must start with '<AX_NODE>'")
+-    if len(toks) < 4:
+-        raise ValueError("Invalid L2 stream: truncated header")
+-
+-    declared_hash = toks[1]
+-    if not declared_hash.startswith("#h_"):
+-        raise ValueError(f"Invalid L2 Merkle hash token '{declared_hash}'")
+-
+-    pos = 2
+-    n = len(toks)
+-    inputs: List[Tuple[str, str]] = []
+-    out_type = ""
+-    caps: List[str] = []
+-    budget: Dict[str, str] = {}
+-    domain = None
+-    proof_tier = "SMT_PROVED"
+-    spec = SpecBlock()
+-    body: List[Instruction] = []
+-    ret_expr = ""
+-
+-    def denorm_ids(s: str) -> str:
 -        out = re.sub(r"\$I([0-9]+)", r"i\1", s)
--        out = re.sub(r"", r"%\1", out)
+-        out = re.sub(r"<R([0-9]+)>", r"%\1", out)
 -        return out.strip()
 -
--    while pos ":
+-    while pos < n:
+-        tk = toks[pos]
+-        if tk == "<AX_IN>":
 -            pos += 1
--            while pos ":
+-            while pos < n and not toks[pos].startswith("<AX_"):
+-                item = toks[pos]
+-                if ":" not in item:
+-                    raise ValueError(f"Malformed L2 input parameter '{item}'")
+-                k_raw, typ_raw = item.split(":", 1)
+-                pname = re.sub(r"^\$I", "i", k_raw.strip())
+-                inputs.append((pname, typ_raw.strip()))
+-                pos += 1
+-        elif tk == "<AX_OUT>":
 -            pos += 1
--            if pos >= n: raise ValueError("Truncated L2 ")
+-            if pos >= n: raise ValueError("Truncated L2 <AX_OUT>")
 -            out_type = toks[pos]; pos += 1
--        elif tk == "":
+-        elif tk == "<AX_CAPS>":
 -            pos += 1
--            if pos >= n: raise ValueError("Truncated L2 ")
+-            if pos >= n: raise ValueError("Truncated L2 <AX_CAPS>")
 -            caps = [c.strip() for c in toks[pos].split(",") if c.strip()]; pos += 1
--        elif tk == "":
+-        elif tk == "<AX_BUDGET>":
 -            pos += 1
--            if pos >= n: raise ValueError("Truncated L2 ")
+-            if pos >= n: raise ValueError("Truncated L2 <AX_BUDGET>")
 -            for item in toks[pos].split(","):
 -                s = item.strip()
--                for op in ("=", "=="):
+-                for op in ("<=", ">=", "=="):
 -                    if op in s:
 -                        bk, bv = s.split(op, 1)
 -                        budget[bk.strip()] = f"{op}{bv.strip()}"
 -                        break
 -            pos += 1
--        elif tk == "":
+-        elif tk == "<AX_DOMAIN>":
 -            pos += 1
--            if pos >= n: raise ValueError("Truncated L2 ")
+-            if pos >= n: raise ValueError("Truncated L2 <AX_DOMAIN>")
 -            domain = toks[pos].strip(); pos += 1
--        elif tk == "":
+-        elif tk == "<AX_TIER>":
 -            pos += 1
--            if pos >= n: raise ValueError("Truncated L2 ")
+-            if pos >= n: raise ValueError("Truncated L2 <AX_TIER>")
 -            proof_tier = toks[pos].strip(); pos += 1
--        elif tk == "":
+-        elif tk == "<AX_SPEC>":
 -            pos += 1
--            while pos ", "", "", ""):
+-            while pos < n and toks[pos] in ("<AX_PRE>", "<AX_POST>", "<AX_INV>", "<AX_TEST>"):
 -                clause_tk = toks[pos]; pos += 1
 -                if pos >= n: raise ValueError(f"Truncated L2 {clause_tk}")
 -                val = toks[pos]; pos += 1
--                if clause_tk == "": spec.pre.append(denorm_ids(val))
--                elif clause_tk == "": spec.post.append(denorm_ids(val))
--                elif clause_tk == "": spec.inv.append(denorm_ids(val))
--                elif clause_tk == "":
+-                if clause_tk == "<AX_PRE>": spec.pre.append(denorm_ids(val))
+-                elif clause_tk == "<AX_POST>": spec.post.append(denorm_ids(val))
+-                elif clause_tk == "<AX_INV>": spec.inv.append(denorm_ids(val))
+-                elif clause_tk == "<AX_TEST>":
 -                    if "=>" not in val: raise ValueError(f"Malformed L2 TEST '{val}'")
 -                    lhs, rhs = val.split("=>", 1)
 -                    inner = lhs.strip().strip("[]")
 -                    in_vs = [_parse_numeric_literal(x) for x in inner.split(",") if x.strip()]
 -                    spec.tests.append(TestVector(inputs=in_vs, expected=_parse_numeric_literal(rhs), raw=val))
--        elif tk == "":
+-        elif tk == "<AX_BODY>":
 -            pos += 1
--            while pos ":
+-            while pos < n and toks[pos] != "<AX_RET>":
 -                if pos + 2 >= n:
--                    raise ValueError("Truncated L2 BODY instruction triplet (, , args)")
+-                    raise ValueError("Truncated L2 BODY instruction triplet (<Ri>, <AX_OP>, args)")
 -                reg_tk, op_tk, arg_tk = toks[pos], toks[pos + 1], toks[pos + 2]
--                m_r = re.fullmatch(r"", reg_tk)
+-                m_r = re.fullmatch(r"<R([0-9]+)>", reg_tk)
 -                if not m_r:
 -                    raise ValueError(f"Invalid L2 register token '{reg_tk}'")
 -                l1_op = L2_TOK_TO_L1.get(op_tk)
@@ -326,9 +360,9 @@ diff -ruN clean_p17/axiomc/ir.py clean_p18/axiomc/ir.py
 -                    raise ValueError(f"Unknown L2 opcode token '{op_tk}'")
 -                body.append(Instruction(reg=f"%{m_r.group(1)}", op=l1_op, args=denorm_ids(arg_tk)))
 -                pos += 3
--        elif tk == "":
+-        elif tk == "<AX_RET>":
 -            pos += 1
--            if pos >= n: raise ValueError("Truncated L2 ")
+-            if pos >= n: raise ValueError("Truncated L2 <AX_RET>")
 -            ret_expr = denorm_ids(toks[pos]); pos += 1
 -        else:
 -            raise ValueError(f"Unexpected L2 token '{tk}' at position {pos}")
@@ -554,17 +588,30 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +                raise SyntaxErrorAxiom(f"Line {idx} exceeds MAX_LINE_BYTES ({MAX_LINE_BYTES} B)", idx, 1)
              for col_i, ch in enumerate(raw_line, start=1):
                  code = ord(ch)
-                 if (code  1 else "", line=idx, col=col))
+                 if (code < 32 and ch not in ("\t", "\r")) or code == 127:
+                     raise SyntaxErrorAxiom(f"Forbidden ASCII control character 0x{code:02x}", idx, col_i)
+-        tokens: List[LineToken] = []
+-        for idx, raw_line in enumerate(src.splitlines(), start=1):
+             stripped = raw_line.strip()
+-            if not stripped or stripped.startswith("//") or stripped.startswith("# "): continue
++            if not stripped or stripped.startswith("//") or stripped.startswith("# "):
++                continue
+             col = len(raw_line) - len(raw_line.lstrip()) + 1
+             parts = stripped.split(None, 1)
+             tokens.append(LineToken(lead=parts[0], rest=parts[1].strip() if len(parts) > 1 else "", line=idx, col=col))
          return tokens
 
 +
  class AxiomLL1Parser:
      def __init__(self, tokens: List[LineToken]):
          self.tokens = tokens; self.pos = 0
--    def peek(self) -> Optional[LineToken]: return self.tokens[self.pos] if self.pos  LineToken: tok = self.tokens[self.pos]; self.pos += 1; return tok
+-    def peek(self) -> Optional[LineToken]: return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+-    def advance(self) -> LineToken: tok = self.tokens[self.pos]; self.pos += 1; return tok
 +
 +    def peek(self) -> Optional[LineToken]:
-+        return self.tokens[self.pos] if self.pos  LineToken:
++        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
++
++    def advance(self) -> LineToken:
 +        tok = self.tokens[self.pos]; self.pos += 1; return tok
 +
      def expect_lead(self, expected: str) -> LineToken:
@@ -597,13 +644,28 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +            if in_str:
 +                buf.append(ch)
 +                continue
-             nxt = inner[idx_c + 1] if idx_c + 1  0 else ""
+             nxt = inner[idx_c + 1] if idx_c + 1 < len(inner) else ""
+             prv = inner[idx_c - 1] if idx_c > 0 else ""
 -            if ch == "[": depth_sq += 1
 +            if ch == "[":
 +                depth_sq += 1
              elif ch == "]":
                  depth_sq -= 1
--                if depth_sq " and nxt != "=" and prv not in ("", "-", "="):
+-                if depth_sq < 0: raise SyntaxErrorAxiom(f"Unbalanced ']' in '{s}'", line)
+-            elif ch == "(": depth_par += 1
++                if depth_sq < 0:
++                    raise SyntaxErrorAxiom(f"Unbalanced ']' in '{s}'", line)
++            elif ch == "(":
++                depth_par += 1
+             elif ch == ")":
+                 depth_par -= 1
+-                if depth_par < 0: raise SyntaxErrorAxiom(f"Unbalanced ')' in '{s}'", line)
+-            elif ch == "<" and nxt != "=": depth_ang += 1
++                if depth_par < 0:
++                    raise SyntaxErrorAxiom(f"Unbalanced ')' in '{s}'", line)
++            elif ch == "<" and nxt != "=":
++                depth_ang += 1
+             elif ch == ">" and nxt != "=" and prv not in ("<", ">", "-", "="):
 -                if depth_ang > 0: depth_ang -= 1
 +                if depth_ang > 0:
 +                    depth_ang -= 1
@@ -703,14 +765,15 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +                raise SyntaxErrorAxiom(f"Collection opcode '{op}' requires 2 or 3 bracketed operands, got {len(items)}", line)
 +        elif op in ("CALL", "HOLE", "INFER", "SPAWN"):
 +            idx_b = args.find("[")
-+            if idx_b  [args...]', got '{args}'", line)
++            if idx_b <= 0 or not args.endswith("]"):
++                raise SyntaxErrorAxiom(f"Opcode '{op}' requires '<target> [args...]', got '{args}'", line)
 +            tgt = args[:idx_b].strip()
 +            if not tgt or " " in tgt:
 +                raise SyntaxErrorAxiom(f"Malformed target '{tgt}' in '{op}'", line)
 +            cls._parse_bracket_list(args[idx_b:], line)
 +        elif op == "GUARD":
 +            if "ELSE" not in args:
-+                raise SyntaxErrorAxiom(f"GUARD requires '(cond) ELSE RET ', got '{args}'", line)
++                raise SyntaxErrorAxiom(f"GUARD requires '(cond) ELSE RET <expr>', got '{args}'", line)
 +            cond_s, else_s = args.split("ELSE", 1)
 +            cond_s, else_s = cond_s.strip(), else_s.strip()
 +            if not (cond_s.startswith("(") and cond_s.endswith(")")):
@@ -731,13 +794,15 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +                raise SyntaxErrorAxiom(f"GATE ELSE branch must start with 'RET ', got '{else_s}'", line)
 +        elif op == "MATCH":
 +            idx_b = args.find("[")
-+            if idx_b  [Variant(v) => expr, ...]', got '{args}'", line)
++            if idx_b <= 0 or not args.endswith("]"):
++                raise SyntaxErrorAxiom(f"MATCH requires '<scrutinee> [Variant(v) => expr, ...]', got '{args}'", line)
 +            cls._parse_bracket_list(args[idx_b:], line)
 +        elif op == "CONSTRUCT":
 +            if RE_UNION_CONSTRUCT.match(args):
 +                return
 +            idx_b = args.find("[")
-+            if idx_b  [...]' or '#Union.Variant(x)', got '{args}'", line)
++            if idx_b <= 0 or not args.endswith("]"):
++                raise SyntaxErrorAxiom(f"CONSTRUCT requires '<Kind> [...]' or '#Union.Variant(x)', got '{args}'", line)
 +            cls._parse_bracket_list(args[idx_b:], line)
 +        elif op in ("CONST", "VAL"):
 +            if not args or args.startswith("[") or args.endswith("]"):
@@ -869,13 +934,18 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 @@ -308,12 +526,16 @@
          out_v = _validate_expr_hygiene(out_tok.rest, "@infer OUT", out_tok.line, allow_hash=True)
          if "Origin:Model" not in out_v or "Conf>=" not in out_v:
-             raise SyntaxErrorAxiom(f"@infer OUT must declare '=X>': got '{out_v}'", out_tok.line)
+             raise SyntaxErrorAxiom(f"@infer OUT must declare '<Origin:Model, Conf>=X>': got '{out_v}'", out_tok.line)
 -        try: min_conf = float(out_v.split("Conf>=", 1)[1].split(">", 1)[0].strip())
 -        except (IndexError, ValueError) as exc: raise SyntaxErrorAxiom(f"Invalid @infer confidence: {exc}", out_tok.line)
--        if not (0.0 =", 1)[1].split(">", 1)[0].strip())
+-        if not (0.0 <= min_conf <= 1.0): raise SyntaxErrorAxiom(f"@infer confidence {min_conf} out of range", out_tok.line)
++        try:
++            min_conf = float(out_v.split("Conf>=", 1)[1].split(">", 1)[0].strip())
 +        except (IndexError, ValueError) as exc:
 +            raise SyntaxErrorAxiom(f"Invalid @infer confidence: {exc}", out_tok.line)
-+        if not (0.0 = 2):
++        if not (0.0 <= min_conf <= 1.0):
++            raise SyntaxErrorAxiom(f"@infer confidence {min_conf} out of range", out_tok.line)
+         model_tok, bud_tok, prompt_tok, verify_tok, fb_tok = self.expect_lead("MODEL:"), self.expect_lead("BUDGET:"), self.expect_lead("PROMPT:"), self.expect_lead("VERIFY:"), self.expect_lead("FALLBACK:")
+         if not (prompt_tok.rest.startswith('"') and prompt_tok.rest.endswith('"') and len(prompt_tok.rest) >= 2):
              raise SyntaxErrorAxiom("@infer PROMPT must be quoted", prompt_tok.line)
 +        _validate_expr_hygiene(prompt_tok.rest, "@infer PROMPT", prompt_tok.line, allow_hash=True, allow_str_lit=True)
          return InferDecl(
@@ -905,12 +975,12 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
              )
          if not RE_MERKLE_REF.match(mref):
              raise SyntaxErrorAxiom(
--                f"@import forbids mutable names/paths; must use canonical Merkle hash (#h_ or #pkg_), got '{mref}'",
+-                f"@import forbids mutable names/paths; must use canonical Merkle hash (#h_<12hex> or #pkg_<16hex>), got '{mref}'",
 +                f"@import forbids mutable names/paths; must use canonical Merkle hash, got '{mref}'",
                  tok.line, tok.col,
              )
 -        if mref.startswith("#pkg_") and alias is not None:
--            raise SyntaxErrorAxiom("@import #pkg_ imports a whole package and cannot use 'AS #alias'", tok.line, tok.col)
+-            raise SyntaxErrorAxiom("@import #pkg_<16hex> imports a whole package and cannot use 'AS #alias'", tok.line, tok.col)
 +        if mref.startswith(("#pkg_", "#pkg3_")) and alias is not None:
 +            raise SyntaxErrorAxiom("@import package cannot use 'AS #alias'", tok.line, tok.col)
          return ImportDecl(merkle_ref=mref, alias=alias, span=SourceSpan(tok.line, tok.col))
@@ -942,7 +1012,16 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +        _validate_hash_id("#" + s[len("@cap#"):], "@cap parameter", line)
 +        return
 +
-+    origin_idx = s.find("") and ann.startswith((""):
++    origin_idx = s.find("<Origin:")
++    core_t = s[:origin_idx].strip() if origin_idx != -1 else s
++    if origin_idx != -1:
++        ann = s[origin_idx:]
++        if not (ann.endswith(">") and ann.startswith(("<Origin:External", "<Origin:Model"))):
++            raise SyntaxErrorAxiom(f"Malformed epistemic annotation '{ann}' in type '{s}'", line)
++
++    if core_t in BUILTIN_PRIMITIVE_TYPES:
++        return
++    if core_t.startswith("Decimal<") and core_t.endswith(">"):
 +        if parse_decimal_scale(core_t) is None:
 +            raise SyntaxErrorAxiom(f"Invalid Decimal scale in '{core_t}' (must be 0..6)", line)
 +        return
@@ -951,11 +1030,14 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +        if core_t not in known_types:
 +            raise SyntaxErrorAxiom(f"Unknown @type '{core_t}'", line)
 +        return
-+    if core_t.startswith(("List"):
-+        inner_t = core_t[core_t.find(""):
++    if core_t.startswith(("List<", "Array<", "Stream<")) and core_t.endswith(">"):
++        inner_t = core_t[core_t.find("<") + 1 : -1].strip()
++        _validate_type_expr_wellformed(inner_t, known_types, line)
++        return
++    if core_t.startswith("Map<") and core_t.endswith(">"):
 +        parts = AxiomLL1Parser._parse_bracket_list("[" + core_t[4:-1] + "]", line)
 +        if len(parts) != 2:
-+            raise SyntaxErrorAxiom(f"Map requires 2 type arguments: got '{core_t}'", line)
++            raise SyntaxErrorAxiom(f"Map<K, V> requires 2 type arguments: got '{core_t}'", line)
 +        _validate_type_expr_wellformed(parts[0], known_types, line)
 +        _validate_type_expr_wellformed(parts[1], known_types, line)
 +        return
@@ -1219,7 +1301,7 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +            _validate_ident(pn, "@extern param", ln)
 +            _validate_type_expr_wellformed(pt, seen_types, ln)
 +        if "Origin:External" not in e.out_type:
-+            raise SyntaxErrorAxiom(f"@extern '{e.name}' OUT must declare ", ln)
++            raise SyntaxErrorAxiom(f"@extern '{e.name}' OUT must declare <Origin:External>", ln)
 +        _validate_type_expr_wellformed(e.out_type, seen_types, ln)
 +
 +    seen_infers: Set[str] = set()
@@ -1233,7 +1315,114 @@ diff -ruN clean_p17/axiomc/lexer_parser.py clean_p18/axiomc/lexer_parser.py
 +        for pn, pt in inf.inputs:
 +            _validate_ident(pn, "@infer param", ln)
 +            _validate_type_expr_wellformed(pt, seen_types, ln)
-+        base_inf_out = inf.out_type.split(" None:
++        base_inf_out = inf.out_type.split("<Origin:Model", 1)[0].strip()
++        _validate_type_expr_wellformed(base_inf_out, seen_types, ln)
++        _validate_expr_hygiene(inf.verify, "@infer VERIFY", ln)
++        _validate_expr_hygiene(inf.fallback, "@infer FALLBACK", ln)
++        try:
++            validate_general_expr_ast(inf.verify, {"OUT"} | {pn for pn, _ in inf.inputs}, allow_float=True, allow_Constructors=ctors, context="@infer VERIFY")
++        except SafeExprError as exc:
++            raise SyntaxErrorAxiom(str(exc), ln)
++
++    seen_holes: Dict[str, HoleDecl] = {}
++    for h in prog.holes:
++        ln = h.span.line if h.span else 1
++        _validate_hash_id(h.name, "?hole", ln)
++        if h.name in seen_holes:
++            raise SyntaxErrorAxiom(f"Duplicate ?hole declaration '{h.name}'", ln)
++        seen_holes[h.name] = h
++        if h.proof_tier not in VALID_TIERS:
++            raise SyntaxErrorAxiom(f"Invalid ?hole TIER '{h.proof_tier}'", ln)
++        pnames: Set[str] = set()
++        for pn, pt in h.inputs:
++            _validate_ident(pn, "?hole param", ln)
++            _validate_type_expr_wellformed(pt, seen_types, ln, allow_cap_param=True)
++            if not pt.startswith("@cap#"):
++                pnames.add(pn)
++        _validate_type_expr_wellformed(h.out_type, seen_types, ln)
++        eff = effective_domain(h, prog.profile)
++        allow_fp = eff in ("@tensor", "@finance") or any(is_tensor_type(pt) or is_decimal_type(pt) for _, pt in h.inputs) or is_tensor_type(h.out_type) or is_decimal_type(h.out_type)
++        allow_u64 = eff == "@systems" or any(is_systems_type(pt) for _, pt in h.inputs) or is_systems_type(h.out_type)
++        _validate_capsule_symbols([], "0", pnames, set(), h.spec, allow_fp, allow_u64, seen_types, ctors, ln)
++
++    seen_nodes: Set[str] = set()
++    for n in prog.nodes:
++        ln = n.span.line if n.span else 1
++        _validate_hash_id(n.name, "@node", ln)
++        if n.name in seen_nodes or n.name in seen_holes:
++            raise SyntaxErrorAxiom(f"Duplicate capsule declaration '{n.name}'", ln)
++        seen_nodes.add(n.name)
++        if n.proof_tier not in VALID_TIERS:
++            raise SyntaxErrorAxiom(f"Invalid @node TIER '{n.proof_tier}'", ln)
++        if n.domain is not None and (n.domain not in VALID_PROFILES or n.domain == "@multitheory"):
++            raise SyntaxErrorAxiom(f"Invalid @node DOMAIN '{n.domain}'", ln)
++        for cid in n.caps:
++            _validate_hash_id(cid, "@node CAPS", ln)
++        pnames = set()
++        cap_handles: Set[str] = set()
++        for pn, pt in n.inputs:
++            _validate_ident(pn, "@node param", ln)
++            if pn in pnames or pn in cap_handles:
++                raise SyntaxErrorAxiom(f"Duplicate parameter '{pn}' in {n.name}", ln)
++            _validate_type_expr_wellformed(pt, seen_types, ln, allow_cap_param=True)
++            if pt.startswith("@cap#"):
++                cap_handles.add(pn)
++            else:
++                pnames.add(pn)
++        _validate_type_expr_wellformed(n.out_type, seen_types, ln)
++        for bk, bv in n.budget.items():
++            _validate_ident(bk, "budget key", ln)
++            _validate_expr_hygiene(bv, "budget value", ln)
++        eff = effective_domain(n, prog.profile)
++        allow_fp = eff in ("@tensor", "@finance") or any(is_tensor_type(pt) or is_decimal_type(pt) for _, pt in n.inputs) or is_tensor_type(n.out_type) or is_decimal_type(n.out_type)
++        allow_u64 = eff == "@systems" or any(is_systems_type(pt) for _, pt in n.inputs) or is_systems_type(n.out_type)
++        for tv in n.spec.tests:
++            for iv in tv.inputs + [tv.expected]:
++                if isinstance(iv, int) and not isinstance(iv, bool):
++                    try:
++                        check_int_literal_range(iv, allow_uint64=allow_u64, context=f"TEST in {n.name}")
++                    except SafeExprError as exc:
++                        raise SyntaxErrorAxiom(str(exc), ln)
++        rec_fields = {fn for td in prog.types if td.kind == "RECORD" for fn, _ in td.fields}
++        _validate_capsule_symbols(n.body, n.ret_expr, pnames | rec_fields if any(i.op == "GATE" for i in n.body) else pnames, cap_handles, n.spec, allow_fp, allow_u64, seen_types, ctors, ln)
++        if rec_fields - pnames:
++            _validate_non_gate_strict_params(n.body, n.ret_expr, pnames, n.spec, allow_fp, allow_u64, ctors, ln)
++
++    seen_fills: Set[str] = set()
++    for fl in prog.fills:
++        ln = fl.span.line if fl.span else 1
++        _validate_hash_id(fl.hole_name, "@fill target", ln)
++        _validate_expr_hygiene(fl.agent_meta, "@fill BY", ln)
++        if fl.hole_name in seen_fills:
++            raise SyntaxErrorAxiom(f"Duplicate @fill for '{fl.hole_name}'", ln)
++        seen_fills.add(fl.hole_name)
++        if fl.hole_name in seen_holes:
++            hd = seen_holes[fl.hole_name]
++            hpnames = {pn for pn, pt in hd.inputs if not pt.startswith("@cap#")}
++            hcaps = {pn for pn, pt in hd.inputs if pt.startswith("@cap#")}
++            eff = effective_domain(hd, prog.profile)
++            allow_fp = eff in ("@tensor", "@finance") or any(is_tensor_type(pt) or is_decimal_type(pt) for _, pt in hd.inputs)
++            allow_u64 = eff == "@systems" or any(is_systems_type(pt) for _, pt in hd.inputs)
++            _validate_capsule_symbols(fl.body, fl.ret_expr, hpnames, hcaps, None, allow_fp, allow_u64, seen_types, ctors, ln)
++
++    for eq in prog.equivs:
++        ln = eq.span.line if eq.span else 1
++        _validate_hash_id(eq.node_a, "@equiv", ln)
++        _validate_hash_id(eq.node_b, "@equiv", ln)
++
++    return prog
++
++
++def _validate_non_gate_strict_params(
++    body: List[Instruction],
++    ret_expr: str,
++    strict_params: Set[str],
++    spec: SpecBlock,
++    allow_fp: bool,
++    allow_u64: bool,
++    ctors: Set[str],
++    line_base: int,
++) -> None:
 +    for pre in spec.pre:
 +        try:
 +            validate_general_expr_ast(pre, strict_params, allow_float=allow_fp, allow_uint64=allow_u64, allow_Constructors=ctors, context="PRE")
@@ -1327,9 +1516,21 @@ diff -ruN clean_p17/axiomc/safe_expr.py clean_p18/axiomc/safe_expr.py
 +MAX_AST_NODES = 256          # max AST nodes per expression
 +MAX_CONJUNCTS = 128          # max boolean atoms per PRE/POST/INV/GUARD
 +
-+INT64_MIN = -(1  int:
++INT64_MIN = -(1 << 63)       # -9223372036854775808
++INT64_MAX = (1 << 63) - 1    #  9223372036854775807
++UINT64_MAX = (1 << 64) - 1   # 18446744073709551615
++
++RE_QCONST_IDENT = re.compile(r"\?c_([A-Za-z0-9_]+)")
++RE_SSA_REG = re.compile(r"%([A-Za-z0-9_]+)")
++
++
++class SafeExprError(ValueError):
++    """Raised when an expression violates AST whitelist, symbol scope, literal bounds, or DoS ceilings."""
++
++
++def check_int_literal_range(val: int, allow_uint64: bool = False, context: str = "literal") -> int:
 +    hi = UINT64_MAX if allow_uint64 else INT64_MAX
-+    if val  hi:
++    if val < INT64_MIN or val > hi:
 +        dom = "[0, 2^64-1] / Int64" if allow_uint64 else "Int64 [-2^63, 2^63-1]"
 +        raise SafeExprError(f"Integer literal {val} out of {dom} range in {context}")
 +    return val
@@ -1607,7 +1808,37 @@ diff -ruN clean_p17/axiomc/safe_expr.py clean_p18/axiomc/safe_expr.py
 +                raise SafeExprError(f"Keyword arguments forbidden in {context}")
 +            if allow_minmax and fn in ("min", "max") and len(nd.args) == 2:
 +                walk(nd.args[0]); walk(nd.args[1]); return
-+            if fn in ctors and len(nd.args)  MAX_CONJUNCTS:
++            if fn in ctors and len(nd.args) <= 1:
++                if nd.args:
++                    arg0 = nd.args[0]
++                    if isinstance(arg0, ast.Attribute) and isinstance(arg0.value, ast.Name) and arg0.value.id in ("Err", "Rejected"):
++                        return
++                    walk(arg0)
++                return
++            raise SafeExprError(f"Forbidden function call '{fn}' in {context}")
++
++        raise SafeExprError(f"Forbidden AST construct '{type(nd).__name__}' in {context}: '{expr_str}'")
++
++    walk(tree)
++    return used
+diff -ruN clean_p17/axiomc/smt_verifier.py clean_p18/axiomc/smt_verifier.py
+--- clean_p17/axiomc/smt_verifier.py    2026-12-13 02:53:47.282666340 +0000
++++ clean_p18/axiomc/smt_verifier.py    2026-12-13 02:58:16.662017295 +0000
+@@ -14,6 +14,7 @@
+ )
+ from .ir import compute_node_merkle_hash
+ from .lexer_parser import FINANCE_OPCODES, SYSTEMS_OPCODES, TENSOR_OPCODES
++from .safe_expr import MAX_CONJUNCTS, SafeExprError, check_ast_complexity, safe_sym_parse
+ from .multi_theory import (
+     decimal_literal_to_scaled_int, get_node_decimal_scale,
+     rewrite_decimal_literals_to_scaled_ints,
+@@ -68,7 +69,10 @@
+             buf.append(ch); i += 1
+         else: buf.append(ch); i += 1
+     if buf: parts.append(_strip_outer_parens("".join(buf)))
+-    return [p for p in parts if p]
++    out_parts = [p for p in parts if p]
++    if len(out_parts) > MAX_CONJUNCTS:
 +        raise SMTUnknownError(f'Boolean clause count ({len(out_parts)}) exceeds MAX_CONJUNCTS ({MAX_CONJUNCTS})')
 +    return out_parts
 
@@ -1629,7 +1860,13 @@ diff -ruN clean_p17/axiomc/safe_expr.py clean_p18/axiomc/safe_expr.py
 +        raise SMTUnknownError(f"Rejected symbolic expression '{expr_str}': {exc}")
 
  def _negate_ineq(lhs: sp.Expr, op: str, rhs: sp.Expr) -> List[Tuple[sp.Expr, str, sp.Expr]]:
-     if op == ">=": return [(lhs, " Any:
+     if op == ">=": return [(lhs, "<=", rhs - 1)]
+@@ -226,6 +228,7 @@
+     py_s = re.sub(r"%([A-Za-z0-9_]+)", r"__AXR_\1", re.sub(r"\bNOT\b", " not ", re.sub(r"\bOR\b", " or ", re.sub(r"\bAND\b", " and ", s))))
+     cmap = {("__AXR_" + k[1:] if k.startswith("%") else k): v for k, v in env.items()}
+     tree = ast.parse(py_s, mode="eval").body
++    check_ast_complexity(tree, context="concrete eval")
+     def ev(nd: ast.AST) -> Any:
          if isinstance(nd, ast.Constant): return nd.value
          if isinstance(nd, ast.Name):
 diff -ruN clean_p17/axiomc/step_checker.py clean_p18/axiomc/step_checker.py
@@ -1734,6 +1971,7 @@ diff -ruN clean_p17/axiomc/swarm.py clean_p18/axiomc/swarm.py
  from .smt_verifier import verify_node_smt
 @@ -73,7 +73,7 @@
 
+
  def _parse_single_fill(fill_l1: str, hole_name: str) -> Tuple[Optional[FillDecl], Optional[str]]:
 -    try: parsed = parse_l1(f"!AXIOM v0.1 @core\n\n{fill_l1.strip()}\n")
 +    try: parsed = parse_l1(f"!AXIOM v0.1 @core\n\n{fill_l1.strip()}\n", validate_symbols=False)
@@ -1801,10 +2039,13 @@ diff -ruN clean_p17/benchmarks/run_benchmarks.py clean_p18/benchmarks/run_benchm
  from axiomc.merkle_cache import AxiomMerkleCache
 
  def estimate_bpe_tokens(code: str) -> int:
-     return len(re.findall(r" |\t|\n|[A-Z]?[a-z]+|[A-Z]+(?=[A-Z][a-z]|\b)|[0-9]+|==|!=|=|->|=>|[^\sA-Za-z0-9]", code))
+     return len(re.findall(r" |\t|\n|[A-Z]?[a-z]+|[A-Z]+(?=[A-Z][a-z]|\b)|[0-9]+|==|!=|<=|>=|->|=>|[^\sA-Za-z0-9]", code))
 
 -def count_honest_l2_tokens(l2_stream) -> int:
--    return sum(1 if (x.startswith("(amount: i64, fee: i64, discount: i64, raw_note: &'a str, model: &dyn FraudModel, ledger: &mut dyn LedgerAccess) -> SettlementOut {
+-    return sum(1 if (x.startswith("<AX_") or x.startswith("<R") or x.startswith("#h_")) else estimate_bpe_tokens(re.sub(r"\$I[0-9]+", "R", x)) for x in l2_stream)
+
+ RUST_REF = """pub enum SettlementOut { Approved(i64), Rejected(&'static str) }
+ pub fn settle_transaction<'a>(amount: i64, fee: i64, discount: i64, raw_note: &'a str, model: &dyn FraudModel, ledger: &mut dyn LedgerAccess) -> SettlementOut {
 @@ -53,9 +51,9 @@
 
  def main() -> int:
@@ -1832,10 +2073,12 @@ diff -ruN clean_p17/evals/run_evals.py clean_p18/evals/run_evals.py
  from axiomc.smt_verifier import verify_program_smt
 @@ -13,9 +13,6 @@
  def _est_tokens(s: str) -> int:
-     return len(re.findall(r" |\t|\n|[A-Z]?[a-z]+|[A-Z]+(?=[A-Z][a-z]|\b)|[0-9]+|==|!=|=|->|=>|[^\sA-Za-z0-9]", s))
+     return len(re.findall(r" |\t|\n|[A-Z]?[a-z]+|[A-Z]+(?=[A-Z][a-z]|\b)|[0-9]+|==|!=|<=|>=|->|=>|[^\sA-Za-z0-9]", s))
 
 -def _count_l2(toks: List[str]) -> int:
--    return sum(1 if (x.startswith(" str:
+-    return sum(1 if (x.startswith("<AX_") or x.startswith("<R") or x.startswith("#h_")) else _est_tokens(re.sub(r"\$I[0-9]+", "R", x)) for x in toks)
+-
+ def _check_gate_stage(src: str) -> str:
      prog = parse_l1(src)
      st_errs = analyze_program_static(prog)
 @@ -34,7 +31,7 @@
@@ -1903,13 +2146,41 @@ diff -ruN clean_p17/evals/run_live_llm_evals.py clean_p18/evals/run_live_llm_eva
 +            l2_t = len(emit_l1(prog).split())
              v1_b = len(encode_l0_binary(prog)); v2_b = len(encode_l0_v2_binary(prog))
          elif t.special_mode == "unsat_prune":
-             dead = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x = 0\n    POST: OUT >= 1\n  BODY:\n    %0 = ADD [n, 1\n    RET %0\n"
+             dead = check_partial_step(t.sloppy_ax, candidate_line="%1 = GUARD (x <= 120) ELSE RET Rejected(0)")
+diff -ruN clean_p17/tests/adversarial/test_p0_regression_matrix.py clean_p18/tests/adversarial/test_p0_regression_matrix.py
+--- clean_p17/tests/adversarial/test_p0_regression_matrix.py    2026-12-13 02:53:47.381780036 +0000
++++ clean_p18/tests/adversarial/test_p0_regression_matrix.py    2026-12-13 03:00:12.935732739 +0000
+@@ -23,7 +23,7 @@
+ from axiomc.experimental.codegen_aarch64 import generate_aarch64_elf
+ from axiomc.experimental.codegen_gpu import emit_cuda_kernel, emit_wgsl_kernel
+ from axiomc.graph_workspace import AxiomGraphWorkspace
+-from axiomc.ir import compute_node_merkle_hash, encode_l2_stream
++from axiomc.ir import compute_node_merkle_hash
+ from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
+ from axiomc.mcp_server import AxiomMCPServer
+ from axiomc.merkle_cache import AxiomMerkleCache, compute_program_merkle_key
+@@ -95,7 +95,6 @@
+     # =========================================================================
+     # PHASE 18 (`AX-PARSE-SAFE`) — FROZEN FAILING REGRESSIONS
+     # =========================================================================
+-    @unittest.expectedFailure  # Target: Phase 18 (AX-PARSE-SAFE)
+     def test_RT_01_P2_01_sympify_arbitrary_code_execution_blocked(self):
+         """RT-01 / P2-01 (P0): PRE:/POST: expression must NEVER execute Python builtins via sympify."""
+         bkeys = list(sp.sympify.__builtins__.keys())
+@@ -110,14 +109,12 @@
+             pass
+         self.assertFalse(os.path.exists(marker), "CRITICAL RCE: sympify executed arbitrary host file write!")
+
+-    @unittest.expectedFailure  # Target: Phase 18 (AX-PARSE-SAFE)
+     def test_RT_02_unclosed_operand_bracket_rejected_by_parser(self):
+         """RT-02: `%0 = ADD [n, 1` (missing closing `]`) must raise SyntaxErrorAxiom."""
+         src = "!AXIOM v0.1 @core\n@node #ub\n  IN: [n: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: n >= 0\n    POST: OUT >= 1\n  BODY:\n    %0 = ADD [n, 1\n    RET %0\n"
          with self.assertRaises(SyntaxErrorAxiom):
              parse_l1(src)
 
 -    @unittest.expectedFailure  # Target: Phase 18 (AX-PARSE-SAFE)
      def test_P0_27_illusory_ascii_l2_surface_removed(self):
-         """P0-27: Illusory `` ASCII L2 format must be retired in Phase 18."""
+         """P0-27: Illusory `<AX_NODE>` ASCII L2 format must be retired in Phase 18."""
          import axiomc.ir as ir_mod
 diff -ruN clean_p17/tests/adversarial/test_phase18_parse_safe_suite.py clean_p18/tests/adversarial/test_phase18_parse_safe_suite.py
 --- clean_p17/tests/adversarial/test_phase18_parse_safe_suite.py    1970-01-01 00:00:00.000000000 +0000
@@ -1921,9 +2192,67 @@ diff -ruN clean_p17/tests/adversarial/test_phase18_parse_safe_suite.py clean_p18
 +Covers 100% of Phase 18 IDs (`AX-PLAN-001 v5.2` + `AX-ADR-002` ADR-002.1):
 +  - `RT-01` / `P2-01`: Zero dynamic symbolic eval calls across `axiomc/` + RCE/Attribute/Subscript/Pow blocks in SMT & CEGIS.
 +  - `RT-02`: Balanced operand brackets/parentheses/quotes across all opcodes (`ADD [n, 1`, `GUARD x > 0`, etc.).
-+  - `P0-27`: Complete retirement of `` ASCII `L2` surface from `ir.py`, CLI `transcode`, and MCP `axiom_transcode`.
++  - `P0-27`: Complete retirement of `<AX_NODE>` ASCII `L2` surface from `ir.py`, CLI `transcode`, and MCP `axiom_transcode`.
 +  - `ADR-002.1`: Semantic Named SSA Registers (`%net_payout`, `%tax_cents`) working end-to-end (Parser -> Static -> SMT -> C11/Wasm/x86_64 + alpha-equivalent Merkle hash with positional `%0`/`%1`).
-+  - `P1-03` (Python): Out-of-range integer literals (`> INT64_MAX`, `= 0\n    POST: OUT == 10**10**7\n  BODY:\n    %0 = ADD [x, ?c_k]\n    RET %0\n"
++  - `P1-03` (Python): Out-of-range integer literals (`> INT64_MAX`, `< INT64_MIN`, 26-digit constants) rejected at parse/well-formedness time.
++  - `P1-04`: Undeclared identifiers (`ADD [y, 1]`), unknown types (`IN: [x: #Ghost]`), garbage in `OUT:`, and duplicate `@node`/`@type`/`@infer`/`@extern`/`?hole` rejected fail-closed.
++  - `P1-06`: Anti-DoS verifier resource ceilings (`MAX_SOURCE_BYTES=256KB`, `MAX_LINE_BYTES=4096`, `MAX_AST_DEPTH=32`, `MAX_CONJUNCTS=128`, `10**10**7`, 3000 nested parens blocked in < 250 ms).
++  - `P2-05`: `step_checker.py` blocks `\n`/`\r`/`\x00` multi-line injection and fails closed (`STEP_UNKNOWN_FAIL_CLOSED`, `path_feasible=False`) on undecidable nonlinear `GUARD`.
++  - `P2-06`: Hand-crafted malicious `AX0\x02` (`L0v2`) binary bypassing L1 text lexer is caught and rejected by `validate_wellformed_ast` inside `decode_l0_v2_binary`.
++"""
++import ast as _py_ast
++import hashlib, os, shutil, struct, subprocess, sys, tempfile, time, unittest
++
++REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
++if REPO_ROOT not in sys.path:
++    sys.path.insert(0, REPO_ROOT)
++
++from axiomc.ast_nodes import Instruction, NodeDecl, SpecBlock
++from axiomc.codegen_wasm import generate_wasm_module
++from axiomc.codegen_x86_64 import generate_x86_64_elf
++from axiomc.gbnf_gen import validate_line_against_scoped_gbnf
++from axiomc.ir import (
++    L0_V2_MAGIC, _body_enc, _budget_enc, _params_enc, _spec_enc, _str_enc, _str_list_enc, _uvar_enc,
++    compute_node_merkle_hash, decode_l0_binary, decode_l0_v2_binary, encode_l0_v2_binary,
++)
++from axiomc.lexer_parser import SyntaxErrorAxiom, parse_l1
++from axiomc.mcp_server import AxiomMCPServer
++from axiomc.merkle_cache import AxiomMerkleCache
++from axiomc.smt_verifier import verify_program_smt
++from axiomc.static_analyzer import analyze_program_static
++from axiomc.step_checker import check_partial_step
++from axiomc.synth import synthesize_program_cegis
++from axiomc.wasm_vm import AxiomWasmVM
++
++
++class TestPhase18ParseSafeSuite(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.mkdtemp(prefix="ax_p18_test_")
++
++    def tearDown(self):
++        shutil.rmtree(self.tmp, ignore_errors=True)
++
++    def test_01_zero_sympify_or_eval_calls_anywhere_in_axiomc_codebase(self):
++        """RT-01 / P2-01: Static AST + text audit verifying `sympify` and `eval(`/`exec(` calls do not exist in `axiomc/`."""
++        for root, _, files in os.walk(os.path.join(REPO_ROOT, "axiomc")):
++            if "__pycache__" in root:
++                continue
++            for fn in files:
++                if not fn.endswith(".py"):
++                    continue
++                with open(os.path.join(root, fn), encoding="utf-8") as _f:
++                    src = _f.read()
++                self.assertNotIn("sympify", src, f"Forbidden sympify found in {fn}")
++                for _nd in _py_ast.walk(_py_ast.parse(src)):
++                    if isinstance(_nd, _py_ast.Call):
++                        if isinstance(_nd.func, _py_ast.Name):
++                            self.assertNotIn(_nd.func.id, ("eval", "exec", "sympify"), f"Forbidden builtin {_nd.func.id}() in {fn}")
++                        elif isinstance(_nd.func, _py_ast.Attribute):
++                            self.assertNotEqual(_nd.func.attr, "sympify", f"Forbidden .sympify() call in {fn}")
++
++        bad_cegis = (
++            "!AXIOM v0.1 @verified\n@node #bad_s\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=2ms]\n"
++            "  SPEC:\n    PRE: x >= 0\n    POST: OUT == 10**10**7\n  BODY:\n    %0 = ADD [x, ?c_k]\n    RET %0\n"
 +        )
 +        with self.assertRaises(SyntaxErrorAxiom):
 +            synthesize_program_cegis(bad_cegis)
@@ -1935,7 +2264,11 @@ diff -ruN clean_p17/tests/adversarial/test_phase18_parse_safe_suite.py clean_p18
 +  IN: [gross: Int64, fee: Int64]
 +  OUT: Int64
 +  CAPS: []
-+  BUDGET: [Latency= 100 AND gross = 0 AND fee = 0 AND OUT  965
++  BUDGET: [Latency<=2ms, Mem<=4KB]
++  SPEC:
++    PRE: gross >= 100 AND gross <= 50000 AND fee >= 0 AND fee <= 100
++    POST: OUT >= 0 AND OUT <= 50000
++    TEST: [1000, 35] => 965
 +  BODY:
 +    %gross_after_fee = SUB [gross, fee]
 +    %net_payout = ADD [%gross_after_fee, 0]
@@ -1946,7 +2279,11 @@ diff -ruN clean_p17/tests/adversarial/test_phase18_parse_safe_suite.py clean_p18
 +  IN: [a: Int64, b: Int64]
 +  OUT: Int64
 +  CAPS: []
-+  BUDGET: [Latency= 100 AND a = 0 AND b = 0 AND OUT  965
++  BUDGET: [Latency<=2ms, Mem<=4KB]
++  SPEC:
++    PRE: a >= 100 AND a <= 50000 AND b >= 0 AND b <= 100
++    POST: OUT >= 0 AND OUT <= 50000
++    TEST: [1000, 35] => 965
 +  BODY:
 +    %0 = SUB [a, b]
 +    %1 = ADD [%0, 0]
@@ -2017,7 +2354,14 @@ diff -ruN clean_p17/tests/adversarial/test_phase18_parse_safe_suite.py clean_p18
 +            parse_l1("!AXIOM v0.1 @core\n@node #dup\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n  BODY:\n    %0 = VAL x\n    RET %0\n@node #dup\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n  BODY:\n    %0 = CONST 0\n    RET %0\n")
 +
 +    def test_06_anti_dos_verifier_ceilings_fast_rejection_under_250ms(self):
-+        """P1-06: Giant source, deep nested parens (3000), `10**10**7`, and 200 conjuncts reject cleanly in = 0" for _ in range(200))
++        """P1-06: Giant source, deep nested parens (3000), `10**10**7`, and 200 conjuncts reject cleanly in < 250ms."""
++        t0 = time.perf_counter()
++        with self.assertRaises(SyntaxErrorAxiom):
++            parse_l1("!AXIOM v0.1 @verified\n@node #pow\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    POST: OUT == 10**10**7\n  BODY:\n    %0 = VAL x\n    RET %0\n")
++        deep_expr = "(" * 1500 + "x" + ")" * 1500
++        with self.assertRaises(SyntaxErrorAxiom):
++            parse_l1(f"!AXIOM v0.1 @core\n@node #deep\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n  BODY:\n    %0 = VAL {deep_expr}\n    RET %0\n")
++        many_conj = " AND ".join("x >= 0" for _ in range(200))
 +        with self.assertRaises(SyntaxErrorAxiom):
 +            parse_l1(f"!AXIOM v0.1 @verified\n@node #conj\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: []\n  SPEC:\n    PRE: {many_conj}\n  BODY:\n    %0 = VAL x\n    RET %0\n")
 +        with self.assertRaises(SyntaxErrorAxiom):
@@ -2027,7 +2371,7 @@ diff -ruN clean_p17/tests/adversarial/test_phase18_parse_safe_suite.py clean_p18
 +
 +    def test_07_step_checker_blocks_newline_injection_and_fails_closed_on_unknown(self):
 +        """P2-05: `step_checker` rejects multi-line `candidate_line` and returns `STEP_UNKNOWN_FAIL_CLOSED` on nonlinear GUARD."""
-+        base = "!AXIOM v0.1 @verified\n@node #nl_step\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency= 0 AND b >= 0\n  BODY:\n    %0 = ADD [a, 1]\n"
++        base = "!AXIOM v0.1 @verified\n@node #nl_step\n  IN: [a: Int64, b: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Latency<=5ms]\n  SPEC:\n    PRE: a >= 0 AND b >= 0\n  BODY:\n    %0 = ADD [a, 1]\n"
 +        inj = check_partial_step(base, candidate_line="%1 = ADD [b, 1]\n    RET %1\n@node #injected")
 +        self.assertEqual((inj.status, inj.path_feasible), ("PRUNE_SYNTAX", False))
 +
@@ -2101,7 +2445,7 @@ diff -ruN clean_p17/tests/test_phase10_async_streams_persist_suite.py clean_p18/
          h_orig = compute_node_merkle_hash(prog.nodes[1])
          self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_binary(prog)).nodes[1]), h_orig)
 -        l2_toks, _ = encode_l2_stream(prog.nodes[1])
--        for tok in ("", "", "", "", "", "", ""):
+-        for tok in ("<AX_SPAWN>", "<AX_AWAIT>", "<AX_CHAN_NEW>", "<AX_SEND>", "<AX_RECV>", "<AX_PLOAD>", "<AX_PDELTA>"):
 -            self.assertIn(tok, l2_toks)
 -        self.assertEqual(compute_node_merkle_hash(decode_l2_stream(l2_toks, verify_merkle=True)), h_orig)
 +        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v2_binary(prog)).nodes[1]), h_orig)
@@ -2125,7 +2469,7 @@ diff -ruN clean_p17/tests/test_phase13_algebraic_data_suite.py clean_p18/tests/t
          h0 = compute_node_merkle_hash(prog.nodes[0])
          self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_binary(prog)).nodes[0]), h0)
 -        l2_toks, _ = encode_l2_stream(prog.nodes[0])
--        for tok in ("", "", "", "", "", ""):
+-        for tok in ("<AX_LEN>", "<AX_SLICE>", "<AX_CONCAT>", "<AX_FIND>", "<AX_PARSE_INT>", "<AX_BYTES_VIEW>"):
 -            self.assertIn(tok, l2_toks)
 -        self.assertEqual(compute_node_merkle_hash(decode_l2_stream(l2_toks, verify_merkle=True)), h0)
 +        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v2_binary(prog)).nodes[0]), h0)
@@ -2149,7 +2493,7 @@ diff -ruN clean_p17/tests/test_phase14_multitheory_synth_suite.py clean_p18/test
          h_orig = compute_node_merkle_hash(prog.nodes[2])
          self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_binary(prog)).nodes[2]), h_orig)
 -        toks, _ = encode_l2_stream(prog.nodes[2])
--        self.assertIn("", toks); self.assertIn("", toks); self.assertIn("", toks)
+-        self.assertIn("<AX_DOMAIN>", toks); self.assertIn("<AX_BV2INT>", toks); self.assertIn("<AX_INT2DEC>", toks)
 -        self.assertEqual(compute_node_merkle_hash(decode_l2_stream(toks, verify_merkle=True)), h_orig)
 +        self.assertEqual(compute_node_merkle_hash(decode_l0_binary(encode_l0_v2_binary(prog)).nodes[2]), h_orig)
          print(f"\n  [P14 MULTITHEORY] @systems+@finance+@async DAG PROVED, C11===Wasm (28160) & L0/L2 ({h_orig}) ✓")
@@ -2183,7 +2527,7 @@ diff -ruN clean_p17/tests/test_phase2_suite.py clean_p18/tests/test_phase2_suite
          prog = parse_l1(VALID_PROGRAM)
          self.assertEqual(emit_l1(prog), emit_l1(decode_l0_binary(encode_l0_binary(prog))))
 -        toks, raw = encode_l2_stream(prog.nodes[0])
--        self.assertIn("", toks); self.assertIn("", toks); self.assertGreater(len(raw), 10)
+-        self.assertIn("<AX_NODE>", toks); self.assertIn("<AX_GATE>", toks); self.assertGreater(len(raw), 10)
 +        b_v2 = encode_l0_v2_binary(prog)
 +        self.assertEqual(compute_node_merkle_hash(prog.nodes[0]), compute_node_merkle_hash(decode_l0_binary(b_v2).nodes[0]))
      def test_03_alpha_equivalence_merkle_hash(self):
@@ -2220,8 +2564,8 @@ diff -ruN clean_p17/tests/test_phase7_dx_evals_suite.py clean_p18/tests/test_pha
          self.assertEqual(len(decoded.spec.tests), 1)
 
 -        tampered = list(toks)
--        idx_op = tampered.index("")
--        tampered[idx_op] = ""
+-        idx_op = tampered.index("<AX_VAL>")
+-        tampered[idx_op] = "<AX_CONST>"
 -        with self.assertRaises(ValueError) as ctx:
 -            decode_l2_stream(tampered, verify_merkle=True)
 -        self.assertIn("L2 Merkle integrity mismatch", str(ctx.exception))
@@ -2251,7 +2595,7 @@ diff -ruN clean_p17/tests/test_phase9_numeric_fuel_suite.py clean_p18/tests/test
          h_orig = compute_node_merkle_hash(sys_prog.nodes[0])
          self.assertEqual(h_orig, compute_node_merkle_hash(dec_l0.nodes[0]))
 -        l2_toks, _ = encode_l2_stream(sys_prog.nodes[0])
--        self.assertIn("", l2_toks)
+-        self.assertIn("<AX_BAND>", l2_toks)
 -        dec_l2 = decode_l2_stream(l2_toks, verify_merkle=True)
 -        self.assertEqual(compute_node_merkle_hash(dec_l2), h_orig)
 +        dec_v2 = decode_l0_binary(encode_l0_v2_binary(sys_prog)).nodes[0]

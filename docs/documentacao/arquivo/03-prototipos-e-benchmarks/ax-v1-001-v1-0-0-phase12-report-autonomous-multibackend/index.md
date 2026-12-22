@@ -20,7 +20,10 @@ Audit Metadata * Artifact ID: AX-V1-001 * Version: v1.0.0 (Phase 12 Complete —
 ```
 === AXIOM-0 v1.0.0 PHASE 12 SHOWCASE: Autonomous Compiler & Multi-Backend Silicon ===
 
-1. Autonomous Binary (`axiom-native`) : 51600 bytes (50.4 KB  50`)   : x86_64_nat='ERR(val=0, err=1013)'
+1. Autonomous Binary (`axiom-native`) : 51600 bytes (50.4 KB << 20 MB) | startup=1.64 ms (<< 10 ms)
+2. Zero-Toolchain x86-64 ELF64 Size   : 1338 bytes (autonomous) | 1303 bytes (codegen_x86_64)
+3. 4-Way Silicon Parity (`#sum_to_n`) : x86_64_nat='OK(val=55, err=0)' | x86_64_py='OK(val=55, err=0)' | C11=55 | Wasm=55
+4. Hardware Fuel Trap (`n=60 > 50`)   : x86_64_nat='ERR(val=0, err=1013)'
 5. GPU Compute Kernels (`@tensor`)    : WGSL `ax_wgsl_safe_l1_norm` (1031 B) | CUDA `ax_cuda_safe_l1_norm` (879 B)
 ```
 
@@ -34,7 +37,15 @@ Audit Metadata * Artifact ID: AX-V1-001 * Version: v1.0.0 (Phase 12 Complete —
   [REDTEAM 03: SMT & L0] Fail-closed non-linear, >10^9 witness & 1-bit L0 flip PASSED ✓
 
   [P10 ISOLATION] @async isolation, budget-scoped GBNF & L0/L2 round-trip (#h_af380d4f6c8b) ✓
-  [P10 STRUCT]   Blocked orphan task, double-await, Tasks C11=90 | Wasm=90 (tasks=2/2, stream=2/2)
+  [P10 STRUCT]   Blocked orphan task, double-await, Tasks<=N overflow & child capability escalation ✓
+  [P10 STREAM]   Static Queue<=K check, SMT backpressure proof & C11===Wasm traps (1016/1017) ✓
+  [P10 SMT AG]   Assume-Guarantee SPAWN/AWAIT + FIFO stream PROVED; child PRE breach caught with WITNESS ✓
+  [P10 PERSIST]  Atomic TX commit (105), rollback on GUARD (0 corruption) & post-rollback commit (150) C11===Wasm ✓
+  [P10 CLEANUP]  Early-exit structured pthread_join cleanup under ASan/UBSan: 0 orphan threads, 0 leaks ✓
+  [P10 LOAD 1K]  1,000 continuous invocations under ASan/UBSan (slot0=7000, 0 leaks, 0 sanitizer errors) ✓
+=== AXIOM-0 PHASE 10 SHOWCASE: Structured @async, Streams & Transactional Persistence ===
+
+1. Stream Pipeline Tx1 (commit)   -> C11=90 | Wasm=90 (tasks=2/2, stream=2/2)
 2. Stream Pipeline Tx2 (rollback) -> C11=REJECTED(rollbacks=1) | Wasm=REJECTED(rollbacks=1)
 3. Stream Pipeline Tx3 (commit)   -> C11=120 | Wasm=120 (exact post-rollback persistence)
 
@@ -102,12 +113,17 @@ OUTCOME:     OK(val=42500, err=NONE)
 
   [P12 X86-64] Direct ELF64 (1233 B, zero-gcc/zero-ld) readelf OK, val=-42 & guard trap 1001 ✓
   [P12 PARITY] 4-Way Silicon Parity: x86-64(nat) === x86-64(py) === C11 === Wasm (20, 11500, 55) ✓
-  [P12 AUTON-DOD] Single binary=50.4 KB ( (15,0 | 55,0 | 0,1013) ✓
+  [P12 AUTON-DOD] Single binary=50.4 KB (<<20MB ✓), startup=1.77 ms (<10ms ✓), fail-closed gate OK ✓
+  [P12 NAT-MULTI] Autonomous C11 binary emitted verified Wasm 1.0, L0 SHA-256, WGSL & CUDA ✓
+  [P12 GPU WGSL/CU] WGSL & CUDA kernels verified; GPU thread fuel simulation -> (15,0 | 55,0 | 0,1013) ✓
   [P12 ASAN/UBSAN] Autonomous compiler (`axiom_native.c`) 0 ASan/UBSan/LSan errors across all domains ✓
   [P12 CLI+MCP] `build --target x86_64`, `build-compiler`, `emit-wgsl/cuda` & MCP 14 tools verified ✓
 === AXIOM-0 v1.0.0 PHASE 12 SHOWCASE: Autonomous Compiler & Multi-Backend Silicon ===
 
-1. Autonomous Binary (`axiom-native`) : 51600 bytes (50.4 KB  50`)   : x86_64_nat='ERR(val=0, err=1013)'
+1. Autonomous Binary (`axiom-native`) : 51600 bytes (50.4 KB << 20 MB) | startup=1.89 ms (<< 10 ms)
+2. Zero-Toolchain x86-64 ELF64 Size   : 1338 bytes (autonomous) | 1303 bytes (codegen_x86_64)
+3. 4-Way Silicon Parity (`#sum_to_n`) : x86_64_nat='OK(val=55, err=0)' | x86_64_py='OK(val=55, err=0)' | C11=55 | Wasm=55
+4. Hardware Fuel Trap (`n=60 > 50`)   : x86_64_nat='ERR(val=0, err=1013)'
 5. GPU Compute Kernels (`@tensor`)    : WGSL `ax_wgsl_safe_l1_norm` (1031 B) | CUDA `ax_cuda_safe_l1_norm` (879 B)
   [P12 V1.0.0 GA] Showcase 4-way parity & v1.0.0 release readiness verified ✓
   [SMT PROVED]  #settle_tx (#h_6475edb9c383) via HiGHS-QF_LIA-Exact in 38.59 ms (2 obligations)
@@ -129,9 +145,17 @@ REPAIR_HOLE:
 
   [NATIVE EXEC] Cold build 244.16 ms | Exec 80275 ns | Result=4500
   [GATE SAFETY] Low-confidence (74%) & Prompt-Injection blocked with 0 capability leaks ✓
-  [MERKLE O(1)] Cold=371.22 ms -> Alpha-Equiv Disk Hit=2.701 ms | Mem Hit=3.784 ms ( Auto-Repaired & Native Exec=49950 ✓
+  [MERKLE O(1)] Cold=371.22 ms -> Alpha-Equiv Disk Hit=2.701 ms | Mem Hit=3.784 ms (< 5ms DoD ✓)
+  [FBIP + SIMD] Result=385 | FBIP In-Place=2, CoW=1 ✓
+  [ARENA TRAP]  512B alloc inside 128B BUDGET trapped cleanly (MEM_BUDGET_EXCEEDED, 0 SIGSEGV) ✓
+  [HOLE + OVF]  Swarm @fill inlined natively & 64-bit signed overflow trapped cleanly ✓
+  [LOCAL @infer] LlamaCpp (.gbnf + logprobs) & Ollama HTTP adapters verified end-to-end ✓
+  [CLI E2E]     `axiomc run` executed native binary & emitted !AXIOM-TELEMETRY ✓
+
+  [ASSUME-GUARANTEE] Architect #release_escrow PROVED modularly (12 obligations) before Workers ran; task slice=236 chars ✓
+  [SWARM ZERO-TRUST] 3/3 holes converged in 773.98 ms | Blocked 1 Cap-Attack + 1 SMT-Bug -> Auto-Repaired & Native Exec=49950 ✓
   [AXIOM LENS]       Contract-Only view & Full De-SSA FBIP/Epistemic Heatmap verified ✓
-  [BIDIR LENS EDIT]  Human tightened ensure (v Stale BODY invalidated (#h_4e0def27d8a2 -> #h_00b72b1e4d97) & ?hole emitted ✓
+  [BIDIR LENS EDIT]  Human tightened ensure (v<=25000) -> Stale BODY invalidated (#h_4e0def27d8a2 -> #h_00b72b1e4d97) & ?hole emitted ✓
   [STANDALONE ELF]   `./axiom build -o` produced native ELF (16568 B); direct OS exec -> val=11850 ✓
 
   [WHEEL BUILD] Built axiom0-1.0.0-py3-none-any.whl with bundled C11 runtime + Primer + GBNF ✓
@@ -152,8 +176,14 @@ REPAIR_HOLE:
   [P7 L2 BIDIR]   Lossless L1 -> L2 -> AST round-trip (#h_29232b38bfa6 == #h_29232b38bfa6) + tamper check ✓
   [P7 SCOPED GBNF] Locked regs (%0|%1), granted CAPS only, DENY excluded, pure ?hole CALL disabled ✓
   [P7 QUERY IDX]  Deduplicated alpha-equiv capsules across 3 files -> compact card: #h_dd690ec6d652 | @node #fee_a | IN:[Int64] -> Int64 | CAPS:[none] | TIER:SMT_PROVED | PRE:x >= 0 POST:OUT >= 0 ✓
-  [P7 MCP HOT]    8 tools + 2 resources | Warm check=0.162ms, Warm C11 run=1.021ms (, symbol hygiene, L0 round-trip & scoped GBNF ✓
-  [P8 FFI TAINT]  Blocked DENY op, missing CAPS, and transitive  smuggling into @extern ✓
+  [P7 MCP HOT]    8 tools + 2 resources | Warm check=0.162ms, Warm C11 run=1.021ms (< 5ms DoD ✓), 0 state leakage ✓
+  [P7 MCP STDIO]  Dual transport (newline JSON-RPC + Content-Length framing) verified ✓
+  [P7 LSP LIVE]   publishDiagnostics (!AXIOM-DELTA), hover (#h_... card), codeAction (REPAIR_HOLE) & live clear ✓
+  [P7 EVALS]      10/10 Slop Capture: AXIOM-0=100.0% vs Rust=20.0% vs Python=0.0% | pass@2=100.0% | C11=100.0% ✓
+  [P7 LAUNCH]     Verified v0.1.0-alpha checklist, MkDocs DX/Evals pages & CI workflow gates ✓
+
+  [P8 FFI PARSER] @extern LL(1), mandatory <Origin:External>, symbol hygiene, L0 round-trip & scoped GBNF ✓
+  [P8 FFI TAINT]  Blocked DENY op, missing CAPS, and transitive <Origin:External> smuggling into @extern ✓
   [P8 FFI SMT]    Gated @extern mathematically PROVED; loose GATE bound caught with exact SMT WITNESS ✓
   [P8 C11 SQLITE] Real SQLite 3 FFI (50000->45800), corrupted row (-500) gated, ASan/UBSan clean ✓
   [P8 WASM/WIT]   Valid W3C Wasm 1.0 (687 B), 2 cap imports, WAT & WASI Component Model .wit ✓
@@ -164,9 +194,12 @@ REPAIR_HOLE:
   [P9 ISOLATION] Profile isolation, scoped GBNF & L0/L2 round-trip (#h_117084e77c36) ✓
   [P9 QF_BV]     @systems bit-blasted QF_BV PROVED, buggy mask WITNESS caught, shift OOB blocked, Bytes XOR=255 ✓
   [P9 INTERVAL]  @tensor directed-rounding PROVED, FDIV-crossing-0.0, unbounded Inf & POST breach rejected ✓
-  [P9 FINANCE]   @finance Decimal PROVED (0.10+0.20==0.30 exact, invoice_split=28.75 C11===Wasm) ✓
+  [P9 FINANCE]   @finance Decimal<2> PROVED (0.10+0.20==0.30 exact, invoice_split=28.75 C11===Wasm) ✓
   [P9 FUEL LOOP] Unbounded LOOP blocked, under-fuel WITNESS caught, inductive INV PROVED, runtime trap 1013 ✓
-  [P9 RECURSION] Unbounded cycle rejected; Steps C11=20 B | Wasm=20 B | Engine=HiGHS-QF_BV-BitBlasted
+  [P9 RECURSION] Unbounded cycle rejected; Steps<=15 self-recursion C11===Wasm (21) + fuel trap 1013 ✓
+=== AXIOM-0 PHASE 9 SHOWCASE: Multi-Theory Numeric Domains & Fuel-Bounded Loops ===
+
+1. @systems  #parse_ipv4_ihl_bytes(0x4500) -> C11=20 B | Wasm=20 B | Engine=HiGHS-QF_BV-BitBlasted
 2. @tensor   #safe_l1_norm(-2.5, 5.0)      -> C11=0.5 | Wasm=0.5 (bits=4602678819172646912) | Engine=Interval-IEEE754
 3. @finance  #settle_vat_invoice(100.00)   -> C11=115.00 | Wasm=115.00 (0 penny drift) | Engine=HiGHS-QF_LIA-Decimal
 4. Fuel LOOP #sum_to_n(10)                 -> C11=55 | Wasm=55 (steps=10/50)

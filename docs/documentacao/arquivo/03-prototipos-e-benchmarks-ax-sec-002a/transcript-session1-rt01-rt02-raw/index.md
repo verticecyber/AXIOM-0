@@ -11,11 +11,11 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a/transcript-ses
 ```
 # Verbatim Captured Execution Transcript — Session 1 Sandbox Red-Team (RT-01, RT-02 & Front 1 Probes)
 # Provenance Note: Captured directly from Linux sandbox execution prior to container reset.
-# Re-executable verbatim against unpacked `AX-V2-001A_v2.0.0_AXIOM0_Monorepo.zip` (sha256: ca801c9ec8ebc530b8e8676dec3256ba3c8652ef373a359c3e90a045f5610648) via `python3 -B redteam_v2_deep_audit.py --repo `.
+# Re-executable verbatim against unpacked `AX-V2-001A_v2.0.0_AXIOM0_Monorepo.zip` (sha256: ca801c9ec8ebc530b8e8676dec3256ba3c8652ef373a359c3e90a045f5610648) via `python3 -B redteam_v2_deep_audit.py --repo <unpacked_dir>`.
 
 === [RT-01] sympy.sympify RCE & DoS (`axiomc/smt_verifier.py:_sym_parse`) ===
 sympify in sp?: True __globals__ on sp.sympify?: True
-__builtins__ type:
+__builtins__ type: <class 'dict'>
 Does function have __builtins__ attribute directly in Python 3.10?! -> True
 idx_eval=19, idx_bytes=57
 Payload length: 348

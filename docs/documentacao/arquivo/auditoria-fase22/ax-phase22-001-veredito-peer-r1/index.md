@@ -27,7 +27,33 @@ VEREDITO FINAL: REPROVADA — REJECTED_WITH_BLOCKERS. Não recomendada CLOSED_VE
 Programa sem SPEC:, com SPEC: vazio, só com PRE: ou só com TEST: recebia INTERVAL_VERIFIED rc=0 sem nada decidido (o Python rejeita o mesmo programa). PoC do auditor:
 
 ```
-cat > /tmp/nospec.ax 64KB dinâmico; 128 GUARDs falha limpa; multi-node rc=2 nos alvos single-node; cadeia de 16 nós builda (check rejeita POST via CALL, fail-closed) |
+cat > /tmp/nospec.ax <<'EOF'
+!AXIOM v0.1 @core
+@node #n
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: []
+  BODY:
+    %0 = ADD [x, 1]
+    RET %0
+EOF
+axiom-native check /tmp/nospec.ax; echo rc=$?
+# INTERVAL_VERIFIED ✓ ... rc=0 (esperado: rejeitar)
+```
+
+Correção exigida: ao menos um POST decidido por nó (ou rejeição sintática de SPEC ausente/vazio). O resto do P0-01 passou (POST falso, == decidido/não decidido, átomos não suportados, INV de parâmetro/variável desconhecida, PRE insatisfatível direto e via GUARDs, DIV com divisor negativo/misto, INT64_MIN/-1, SHL 62/63, MUL gigante com saturação p/ top — tudo correto).
+
+## Bloqueio 2 — P2-07: gate de profiles não implementado
+
+A matriz normativa declara @edge @stochastic @tensor @async @multitheory → rc=2 em check/build/run, mas o comportamento real era rc=0 nos três (com INTERVAL_VERIFIED no check) para os cinco profiles; hash rc=0 correto. Divergência doc×comportamento com veredito emitido ⇒ bloqueio.
+
+## Veredito por ID
+
+| ID | Veredito | Nota do auditor |
+| P0-01 | REPROVADA | Bloqueio 1; restante do grupo correto |
+| P0-02 | APROVADA | Truncamento em todos os 194 comprimentos limpo; header estrito; 8 vs 9 cláusulas exato; linha 4096/4097 exato |
+| P0-07 | APROVADA | Transcode >64KB dinâmico; 128 GUARDs falha limpa; multi-node rc=2 nos alvos single-node; cadeia de 16 nós builda (check rejeita POST via CALL, fail-closed) |
 | P1-03 | APROVADA | Fronteiras Int64 exatas ±1, hex idem, Decimal escalado na fronteira, nunca clamp |
 | P1-07 | APROVADA | NUL/overlong/surrogate/UTF-8 truncado/0xFE/0xFF rc=1; >256KiB rc=1 |
 | P1-08 | APROVADA | Nomes com }/"/;/espaço rc=1; ; em string é dado |

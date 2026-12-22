@@ -33,9 +33,7 @@ Todos os 7 testes da suíte tests/test_phase2_suite.py executaram com 100% de ap
 
 - Equivalência Alfa Merkle L0 (test_03): Dois agentes renomeando cápsula, parâmetros (amount -> valor_brl, discount -> cupom) e registradores (%3 -> %9) produziram exatamente o mesmo hash #h_aaccb28abe6e.
 
-- Prova Formal UNSAT sobre $\mathbb{Z}$ (test_04): O nó #settle_tx teve suas 2 obrigações POST (v >= 0 e v  (v >= 0) WITNESS: {'amount': 1, 'fee': 2, 'discount': 0} ACTUAL: v = -1 REPAIR_HOLE: ?hole #patch_settle_tx_post0 IN: [amount: Int64, fee: Int64, discount: Int64] OUT: Int64 MUST: v >= 0 ```
-
-- Segurança Total de Divisão DIV (test_06): Divisão não protegida foi bloqueada com contraexemplo count = 0; ao inserir GUARD (count > 0) ELSE RET 0, o nó foi formalmente provado (PROVED ✓).
+- Prova Formal UNSAT sobre $\mathbb{Z}$ (test_04): O nó #settle_tx teve suas 2 obrigações POST (v >= 0 e v  0) ELSE RET 0, o nó foi formalmente provado (PROVED ✓).
 
 - Análise Estática de Fronteira (test_07): Bloqueou operação proibida em DENY (NetworkExternal), bloqueou vazamento epistêmico (INFER -> CALL sem GATE) e bloqueou estouro de orçamento (Latency
 

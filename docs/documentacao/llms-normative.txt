@@ -13,22 +13,13 @@ source: docs/study/abstention.html
 html: study/abstention.html
 ---
 
-Trust
-
-    Normative4 min
-
 # Abstention
 
 If the model does not know, the type should say so. A scalar OUT cannot smuggle an Escalated result.
 
-Source · Phase 20 · typed abstention
-
 Escalated and Union[Ok, Uncertain] exist so a capsule can refuse. They are not a side door around POST. Returning Escalated from a capsule whose output is a plain Int64 is rejected. Using a union as if it were a scalar, without an exhaustive MATCH, is rejected.
 
 Program-counter taint matters too. A return that sits under a tainted condition, or a hole that requests capabilities under a tainted condition, is not a pure result. The condition is part of the flow.
-
-    [PreviousCapabilities](effects.html)
-    [NextBackends](backends.html)
 
 
 === DOC: study-agents ===
@@ -42,17 +33,9 @@ source: docs/study/agents.html
 html: study/agents.html
 ---
 
-Machine
-
-    Closed4 min
-
 # Agents
 
 Check and run are usable today. A network of models exchanging proofs is phase 24, closed in the 0.9.0-alpha cycle: authenticated dispatch with axucan2 Ed25519 delegation and single-use replay ids.
-
-Source · docs/mcp-lsp-query.md · AGENTS.md
-
-    - Holes
 
 An agent should emit a whole capsule, ask axiom check (or the MCP tool of the same name), and repair from the delta. Scoped GBNF can mask illegal next tokens when the host sampler actually loads the grammar. Claude, Gemini, and GPT do not do that unless the operator wires it.
 
@@ -61,9 +44,6 @@ An agent should emit a whole capsule, ask axiom check (or the MCP tool of the sa
 ?hole is an unimplemented contract. @fill is a body offered against it. A fill received over the network is authenticated only when the worker verifies its axucan2 token (Ed25519 delegation chain, single-use jti) before execution; unauthenticated dispatches are refused fail-closed. Legacy HMAC macaroons (axucan1.) verify for compatibility only and grant no public-key delegation.
 
 Prefer a file plus axiom check over any message envelope. The proof is the exit code and the delta, not the prose around them.
-
-    [PreviousBackends](backends.html)
-    [NextHow a phase closes](governance.html)
 
 
 === DOC: study-backends ===
@@ -77,15 +57,9 @@ source: docs/study/backends.html
 html: study/backends.html
 ---
 
-Machine
-
-    Evidence4 min
-
 # Backends
 
 One reference runtime. Everything else is labeled by how much of it has actually executed.
-
-Source · README.md · backend maturity
 
 | Target | In 0.9.0-alpha | Do not assume |
 | C11 + axiom_rt.h | Primary. Checked 64-bit arithmetic, bounded arena. | A second silent semantics. |
@@ -95,9 +69,6 @@ Source · README.md · backend maturity
 | aarch64, WGSL, CUDA | Quarantined behind --experimental-target. | Silicon. |
 
 Phase 21 (AX-MERKLE-SEC) closed content-addressed identity on 65d479f. Callers should bind to the callee's digest, not to the spelling of its name. A shared short digest is not a proof that two capsules behave the same, and this page is not a verifier.
-
-    [PreviousAbstention](abstention.html)
-    [NextAgents](agents.html)
 
 
 === DOC: study-capsule ===
@@ -111,24 +82,42 @@ source: docs/study/capsule.html
 html: study/capsule.html
 ---
 
-Language
-
-    Normative6 min
-
 # Anatomy of a capsule
 
 One header, one node, a contract, a flat body, a single return. That is the whole surface you need before opcodes.
 
-Source · spec/SPEC_v0.9_Semantic_Draft.md
+```
+!AXIOM v0.1 @verified
+@node #increment
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=16]
+  SPEC:
+    PRE: x >= 0 AND x < 1000000
+    POST: OUT == x + 1
+  BODY:
+    %next = ADD [x, 1]
+    RET %next
+```
 
-    - Line by line
-- Names, not numbers
+## Line by line
 
-    increment.ax
-!AXIOM v0.1 @verified @node #increment IN: [x: Int64] OUT: Int64 CAPS: [] BUDGET: [Steps= 0 AND x
+| Line | Role |
+| !AXIOM v0.1 @verified | Grammar version and module profile. v0.1 is frozen across this series. |
+| @node #increment | Capsule name. Hash identifiers, not file paths. |
+| IN / OUT | Types of the arguments and the result. |
+| CAPS: [] | No effects. A pure capsule. |
+| BUDGET | Resource ceiling. Steps is the one the verifier actually counts. |
+| PRE / POST | The contract. Both are required for a non-vacuous proof. |
+| BODY | Single-assignment instructions. A register is defined once. |
+| RET | The value the postcondition talks about as OUT. |
 
-    [PreviousQuickstart](quickstart.html)
-    [NextContracts](contracts.html)
+## Names, not numbers
+
+Registers may be semantic (%next, %gross_after_fee) or positional (%0). The canonical hash is alpha-normal. Prefer names. Positional registers are easy to swap after a handful of lines, which is exactly the error this syntax was meant to avoid.
+
+Indentation has no meaning. The leading keyword of each line is the parse decision. Comments start with //.
 
 
 === DOC: study-contracts ===
@@ -142,19 +131,11 @@ source: docs/study/contracts.html
 html: study/contracts.html
 ---
 
-Language
-
-    Normative5 min
-
 # Contracts
 
 PRE, POST, INV, and TEST are the specification. The body is an implementation someone else — or you, later — must not silently weaken.
 
-Source · spec/SPEC_v0.9_Semantic_Draft.md
-
-    - Three statuses, one word reserved
-
-    - PRE — what the caller guarantees. It must be satisfiable. x > 0 AND x
+- PRE — what the caller guarantees. It must be satisfiable. x > 0 AND x
 
 ## Three statuses, one word reserved
 
@@ -164,9 +145,6 @@ Source · spec/SPEC_v0.9_Semantic_Draft.md
 | RUNTIME_CHECKED | Checks deferred to execution | No |
 
 If you omit POST, or write a contradictory PRE, the real verifier rejects the capsule. The structural checker on the home page imitates only that shape check. It is not a proof.
-
-    [PreviousAnatomy of a capsule](capsule.html)
-    [NextWhat PROVED means](proof.html)
 
 
 === DOC: study-effects ===
@@ -180,21 +158,33 @@ source: docs/study/effects.html
 html: study/effects.html
 ---
 
-Trust
-
-    Normative5 min
-
 # Capabilities
 
 An effect is a name on a policy the operator signed. The capsule does not grant itself that policy.
 
-Source · Phase 20 · axiomc/policy.py
+```
+@cap #Vault
+  ALLOW: [Read]
+  DENY: [ExportRawKeys]
 
-    policy, not a second declaration
-@cap #Vault ALLOW: [Read] DENY: [ExportRawKeys] @node #settle IN: [id: Int64, v: @cap#Vault] OUT: Int64 CAPS: [#Vault] BUDGET: [Calls= 0 BODY: %bal = CALL v.Read [id] RET %bal ALLOW and DENY come from the operator policy, not from a second @cap later in the file. A duplicate capability is a parse error.DENY wins. An operation in both lists is denied.Without a host handler, the call is denied. There is no default-allow.A capsule cannot sign its own authority. MCP tools reject authority passed in the call arguments. Latency budgets are declared, and some tests measure them, but a millisecond ceiling is not a proof. Steps, calls, and memory are the bounds the language can actually refuse.
+@node #settle
+  IN: [id: Int64, v: @cap#Vault]
+  OUT: Int64
+  CAPS: [#Vault]
+  BUDGET: [Calls<=1]
+  SPEC:
+    PRE: id >= 0
+  BODY:
+    %bal = CALL v.Read [id]
+    RET %bal
+```
 
-    [PreviousTaint](taint.html)
-    [NextAbstention](abstention.html)
+- ALLOW and DENY come from the operator policy, not from a second @cap later in the file. A duplicate capability is a parse error.
+- DENY wins. An operation in both lists is denied.
+- Without a host handler, the call is denied. There is no default-allow.
+- A capsule cannot sign its own authority. MCP tools reject authority passed in the call arguments.
+
+Latency budgets are declared, and some tests measure them, but a millisecond ceiling is not a proof. Steps, calls, and memory are the bounds the language can actually refuse.
 
 
 === DOC: study-governance ===
@@ -208,25 +198,16 @@ source: docs/study/governance.html
 html: study/governance.html
 ---
 
-Project
-
-    Evidence4 min
-
 # How a phase closes
 
 The person who writes the patch does not grade it. That rule is the only reason the status table is worth reading.
 
-Source · README.md · Governance
-
-    - The executor delivers a commit, a patch, and a report, at most READY_FOR_REAUDIT.
+- The executor delivers a commit, a patch, and a report, at most READY_FOR_REAUDIT.
 - An external auditor re-runs the previous bypasses and writes new ones against the structure of the fix.
 - Any surviving bypass keeps the phase rejected. The next phase stays blocked.
 - Approval names the commit. Claims in READMEs that race ahead of that commit are historical.
 
 Phase 20 is the example. Three rounds failed in public: tautological gates, confidence floors lowered by arithmetic and channels, authority smuggled through tool arguments. Round 4 on c89b6b7 is the published close. The verdict file in the repository is the record; this page is the summary.
-
-    [PreviousAgents](agents.html)
-    [NextLimits of 0.9.x](limits.html)
 
 
 === DOC: study-limits ===
@@ -240,17 +221,11 @@ source: docs/study/limits.html
 html: study/limits.html
 ---
 
-Project
-
-    Plan3 min
-
 # Limits of 0.9.x
 
 Read this before you design a system on top of the language.
 
-Source · README.md · Out of scope
-
-    - Small, contract-critical capsules: policy checks, bounded arithmetic, fixed-point kernels, the boundary where a model meets a host.
+- Small, contract-critical capsules: policy checks, bounded arithmetic, fixed-point kernels, the boundary where a model meets a host.
 - Not application servers, not CRUD, not a standard library.
 - No ambient filesystem, network, or clock. Those are @extern handlers the host supplies.
 - No claim of constant-time, cache, or power resistance.
@@ -259,8 +234,6 @@ Source · README.md · Out of scope
 - No stable published package: 0.9.0-alpha is a research preview. Install from a repository checkout (pip install -e .); syntax, CLI and APIs may change between 0.9.x revisions.
 - No general-purpose I/O: there is no ambient filesystem, network, clock or standard library. Every effect crosses an explicit @extern/@cap handler supplied by the host.
 - GitHub Pages hosts this English manual at /study/ — the canonical agent route — and a generated Portuguese archive at /documentacao/, built from the same sources by scripts/build_documentacao.py. Read the archive as the filing cabinet and this manual as the course; canonical per-phase status is the Status page (version, audited commit, closing date and state per phase).
-
-    [PreviousHow a phase closes](governance.html)
 
 
 === DOC: study-overview ===
@@ -274,18 +247,9 @@ source: docs/study/overview.html
 html: study/overview.html
 ---
 
-Start
-
-    Normative4 min
-
 # What AXIOM-0 is
 
 A small language whose client is a language model: contracts first, a verifier second, effects only through named capabilities.
-
-Source · README.md
-
-    - The client
-- What it is not
 
 AXIOM-0 is not a general-purpose language. It is a capsule language for the places models fail in ways reviewers miss: boundary arithmetic, untrusted data reaching a privileged action, and confidence invented to fill a gap.
 
@@ -308,8 +272,6 @@ This manual is a study path. The repository still publishes the full AX-* archiv
 
 This /study/ manual is the canonical agent route. The complete Portuguese archive lives at /documentacao/; neither surface is a hosted proof service — check capsules with a local axiom check.
 
-    [NextStatus](status.html)
-
 
 === DOC: study-proof ===
 source: docs/study/proof.md | html: study/proof.html
@@ -322,18 +284,9 @@ source: docs/study/proof.html
 html: study/proof.html
 ---
 
-Proof
-
-    Normative6 min
-
 # What PROVED means
 
 After phase 19, PROVED is a bit-vector fact about Int64, not a fact about mathematical integers.
-
-Source · Phase 19 · AX-SOUND-SMT
-
-    - The obligations
-- When it fails
 
 Int64 is BitVec(64) in Z3. Addition, subtraction, multiplication, division, and shifts are the machine operations, including overflow. A postcondition that is true on unbounded integers and false at 2^63-1 is not proved.
 
@@ -351,9 +304,6 @@ The standalone axiom-native binary is a smaller, experimental checker. Phase 22 
 
 A rejection is a delta: the clause that failed, a witness input, and the register chain that produced the bad output. That is the object an agent should repair, not a prose stack trace.
 
-    [PreviousContracts](contracts.html)
-    [NextTaint](taint.html)
-
 
 === DOC: study-quickstart ===
 source: docs/study/quickstart.md | html: study/quickstart.html
@@ -366,21 +316,27 @@ source: docs/study/quickstart.html
 html: study/quickstart.html
 ---
 
-Start
-
-    Normative3 min
-
 # Quickstart
 
 Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.
 
-Source · README.md · docs/quickstart.md
+Requires Python 3.10 or newer (requires-python >=3.10 in pyproject.toml). The dedicated suite also requires Node.js on PATH. The checkout is pinned to commit fc2d7e128b4e4f55d87d07bb8e231e7b2a772811 so the expected outputs below reproduce exactly; on Windows activate the venv with .venv\Scripts\Activate.ps1 instead of the POSIX line.
 
-    - Expected output
-- What to read first
+```
+git clone https://github.com/verticecyber/AXIOM-0.git
+cd AXIOM-0
+git checkout fc2d7e128b4e4f55d87d07bb8e231e7b2a772811
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e ".[smt,dev]"
+python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
+python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
+python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
+```
 
-    shell
-git clone https://github.com/verticecyber/AXIOM-0.git cd AXIOM-0 pip install -e ".[smt,dev]" python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00 python3 -B -m unittest discover -s tests -p "test_*.py" -v ## What to read first axiom primer prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a GATE. It is a map, not the ISA. The grammar the sampler would enforce lives in spec/axiom0_v0.1.gbnf and axiom grammar --scoped.
+## What to read first
+
+axiom primer prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a GATE. It is a map, not the ISA. The grammar the sampler would enforce lives in spec/axiom0_v0.1.gbnf and axiom grammar --scoped.
 
 axiom mcp exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints PROVED.
 
@@ -388,13 +344,52 @@ axiom mcp exposes check, run, scoped grammars, and constant synthesis to an agen
 
 Copyable output from a local toolchain (the website itself never proves anything; the browser playground only validates shape). Success exits 0:
 
-check succeeds (exit 0)
-python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax PROVED ✓ #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343) [SMT_PROVED/Z3-QF_BV-Decimal128, 5 obligations, 2 TESTs] run (exit 0; CACHE and LATENCY vary, OUTCOME is stable)python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00 !AXIOM-TELEMETRY v0.1 TARGET: @node #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343) OUTCOME: OK(value=115.00, raw=11500, err=NONE) A correct rejection exits 1 and carries a structured witness delta:
+```
+python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
+PROVED ✓  #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343) [SMT_PROVED/Z3-QF_BV-Decimal128, 5 obligations, 2 TESTs]
+```
 
-check rejects overflow (exit 1)`python3 -m axiomc.cli check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax REJECTED ✓ #soma_transbordante (#h3_23109711b7934501e05655e15a10c400) [SMT_PROVED/Z3-QF_BV, 2 obligations, 0 TESTs] !AXIOM-DELTA v0.2 STATUS: REJECTED TARGET: @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400) STAGE: SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV) VIOLATED: Int64 ADD overflow reachable (trap 1005) AT_REG: %soma = ADD [a, b] WITNESS: {'a': 6899514627776313310, 'b': 6953558821021546021}`
+```
+python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343)
+OUTCOME:    OK(value=115.00, raw=11500, err=NONE)
+```
 
-    [PreviousStatus](status.html)
-    [NextAnatomy of a capsule](capsule.html)
+A correct rejection exits 1 and carries a structured witness delta:
+
+```
+python3 -m axiomc.cli check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax
+REJECTED ✓  #soma_transbordante (#h3_23109711b7934501e05655e15a10c400) [SMT_PROVED/Z3-QF_BV, 2 obligations, 0 TESTs]
+!AXIOM-DELTA v0.2
+STATUS:   REJECTED
+TARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)
+STAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)
+VIOLATED: Int64 ADD overflow reachable (trap 1005)
+AT_REG:   %soma = ADD [a, b]
+WITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}
+```
+
+Primer and MCP, executed at the pinned commit:
+
+```
+python3 -m axiomc.cli primer
+!AXIOM-PRIMER v0.1 (Zero-Shot Cognitive Bootloader) — AUTO-GENERATED from compiler tables; spec/AXIOM_PRIMER.txt is a regeneration of axiomc.resources.generate_primer_text(), do not edit by hand.
+AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no nulls, no exceptions, no hidden mutation outside CAPS).
+```
+
+```
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 -m axiomc.cli mcp
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}}}
+```
+
+```
+python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
+Ran 17 tests (elapsed time varies)
+OK
+```
+
+The suite needs Node.js on PATH (one copy-control smoke test shells out to node).
 
 
 === DOC: study-status ===
@@ -408,30 +403,22 @@ source: docs/study/status.html
 html: study/status.html
 ---
 
-Start
-
-    Evidence3 min
-
 # Status
 
 Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.
 
-Source · README.md · REMEDIATION_STATUS_v0.9.0-alpha.md
-
-    - How to read a claim
-
 An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase READY_FOR_REAUDIT. Only an external re-execution may mark it CLOSED_VERIFIED.
 
 | Phase | Scope | Audited commit | Closed | State |
-| 17 · AX-TRUTH | Quarantine and honest status | — | 2026-12-14* | Closed |
-| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | — | 2026-12-14* | Closed |
-| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | — | 2026-12-14* | Closed |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | c89b6b7 | 2026-12-13 | Closed, Round 4 |
-| 21 · AX-MERKLE-SEC | Content-addressed identity | 65d479f | 2026-12-14 | Closed |
-| 22 · AX-NATIVE-SAFE | Native compiler memory safety | 71eab72 | 2026-12-14 | Closed, Round 2 |
-| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | 3d03410 | 2026-12-14 | Closed |
-| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | 794aeed | 2026-12-14 | Closed, Round 2 |
-| 25 · AX-EVAL-REAL | Live models, real token accounting | 8103b9c | 2026-12-14 | Closed, Round 2 (live runs pending external execution) |
+| 17 · AX-TRUTH | Quarantine and honest status | — | 2026-12-14* | Closed (Verified) |
+| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | — | 2026-12-14* | Closed (Verified) |
+| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | — | 2026-12-14* | Closed (Verified) |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | c89b6b7 | 2026-12-13 | Closed (Verified), Round 4 |
+| 21 · AX-MERKLE-SEC | Content-addressed identity | 65d479f | 2026-12-14 | Closed (Verified) |
+| 22 · AX-NATIVE-SAFE | Native compiler memory safety | 71eab72 | 2026-12-14 | Closed (Verified), Round 2 |
+| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | 3d03410 | 2026-12-14 | Closed (Verified) |
+| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | 794aeed | 2026-12-14 | Closed (Verified), Round 2 |
+| 25 · AX-EVAL-REAL | Live models, real token accounting | 8103b9c | 2026-12-14 | Closed (Verified), Round 2 — live runs still pending external execution (fail-closed unavailable; does not reopen the phase) |
 | 26 · AX-TIER-FIDELITY | Tier fidelity across MCP, graph, registry, LSP, equivalence | 72d9a296 | 2026-12-17 | Closed (Verified) |
 | 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | 24abd7e9 | 2026-12-17 | Closed (Verified) |
 | 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts | 7338103d | 2026-12-17 | Closed (Verified) |
@@ -455,9 +442,6 @@ Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–37 are CLOSED_VERIFIED; 
 - Plan — intention. Not a capability.
 - Historical — the quarantined v2.0.0 baseline. Do not treat it as current.
 
-    [PreviousWhat AXIOM-0 is](overview.html)
-    [NextQuickstart](quickstart.html)
-
 
 === DOC: study-taint ===
 source: docs/study/taint.md | html: study/taint.html
@@ -470,28 +454,28 @@ source: docs/study/taint.html
 html: study/taint.html
 ---
 
-Trust
-
-    Normative7 min
-
 # Taint
 
 Origin rides with the value. A helper return, a channel, a record field, and a type alias do not wash it off.
-
-Source · Phase 20 · AX-TAINT-CAP
-
-    - GATE is a proof, not a phrase
-- Paths that used to launder
 
 Two origins matter. Origin:External is data from outside the capsule (@extern, I/O). Origin:Model is data a neural step produced (@infer), and it carries a confidence floor. Arithmetic, projection, send/receive, and calls propagate both the origin and the floor. External is not overwritten by Model when they meet; the floor is the maximum of the floors involved.
 
 ## GATE is a proof, not a phrase
 
-a gate that must be proved
-%raw = CALL #read_balance [account] %ok = GATE %raw REQUIRE (val >= 0 AND val =0.0 does not satisfy a model floor of 0.95. The text of the gate is not scanned for a substring.A gate that the solver cannot parse fails closed.The width of the interval a gate reveals is bounded by policy (max_declassify_width). One-sided bounds are not enough. ## Paths that used to launder Returning an extern read from a helper whose OUT is plain Int64 used to look clean to the caller. So did sending a tainted value through a channel and receiving it back, loading it from persistence, or hiding it in a record field or a union arm. Phase 20 treats those as the same value. A capability call still sees the origin.
+```
+%raw = CALL #read_balance [account]
+%ok = GATE %raw REQUIRE (val >= 0 AND val <= 1000000) ELSE RET Rejected(0)
+%paid = CALL v.Pay [%ok]
+```
 
-    [PreviousWhat PROVED means](proof.html)
-    [NextCapabilities](effects.html)
+- REQUIRE (1 == 1) does not declassify. The predicate has to constrain the value.
+- Conf>=0.0 does not satisfy a model floor of 0.95. The text of the gate is not scanned for a substring.
+- A gate that the solver cannot parse fails closed.
+- The width of the interval a gate reveals is bounded by policy (max_declassify_width). One-sided bounds are not enough.
+
+## Paths that used to launder
+
+Returning an extern read from a helper whose OUT is plain Int64 used to look clean to the caller. So did sending a tainted value through a channel and receiving it back, loading it from persistence, or hiding it in a record field or a union arm. Phase 20 treats those as the same value. A capability call still sees the origin.
 
 
 === DOC: agentes-agents-index ===
@@ -547,50 +531,50 @@ Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 
 ## Endpoints
 - Modo Agente: https://verticecyber.github.io/AXIOM-0/documentacao/agent-mode/
-- Manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json
-- Pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt
+- Manifesto (canônico): https://verticecyber.github.io/AXIOM-0/agent-index.json; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/agent-index.json
+- Pacote normativo (canônico): https://verticecyber.github.io/AXIOM-0/llms-normative.txt; espelho: https://verticecyber.github.io/AXIOM-0/documentacao/llms-normative.txt
 - Quickstart de estudo: https://verticecyber.github.io/AXIOM-0/study/quickstart.html
 - Quickstart de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/quickstart.md
 - Arquivo em português (gerado): https://verticecyber.github.io/AXIOM-0/documentacao/
 - Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
 - Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
-- Superfícies: /study/ canônica (agentes); /documentacao/ arquivo. Status por fase (versão/commit/data): agent-index.json > metadata.canonical_status.
+- Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. Status por fase: agent-index.json > metadata.canonical_status.
 - Limites: sem playground que prove (navegador só valida forma); sem pacote estável (0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).
-Comando de negociação do protocolo: axiom negotiate .
-- Cópias do roteador: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt e https://verticecyber.github.io/AXIOM-0/llms.txt; a cópia da raiz do repo é llms.txt.
+Comando de negociação do protocolo: axiom negotiate <proposal>.
+- Roteador canônico: https://verticecyber.github.io/AXIOM-0/llms.txt; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt (raiz do repo: llms.txt).
 - Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.
 
 ## Trinta exemplos executáveis
-- 01 Soma com limites declarados — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/01-01_soma_limitada.md; source path: examples/casos_de_uso/01_soma_limitada.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/01_soma_limitada.ax
-- 02 Subtração que nunca fica negativa — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/02-02_subtracao_nao_negativa.md; source path: examples/casos_de_uso/02_subtracao_nao_negativa.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/02_subtracao_nao_negativa.ax
-- 03 Divisão inteira com guarda — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/03-03_divisao_protegida.md; source path: examples/casos_de_uso/03_divisao_protegida.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/03_divisao_protegida.ax
-- 04 Máximo entre dois valores sem desvio — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/04-04_maximo.md; source path: examples/casos_de_uso/04_maximo.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/04_maximo.ax
-- 05 Clamp de percentual entre 0 e 100 — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/05-05_clamp.md; source path: examples/casos_de_uso/05_clamp.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/05_clamp.ax
-- 06 Média inteira de dois valores — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/06-06_media.md; source path: examples/casos_de_uso/06_media.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/06_media.ax
-- 07 Multiplicação com teto provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/07-07_multiplicacao_limitada.md; source path: examples/casos_de_uso/07_multiplicacao_limitada.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/07_multiplicacao_limitada.ax
-- 08 Soma que transborda: rejeição provada — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/08-08_soma_transbordante_rejeitada.md; source path: examples/casos_de_uso/08_soma_transbordante_rejeitada.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/08_soma_transbordante_rejeitada.ax
-- 09 Valor absoluto por seleção aritmética — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/09-09_absoluto.md; source path: examples/casos_de_uso/09_absoluto.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/09_absoluto.ax
-- 10 Acumulador monotônico — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/10-10_soma_acumuladora.md; source path: examples/casos_de_uso/10_soma_acumuladora.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/10_soma_acumuladora.ax
-- 11 Divisão por zero vira rejeição sentinela — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/11-11_divisao_com_sentinela.md; source path: examples/casos_de_uso/11_divisao_com_sentinela.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/11_divisao_com_sentinela.ax
-- 12 Sinal em três vias (-1, 0, 1) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/12-12_sinal.md; source path: examples/casos_de_uso/12_sinal.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/12_sinal.ax
-- 13 Faixa etária por comparação somada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/13-13_faixa_etaria.md; source path: examples/casos_de_uso/13_faixa_etaria.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/13_faixa_etaria.ax
-- 14 Desconto progressivo em dois níveis — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/14-14_desconto_progressivo.md; source path: examples/casos_de_uso/14_desconto_progressivo.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/14_desconto_progressivo.ax
-- 15 Soma 1..n com laço provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/15-15_soma_ate_n.md; source path: examples/casos_de_uso/15_soma_ate_n.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/15_soma_ate_n.ax
-- 16 Contagem de passos com invariante — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/16-16_contagem_passos.md; source path: examples/casos_de_uso/16_contagem_passos.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/16_contagem_passos.ax
-- 17 Registro estruturado (CONSTRUCT/PROJECT) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/17-17_registro_ponto.md; source path: examples/casos_de_uso/17_registro_ponto.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/17_registro_ponto.ax
-- 18 União Approved/Rejected tipada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/18-18_uniao_aprovado.md; source path: examples/casos_de_uso/18_uniao_aprovado.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/18_uniao_aprovado.ax
-- 19 Fatura Decimal com imposto — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/19-19_decimal_fatura.md; source path: examples/casos_de_uso/19_decimal_fatura.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/19_decimal_fatura.ax
-- 20 Desconto Decimal com DSUB — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/20-20_decimal_desconto.md; source path: examples/casos_de_uso/20_decimal_desconto.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/20_decimal_desconto.ax
-- 21 Extração de campo por máscara de bits — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/21-21_mascara_bits.md; source path: examples/casos_de_uso/21_mascara_bits.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/21_mascara_bits.ax
-- 22 Composição de nós via CALL — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/22-22_composicao_call.md; source path: examples/casos_de_uso/22_composicao_call.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/22_composicao_call.ax
-- 23 Efeito auditado via @cap — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/23-23_cap_auditoria.md; source path: examples/casos_de_uso/23_cap_auditoria.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/23_cap_auditoria.ax
-- 24 Buraco ?hole consumido por um nó — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/24-24_hole_e_no.md; source path: examples/casos_de_uso/24_hole_e_no.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/24_hole_e_no.ax
-- 25 Canal local CHAN/SEND/RECV — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/25-25_canal_local.md; source path: examples/casos_de_uso/25_canal_local.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/25_canal_local.ax
-- 26 Vetores de teste na SPEC — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/26-26_testes_embutidos.md; source path: examples/casos_de_uso/26_testes_embutidos.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/26_testes_embutidos.ax
-- 27 Contexto para agente + journal de proveniência — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/27-27_contexto_e_jornal.md; source path: examples/casos_de_uso/27_contexto_e_jornal.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/27_contexto_e_jornal.ax
-- 28 Edição cirúrgica add_guard — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/28-28_edicao_guard.md; source path: examples/casos_de_uso/28_edicao_guard.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/28_edicao_guard.ax
-- 29 Spec impossível negociada (anti-bluff) — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/29-29_negociacao_spec.md; source path: examples/casos_de_uso/29_negociacao_spec.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/29_negociacao_spec.ax
-- 30 Publicação endereçada por conteúdo (#h3_) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/30-30_registro_publicacao.md; source path: examples/casos_de_uso/30_registro_publicacao.ax; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/30_registro_publicacao.ax
+- 01 Soma com limites declarados — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/01-01_soma_limitada.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/01_soma_limitada.ax
+- 02 Subtração que nunca fica negativa — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/02-02_subtracao_nao_negativa.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/02_subtracao_nao_negativa.ax
+- 03 Divisão inteira com guarda — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/03-03_divisao_protegida.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/03_divisao_protegida.ax
+- 04 Máximo entre dois valores sem desvio — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/04-04_maximo.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/04_maximo.ax
+- 05 Clamp de percentual entre 0 e 100 — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/05-05_clamp.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/05_clamp.ax
+- 06 Média inteira de dois valores — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/06-06_media.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/06_media.ax
+- 07 Multiplicação com teto provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/07-07_multiplicacao_limitada.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/07_multiplicacao_limitada.ax
+- 08 Soma que transborda: rejeição provada — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/08-08_soma_transbordante_rejeitada.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/08_soma_transbordante_rejeitada.ax
+- 09 Valor absoluto por seleção aritmética — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/09-09_absoluto.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/09_absoluto.ax
+- 10 Acumulador monotônico — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/10-10_soma_acumuladora.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/10_soma_acumuladora.ax
+- 11 Divisão por zero vira rejeição sentinela — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/11-11_divisao_com_sentinela.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/11_divisao_com_sentinela.ax
+- 12 Sinal em três vias (-1, 0, 1) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/12-12_sinal.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/12_sinal.ax
+- 13 Faixa etária por comparação somada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/13-13_faixa_etaria.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/13_faixa_etaria.ax
+- 14 Desconto progressivo em dois níveis — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/14-14_desconto_progressivo.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/14_desconto_progressivo.ax
+- 15 Soma 1..n com laço provado — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/15-15_soma_ate_n.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/15_soma_ate_n.ax
+- 16 Contagem de passos com invariante — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/16-16_contagem_passos.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/16_contagem_passos.ax
+- 17 Registro estruturado (CONSTRUCT/PROJECT) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/17-17_registro_ponto.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/17_registro_ponto.ax
+- 18 União Approved/Rejected tipada — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/18-18_uniao_aprovado.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/18_uniao_aprovado.ax
+- 19 Fatura Decimal com imposto — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/19-19_decimal_fatura.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/19_decimal_fatura.ax
+- 20 Desconto Decimal com DSUB — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/20-20_decimal_desconto.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/20_decimal_desconto.ax
+- 21 Extração de campo por máscara de bits — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/21-21_mascara_bits.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/21_mascara_bits.ax
+- 22 Composição de nós via CALL — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/22-22_composicao_call.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/22_composicao_call.ax
+- 23 Efeito auditado via @cap — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/23-23_cap_auditoria.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/23_cap_auditoria.ax
+- 24 Buraco ?hole consumido por um nó — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/24-24_hole_e_no.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/24_hole_e_no.ax
+- 25 Canal local CHAN/SEND/RECV — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/25-25_canal_local.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/25_canal_local.ax
+- 26 Vetores de teste na SPEC — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/26-26_testes_embutidos.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/26_testes_embutidos.ax
+- 27 Contexto para agente + journal de proveniência — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/27-27_contexto_e_jornal.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/27_contexto_e_jornal.ax
+- 28 Edição cirúrgica add_guard — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/28-28_edicao_guard.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/28_edicao_guard.ax
+- 29 Spec impossível negociada (anti-bluff) — esperado PARTIAL_REJECTED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/29-29_negociacao_spec.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/29_negociacao_spec.ax
+- 30 Publicação endereçada por conteúdo (#h3_) — esperado PROVED; Markdown: https://verticecyber.github.io/AXIOM-0/documentacao/agent-examples/30-30_registro_publicacao.md; source: https://raw.githubusercontent.com/verticecyber/AXIOM-0/main/examples/casos_de_uso/30_registro_publicacao.ax
 
 ## Limites de evidência
 - PROVED significa prova formal executada conforme o contrato da fase.
@@ -744,12 +728,35 @@ html: documentacao/comece/quickstart/index.html
 
 # 5-Minute Quickstart
 
+Requer Python 3.10 ou mais novo (requires-python >=3.10 no pyproject.toml). O checkout é pinado no commit fc2d7e128b4e4f55d87d07bb8e231e7b2a772811 para as saídas abaixo reproduzirem exatamente. A suíte dedicada também requer Node.js no PATH. No Windows, ative o venv com .venv\Scripts\Activate.ps1.
+
 ```
-pip install .
+git clone https://github.com/verticecyber/AXIOM-0.git
+cd AXIOM-0
+git checkout fc2d7e128b4e4f55d87d07bb8e231e7b2a772811
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e ".[smt,dev]"
 axiom primer
-axiom check examples/zero_trust_swarm/escrow_architect.ax --json
-axiom query examples/ --caps #EscrowVault
-axiom mcp
+axiom check examples/numeric_fuel_domains/finance_settlement.ax
+axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
+python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
+```
+
+No exemplo financeiro, o check termina em PROVED e o run devolve 115.00.
+
+Saída esperada da suíte dedicada no commit pinado (tempo varia): Ran 17 tests seguido de OK. A suíte exige Node.js no PATH (um smoke test de cópia usa node). Primer e handshake MCP executados:
+
+```
+!AXIOM-PRIMER v0.1 (Zero-Shot Cognitive Bootloader) — AUTO-GENERATED from compiler tables; spec/AXIOM_PRIMER.txt is a regeneration of axiomc.resources.generate_primer_text(), do not edit by hand.
+```
+
+```
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | axiom mcp
+```
+
+```
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}}}
 ```
 
 ## Exemplos práticos reais
@@ -800,7 +807,7 @@ Rejeição correta — axiom check examples/casos_de_uso/08_soma_transbordante_r
   "stage": "BATCH_PARTIAL_REJECTED",
   "target": "#soma_transbordante",
   "hash": "#h3_23109711b7934501e05655e15a10c400",
-  "delta": "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)\nSTAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)\nVIOLATED: Int64 ADD overflow reachable (trap 1005)\nAT_REG:   %soma = ADD [a, b]\nWITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}\nFAULT_SLICE: ['%soma = ADD [a, b]']\nPINNED_TEST: TEST: [6899514627776313310, 6953558821021546021] =>  /* observed failing OUT=SMT_ARITH_OVERFLOW_CHECK; replace with expected */",
+  "delta": "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)\nSTAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)\nVIOLATED: Int64 ADD overflow reachable (trap 1005)\nAT_REG:   %soma = ADD [a, b]\nWITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}\nFAULT_SLICE: ['%soma = ADD [a, b]']\nPINNED_TEST: TEST: [6899514627776313310, 6953558821021546021] => <EXPECTED_OUT> /* observed failing OUT=SMT_ARITH_OVERFLOW_CHECK; replace with expected */",
   "capsules": [
     {
       "target": "#soma_transbordante",
@@ -887,7 +894,18 @@ LLM-generated code fails in ways human code does not: plausible-looking arithmet
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Steps= 0 AND x
+  BUDGET: [Steps<=16]
+  SPEC:
+    PRE: x >= 0 AND x < 1000000
+    POST: OUT == x + 1
+  BODY:
+    %next = ADD [x, 1]
+    RET %next
+```
+
+Remove the POST, or make the PRE contradictory, and the verifier rejects the capsule: vacuous proof is treated as a bug, not a feature.
+
+## Status
 
 Research preview — v0.9.0-alpha, under adversarial remediation.
 
@@ -914,7 +932,14 @@ An earlier internal baseline carried release labels it had not earned. An extern
 | 34 · AX-NEGOTIATE-MP | Real multi-process negotiation over mTLS | ✅ CLOSED_VERIFIED — independent peer re-audit R1 passed on published HEAD 5c2fda961913719a1f7f291a340bd925374d3794 (corrective rounds on 03ac51b/1e8c68e): separate-process architect/worker driver (axiom negotiate --role server\|client, axiomc/negotiation_mp.py) over real mTLS TCP with operator PKI files and the peer certificate pinned by fingerprint bound to the expected DID (verify_peer_binding on both ends before any frame); full bilateral exchange propose→challenge/counter/escalate→signed accept over the wire with target/context binding, closed envelopes and quota strikes from Phases 32–33; architect journal signed Ed25519 carrying the minted generator.channel binding, client journal unsigned with the peer channel recorded; typed CLI failures (stderr JSON, rc=2, no journal written). Acceptance locked by the dedicated Phase 34 suite; R1 re-executed suites 148 OK and make test 461 + 328 OK on 5c2fda9 (the three mandatory promotion corrections and their counterproofs land in this publication; counts above R1's are additive only). Declared freshness limit: frames carry no nonce or cross-session binding beyond target — cross-session replay of a challenge for the same spec and replay of an accept are accepted (the signer is already authenticated on the mTLS channel, so no privilege gain, but no freshness guarantee); minted-binding repointing via object.__setattr__ fails snapshot validation, while private-token/introspection forgery remains the declared in-process residual. Declared limits: separate processes on one machine over loopback TCP, operator PKI, GitHub Pages not verified, live runs pending endpoint/keys. See docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md. Phase 35 delivered READY_FOR_REAUDIT in this publication (next row). |
 | 35 · AX-DOC-EXAMPLES | Complete documentation and real use cases | ✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD 348685d2d677a27aefa08cad8809c21df12c159e (corrective round on b7c38f1d): complete documentation refresh including the generated site, with a new “Exemplos práticos” section and thirty real, executable use-case capsules in examples/casos_de_uso/ (manifest-locked, each verified by the real SMT pipeline with its declared status — proved examples and intentional rejections), covering point by point integer arithmetic, limits/overflow, flow and loops with invariants, record/union/Decimal/bit types, composition/capabilities/holes/channels/embedded tests, and the agent workflows (context + signed journal, verified surgical edit, negotiation anti-bluff, content-addressed registry). Documentation pages carry the exact .ax sources, locked against drift by the dedicated Phase 35 suite (every case verified through the full axiom check CLI path; exact flow commands and index status lines locked against the manifest; the case-27 TRUNCATED: ledger reproduced for real with the shipped example journal). R2 re-executed suites 154 OK and make test 467 + 334 OK on 348685d2 (additive counterproofs in the promotion HEAD). Declared limits: GitHub Pages deploy not verified (the generated tree is byte-verified); the negotiate flow is covered for real by the Phase 34 suite. See docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md. Phase 36 delivered READY_FOR_REAUDIT in this publication (next row). |
 | 36 · AX-SITE-TRUTH-AND-AI-FIRST | Single truth on the live site, AI-only surface, post-F35 hardening | ✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD 87422bc9f3132019be34397a1f5dee6047ceef29 (corrective round on 946dd438; R1 PoC found 446 broken status-bar hrefs, fixed by deriving bar depth from the output URL and locked by a full-site href resolver — peer independently resolved 52,976 internal hrefs, zero broken): the generated site no longer ships 223 broken raw/master view links or the releases/latest fetch (source override without data-md-component="source"); the 6.2KB status wall per page is replaced by a compact one-line status/provenance bar (full ledger only on the status page); search tokenizes _/# correctly and the index shrank from 3.95MB to ~2.5MB; .ax blocks get an embedded Pygments lexer with byte-for-byte text parity; status badges, light+dark palette, mobile-safe tables/code, exactly one  per page; the long-standing live surfaces (docs/study/status.html, docs/llms.txt, root llms.txt, AGENTS.md) now tell the same truth, and the build emits an AI-only llms.txt. Post-F35 honesty pass: cases 08/12/27/29/30 corrected (real journal hashes, real witness parameter, Merkle-only integrity claim, no fixed solver witness), axiom run on unproved modules fails typed (rc=1, no traceback), overflow-domain notes and a proved OUT == x channel post. Zero new dependencies (requirements.lock untouched). Acceptance locked by the dedicated Phase 36 suite; R2 re-executed suites 165 OK and make test 478 + 345 OK on 87422bc9. Declared limit: GitHub Pages deploy not verified (the generated tree is byte-verified). See docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md. Phase 37 is READY_FOR_REAUDIT; independent re-audit is pending. |
-| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | ✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD 59123bd4b9cef034b3802cd131a22e59484b53bf (corrective round on 6d6278c7; R1 blockers BF37-PEER-01/02 closed: idempotent study injection with exactly one alternate/CSS/nav/script per page, sitemap regenerated on the published base). Agent reading mode in four generated layers — compact llms.txt routing, structured agent-index.json manifest (275 documents with tier/lang/hash/budget metadata), clean per-page Markdown mirrors discovered via - , and the normative-only llms-normative.txt bundle — plus progressive-copy UI controls on the landing, study and documentation surfaces. Zero new dependencies. R2 re-executed suites 177 OK and make test 490 + 357 OK on 59123bd4. Declared limits: GitHub Pages deploy not verified (generated tree byte-verified); OS clipboard and assistive technologies out of reach, as declared. See docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md. Phase 38 remains PLANNED. | Words like "zero-trust" and "bit-for-bit parity" were revoked once. They return only with evidence, phase by phase. ## Backend maturity | Target | Maturity in 0.9.0-alpha | Notes | | C11 (codegen_c.py + axiom_rt.h) | Primary reference runtime | Checked 64-bit two's-complement arithmetic, bounded linear arena, structured concurrency | | x86_64 ELF64 (codegen_x86_64.py) | Active scalar subset | Up to 6 scalar parameters, local @node calls; differential parity in Phase 23 | | WebAssembly (codegen_wasm.py) | Active (Phase 23) | Int64 overflow/div-by-zero guards trap like C11; one documented fail-closed divergence: Wasm DDIV traps 1005 when the intermediate leaves Int64 even if the final quotient fits. No bit-for-bit parity claim beyond the differential evidence | | axiom-native (standalone C11) | Experimental subset | 22-opcode scalar subset, interval checking; hardening in Phase 22 | | aarch64 / WGSL / CUDA | Quarantined prototypes | Behind --experimental-target; not silicon-verified in CI | ## Quickstart ``` git clone https://github.com/verticecyber/AXIOM-0.git cd AXIOM-0 pip install -e ".[smt,dev]" python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00 python3 -B -m unittest discover -s tests -p "test_*.py" -v ``` ## Practical examples (30 real use cases) Thirty executable capsules in examples/casos_de_uso/ — one per language point — each verified through the full axiom check CLI path (static/policy/profile gates + Z3) and indexed by manifest.json: Fundamentals: bounded add/sub/div/max/clamp/mean with contracts.
+| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | ✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD 59123bd4b9cef034b3802cd131a22e59484b53bf (corrective round on 6d6278c7; R1 blockers BF37-PEER-01/02 closed: idempotent study injection with exactly one alternate/CSS/nav/script per page, sitemap regenerated on the published base). Agent reading mode in four generated layers — compact llms.txt routing, structured agent-index.json manifest (275 documents with tier/lang/hash/budget metadata), clean per-page Markdown mirrors discovered via - , and the normative-only llms-normative.txt bundle — plus progressive-copy UI controls on the landing, study and documentation surfaces. Zero new dependencies. R2 re-executed suites 177 OK and make test 490 + 357 OK on 59123bd4. Declared limits: GitHub Pages deploy not verified (generated tree byte-verified); OS clipboard and assistive technologies out of reach, as declared. See docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md. Phase 38 remains PLANNED. | Words like "zero-trust" and "bit-for-bit parity" were revoked once. They return only with evidence, phase by phase. ## Backend maturity | Target | Maturity in 0.9.0-alpha | Notes | | C11 (codegen_c.py + axiom_rt.h) | Primary reference runtime | Checked 64-bit two's-complement arithmetic, bounded linear arena, structured concurrency | | x86_64 ELF64 (codegen_x86_64.py) | Active scalar subset | Up to 6 scalar parameters, local @node calls; differential parity in Phase 23 | | WebAssembly (codegen_wasm.py) | Active (Phase 23) | Int64 overflow/div-by-zero guards trap like C11; one documented fail-closed divergence: Wasm DDIV traps 1005 when the intermediate leaves Int64 even if the final quotient fits. No bit-for-bit parity claim beyond the differential evidence | | axiom-native (standalone C11) | Experimental subset | 22-opcode scalar subset, interval checking; hardening in Phase 22 | | aarch64 / WGSL / CUDA | Quarantined prototypes | Behind --experimental-target; not silicon-verified in CI | ## Quickstart ```
+git clone https://github.com/verticecyber/AXIOM-0.git
+cd AXIOM-0
+pip install -e ".[smt,dev]"
+python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
+python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
+python3 -B -m unittest discover -s tests -p "test_*.py" -v
+``` ## Practical examples (30 real use cases) Thirty executable capsules in examples/casos_de_uso/ — one per language point — each verified through the full axiom check CLI path (static/policy/profile gates + Z3) and indexed by manifest.json: Fundamentals: bounded add/sub/div/max/clamp/mean with contracts.
 
 - Limits & overflow: bounded multiply, an overflow-rejected sum with its SMT witness, absolute value, monotonic accumulator.
 
@@ -1354,7 +1379,11 @@ Problema real. Somar dois valores de entrada sem estourar o Int64 nem sair da fa
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND a = 0 AND b = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000
+    POST: OUT >= 0 AND OUT <= 2000000
+    TEST: [40, 2] => 42
   BODY:
     %soma = ADD [a, b]
     RET %soma
@@ -1379,7 +1408,11 @@ Problema real. Calcular um resto (troco, saldo restante) garantindo que nunca se
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= b AND b >= 0 AND a = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= b AND b >= 0 AND a <= 1000000
+    POST: OUT >= 0 AND OUT <= 1000000
+    TEST: [50, 8] => 42
   BODY:
     %resto = SUB [a, b]
     RET %resto
@@ -1402,7 +1435,11 @@ Problema real. Dividir valores de um relatório sem nunca cair em divisão por z
   IN: [n: Int64, d: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND n = 1 AND d = 0 AND OUT  25
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: n >= 0 AND n <= 1000000 AND d >= 1 AND d <= 1000000
+    POST: OUT >= 0 AND OUT <= n
+    TEST: [100, 4] => 25
     TEST: [7, 2] => 3
   BODY:
     %guard = GUARD (d != 0) ELSE RET 0
@@ -1429,7 +1466,11 @@ Problema real. Escolher o maior entre dois preços/forças sem desvios condicion
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= -1000 AND a = -1000 AND b = a AND OUT >= b AND OUT  9
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= -1000 AND a <= 1000 AND b >= -1000 AND b <= 1000
+    POST: OUT >= a AND OUT >= b AND OUT <= 1000
+    TEST: [3, 9] => 9
     TEST: [12, 5] => 12
   BODY:
     %gt = GT [a, b]
@@ -1458,7 +1499,11 @@ Problema real. Normalizar uma entrada externa qualquer para a faixa 0–100 ante
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= -10000 AND x = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= -10000 AND x <= 10000
+    POST: OUT >= 0 AND OUT <= 100
+    TEST: [42] => 42
     TEST: [-7] => 0
     TEST: [250] => 100
   BODY:
@@ -1491,7 +1536,11 @@ Problema real. Média de duas notas/valores sem transbordar a soma intermediári
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND a = 0 AND b = 0 AND OUT  15
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000
+    POST: OUT >= 0 AND OUT <= 1000000
+    TEST: [10, 20] => 15
   BODY:
     %soma = ADD [a, b]
     %media = DIV [%soma, 2]
@@ -1533,7 +1582,11 @@ Problema real. Multiplicar quantidades/preços garantindo que o produto não tra
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND a = 0 AND b = 0 AND OUT  132
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= 0 AND a <= 10000 AND b >= 0 AND b <= 10000
+    POST: OUT >= 0 AND OUT <= 100000000
+    TEST: [12, 11] => 132
   BODY:
     %produto = MUL [a, b]
     RET %produto
@@ -1541,55 +1594,7 @@ Problema real. Multiplicar quantidades/preços garantindo que o produto não tra
 
 Verificar: axiom check examples/casos_de_uso/07_multiplicacao_limitada.ax --json → esperado PROVED.
 
-O que a prova garante. 10000 x 10000 cabe folgado no Int64 e o provador confirma OUT = 0 AND a = 0 AND b = 0 AND OUT = -1000 AND x = 0 AND OUT  7
-    TEST: [7] => 7
-  BODY:
-    %neg = LT [x, 0]
-    %negado = SUB [0, x]
-    %via_neg = MUL [%negado, %neg]
-    %um_menos_neg = SUB [1, %neg]
-    %via_pos = MUL [x, %um_menos_neg]
-    %out = ADD [%via_neg, %via_pos]
-    RET %out
-```
-
-Verificar: axiom check examples/casos_de_uso/09_absoluto.ax --json → esperado PROVED.
-
-O que a prova garante. A seleção entre x e -x pela máscara LT prova OUT em [0,1000] para x em ±1000, inclusive nos TESTs negativos. Nota: o SUB [0, x] só é livre de overflow dentro da PRE; x = Int64_MIN negaria para fora do Int64 e dispararia a trap.
-
-Pontos da linguagem: LT máscara, SUB/MUL seleção.
-
-Experimente. Note por que não usamos GUARD...ELSE RET -x: o else seria rejeição com valor, e o TEST negativo denunciaria.
-
-## 10 — Acumulador monotônico
-
-Problema real. Soma progressiva (saldo, estoque) em que cada passo nunca pode diminuir o acumulado.
-
-```
-!AXIOM v0.1 @core
-
-@node #acumular
-  IN: [acc: Int64, x: Int64]
-  OUT: Int64
-  CAPS: []
-  BUDGET: [Latency= 0 AND acc = 0 AND x = acc AND OUT  42
-  BODY:
-    %novo_acc = ADD [acc, x]
-    RET %novo_acc
-```
-
-Verificar: axiom check examples/casos_de_uso/10_soma_acumuladora.ax --json → esperado PROVED.
-
-O que a prova garante. A POST relacional OUT >= acc AND OUT = 0 AND n = 0 AND d = -1 AND OUT  25
-  BODY:
-    %guard = GUARD (d != 0) ELSE RET -1
-    %quociente = DIV [n, d]
-    RET %quociente
-```
-
-Verificar: axiom check examples/casos_de_uso/11_divisao_com_sentinela.ax --json → esperado PROVED.
-
-O que a prova garante. Com d == 0 o GUARD sai pelo canal de rejeição com val=-1 (não é um retorno comum); com d >= 1 o quociente é provado em [0,n]. O TEST só cobre o caminho normal — o caminho de rejeição aparece na execução/manual.
+O que a prova garante. 10000 x 10000 cabe folgado no Int64 e o provador confirma OUT = acc AND OUT = 1 o quociente é provado em [0,n]. O TEST só cobre o caminho normal — o caminho de rejeição aparece na execução/manual.
 
 Pontos da linguagem: GUARD como rejeição, canal de erro tipado.
 
@@ -1622,7 +1627,11 @@ Problema real. Classificar um sensor numérico em negativo/zero/positivo virando
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= -1000000 AND x = -1 AND OUT  -1
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= -1000000 AND x <= 1000000
+    POST: OUT >= -1 AND OUT <= 1
+    TEST: [-5] => -1
     TEST: [0] => 0
     TEST: [9] => 1
   BODY:
@@ -1638,74 +1647,30 @@ O que a prova garante. GT menos LT produz exatamente -1/0/1 para qualquer x da P
 
 Pontos da linguagem: GT/LT máscaras, SUB de flags.
 
-Experimente. Adicione TEST: [-1000000] => -1 e TEST: [1000000] => 1 (as fronteiras da PRE) ou relaxe a PRE para x = 0 AND idade = 0 AND OUT  0
-    TEST: [15] => 1
-    TEST: [40] => 2
-  BODY:
-    %ge12 = GT [idade, 11]
-    %ge18 = GT [idade, 17]
-    %faixa = ADD [%ge12, %ge18]
-    RET %faixa
-```
+Experimente. Adicione TEST: [-1000000] => -1 e TEST: [1000000] => 1 (as fronteiras da PRE) ou relaxe a PRE para x  55 confere. (Fortalecer a POST para OUT <= n*50 foi tentado na F36 e não fechou limpo no Z3 dentro do budget — a POST provada acima é a declarada, sem inflação.)
 
-Verificar: axiom check examples/casos_de_uso/13_faixa_etaria.ax --json → esperado PROVED.
+Pontos da linguagem: LOOP, INV, DECREASES, BUDGET Steps.
 
-O que a prova garante. GT(idade,11) + GT(idade,17) prova códigos 0, 1 ou 2 exatamente nos intervalos declarados.
+Experimente. Remova o DECREASES ou a INV e observe a verificação recusar o laço sem prova de terminação/invariante.
 
-Pontos da linguagem: GT encadeado, codificação por soma de flags.
+## 16 — Contagem de passos com invariante
 
-Experimente. Mova os limiares (11/17) e confira os TESTs de fronteira 11, 12, 17 e 18.
-
-## 14 — Desconto progressivo em dois níveis
-
-Problema real. Aplicar 10% acima de 500 e 20% acima de 5000 sem ifs de retorno espalhados pelo corpo.
+Problema real. Contar voltas de um processo limitado (retries, pacotes) sabendo o teto exato.
 
 ```
 !AXIOM v0.1 @core
 
-@node #desconto_progressivo
-  IN: [total: Int64]
-  OUT: Int64
-  CAPS: []
-  BUDGET: [Latency= 0 AND total = 0 AND OUT  100
-    TEST: [1000] => 900
-    TEST: [10000] => 8000
-  BODY:
-    %desc10 = DIV [total, 10]
-    %desc20 = DIV [total, 5]
-    %extra = SUB [%desc20, %desc10]
-    %ge500 = GT [total, 499]
-    %ge5000 = GT [total, 4999]
-    %d1 = MUL [%desc10, %ge500]
-    %d2 = MUL [%extra, %ge5000]
-    %parcial = SUB [total, %d1]
-    %out = SUB [%parcial, %d2]
-    RET %out
-```
-
-Verificar: axiom check examples/casos_de_uso/14_desconto_progressivo.ax --json → esperado PROVED.
-
-O que a prova garante. Os descontos parciais multiplicados pelas máscaras provam OUT entre 0 e o total, com os TESTs dos três patamares exatos.
-
-Pontos da linguagem: máscaras GT, DIV/SUB encadeados, regras comerciais.
-
-Experimente. Confira as fronteiras 499/500 e 4999/5000 executando os TESTs correspondentes.
-
-## 15 — Soma 1..n com laço provado
-
-Problema real. Somar 1..n iterativamente (não recursivamente) com prova de que o laço termina e não estoura.
-
-```
-!AXIOM v0.1 @core
-
-@node #soma_ate_n
+@node #contagem_passos
   IN: [n: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Steps= 0 AND n = 0
-    INV: acc >= 0 AND acc = 0 AND i  55
-  BODY:
-    %soma = LOOP [i: 0, acc: 0] WHILE (i  55 confere. (Fortalecer a POST para OUT = 0 AND n = 0 AND OUT = 0 AND acc = 0 AND i  7
+  BUDGET: [Steps<=64, Latency<=5ms, Mem<=4KB]
+  SPEC:
+    PRE: n >= 0 AND n <= 64
+    POST: OUT >= 0 AND OUT <= n
+    INV: acc >= 0 AND acc <= i AND i >= 0 AND i <= n
+    DECREASES: n - i
+    TEST: [7] => 7
   BODY:
     %total = LOOP [i: 0, acc: 0] WHILE (i < n) STEP [i: i + 1, acc: acc + 1] YIELD acc
     RET %total
@@ -1749,7 +1714,11 @@ Problema real. Agrupar coordenadas nomeadas e lê-las de volta sem perder a liga
   IN: [x: Int64, y: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND x = 0 AND y = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000000 AND y >= 0 AND y <= 1000000
+    POST: OUT >= 0 AND OUT <= 2000000
+    TEST: [10, 32] => 42
   BODY:
     %ponto = CONSTRUCT #Ponto [x: x, y: y]
     %cx = PROJECT [%ponto, x]
@@ -1777,7 +1746,22 @@ Problema real. Devolver sucesso ou recusa tipados no mesmo canal, sem códigos m
   IN: [valor: Int64]
   OUT: Union[Approved: Int64, Rejected: Enum[ForaDoLimite]]
   CAPS: []
-  BUDGET: [Latency= 0 AND valor  (v >= 0 AND v  ... — o contrato fala só do ramo aprovado, como deve ser.
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: valor >= 0 AND valor <= 1000000
+    POST: (OUT is Approved(v)) => (v >= 0 AND v <= 1000000)
+  BODY:
+    %guard = GUARD (valor <= 10000) ELSE RET Rejected.ForaDoLimite
+    RET Approved(valor)
+```
+
+Verificar: axiom check examples/casos_de_uso/18_uniao_aprovado.ax --json → esperado PROVED.
+
+O que a prova garante. Fora do limite sai Rejected.ForaDoLimite pelo canal de rejeição; aprovado carrega o valor dentro de [0,1000000] provado na POST condicional.
+
+Pontos da linguagem: Union, Enum, GUARD rejeição tipada, RET Approved(v).
+
+Experimente. Inspecione a POST: (OUT is Approved(v)) => ... — o contrato fala só do ramo aprovado, como deve ser.
 
 ## 19 — Fatura Decimal com imposto
 
@@ -1787,10 +1771,14 @@ Problema real. Aplicar 10% de imposto sobre subtotal monetário sem erro de pont
 !AXIOM v0.1 @finance
 
 @node #fatura_com_imposto
-  IN: [subtotal: Decimal]
-  OUT: Decimal
+  IN: [subtotal: Decimal<2>]
+  OUT: Decimal<2>
   CAPS: []
-  BUDGET: [Latency= 0.00 AND subtotal = 0.00 AND OUT  220.0
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: subtotal >= 0.00 AND subtotal <= 100000.00
+    POST: OUT >= 0.00 AND OUT <= 110000.00
+    TEST: [200.0] => 220.0
   BODY:
     %imposto = DMUL [subtotal, 0.10]
     %total = DADD [subtotal, %imposto]
@@ -1813,10 +1801,14 @@ Problema real. Aplicar 15% de desconto preservando centavos e nunca negativar o 
 !AXIOM v0.1 @finance
 
 @node #preco_com_desconto
-  IN: [preco: Decimal]
-  OUT: Decimal
+  IN: [preco: Decimal<2>]
+  OUT: Decimal<2>
   CAPS: []
-  BUDGET: [Latency= 0.00 AND preco = 0.00 AND OUT  42.5
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: preco >= 0.00 AND preco <= 100000.00
+    POST: OUT >= 0.00 AND OUT <= 100000.00
+    TEST: [50.0] => 42.5
   BODY:
     %desconto = DMUL [preco, 0.15]
     %final = DSUB [preco, %desconto]
@@ -1842,7 +1834,11 @@ Problema real. Extrair os 12 bits baixos de um cabeçalho de pacote (0x0FFF) de 
   IN: [pacote: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND pacote = 0 AND OUT  256
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: pacote >= 0 AND pacote <= 65535
+    POST: OUT >= 0 AND OUT <= 4095
+    TEST: [20736] => 256
   BODY:
     %campo = BAND [pacote, 4095]
     RET %campo
@@ -1883,7 +1879,11 @@ Problema real. Reusar o cálculo de imposto aprovado em outro nó sem duplicar a
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND x = 0 AND OUT  100
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000000
+    POST: OUT >= 0 AND OUT <= 100000
+    TEST: [1000] => 100
   BODY:
     %imposto = DIV [x, 10]
     RET %imposto
@@ -1892,7 +1892,11 @@ Problema real. Reusar o cálculo de imposto aprovado em outro nó sem duplicar a
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND x = x AND OUT  1100
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000000
+    POST: OUT >= x AND OUT <= x + 100000
+    TEST: [1000] => 1100
   BODY:
     %imposto = CALL #imposto_10 [x]
     %total = ADD [x, %imposto]
@@ -1922,7 +1926,11 @@ Problema real. Registrar um total num log de auditoria sem abrir mão da prova d
   IN: [total: Int64, log: @cap#AuditLog]
   OUT: Int64
   CAPS: [#AuditLog]
-  BUDGET: [Latency= 0 AND total = 0 AND OUT  42
+  BUDGET: [Latency<=5ms, Calls<=1, Mem<=4KB]
+  SPEC:
+    PRE: total >= 0 AND total <= 1000000
+    POST: OUT >= 0 AND OUT <= 1000000
+    TEST: [42] => 42
   BODY:
     %registrado = CALL log.Record [total]
     RET total
@@ -1947,7 +1955,49 @@ Problema real. Delegar a taxa de entrega a um worker/swarm mantendo o total prov
   IN: [distancia_km: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND distancia_km = 0 AND OUT = 0 AND valor = 0 AND distancia_km = valor AND OUT = 0 AND x  42
+  BUDGET: [Latency<=2ms]
+  SPEC:
+    PRE: distancia_km >= 0 AND distancia_km <= 1000
+    POST: OUT >= 0 AND OUT <= 5000
+
+@node #total_com_entrega
+  IN: [valor: Int64, distancia_km: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: valor >= 0 AND valor <= 1000000 AND distancia_km >= 0 AND distancia_km <= 1000
+    POST: OUT >= valor AND OUT <= valor + 5000
+  BODY:
+    %entrega = HOLE #taxa_entrega [distancia_km]
+    %total = ADD [valor, %entrega]
+    RET %total
+```
+
+Verificar: axiom check examples/casos_de_uso/24_hole_e_no.ax --json → esperado PROVED.
+
+O que a prova garante. O nó prova OUT em [valor, valor+5000] apoiado apenas na SPEC do ?hole — quem preencher o buraco precisa satisfazer exatamente esse contrato.
+
+Pontos da linguagem: ?hole SPEC, HOLE, contrato do buraco.
+
+Experimente. Preencha o buraco com um @fill que viole a POST do hole e veja a síntese/verificação recusar.
+
+## 25 — Canal local CHAN/SEND/RECV
+
+Problema real. Passar um valor por um canal interno (fila) preservando a faixa provada de ponta a ponta.
+
+```
+!AXIOM v0.1 @async
+
+@node #eco_via_canal
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB, Queue<=4]
+  SPEC:
+    PRE: x >= 0 AND x <= 1000000
+    POST: OUT == x
+    TEST: [42] => 42
   BODY:
     %canal = CHAN_NEW [2]
     %enviado = SEND [%canal, x]
@@ -1974,7 +2024,11 @@ Problema real. Documentar comportamento esperado em casos concretos (zero, meio,
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND x = 0 AND OUT  0
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= 0 AND x <= 500000
+    POST: OUT >= 0 AND OUT <= 1000000
+    TEST: [0] => 0
     TEST: [21] => 42
     TEST: [500000] => 1000000
   BODY:
@@ -2017,7 +2071,62 @@ Problema real. Dar ao agente apenas o contexto do nó/buraco certo e registrar a
   IN: [base: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND base = 0 AND OUT = 0 AND base = base AND OUT = 0 AND n = 1 AND d = 0 AND OUT  25
+  BUDGET: [Latency<=2ms]
+  SPEC:
+    PRE: base >= 0 AND base <= 1000000
+    POST: OUT >= 0 AND OUT <= 100000
+
+@node #total_final
+  IN: [base: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: base >= 0 AND base <= 1000000
+    POST: OUT >= base AND OUT <= base + 100000
+  BODY:
+    %taxa = HOLE #taxa_servico [base]
+    %total = ADD [base, %taxa]
+    RET %total
+```
+
+Verificar: axiom check examples/casos_de_uso/27_contexto_e_jornal.ax --json → esperado PROVED.
+
+O que a prova garante. O nó está provado sob a SPEC do hole; com o journal de exemplo entregue, budget de 1000 tokens produz o ledger TRUNCATED: de verdade (932/1000) e budget de 50 falha fechado com ERR_CONTEXT_BUDGET_TOO_SMALL — os dois comportamentos são executados e travados pela suíte.
+
+Pontos da linguagem: axiom context, .axjournal.json, ?hole + @node.
+
+Experimente. Rode os dois comandos da página: 1000 tokens com o journal de exemplo mostra o TRUNCATED:; 50 tokens falha fechado sem corte silencioso.
+
+Fluxo real (contexto + journal). Com o journal de exemplo entregue (examples/casos_de_uso/journal_exemplo.axjournal.json), o budget de 1000 produz o ledger de verdade e o de 50 falha fechado:
+
+```
+# briefing completo com a proveniência do journal (sem teto apertado):
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 4000 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
+
+# budget intermediário: o pack imprime 932/1000 e o ledger TRUNCATED: declara o que ficou de fora:
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 1000 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
+
+# budget abaixo do P0+header: ERR_CONTEXT_BUDGET_TOO_SMALL, fail-closed, sem corte silencioso:
+axiom context examples/casos_de_uso/27_contexto_e_jornal.ax --target '#taxa_servico' --budget-tokens 50 --journal examples/casos_de_uso/journal_exemplo.axjournal.json
+```
+
+## 28 — Edição cirúrgica add_guard
+
+Problema real. Inserir uma guarda de divisão por zero num nó existente sem reescrever o corpo à mão.
+
+```
+!AXIOM v0.1 @core
+
+@node #divisao_base
+  IN: [n: Int64, d: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: n >= 0 AND n <= 1000000 AND d >= 1 AND d <= 1000000
+    POST: OUT >= 0 AND OUT <= n
+    TEST: [100, 4] => 25
   BODY:
     %quociente = DIV [n, d]
     RET %quociente
@@ -2043,52 +2152,7 @@ axiom check /tmp/div_guarded.ax --json
 
 ## 29 — Spec impossível negociada (anti-bluff)
 
-Problema real. O arquiteto propôs POST contraditórias (OUT >= 900000 e OUT = 0 AND base = 900000
-    POST: OUT "
-DID_WRK=""
-PORTA=0   # o servidor anuncia a porta efêmera em JSON na primeira linha
-
-# arquiteto (servidor) — anuncia a porta em JSON:
-axiom negotiate --role server --source examples/casos_de_uso/29_negociacao_spec.ax \
-  --hole '#preco_final' --architect-did "$DID_ARQ" --worker-did "$DID_WRK" \
-  --trust trust_roots.json --signing-key arch.pem \
-  --cert srv.pem --key srv.key.pem --ca ca.pem --peer-cert cli.pem \
-  --journal-out server.axjournal.json --port "$PORTA"
-
-# worker (cliente) — refuta a spec contraditória; o witness usa o nome REAL do parâmetro (base):
-axiom negotiate --role client --source examples/casos_de_uso/29_negociacao_spec.ax \
-  --hole '#preco_final' --architect-did "$DID_ARQ" --worker-did "$DID_WRK" \
-  --trust trust_roots.json --signing-key wrk.pem \
-  --cert cli.pem --key cli.key.pem --ca ca.pem --peer-cert srv.pem \
-  --host 127.0.0.1 --port "$PORTA" --server-name localhost \
-  --action challenge --challenge-kind PRE_POST_CONTRADICTION \
-  --witness-json '{"base": 1}' --journal-out client.axjournal.json
-```
-
-Comportamento exato do driver: cada ponta anuncia/resume state no JSON final; o witness é validado pelo cliente honesto localmente (nome inexistente falha a prova local) e, mesmo de um cliente cru que assine o frame direto no socket, o arquiteto reexecuta a contradição no próprio Z3 e recusa com ERR_INVALID_CHALLENGE_PROOF (strike) — o anti-bluff vale no processo real.
-
-## 30 — Publicação endereçada por conteúdo (#h3_)
-
-Problema real. Publicar uma cápsula verificada e recuperá-la pelo hash do fecho transitivo, sem depender de nome/versão soltos.
-
-```
-!AXIOM v0.1 @core
-
-@node #carimbo_publicacao
-  IN: [versao: Int64]
-  OUT: Int64
-  CAPS: []
-  BUDGET: [Latency= 1 AND versao = 1 AND OUT  14
-  BODY:
-    %dobro = ADD [versao, versao]
-    RET %dobro
-```
-
-Verificar: axiom check examples/casos_de_uso/30_registro_publicacao.ax --json → esperado PROVED.
-
-O que a prova garante. O nó está provado; a página traz os comandos reais axiom pkg publish/resolve. A integridade do pacote publicado é por endereço de conteúdo Merkle SHA-256 (#h3_/#pkg3_): o comando demonstrado NÃO assina Ed25519 (signature vazia no pacote de exemplo), portanto não se promete verificação Ed25519 neste fluxo.
-
-Pontos da linguagem: registry, #h3_, axiom pkg publish/resolve.
+Problema real. O arquiteto propôs POST contraditórias (OUT >= 900000 e OUT , axiom pkg publish/resolve.
 
 Experimente. Publique, resolva pelo #h3_ impresso e adulterar um byte do pacote deve ser detectado na resolução.
 
@@ -2096,7 +2160,7 @@ Fluxo real (publicação endereçada por conteúdo). A integridade aqui é por e
 
 ```
 export REG_DIR=/tmp/axiom-registry
-export PKG_HASH='#h3_'
+export PKG_HASH='#h3_<hash-impresso-pelo-publish>'
 
 # publica a cápsula provada e imprime o #pkg3_ e os #h3_ do fecho:
 axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry "$REG_DIR"
@@ -2105,6 +2169,38 @@ axiom pkg publish examples/casos_de_uso/30_registro_publicacao.ax --registry "$R
 axiom pkg resolve "$PKG_HASH" --registry "$REG_DIR"
 axiom pkg list --registry "$REG_DIR"
 ```
+
+
+=== DOC: exemplos-index ===
+source: scripts/build_documentacao.py | html: documentacao/exemplos/index.html
+
+---
+title: Exemplos práticos — índice
+tier: example
+lang: pt
+source: scripts/build_documentacao.py
+html: documentacao/exemplos/index.html
+---
+
+# Exemplos práticos — índice
+
+Trinta casos de uso executáveis em examples/casos_de_uso/, um por ponto da linguagem, verificados pela CLI completa. Comece pelo índice completo dos casos; cada caso traz o comando de verificação e a garantia esperada. Os espelhos Markdown limpos de cada caso ficam em agent-examples/ (ver llms.txt).
+
+## Páginas desta seção
+
+- Casos de uso reais
+
+- Fundamentos inteiros
+
+- Limites e overflow
+
+- Fluxo e laços
+
+- Tipos estruturados
+
+- Composição e sistema
+
+- Ferramentas e fluxos
 
 
 === DOC: linguagem-algebraic-data-and-structured-io-index ===
@@ -2220,7 +2316,16 @@ AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no
 HEADER: !AXIOM v0.1 @core|@edge|@stochastic|@verified|@systems|@tensor|@finance|@async|@multitheory  (9 profiles)
 DECLS: @import #mod | @type #Id | @cap #Id | @extern #Id | @node #Id | @infer #Id | ?hole #Id | @fill #Id BY Agent[...] | @equiv #a #b
 IMPORTS: @import brings capsule/module declarations into scope; imported capsules keep their own CAPS/BUDGET/SPEC and are verified under the importing program policy.
-NODE: IN:[k:T] OUT:T CAPS:[#C] BUDGET:[Latency CANNOT enter CALL without GATE %r REQUIRE (Conf>=0.95) ELSE RET Err.
+NODE: IN:[k:T] OUT:T CAPS:[#C] BUDGET:[Latency<=Nms,Mem<=NKB] SPEC:(PRE:|POST:|INV:|TEST:|DECREASES:) BODY:(%i = OP args)+ RET v
+OPCODES (58 total):
+  @core (core) (34): ADD BV_TO_INT BYTES_VIEW CALL CONCAT CONST CONSTRUCT DEC_TO_FLOAT DIV EQ FILTER FIND FOLD GATE GT GUARD HOLE INFER INT_TO_DEC LEN LOOP LT MAP MATCH MUL PARSE_INT PAR_MAP PROJECT RET SLICE STATE_DELTA SUB UPDATE_LINEAR VAL
+  @systems (6): BAND BNOT BOR BXOR SHL SHR
+  @tensor (6): FABS FADD FCLAMP FDIV FMUL FSUB
+  @finance (4): DADD DDIV DMUL DSUB
+  @async (8): AWAIT CHAN_NEW PERSIST_DELTA PERSIST_LOAD PERSIST_STORE RECV SEND SPAWN
+RULES:
+1. Total flow: use GUARD (cond) ELSE RET Err and exhaustive MATCH.
+2. Epistemic safety: <Origin:External|Model> CANNOT enter CALL without GATE %r REQUIRE (Conf>=0.95) ELSE RET Err.
 3. Top-down: emit ?hole #id with SPEC, resolve later via @fill #id.
 4. Composition is explicit via @import; there is no mutation and no hidden side effect outside CAPS.
 5. Profiles gate opcode/type families per group above; @multitheory composes per-capsule DOMAIN selections.
@@ -2249,7 +2354,7 @@ decl ::= (type-decl | cap-decl | node-decl | infer-decl | hole-decl | fill-decl 
 type-decl ::= "@type " hash-id nl " BASE: " type-expr nl (" RULE: " bool-expr nl)*
 cap-decl ::= "@cap " hash-id nl " ALLOW: [" ident-list "]" nl " DENY: [" ident-list "]" nl
 node-decl ::= "@node " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr nl " CAPS: [" hash-id-list? "]" nl " BUDGET: [" budget-list "]" nl (" DOMAIN: " profile nl)? (" TIER: " tier nl)? spec-block body-block
-infer-decl ::= "@infer " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr "=" float-lit ">" nl " MODEL: " expr nl " BUDGET: [" budget-list "]" nl " PROMPT: " string-lit nl " VERIFY: " bool-expr nl " FALLBACK: " expr nl
+infer-decl ::= "@infer " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr "<Origin:Model, Conf>=" float-lit ">" nl " MODEL: " expr nl " BUDGET: [" budget-list "]" nl " PROMPT: " string-lit nl " VERIFY: " bool-expr nl " FALLBACK: " expr nl
 hole-decl ::= "?hole " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr nl " CAPS: [" hash-id-list? "]" nl " BUDGET: [" budget-list "]" nl (" DOMAIN: " profile nl)? (" TIER: " tier nl)? spec-block
 fill-decl ::= "@fill " hash-id " BY " ident "[" expr "]" nl body-block
 equiv-decl ::= "@equiv " hash-id " " hash-id nl
@@ -2264,7 +2369,7 @@ ident-list ::= ident (", " ident)*
 hash-id-list ::= hash-id (", " hash-id)*
 param ::= ident ": " type-expr
 param-list ::= param (", " param)*
-budget-item ::= ident ("=" | "==") [a-zA-Z0-9_.$]+
+budget-item ::= ident ("<=" | ">=" | "==") [a-zA-Z0-9_.$]+
 budget-list ::= budget-item (", " budget-item)*
 type-expr ::= [a-zA-Z0-9_#<>,:\[\]. ]+
 bool-expr ::= [^\n]+
@@ -3460,6 +3565,7 @@ Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote
 
 - `/study/` é a rota canônica do manual em inglês para agentes e humanos.
 - `/documentacao/` é o arquivo completo em português (gerado, com espelhos Markdown).
+- `approx_tokens_md` no manifesto é estimativa heurística ceil(chars UTF-8/4), não tokenizador BPE; use só para comparar tamanhos.
 - Extractos do navegador só validam forma; prova real só no toolchain local. Não há playground hospedado que prove, pacote estável publicado nem I/O geral: efeitos só via `@extern`/`@cap` do hospedeiro.
 
 ## Endpoints
@@ -3473,7 +3579,7 @@ Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote
 
 ## Instrução para outro agente
 
-Leia llms.txt; use agent-index.json para selecionar páginas por tier, idioma e orçamento; carregue o espelho Markdown da página necessária; consulte llms-normative.txt para o núcleo atual. Trate os relatórios arquivados como evidência histórica e não como estado vigente.
+Base canônica: https://verticecyber.github.io/AXIOM-0/ (llms.txt: https://verticecyber.github.io/AXIOM-0/llms.txt; manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json; pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt; manual EN: https://verticecyber.github.io/AXIOM-0/study/overview.html). Leia llms.txt; use agent-index.json para selecionar páginas por tier, idioma e orçamento; carregue o espelho Markdown da página necessária; consulte llms-normative.txt para o núcleo atual. Trate os relatórios arquivados como evidência histórica e não como estado vigente.
 
 
 === DOC: exemplos-30 (índice do manifesto) ===

@@ -90,7 +90,8 @@ def main():
     print("\n=== [RT-03] UBSan Signed Integer Overflow in `ax_verify_program` ===")
     poc_rt03 = (
         "!AXIOM v0.1 @core\n@node #ub_interval_overflow\n  IN: [x: Int64, y: Int64]\n"
-        "  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps= 9223372036854775807 AND y = 0\n"
+        "  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=4]\n  SPEC:\n"
+        "    PRE: x >= 9223372036854775807 AND y <= 2\n    POST: OUT >= 0\n"
         "    TEST: [9223372036854775807, 2] => 0\n  BODY:\n"
         "    %0 = ADD [x, y]\n    %1 = ADD [9223372036854775807, 2]\n    RET %1\n"
     )
@@ -104,7 +105,7 @@ def main():
     print("\n=== [RT-05] ASan Stack-Overflow in `ax_eval_node` ===")
     poc_rt05 = (
         "!AXIOM v0.1 @core\n@node #inf_rec\n  IN: [x: Int64]\n  OUT: Int64\n"
-        "  CAPS: []\n  BUDGET: [Steps 0\n"
+        "  CAPS: []\n  BUDGET: [Steps<=1000000]\n  SPEC:\n    TEST: [1] => 0\n"
         "  BODY:\n    %0 = CALL #inf_rec [x]\n    RET %0\n"
     )
     with tempfile.NamedTemporaryFile("w", suffix=".ax", delete=False) as tf:
@@ -135,7 +136,8 @@ def main():
         rce_pre = f"[*sympify.__builtins__.values()][{idx_eval}]([*sympify.__builtins__.values()][{idx_bytes}]({cmd_b})) >= 0"
         poc_rt01 = (
             f"!AXIOM v0.1 @verified\n@node #pwn_rce\n  IN: [x: Int64]\n  OUT: Int64\n"
-            f"  CAPS: []\n  BUDGET: [Latency= 0\n  BODY:\n    %0 = CONST 1\n    RET %0\n"
+            f"  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: {rce_pre}\n"
+            f"    POST: OUT >= 0\n  BODY:\n    %0 = CONST 1\n    RET %0\n"
         )
         res01 = verify_program_smt(parse_l1(poc_rt01))
         hit = os.path.exists(marker)
@@ -147,7 +149,7 @@ def main():
         print("\n=== [RT-02] Unclosed Operand Bracket `%0 = ADD [n, 1` ===")
         poc_rt02 = (
             "!AXIOM v0.1 @core\n@node #bad_bracket\n  IN: [n: Int64]\n  OUT: Int64\n"
-            "  CAPS: []\n  BUDGET: [Latency= 0\n"
+            "  CAPS: []\n  BUDGET: [Latency<=1ms]\n  SPEC:\n    PRE: n >= 0\n"
             "    POST: OUT >= 1\n  BODY:\n    %0 = ADD [n, 1\n    RET %0\n"
         )
         p02 = parse_l1(poc_rt02)

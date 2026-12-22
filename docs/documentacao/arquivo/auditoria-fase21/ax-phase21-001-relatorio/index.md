@@ -40,7 +40,12 @@ Suítes legadas migradas de formato (roundtrip/tamper/alpha-equivalence preserva
 
 ## 4. Números brutos (execução desta entrega)
 
-``` Matriz F21 (P0-13/14/15/16/17): Ran 5 tests OK Suíte nova test_phase21_merkle_sec: Ran 15 tests OK Suíte completa (discover -s tests): Ran 242 tests in 89.4s OK (expected failures=15) ``` Base F20 de comparação (veredito R4): 227 testes, 19 expected failures, 1 falha operacional de latência em /mnt/c. Aqui a suíte roda em ext4 nativo do WSL e test_phase3.test_03 passa (8/8 da suíte na Fase 3 em 2,4 s isolada). Paridade nativa conferida nos 4 arquivos do teste da Fase 16 + sintético com string "a b, c": hashes idênticos Python×C e transcode C decodificado pelo Python.
+```
+Matriz F21 (P0-13/14/15/16/17):        Ran 5 tests  OK
+Suíte nova test_phase21_merkle_sec:    Ran 15 tests OK
+Suíte completa (discover -s tests):    Ran 242 tests in 89.4s
+                                       OK (expected failures=15)
+``` Base F20 de comparação (veredito R4): 227 testes, 19 expected failures, 1 falha operacional de latência em /mnt/c. Aqui a suíte roda em ext4 nativo do WSL e test_phase3.test_03 passa (8/8 da suíte na Fase 3 em 2,4 s isolada). Paridade nativa conferida nos 4 arquivos do teste da Fase 16 + sintético com string "a b, c": hashes idênticos Python×C e transcode C decodificado pelo Python.
 
 ## 5. Limitações declaradas (não executado / fora de escopo)
 

@@ -43,7 +43,12 @@ tests/adversarial/test_phase23_backend_parity_suite.py:
 
 ## 4. Números brutos (execução desta entrega)
 
-``` Matriz F23 (P0-18/P0-19/P0-20): Ran 3 tests OK Suíte test_phase23_backend_parity_suite: Ran 6 tests OK (~100s) Suíte completa (discover -s tests): Ran 265 tests OK (expected failures=7) ``` Divergência única documentada: DDIV no Wasm com intermediário a*10^S fora de Int64 mas quociente final dentro (ex.: a=INT64_MAX, b=100, S=2) → Wasm trap (1,1005) conservador; C11/x86_64/oráculo devolvem o valor exato. O harness da suíte exige exatamente esse comportamento nas duas direções.
+```
+Matriz F23 (P0-18/P0-19/P0-20):          Ran 3 tests   OK
+Suíte test_phase23_backend_parity_suite: Ran 6 tests   OK (~100s)
+Suíte completa (discover -s tests):      Ran 265 tests OK
+                                         (expected failures=7)
+``` Divergência única documentada: DDIV no Wasm com intermediário a*10^S fora de Int64 mas quociente final dentro (ex.: a=INT64_MAX, b=100, S=2) → Wasm trap (1,1005) conservador; C11/x86_64/oráculo devolvem o valor exato. O harness da suíte exige exatamente esse comportamento nas duas direções.
 
 ## 5. Limitações declaradas
 

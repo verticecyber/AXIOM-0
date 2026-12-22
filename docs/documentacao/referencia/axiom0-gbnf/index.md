@@ -17,7 +17,7 @@ decl ::= (type-decl | cap-decl | node-decl | infer-decl | hole-decl | fill-decl 
 type-decl ::= "@type " hash-id nl " BASE: " type-expr nl (" RULE: " bool-expr nl)*
 cap-decl ::= "@cap " hash-id nl " ALLOW: [" ident-list "]" nl " DENY: [" ident-list "]" nl
 node-decl ::= "@node " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr nl " CAPS: [" hash-id-list? "]" nl " BUDGET: [" budget-list "]" nl (" DOMAIN: " profile nl)? (" TIER: " tier nl)? spec-block body-block
-infer-decl ::= "@infer " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr "=" float-lit ">" nl " MODEL: " expr nl " BUDGET: [" budget-list "]" nl " PROMPT: " string-lit nl " VERIFY: " bool-expr nl " FALLBACK: " expr nl
+infer-decl ::= "@infer " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr "<Origin:Model, Conf>=" float-lit ">" nl " MODEL: " expr nl " BUDGET: [" budget-list "]" nl " PROMPT: " string-lit nl " VERIFY: " bool-expr nl " FALLBACK: " expr nl
 hole-decl ::= "?hole " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr nl " CAPS: [" hash-id-list? "]" nl " BUDGET: [" budget-list "]" nl (" DOMAIN: " profile nl)? (" TIER: " tier nl)? spec-block
 fill-decl ::= "@fill " hash-id " BY " ident "[" expr "]" nl body-block
 equiv-decl ::= "@equiv " hash-id " " hash-id nl
@@ -32,7 +32,7 @@ ident-list ::= ident (", " ident)*
 hash-id-list ::= hash-id (", " hash-id)*
 param ::= ident ": " type-expr
 param-list ::= param (", " param)*
-budget-item ::= ident ("=" | "==") [a-zA-Z0-9_.$]+
+budget-item ::= ident ("<=" | ">=" | "==") [a-zA-Z0-9_.$]+
 budget-list ::= budget-item (", " budget-item)*
 type-expr ::= [a-zA-Z0-9_#<>,:\[\]. ]+
 bool-expr ::= [^\n]+

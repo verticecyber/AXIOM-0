@@ -73,7 +73,7 @@ Em status.h:
 O consumidor use.c com duas chamadas:
 
 ```
-#include
+#include <stdio.h>
 #include "status.h"
 const char *one(void) { return AX_STATUS(); }
 const char *two(void) { return AX_STATUS(); }

@@ -14,7 +14,10 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks-ax-sec-002a-pocs/rt-03-nat
   IN: [x: Int64, y: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Steps= 9223372036854775807 AND y = 0
+  BUDGET: [Steps<=4]
+  SPEC:
+    PRE: x >= 9223372036854775807 AND y <= 2
+    POST: OUT >= 0
     TEST: [9223372036854775807, 2] => 0
   BODY:
     %0 = ADD [x, y]

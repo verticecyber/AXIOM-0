@@ -21,7 +21,11 @@ Problema real. Somar dois valores de entrada sem estourar o Int64 nem sair da fa
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND a = 0 AND b = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000
+    POST: OUT >= 0 AND OUT <= 2000000
+    TEST: [40, 2] => 42
   BODY:
     %soma = ADD [a, b]
     RET %soma
@@ -46,7 +50,11 @@ Problema real. Calcular um resto (troco, saldo restante) garantindo que nunca se
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= b AND b >= 0 AND a = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= b AND b >= 0 AND a <= 1000000
+    POST: OUT >= 0 AND OUT <= 1000000
+    TEST: [50, 8] => 42
   BODY:
     %resto = SUB [a, b]
     RET %resto
@@ -69,7 +77,11 @@ Problema real. Dividir valores de um relatório sem nunca cair em divisão por z
   IN: [n: Int64, d: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND n = 1 AND d = 0 AND OUT  25
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: n >= 0 AND n <= 1000000 AND d >= 1 AND d <= 1000000
+    POST: OUT >= 0 AND OUT <= n
+    TEST: [100, 4] => 25
     TEST: [7, 2] => 3
   BODY:
     %guard = GUARD (d != 0) ELSE RET 0
@@ -96,7 +108,11 @@ Problema real. Escolher o maior entre dois preços/forças sem desvios condicion
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= -1000 AND a = -1000 AND b = a AND OUT >= b AND OUT  9
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= -1000 AND a <= 1000 AND b >= -1000 AND b <= 1000
+    POST: OUT >= a AND OUT >= b AND OUT <= 1000
+    TEST: [3, 9] => 9
     TEST: [12, 5] => 12
   BODY:
     %gt = GT [a, b]
@@ -125,7 +141,11 @@ Problema real. Normalizar uma entrada externa qualquer para a faixa 0–100 ante
   IN: [x: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= -10000 AND x = 0 AND OUT  42
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: x >= -10000 AND x <= 10000
+    POST: OUT >= 0 AND OUT <= 100
+    TEST: [42] => 42
     TEST: [-7] => 0
     TEST: [250] => 100
   BODY:
@@ -158,7 +178,11 @@ Problema real. Média de duas notas/valores sem transbordar a soma intermediári
   IN: [a: Int64, b: Int64]
   OUT: Int64
   CAPS: []
-  BUDGET: [Latency= 0 AND a = 0 AND b = 0 AND OUT  15
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: a >= 0 AND a <= 1000000 AND b >= 0 AND b <= 1000000
+    POST: OUT >= 0 AND OUT <= 1000000
+    TEST: [10, 20] => 15
   BODY:
     %soma = ADD [a, b]
     %media = DIV [%soma, 2]

@@ -51,10 +51,10 @@ BOUNDARIES:  guards=0/1, gates=0/2, extern=2
 package axiom:capsule@0.8.0;
 
 interface cap-localdb {
-  // @extern #sqlite_read_balance (OP: ReadBalance, ABI: C, OUT: Int64)
-  ax-sqlite-read-balance: func(account-id: s64) -> result;
-  // @extern #sqlite_commit_debit (OP: WriteDebit, ABI: C, OUT: Int64)
-  ax-sqlite-commit-debit: func(account-id: s64, new-balance: s64) -> result;
+  // @extern #sqlite_read_balance (OP: ReadBalance, ABI: C, OUT: Int64<Origin:External>)
+  ax-sqlite-read-balance: func(account-id: s64) -> result<s64, s32>;
+  // @extern #sqlite_commit_debit (OP: WriteDebit, ABI: C, OUT: Int64<Origin:External>)
+  ax-sqlite-commit-debit: func(account-id: s64, new-balance: s64) -> result<s64, s32>;
 }
 
 world axiom-capsule {
@@ -90,9 +90,17 @@ REPAIR_HOLE:
 
   [NATIVE EXEC] Cold build 217.24 ms | Exec 299006 ns | Result=4500
   [GATE SAFETY] Low-confidence (74%) & Prompt-Injection blocked with 0 capability leaks ✓
-  [MERKLE O(1)] Cold=233.55 ms -> Alpha-Equiv Disk Hit=2.416 ms | Mem Hit=2.424 ms ( Auto-Repaired & Native Exec=49950 ✓
+  [MERKLE O(1)] Cold=233.55 ms -> Alpha-Equiv Disk Hit=2.416 ms | Mem Hit=2.424 ms (< 5ms DoD ✓)
+  [FBIP + SIMD] Result=385 | FBIP In-Place=2, CoW=1 ✓
+  [ARENA TRAP]  512B alloc inside 128B BUDGET trapped cleanly (MEM_BUDGET_EXCEEDED, 0 SIGSEGV) ✓
+  [HOLE + OVF]  Swarm @fill inlined natively & 64-bit signed overflow trapped cleanly ✓
+  [LOCAL @infer] LlamaCpp (.gbnf + logprobs) & Ollama HTTP adapters verified end-to-end ✓
+  [CLI E2E]     `axiomc run` executed native binary & emitted !AXIOM-TELEMETRY ✓
+
+  [ASSUME-GUARANTEE] Architect #release_escrow PROVED modularly (12 obligations) before Workers ran; task slice=236 chars ✓
+  [SWARM ZERO-TRUST] 3/3 holes converged in 538.00 ms | Blocked 1 Cap-Attack + 1 SMT-Bug -> Auto-Repaired & Native Exec=49950 ✓
   [AXIOM LENS]       Contract-Only view & Full De-SSA FBIP/Epistemic Heatmap verified ✓
-  [BIDIR LENS EDIT]  Human tightened ensure (v Stale BODY invalidated (#h_4e0def27d8a2 -> #h_00b72b1e4d97) & ?hole emitted ✓
+  [BIDIR LENS EDIT]  Human tightened ensure (v<=25000) -> Stale BODY invalidated (#h_4e0def27d8a2 -> #h_00b72b1e4d97) & ?hole emitted ✓
   [STANDALONE ELF]   `./axiom build -o` produced native ELF (16520 B); direct OS exec -> val=11850 ✓
 
   [WHEEL BUILD] Built axiom0-0.8.0-py3-none-any.whl with bundled C11 runtime + Primer + GBNF ✓
@@ -113,8 +121,14 @@ REPAIR_HOLE:
   [P7 L2 BIDIR]   Lossless L1 -> L2 -> AST round-trip (#h_29232b38bfa6 == #h_29232b38bfa6) + tamper check ✓
   [P7 SCOPED GBNF] Locked regs (%0|%1), granted CAPS only, DENY excluded, pure ?hole CALL disabled ✓
   [P7 QUERY IDX]  Deduplicated alpha-equiv capsules across 3 files -> compact card: #h_dd690ec6d652 | @node #fee_a | IN:[Int64] -> Int64 | CAPS:[none] | TIER:SMT_PROVED | PRE:x >= 0 POST:OUT >= 0 ✓
-  [P7 MCP HOT]    8 tools + 2 resources | Warm check=0.045ms, Warm C11 run=0.976ms (, symbol hygiene, L0 round-trip & scoped GBNF ✓
-  [P8 FFI TAINT]  Blocked DENY op, missing CAPS, and transitive  smuggling into @extern ✓
+  [P7 MCP HOT]    8 tools + 2 resources | Warm check=0.045ms, Warm C11 run=0.976ms (< 5ms DoD ✓), 0 state leakage ✓
+  [P7 MCP STDIO]  Dual transport (newline JSON-RPC + Content-Length framing) verified ✓
+  [P7 LSP LIVE]   publishDiagnostics (!AXIOM-DELTA), hover (#h_... card), codeAction (REPAIR_HOLE) & live clear ✓
+  [P7 EVALS]      10/10 Slop Capture: AXIOM-0=100.0% vs Rust=20.0% vs Python=0.0% | pass@2=100.0% | C11=100.0% ✓
+  [P7 LAUNCH]     Verified v0.1.0-alpha checklist, MkDocs DX/Evals pages & CI workflow gates ✓
+
+  [P8 FFI PARSER] @extern LL(1), mandatory <Origin:External>, symbol hygiene, L0 round-trip & scoped GBNF ✓
+  [P8 FFI TAINT]  Blocked DENY op, missing CAPS, and transitive <Origin:External> smuggling into @extern ✓
   [P8 FFI SMT]    Gated @extern mathematically PROVED; loose GATE bound caught with exact SMT WITNESS ✓
   [P8 C11 SQLITE] Real SQLite 3 FFI (50000->45800), corrupted row (-500) gated, ASan/UBSan clean ✓
   [P8 WASM/WIT]   Valid W3C Wasm 1.0 (547 B), 2 cap imports, WAT & WASI Component Model .wit ✓
