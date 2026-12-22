@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 177,
-    "documentacao": 231,
+    "archive": 178,
+    "documentacao": 232,
     "example": 37,
     "examples": 30,
     "normative": 42,
     "reference": 18,
     "study": 13,
-    "total": 274
+    "total": 275
   },
   "documents": [
     {
@@ -2723,8 +2723,8 @@
       "title": "AX-PHASE37-000 — Inventário da Fase 37"
     },
     {
-      "approx_tokens_md": 1268,
-      "bytes_md": 5203,
+      "approx_tokens_md": 1650,
+      "bytes_md": 6769,
       "headings": [
         "# AX-PHASE37-001 — Entrega do modo de leitura para agentes",
         "## Veredito de implementação",
@@ -2733,17 +2733,36 @@
         "## Revisão adversarial feita durante a implementação",
         "## Validação e números brutos",
         "## Limites",
-        "## Estado final requerido"
+        "## Estado final requerido",
+        "## Rodada corretiva (BF37-PEER-01/02, veredito R1 arquivado)"
       ],
       "html_path": "documentacao/arquivo/auditoria-fase37/ax-phase37-001-relatorio/index.html",
       "id": "arquivo-auditoria-fase37-ax-phase37-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase37/ax-phase37-001-relatorio/index.md",
-      "sha256_md": "7652de976a191d9cbcba4689caff4faec990e87498d1ad58c960ae30be0cf2f8",
+      "sha256_md": "7305cef20936b3f147a77b6327d3828b77b505105c589eb7f0682c3e7cd53e01",
       "source_repo_path": "docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "AX-PHASE37-001 — Entrega do modo de leitura para agentes"
+    },
+    {
+      "approx_tokens_md": 762,
+      "bytes_md": 3124,
+      "headings": [
+        "# Veredito peer — Fase 37 (AX-AGENT-MODE), rodada 1",
+        "## Bloqueadores",
+        "## Números reexecutados"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase37/ax-phase37-002-veredito-peer-r1/index.html",
+      "id": "arquivo-auditoria-fase37-ax-phase37-002-veredito-peer-r1-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase37/ax-phase37-002-veredito-peer-r1/index.md",
+      "sha256_md": "22df085ffdad25e54994ec0330831826524f9a334f3553426a86833e0b7f4705",
+      "source_repo_path": "docs/project/auditoria-fase37/AX-PHASE37-002_VEREDITO_PEER_R1.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "Veredito peer — Fase 37 (AX-AGENT-MODE), rodada 1"
     },
     {
       "approx_tokens_md": 2461,
@@ -3003,8 +3022,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções"
     },
     {
-      "approx_tokens_md": 8486,
-      "bytes_md": 34707,
+      "approx_tokens_md": 8519,
+      "bytes_md": 34843,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3012,7 +3031,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "010d3089036e25bc770466199858b46a9884696a51032856a598abeae4c14c96",
+      "sha256_md": "498e2c9a8cf4311739b2e8ab259fdb868cea5bf08f5d4f2b05c45445fa59417b",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -3632,7 +3651,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "22310b0a368d6b243a82d18e9c4eeff652e28382a205cc38f50465fad3ac3352",
+      "sha256_md": "a247daca75f4d9f3cdb31df1034a40851595d0ebd52da36897c67cd15cb8b842",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",

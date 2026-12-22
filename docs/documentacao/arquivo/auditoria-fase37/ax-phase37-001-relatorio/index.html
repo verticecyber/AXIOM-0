@@ -16,7 +16,7 @@
         <link rel="prev" href="../ax-phase37-000-inventario/">
       
       
-        <link rel="next" href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/">
+        <link rel="next" href="../ax-phase37-002-veredito-peer-r1/">
       
       
         
@@ -3360,6 +3360,8 @@
       
         
           
+        
+      
         
       
         
@@ -7545,10 +7547,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rodada-corretiva-bf37-peer-0102-veredito-r1-arquivado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada corretiva (BF37-PEER-01/02, veredito R1 arquivado)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase37-002-veredito-peer-r1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Veredito peer — Fase 37 (AX-AGENT-MODE), rodada 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -8000,6 +8041,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rodada-corretiva-bf37-peer-0102-veredito-r1-arquivado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada corretiva (BF37-PEER-01/02, veredito R1 arquivado)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8071,6 +8123,13 @@
 <p>A reauditoria independente ainda está pendente. Não validei um deploy remoto do GitHub Pages, leitura direta do clipboard do sistema operacional, nem comportamento em todos os navegadores/tecnologias assistivas. A observação visual local e os testes automatizados não substituem essa reauditoria.</p>
 <h2 id="estado-final-requerido">Estado final requerido<a class="headerlink" href="#estado-final-requerido" title="Permanent link">&para;</a></h2>
 <p><strong>Fase 37: <code>READY_FOR_REAUDIT</code>.</strong> <code>CLOSED_VERIFIED</code> permanece vedado até reauditoria independente. Nenhuma fase posterior foi promovida por esta entrega.</p>
+<h2 id="rodada-corretiva-bf37-peer-0102-veredito-r1-arquivado">Rodada corretiva (BF37-PEER-01/02, veredito R1 arquivado)<a class="headerlink" href="#rodada-corretiva-bf37-peer-0102-veredito-r1-arquivado" title="Permanent link">&para;</a></h2>
+<p>A re-auditoria peer R1 sobre <code>6d6278c7</code> <strong>reprovou</strong> a rodada com dois bloqueadores, ambos reproduzidos e corrigidos nesta rodada corretiva sobre o <code>origin/main</code> então atual (<code>4d3bdf79</code> público + entrega F37, ancestralidade conferida):</p>
+<ul>
+<li><strong>BF37-PEER-01 (builder não-idempotente):</strong> <code>generate_study_mirrors</code> removia o <code>&lt;link rel="alternate"&gt;</code> anterior, mas não o <code>&lt;link rel="stylesheet" ...agent-mode.css&gt;</code> — cada build acumulava mais um link por página de estudo (40 commitados × 13 páginas). Correção: a regex de remoção anterior agora cobre também o stylesheet (e nav/script já eram removidos); regeneração deixa <strong>exatamente 1</strong> link de CSS, 1 alternate, 1 nav e 1 script por página. Contraprovas permanentes: <code>test_study_pages_carry_exactly_one_agent_injection</code> (contagens exatas) e <code>test_builder_twice_leaves_tree_clean</code> (duas execuções do builder sobre a árvore commitada exigindo snapshot idêntico — zero drift).</li>
+<li><strong>BF37-PEER-02 (sitemap lastmod):</strong> o <code>&lt;lastmod&gt;</code> de <code>comece/visao-geral/</code> vinha do commit que tocou a fonte, posterior ao build do executor — o gate F26 falhava sobre clone limpo do HEAD publicado. Correção: regeneração já sobre a base publicada (o commit corretivo carrega o sitemap com a data do último toque real da fonte); travado ao reexecutar a suíte completa sobre o HEAD final (gate F26 verde em clone limpo é o critério da re-auditoria).</li>
+</ul>
+<p>Veredito integral arquivado em <code>AX-PHASE37-002_VEREDITO_PEER_R1.md</code>. A fase permanece <code>READY_FOR_REAUDIT</code> sobre o novo HEAD corretivo; <code>CLOSED_VERIFIED</code> vedado até re-auditoria independente; Fase 38 PLANNED.</p>
 
 
 
@@ -8123,13 +8182,13 @@
         
         
           
-          <a href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções">
+          <a href="../ax-phase37-002-veredito-peer-r1/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Veredito peer — Fase 37 (AX-AGENT-MODE), rodada 1">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções
+                Veredito peer — Fase 37 (AX-AGENT-MODE), rodada 1
               </div>
             </div>
             <div class="md-footer__button md-icon">

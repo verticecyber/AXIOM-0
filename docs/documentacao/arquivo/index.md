@@ -214,6 +214,7 @@ Status atual: Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT (ledger
 | Prompt de validação — Fase 36 (AX-SITE-TRUTH-AND-AI-FIRST) | evidência | docs/project/auditoria-fase36/PROMPT_VALIDACAO_F36.md |
 | AX-PHASE37-000 — Inventário da Fase 37 | evidência | docs/project/auditoria-fase37/AX-PHASE37-000_INVENTARIO.md |
 | AX-PHASE37-001 — Entrega do modo de leitura para agentes | evidência | docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md |
+| Veredito peer — Fase 37 (AX-AGENT-MODE), rodada 1 | evidência | docs/project/auditoria-fase37/AX-PHASE37-002_VEREDITO_PEER_R1.md |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md |
