@@ -374,7 +374,7 @@ Governado por AX-ADR-002, este ciclo permanece CONGELADO até que o núcleo (Fas
 **Base de planejamento:** `2acad717e4500b7444ebfafc3d9fae61506c3738`.
 
 - **Fase 37:** `CLOSED_VERIFIED` no HEAD auditado indicado acima. Esse parecer é o registro histórico da fase.
-- **Rodada de refinamento FUBU do site:** `READY_FOR_REAUDIT` sobre `2acad717`. Evidência em `docs/project/auditoria-fase37/AX-PHASE37-005_REFINO_FUBU.md`. O parecer dessa rodada informa o aceite de adoção da F38.
+- **Rodada de refinamento FUBU do site:** `CLOSED_VERIFIED` sobre `2acad717`, após parecer peer R1 aprovado sem bloqueadores e fechamento autorizado pelo dono. Parecer em `docs/project/auditoria-fase37/AX-PHASE37-006_VEREDITO_PEER_REFINO_FUBU_R1.md`. A inspeção visual, o clipboard direto e a suíte no pin do Quickstart ficaram fora da execução independente.
 - **Fase 38:** `PLANNED`, próxima fase da sequência. A abertura depende de decisão do dono, HEAD de partida e critérios de aceite registrados. Os estados publicados seguem o ledger de `REMEDIATION_STATUS_v0.9.0-alpha.md`.
 
 ### Meta da v1
