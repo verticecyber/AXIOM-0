@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Desconto progressivo em dois níveis</title><link rel="alternate" type="text/markdown" href="../14-14_desconto_progressivo.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="../14-14_desconto_progressivo.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../14-14_desconto_progressivo.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>Desconto progressivo em dois níveis</h1><pre><code>!AXIOM v0.1 @core
+
+@node #desconto_progressivo
+  IN: [total: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB]
+  SPEC:
+    PRE: total &gt;= 0 AND total &lt;= 1000000
+    POST: OUT &gt;= 0 AND OUT &lt;= total
+    TEST: [100] =&gt; 100
+    TEST: [1000] =&gt; 900
+    TEST: [10000] =&gt; 8000
+  BODY:
+    %desc10 = DIV [total, 10]
+    %desc20 = DIV [total, 5]
+    %extra = SUB [%desc20, %desc10]
+    %ge500 = GT [total, 499]
+    %ge5000 = GT [total, 4999]
+    %d1 = MUL [%desc10, %ge500]
+    %d2 = MUL [%extra, %ge5000]
+    %parcial = SUB [total, %d1]
+    %out = SUB [%parcial, %d2]
+    RET %out
+</code></pre></main><script src="../../agent-mode.js" defer></script>
+</body></html>

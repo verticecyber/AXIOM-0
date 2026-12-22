@@ -1,0 +1,21 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Soma 1..n com laço provado</title><link rel="alternate" type="text/markdown" href="../15-15_soma_ate_n.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="../15-15_soma_ate_n.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../15-15_soma_ate_n.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>Soma 1..n com laço provado</h1><pre><code>!AXIOM v0.1 @core
+
+@node #soma_ate_n
+  IN: [n: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps&lt;=50, Latency&lt;=5ms, Mem&lt;=4KB]
+  SPEC:
+    PRE: n &gt;= 0 AND n &lt;= 50
+    POST: OUT &gt;= 0
+    INV: acc &gt;= 0 AND acc &lt;= i * 50 AND i &gt;= 0 AND i &lt;= n
+    DECREASES: n - i
+    TEST: [10] =&gt; 55
+  BODY:
+    %soma = LOOP [i: 0, acc: 0] WHILE (i &lt; n) STEP [i: i + 1, acc: acc + i + 1] YIELD acc
+    RET %soma
+</code></pre></main><script src="../../agent-mode.js" defer></script>
+</body></html>

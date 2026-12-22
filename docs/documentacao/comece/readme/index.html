@@ -55,7 +55,9 @@
 
     
     
-  </head>
+    <link rel="alternate" type="text/markdown" href="index.md" title="Agent / Markdown version">
+<link rel="stylesheet" href="../../agent-mode.css">
+</head>
   
   
     
@@ -66,6 +68,8 @@
     
     
     <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey">
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="index.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="index.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav>
+
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -357,7 +361,7 @@
   <span class="md-ellipsis">
     
   
-    AXIOM-0 (0.9.0-alpha Research Preview)
+    Intent as contract.Proof as compiler.
   
 
     
@@ -3531,6 +3535,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -7548,6 +7556,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase37/ax-phase37-000-inventario/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE37-000 — Inventário da Fase 37
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase37/ax-phase37-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE37-001 — Entrega do modo de leitura para agentes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -8066,7 +8130,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/README.md" rel="noopener">Fonte: <code>README.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/README.md" rel="noopener">Fonte: <code>README.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <p align="center">
   <img src="../../assets/banner.svg" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
@@ -8272,7 +8336,12 @@ have verified.</p>
 <tr>
 <td style="text-align: left;">36 · AX-SITE-TRUTH-AND-AI-FIRST</td>
 <td style="text-align: left;">Single truth on the live site, AI-only surface, post-F35 hardening</td>
-<td style="text-align: left;">✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD <code>87422bc9f3132019be34397a1f5dee6047ceef29</code> (corrective round on <code>946dd438</code>; R1 PoC found 446 broken status-bar hrefs, fixed by deriving bar depth from the output URL and locked by a full-site href resolver — peer independently resolved 52,976 internal hrefs, zero broken): the generated site no longer ships 223 broken <code>raw/master</code> view links or the <code>releases/latest</code> fetch (source override without <code>data-md-component="source"</code>); the 6.2KB status wall per page is replaced by a compact one-line status/provenance bar (full ledger only on the status page); search tokenizes <code>_</code>/<code>#</code> correctly and the index shrank from 3.95MB to ~2.5MB; <code>.ax</code> blocks get an embedded Pygments lexer with byte-for-byte text parity; status badges, light+dark palette, mobile-safe tables/code, exactly one <code>&lt;h1&gt;</code> per page; the long-standing live surfaces (<code>docs/study/status.html</code>, <code>docs/llms.txt</code>, root <code>llms.txt</code>, <code>AGENTS.md</code>) now tell the same truth, and the build emits an AI-only <code>llms.txt</code>. Post-F35 honesty pass: cases 08/12/27/29/30 corrected (real journal hashes, real witness parameter, Merkle-only integrity claim, no fixed solver witness), <code>axiom run</code> on unproved modules fails typed (rc=1, no traceback), overflow-domain notes and a proved <code>OUT == x</code> channel post. Zero new dependencies (<code>requirements.lock</code> untouched). Acceptance locked by the dedicated Phase 36 suite; R2 re-executed suites 165 OK and make test 478 + 345 OK on <code>87422bc9</code>. Declared limit: GitHub Pages deploy not verified (the generated tree is byte-verified). See docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md. Phase 37 remains PLANNED.</td>
+<td style="text-align: left;">✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD <code>87422bc9f3132019be34397a1f5dee6047ceef29</code> (corrective round on <code>946dd438</code>; R1 PoC found 446 broken status-bar hrefs, fixed by deriving bar depth from the output URL and locked by a full-site href resolver — peer independently resolved 52,976 internal hrefs, zero broken): the generated site no longer ships 223 broken <code>raw/master</code> view links or the <code>releases/latest</code> fetch (source override without <code>data-md-component="source"</code>); the 6.2KB status wall per page is replaced by a compact one-line status/provenance bar (full ledger only on the status page); search tokenizes <code>_</code>/<code>#</code> correctly and the index shrank from 3.95MB to ~2.5MB; <code>.ax</code> blocks get an embedded Pygments lexer with byte-for-byte text parity; status badges, light+dark palette, mobile-safe tables/code, exactly one <code>&lt;h1&gt;</code> per page; the long-standing live surfaces (<code>docs/study/status.html</code>, <code>docs/llms.txt</code>, root <code>llms.txt</code>, <code>AGENTS.md</code>) now tell the same truth, and the build emits an AI-only <code>llms.txt</code>. Post-F35 honesty pass: cases 08/12/27/29/30 corrected (real journal hashes, real witness parameter, Merkle-only integrity claim, no fixed solver witness), <code>axiom run</code> on unproved modules fails typed (rc=1, no traceback), overflow-domain notes and a proved <code>OUT == x</code> channel post. Zero new dependencies (<code>requirements.lock</code> untouched). Acceptance locked by the dedicated Phase 36 suite; R2 re-executed suites 165 OK and make test 478 + 345 OK on <code>87422bc9</code>. Declared limit: GitHub Pages deploy not verified (the generated tree is byte-verified). See docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md. Phase 37 is READY_FOR_REAUDIT; independent re-audit is pending.</td>
+</tr>
+<tr>
+<td style="text-align: left;">37 · AX-AGENT-MODE</td>
+<td style="text-align: left;">Agent-first documentation surfaces and clean Markdown mirrors</td>
+<td style="text-align: left;">READY_FOR_REAUDIT — implementation and local gates delivered; independent re-audit pending; CLOSED_VERIFIED vedado.</td>
 </tr>
 </tbody>
 </table>
@@ -8436,7 +8505,7 @@ were reproduced, fixed and peer-re-validated on <code>8382273</code>/<code>cf260
 (tier fidelity, fuzz property, first contact, diagnostics) are
 planned and amended in <code>946eee5</code>/<code>ccced89</code>/<code>9b09cc2</code>; Phase 26 opened
 2026-12-15 after owner approval; Phases 26–36 are now
-<code>CLOSED_VERIFIED</code>; Phase 37 remains <code>PLANNED</code>.
+<code>CLOSED_VERIFIED</code>; Phase 37 is <code>READY_FOR_REAUDIT</code>; independent re-audit is pending.
 Declared caveats from the verdict: one operational latency
 failure in <code>test_phase3_suite.test_03</code> on WSL <code>/mnt/c</code> (5.78ms against
 a 5.0ms ceiling, declared as-is), Drive zip/patch
@@ -8572,5 +8641,6 @@ at your option.</p>
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
-  </body>
+  <script src="../../agent-mode.js" defer></script>
+</body>
 </html>

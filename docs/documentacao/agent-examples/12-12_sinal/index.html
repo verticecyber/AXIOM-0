@@ -1,0 +1,23 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sinal em três vias (-1, 0, 1)</title><link rel="alternate" type="text/markdown" href="../12-12_sinal.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="../12-12_sinal.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../12-12_sinal.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>Sinal em três vias (-1, 0, 1)</h1><pre><code>!AXIOM v0.1 @core
+
+@node #sinal
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB]
+  SPEC:
+    PRE: x &gt;= -1000000 AND x &lt;= 1000000
+    POST: OUT &gt;= -1 AND OUT &lt;= 1
+    TEST: [-5] =&gt; -1
+    TEST: [0] =&gt; 0
+    TEST: [9] =&gt; 1
+  BODY:
+    %pos = GT [x, 0]
+    %neg = LT [x, 0]
+    %out = SUB [%pos, %neg]
+    RET %out
+</code></pre></main><script src="../../agent-mode.js" defer></script>
+</body></html>

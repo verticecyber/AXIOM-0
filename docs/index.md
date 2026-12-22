@@ -1,40 +1,68 @@
-# AXIOM-0 (`0.9.0-alpha` Research Preview)
+---
+title: Intent as contract.Proof as compiler.
+tier: normative
+lang: en
+source: docs/index.html
+html: index.html
+---
 
-**Intent as Contract. Proof as Compiler.**
+Research preview · v0.9.0-alpha
 
-AXIOM-0 is an AI-native programming language and verifiable inter-agent
-protocol: the model declares a contract first — preconditions,
-postconditions, effects, capabilities — and a bit-precise verifier
-(Z3 QF_BV) decides whether the capsule honors it. FUBU — For Us, By Us:
-a language whose client is the AI.
+# Intent as contract.Proof as compiler.
 
-> **Status, without makeup.** An earlier internal baseline was
-> quarantined after an external red-team audit. Phases 17–19 are
-> `CLOSED_VERIFIED` — Phase 20 (taint & capabilities) closed by
-> external re-audit approval of Round 4 on commit `c89b6b7`
-> (2026-12-13), after Rounds 1–3 were rejected (19 + 25 + 3
-> bypasses). Phase 21 is released and not yet started. Declared
-> caveats: one operational cache-latency test failure on WSL `/mnt/c`,
-> CI workflows not yet activated, Drive lineage not verifiable from
-> the clone. Words like "zero-trust"
-> return only with evidence. Single source of truth:
-> `REMEDIATION_STATUS_v0.9.0-alpha.md` in the repository root.
+AXIOM-0 is a small language for the boundary between a model and a host. Capsules carry a contract, a verifier accepts or rejects them, and effects exist only as named capabilities.
 
-## Start here
+      [Start the manual](https://verticecyber.github.io/AXIOM-0/study/overview.html)
+      [See the study path](#study)
+      [30 executable examples](documentacao/exemplos/00-indice/)
 
-- [Quickstart](quickstart.md) — clone, install, check and run a capsule
-- [ISA & Grammar](isa-reference.md) — capsule format and instruction set
-- [Security & Remediation Status](security.md) — threat model and gates
-- [MCP, LSP & Query](mcp-lsp-query.md) — the agent interface
+  [01 ## Proof PROVED is a bit-vector fact under a satisfiable precondition. Weaker checks do not borrow the word.](https://verticecyber.github.io/AXIOM-0/study/proof.html)[02 ## Taint Origin rides with the value. A helper, a record, or a channel does not wash it off.](https://verticecyber.github.io/AXIOM-0/study/taint.html)[03 ## Effects A capability is a policy the operator signed. The capsule does not grant itself one.](https://verticecyber.github.io/AXIOM-0/study/effects.html)[04 ## Abstention Unknown is a result. A plain integer output cannot smuggle Escalated.](https://verticecyber.github.io/AXIOM-0/study/abstention.html)
 
-## Complete documentation
+## Study path
 
-The full project archive — master plan, governance, language reference,
-paper, manifesto, phase reports, adversarial audit and re-audit
-prompts — lives in [Project Documentation](project/README.md).
-The executable plan for this site and the playground is the
-[Site + Playground Blueprint](project/SITE_BLUEPRINT.md).
+Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course.
 
-Normative semantics and explicit `0.9.x` out-of-scope boundaries:
-`spec/SPEC_v0.9_Semantic_Draft.md` in the repository. For agents:
-`AGENTS.md` and `llms.txt` in the repository root.
+### Start
+- What AXIOM-0 is4 min
+- Status3 min
+- Quickstart3 min
+
+### Language
+- Anatomy of a capsule6 min
+- Contracts5 min
+
+### Proof
+- What PROVED means6 min
+
+### Trust
+- Taint7 min
+- Capabilities5 min
+- Abstention4 min
+
+### Machine
+- Backends4 min
+- Agents4 min
+
+### Project
+- How a phase closes4 min
+- Limits of 0.9.x3 min
+
+## A capsule, not a proof
+
+Delete the postcondition, or write a precondition that cannot be true. The page will say the shape is broken. It will never print PROVED. That word belongs to axiom check.
+
+        increment.axSTRUCTURE ONLY
+        !AXIOM v0.1 @verified
+@node #increment
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=16]
+  SPEC:
+    PRE: x >= 0 AND x < 1000000
+    POST: OUT == x + 1
+  BODY:
+    %next = ADD [x, 1]
+    RET %next
+
+          Check structure

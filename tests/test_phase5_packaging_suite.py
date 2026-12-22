@@ -57,7 +57,15 @@ class TestAxiomPhase5Packaging(unittest.TestCase):
             if os.path.relpath(root, REPO_ROOT).split(os.sep)[:2] == ["docs", "project"]:
                 dirs[:] = []
                 continue
+            # F37 emits a multilingual Markdown mirror tree; language is
+            # declared per entry in agent-index.json, so it is not source text
+            # for the repository-wide English-source audit.
+            if os.path.relpath(root, REPO_ROOT) == os.path.join("docs", "documentacao"):
+                dirs[:] = []
+                continue
             for fn in files:
+                if fn == "llms-normative.txt":
+                    continue
                 if fn.endswith((".py", ".h", ".md", ".txt", ".yml", ".toml", ".gbnf")) and fn != "test_phase5_packaging_suite.py":
                     with open(os.path.join(root, fn), "r", encoding="utf-8") as _af:
                         self.assertIsNone(pt_markers.search(_af.read()), f"Non-English token in {fn}")

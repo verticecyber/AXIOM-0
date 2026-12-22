@@ -1,0 +1,301 @@
+import hashlib
+import importlib.util
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+import urllib.parse
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DOCS = ROOT / "docs"
+SITE = DOCS / "documentacao"
+PAGE_BASE = "https://verticecyber.github.io/AXIOM-0"
+
+
+class TestPhase37AgentMode(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.index = json.loads((DOCS / "agent-index.json").read_text(encoding="utf-8"))
+        cls.entries = cls.index["documents"]
+
+    def test_phase37_status_is_synchronized_across_live_surfaces(self):
+        plan_files = list((ROOT / "docs" / "project").glob("01_Planejamento_e_Roadmap/AX-PLAN-001*.md"))
+        self.assertEqual(len(plan_files), 1)
+        plan = plan_files[0].read_text(encoding="utf-8")
+        self.assertIn("## Fase 37: AX-AGENT-MODE", plan)
+        plan_tail = plan.split("## Fase 37: AX-AGENT-MODE", 1)[1]
+        self.assertIn("READY_FOR_REAUDIT", plan_tail)
+        surfaces = [
+            ROOT / "README.md",
+            ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md",
+            ROOT / "docs" / "project" / "SITE_BLUEPRINT.md",
+            ROOT / "docs" / "project" / "00_Governanca_e_Auditoria" / "AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md",
+            DOCS / "study" / "status.html",
+            DOCS / "llms.txt",
+            ROOT / "llms.txt",
+        ]
+        for path in surfaces:
+            self.assertIn("READY_FOR_REAUDIT", path.read_text(encoding="utf-8"), str(path))
+
+    def test_manifest_schema_paths_hashes_and_counts(self):
+        self.assertEqual(self.index["schema_version"], 1)
+        self.assertEqual(self.index["metadata"]["project"], "AXIOM-0")
+        self.assertEqual(self.index["metadata"]["phase_status"]["37"], "READY_FOR_REAUDIT")
+        self.assertEqual(len(self.entries), self.index["counts"]["total"])
+        self.assertEqual(len([e for e in self.entries if e["surface"] == "examples"]), 30)
+        self.assertEqual(len({e["md_path"] for e in self.entries if e["surface"] == "examples"}), 30)
+        for entry in self.entries:
+            for field in ("id", "title", "surface", "tier", "lang", "html_path",
+                          "md_path", "source_repo_path", "bytes_md",
+                          "approx_tokens_md", "sha256_md", "headings"):
+                self.assertIn(field, entry, entry.get("id"))
+            self.assertIn(entry["surface"], ("study", "documentacao", "examples"))
+            self.assertIn(entry["tier"], ("normative", "reference", "example", "archive"))
+            self.assertIn(entry["lang"], ("en", "pt"))
+            self.assertFalse(entry["html_path"].startswith("/"), entry["id"])
+            self.assertFalse(entry["md_path"].startswith("/"), entry["id"])
+            md = DOCS / entry["md_path"]
+            html = DOCS / entry["html_path"]
+            self.assertTrue(md.is_file(), entry["id"])
+            self.assertTrue(html.is_file(), entry["id"])
+            self.assertTrue((ROOT / entry["source_repo_path"]).is_file(), entry["id"])
+            data = md.read_bytes()
+            self.assertEqual(len(data), entry["bytes_md"], entry["id"])
+            self.assertEqual(hashlib.sha256(data).hexdigest(), entry["sha256_md"], entry["id"])
+            self.assertEqual(entry["approx_tokens_md"],
+                             (len(data.decode("utf-8")) + 3) // 4, entry["id"])
+        self.assertEqual(self.index["counts"]["examples"], 30)
+        self.assertGreater(self.index["counts"]["archive"], 0)
+        self.assertGreater(self.index["counts"]["reference"], 0)
+
+    def test_every_content_page_has_a_resolving_markdown_alternate(self):
+        pages = [DOCS / "index.html"]
+        pages.extend(p for p in SITE.rglob("*.html") if p.name != "404.html")
+        # study/index.html is a meta-refresh redirect to overview.html, not content.
+        pages.extend(p for p in (DOCS / "study").glob("*.html")
+                      if p.name != "index.html")
+        checked = 0
+        for page in sorted(pages):
+            text = page.read_text(encoding="utf-8")
+            match = re.search(
+                r'<link rel="alternate" type="text/markdown" href="([^"]+)"',
+                text)
+            self.assertIsNotNone(match, str(page))
+            self.assertIn('class="agent-mode"', text, str(page))
+            self.assertIn("aria-label=", text, str(page))
+            self.assertIn("name=\"viewport\"", text, str(page))
+            href = urllib.parse.urlparse(match.group(1))
+            self.assertFalse(href.scheme or href.netloc, str(page))
+            target = (page.parent / urllib.parse.unquote(href.path)).resolve()
+            self.assertTrue(target.is_file(), f"{page}: alternate missing {target}")
+            checked += 1
+            for css_href in re.findall(r"<link rel=\"stylesheet\" href=\"([^\"]*agent-mode\.css)\"", text):
+                css_url = urllib.parse.urlparse(css_href)
+                self.assertFalse(css_url.scheme or css_url.netloc, str(page))
+                css_target = (page.parent / urllib.parse.unquote(css_url.path)).resolve()
+                self.assertTrue(css_target.is_file(), f"{page}: agent stylesheet missing {css_target}")
+        self.assertEqual(checked, len(pages))
+        self.assertGreaterEqual(checked, 250)
+
+    def test_manifest_and_markdown_internal_links_resolve(self):
+        checked = 0
+        broken = []
+        fence = chr(96) * 3
+        for entry in self.entries:
+            md = DOCS / entry["md_path"]
+            in_fence = False
+            for line in md.read_text(encoding="utf-8").splitlines():
+                if line.lstrip().startswith(fence):
+                    in_fence = not in_fence
+                    continue
+                if in_fence:
+                    continue
+                line = re.sub(chr(96) + r"+.*?" + chr(96) + r"+", "", line)
+                for match in re.finditer(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+[^)]*)?\)", line):
+                    raw = match.group(1).strip("<>")
+                    parsed = urllib.parse.urlsplit(raw)
+                    if not parsed.path:
+                        continue
+                    if "/" not in parsed.path and not pathlib.PurePosixPath(parsed.path).suffix:
+                        continue
+                    if parsed.scheme or parsed.netloc:
+                        if parsed.netloc == "verticecyber.github.io" and parsed.path.startswith("/AXIOM-0/"):
+                            rel = urllib.parse.unquote(parsed.path[len("/AXIOM-0/"):])
+                            target = DOCS / rel
+                        else:
+                            continue
+                    else:
+                        target = (md.parent / urllib.parse.unquote(parsed.path)).resolve()
+                    checked += 1
+                    candidates = [target]
+                    if target.is_dir():
+                        candidates.extend((target / "index.md", target / "index.html"))
+                    elif not target.suffix:
+                        candidates.extend((target.with_suffix(".md"), target.with_suffix(".html"),
+                                           target / "index.md", target / "index.html"))
+                    if not any(candidate.is_file() for candidate in candidates):
+                        broken.append((str(md.relative_to(ROOT)), raw))
+        self.assertGreaterEqual(checked, 35)
+        self.assertEqual(broken, [], f"broken Markdown links: {broken[:12]}")
+
+    def test_router_copies_identical_and_all_pages_urls_exist(self):
+        copies = [ROOT / "llms.txt", DOCS / "llms.txt", SITE / "llms.txt"]
+        self.assertEqual(copies[0].read_bytes(), copies[1].read_bytes())
+        self.assertEqual(copies[1].read_bytes(), copies[2].read_bytes())
+        text = copies[0].read_text(encoding="utf-8")
+        for target in ("agent-index.json", "llms-normative.txt",
+                       "https://verticecyber.github.io/AXIOM-0/study/overview.md",
+                       "documentacao/llms.txt", "axiom negotiate"):
+            self.assertIn(target, text)
+        page_urls = re.findall(
+            r"https://verticecyber\.github\.io/AXIOM-0/[^\s;]+", text)
+        checked = 0
+        broken = []
+        for url in page_urls:
+            url = url.rstrip(".,")
+            parsed = urllib.parse.urlsplit(url)
+            rel = urllib.parse.unquote(parsed.path.removeprefix("/AXIOM-0/"))
+            target = DOCS / rel
+            if target.is_dir() or parsed.path.endswith("/"):
+                exists = (target / "index.html").is_file() or (target / "index.md").is_file()
+            else:
+                exists = target.is_file()
+            checked += 1
+            if not exists:
+                broken.append(url)
+        self.assertGreaterEqual(checked, 36)
+        self.assertEqual(broken, [], f"unserved Pages URLs: {broken[:10]}")
+
+    def test_generated_text_has_no_html_chrome(self):
+        banned = (b"<nav", b"<header", b"<footer", b"<script", b"<style",
+                  b"md-sidebar", b"md-search")
+        files = [DOCS / entry["md_path"] for entry in self.entries]
+        files += [DOCS / "llms-normative.txt", ROOT / "llms.txt"]
+        for path in files:
+            data = path.read_bytes().lower()
+            for token in banned:
+                self.assertNotIn(token.lower(), data, str(path))
+        self.assertLess((ROOT / "llms.txt").stat().st_size, 12_000)
+
+    def test_normative_bundle_contains_study_and_all_examples_without_archive(self):
+        bundle_bytes = (DOCS / "llms-normative.txt").read_bytes()
+        bundle = bundle_bytes.decode("utf-8")
+        manifest = json.loads((ROOT / "examples/casos_de_uso/manifest.json").read_text(encoding="utf-8"))
+        study = [entry for entry in self.entries if entry["surface"] == "study"]
+        self.assertGreaterEqual(len(study), 13)
+        for entry in study:
+            source = (DOCS / entry["md_path"]).read_bytes()
+            self.assertIn(source, bundle_bytes, entry["id"])
+        for case in manifest["cases"]:
+            source = (ROOT / "examples/casos_de_uso" / case["file"]).read_bytes()
+            self.assertIn(source, bundle_bytes, case["file"])
+        self.assertNotIn("=== DOC: arquivo-", bundle)
+        self.assertLess(len(bundle_bytes), 2_000_000)
+
+    def test_examples_match_source_byte_for_byte_in_each_markdown(self):
+        fence = bytes([96]) * 3
+        for entry in (e for e in self.entries if e["surface"] == "examples"):
+            source = (ROOT / entry["source_repo_path"]).read_bytes()
+            mirror = (DOCS / entry["md_path"]).read_bytes()
+            prefix = fence + b"axiom\n"
+            start = mirror.index(prefix) + len(prefix)
+            end = mirror.index(fence + b"\n", start)
+            self.assertEqual(mirror[start:end], source, entry["id"])
+
+    def test_agent_controls_are_progressive_and_javascript_copies_real_text(self):
+        js_path = DOCS / "agent-mode.js"
+        css = (DOCS / "agent-mode.css").read_text(encoding="utf-8")
+        self.assertIn("@media(max-width:600px)", css)
+        self.assertIn("flex-wrap:wrap", css)
+        page = (SITE / "agent-mode" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-agent-copy-value=', page)
+        self.assertIn('data-agent-copy="index.md"', page)
+        self.assertIn('aria-live="polite"', page)
+        self.assertIn("hidden>", page)
+        node = shutil.which("node")
+        self.assertTrue(node, "Node is required for the Phase 37 copy smoke test")
+        harness = r"""
+const fs = require("fs");
+const assert = require("assert");
+const handlers = {};
+const copied = [];
+const statusValue = {textContent: ""};
+const statusMarkdown = {textContent: ""};
+const valueButton = {hidden: true, dataset: {agentCopyValue: "INSTRUCTION"}, parentElement: {querySelector: () => statusValue}};
+const markdownButton = {hidden: true, dataset: {agentCopy: "index.md"}, parentElement: {querySelector: () => statusMarkdown}};
+global.document = {
+  addEventListener: (name, handler) => { handlers[name] = handler; },
+  querySelectorAll: () => [valueButton, markdownButton]
+};
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: {clipboard: {writeText: async value => { copied.push(value); }}}
+});
+global.fetch = async () => ({ok: true, text: async () => "# CLEAN MARKDOWN"});
+eval(fs.readFileSync(process.argv[1], "utf8"));
+(async () => {
+  handlers.DOMContentLoaded();
+  assert.strictEqual(valueButton.hidden, false);
+  assert.strictEqual(markdownButton.hidden, false);
+  await handlers.click({target: {closest: () => valueButton}});
+  await handlers.click({target: {closest: () => markdownButton}});
+  assert.deepStrictEqual(copied, ["INSTRUCTION", "# CLEAN MARKDOWN"]);
+  assert.strictEqual(statusValue.textContent, "Copiado.");
+  assert.strictEqual(statusMarkdown.textContent, "Copiado.");
+})().then(() => process.exit(0)).catch(error => { console.error(error); process.exit(1); });
+"""
+        result = subprocess.run([node, "-e", harness, str(js_path)],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_generator_is_deterministic_in_two_clean_project_trees(self):
+        spec = importlib.util.spec_from_file_location(
+            "phase37_agent_mode_determinism", ROOT / "scripts/agent_mode.py")
+        agent_mode = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(agent_mode)
+        snapshots = []
+        original_root = agent_mode.ROOT
+        try:
+            with tempfile.TemporaryDirectory() as temp:
+                temp_root = pathlib.Path(temp)
+                for number in (1, 2):
+                    project = temp_root / f"project-{number}"
+                    docs = project / "docs"
+                    study = docs / "study"
+                    examples = project / "examples" / "casos_de_uso"
+                    output = docs / "documentacao"
+                    study.mkdir(parents=True)
+                    examples.mkdir(parents=True)
+                    output.mkdir(parents=True)
+                    (study / "overview.html").write_text(
+                        '<html><head></head><body><main><h1>Study</h1><p>Manual.</p></main></body></html>',
+                        encoding="utf-8")
+                    (examples / "one.ax").write_bytes(b"MODULE One\n")
+                    (examples / "manifest.json").write_text(json.dumps({
+                        "cases": [{"id": "01", "file": "one.ax", "title": "One",
+                                   "expected": "PROVED", "group": "test", "points": ["one"]}]
+                    }), encoding="utf-8")
+                    (output / "index.html").write_text(
+                        '<html><head></head><body><article class="md-content__inner md-typeset">'
+                        '<h1>Guide</h1><p>Text.</p></article></body></html>', encoding="utf-8")
+                    (docs / "guide.md").write_text("# Guide\n", encoding="utf-8")
+                    agent_mode.ROOT = project
+                    agent_mode.run(output, [{"dst": "index.html", "src": "docs/guide.md",
+                                             "title": "Guide"}],
+                                   "Fases 17-36 CLOSED_VERIFIED; Fase 37 READY_FOR_REAUDIT")
+                    snapshot = {}
+                    for path in sorted(project.rglob("*")):
+                        if path.is_file() and "__pycache__" not in path.parts:
+                            snapshot[path.relative_to(project).as_posix()] = path.read_bytes()
+                    snapshots.append(snapshot)
+        finally:
+            agent_mode.ROOT = original_root
+        self.assertEqual(snapshots[0].keys(), snapshots[1].keys())
+        self.assertEqual(snapshots[0], snapshots[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

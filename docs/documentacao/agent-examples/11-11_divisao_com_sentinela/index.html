@@ -1,0 +1,20 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Divisão por zero vira rejeição sentinela</title><link rel="alternate" type="text/markdown" href="../11-11_divisao_com_sentinela.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="../11-11_divisao_com_sentinela.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../11-11_divisao_com_sentinela.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>Divisão por zero vira rejeição sentinela</h1><pre><code>!AXIOM v0.1 @core
+
+@node #divisao_com_sentinela
+  IN: [n: Int64, d: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB]
+  SPEC:
+    PRE: n &gt;= 0 AND n &lt;= 1000000 AND d &gt;= 0 AND d &lt;= 1000
+    POST: OUT &gt;= -1 AND OUT &lt;= n
+    TEST: [100, 4] =&gt; 25
+  BODY:
+    %guard = GUARD (d != 0) ELSE RET -1
+    %quociente = DIV [n, d]
+    RET %quociente
+</code></pre></main><script src="../../agent-mode.js" defer></script>
+</body></html>

@@ -1,0 +1,20 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Média inteira de dois valores</title><link rel="alternate" type="text/markdown" href="../06-06_media.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="../06-06_media.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../06-06_media.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>Média inteira de dois valores</h1><pre><code>!AXIOM v0.1 @core
+
+@node #media_de_dois
+  IN: [a: Int64, b: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB]
+  SPEC:
+    PRE: a &gt;= 0 AND a &lt;= 1000000 AND b &gt;= 0 AND b &lt;= 1000000
+    POST: OUT &gt;= 0 AND OUT &lt;= 1000000
+    TEST: [10, 20] =&gt; 15
+  BODY:
+    %soma = ADD [a, b]
+    %media = DIV [%soma, 2]
+    RET %media
+</code></pre></main><script src="../../agent-mode.js" defer></script>
+</body></html>

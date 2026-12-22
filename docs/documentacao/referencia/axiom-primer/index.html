@@ -55,7 +55,9 @@
 
     
     
-  </head>
+    <link rel="alternate" type="text/markdown" href="index.md" title="Agent / Markdown version">
+<link rel="stylesheet" href="../../agent-mode.css">
+</head>
   
   
     
@@ -66,6 +68,8 @@
     
     
     <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey">
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="index.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="index.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav>
+
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -355,7 +359,7 @@
   <span class="md-ellipsis">
     
   
-    AXIOM-0 (0.9.0-alpha Research Preview)
+    Intent as contract.Proof as compiler.
   
 
     
@@ -3366,6 +3370,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -7383,6 +7391,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase37/ax-phase37-000-inventario/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE37-000 — Inventário da Fase 37
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase37/ax-phase37-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE37-001 — Entrega do modo de leitura para agentes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -7764,7 +7828,7 @@
 
 
 <h1 id="axiom_primertxt">AXIOM_PRIMER.txt<a class="headerlink" href="#axiom_primertxt" title="Permanent link">&para;</a></h1>
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/spec/AXIOM_PRIMER.txt" rel="noopener">Fonte: <code>spec/AXIOM_PRIMER.txt</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/spec/AXIOM_PRIMER.txt" rel="noopener">Fonte: <code>spec/AXIOM_PRIMER.txt</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <div class="highlight"><pre><span></span><code><span class="kn">!AXIOM</span><span class="o">-</span><span class="n">PRIMER</span><span class="w"> </span><span class="n">v0.1</span><span class="w"> </span><span class="p">(</span><span class="n">Zero</span><span class="o">-</span><span class="n">Shot</span><span class="w"> </span><span class="n">Cognitive</span><span class="w"> </span><span class="n">Bootloader</span><span class="p">)</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">AUTO</span><span class="o">-</span><span class="n">GENERATED</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="n">compiler</span><span class="w"> </span><span class="n">tables</span><span class="err">;</span><span class="w"> </span><span class="n">spec</span><span class="o">/</span><span class="n">AXIOM_PRIMER.txt</span><span class="w"> </span><span class="n">is</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">regeneration</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">axiomc.resources.generate_primer_text</span><span class="p">(),</span><span class="w"> </span><span class="n">do</span><span class="w"> </span><span class="n">not</span><span class="w"> </span><span class="n">edit</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="n">hand.</span>
 <span class="n">AXIOM</span><span class="mi">-0</span><span class="w"> </span><span class="n">is</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">flat</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="n">capability</span><span class="o">-</span><span class="n">isolated</span><span class="w"> </span><span class="n">SSA</span><span class="w"> </span><span class="n">language</span><span class="w"> </span><span class="p">(</span><span class="n">LL</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">no</span><span class="w"> </span><span class="n">braces</span><span class="p">,</span><span class="w"> </span><span class="n">no</span><span class="w"> </span><span class="n">nulls</span><span class="p">,</span><span class="w"> </span><span class="n">no</span><span class="w"> </span><span class="n">exceptions</span><span class="p">,</span><span class="w"> </span><span class="n">no</span><span class="w"> </span><span class="n">hidden</span><span class="w"> </span><span class="n">mutation</span><span class="w"> </span><span class="n">outside</span><span class="w"> </span><span class="kr">CAPS</span><span class="p">).</span>
@@ -7881,5 +7945,6 @@
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
-  </body>
+  <script src="../../agent-mode.js" defer></script>
+</body>
 </html>

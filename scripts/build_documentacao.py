@@ -39,7 +39,7 @@ CONFIG = ROOT / ".docs-build" / "mkdocs.yml"
 STATUS_LINE = (
     'Fases 17–25 \x60CLOSED_VERIFIED\x60; Fase 26 \x60CLOSED_VERIFIED\x60 após reauditoria independente do HEAD 72d9a2960f06ae21e040cca13798c457bb50283f (R14 6b8d6d3; BF26-R14-VAL-01 e gate R15 corrigido). Parecer: docs/project/auditoria-fase26/AX-PHASE26-017_VEREDITO_INDEPENDENTE_R15.md. '
     'No HEAD R15 acima: F26 40/40; make test 353 + 220, zero falhas/skip; F24+F26 54/54 sob -W error::ResourceWarning; builds strict com SOURCE_DATE_EPOCH=0 e 1893456000 reproduziram o sitemap commitado desse HEAD byte a byte (SHA-256 895510de6317db26b56405ce206ed0b3ae2770686bb208abecd6efcc87c2e2aa). Nenhum código de produção mudou. '
-    'Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 CLOSED_VERIFIED nesta publicação (AX-FIRST-CONTACT): aprovada por reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5 (clone completo, suíte dedicada 7 OK; make test 373 + 240 OK exit 0 zero skips; F24+F26 54 OK sob -W error::ResourceWarning; ./axiom 100755, recibos tipados e mapa de versões conferidos pelo peer). Parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. Fase 29 CLOSED_VERIFIED nesta publicação (AX-DIAGNOSTICS, AX-LSP-SMT-001): aprovada por reauditoria peer independente do HEAD c9be9b4fdf2b80882329795c46de15c5adcaf06f (clone completo, suítes F29+F26+F27+F28 72 OK; make test 385 + 252 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; BF29-PEER-01 do CONSTRUCT fechado). Parecer: docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md. Fase 30 CLOSED_VERIFIED nesta publicação (AX-CONTEXT-JOURNAL, ERR_CONTEXT_BUDGET_TOO_SMALL): aprovada por reauditoria peer independente do HEAD 1ed7f85ea11072268841b601761b01b628e9ef79 (clone completo, suítes F30+F29+F26+F27+F28 84 OK; make test 397 + 264 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; sweep de orçamento e journal reexecutados pelo peer). Parecer: docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md. Fase 31 CLOSED_VERIFIED nesta publicação (AX-EDIT-ALGEBRA, SUGGESTED_EDIT_OP): aprovada por reauditoria peer independente do HEAD 6164fcd74b519910e2fab93360af87148f65d949 (clone completo, suítes F31+F30+F29+F26+F27+F28 97 OK; make test 410 + 277 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; rejeições de worker/token e adulteração de clearance reexecutadas pelo peer). Parecer: docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md. Fase 32 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE, ERR_INVALID_CHALLENGE_PROOF): aprovada por reauditoria peer independente R2 do HEAD 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 (parecer: docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md); máquina de estados de negociação !AXIOM-MSG v0.3 in-process, canal autenticado modelado por flag (authenticated_channel=True), transporte mTLS real (handshake TLS/validação de certificado) fora do escopo da Fase 32, verificação zero-trust de CHALLENGE_SPEC no Z3 do arquiteto com quota anti-bluff, counter-budget com fill provado, escalação ?ask estruturada e revisão de política assinada registrada no journal. Limites do veredito R2: sem canal mTLS real, Pages não verificado, resíduos declarados fora do critério; Fase 33 CLOSED_VERIFIED nesta publicação (AX-TRANSPORT-REAL): aprovada por reauditoria peer independente R2 do HEAD 4c30ed3b29c379fe2e4a260eaf70d7a9e136939d (parecer: docs/project/auditoria-fase33/AX-PHASE33-002_VEREDITO_PEER_R2.md); canal mTLS real TLS>=1.3 com CERT_REQUIRED e binding por SHA-256 do certificado do peer vinculado ao DID (verify_peer_binding fail-closed antes de qualquer frame), negociação bilateral sobre socket TLS com binding registrado no journal (generator.channel), e cliente MCP real subprocesso stdio (initialize/tools/list/tools/call contra axiom mcp). As cinco correções obrigatórias do R2 foram aplicadas nesta promoção (validador único de escalação, paths PEM tipados, timeout MCP validado, MtlsBinding fechado por construção). Limites do veredito R2: PKI efêmera de loopback, par TLS em threads, MCP contra o servidor do próprio repo, Pages não verificado, runs live pendentes; Fase 34 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE-MP): aprovada por reauditoria peer independente R1 do HEAD 5c2fda961913719a1f7f291a340bd925374d3794 (parecer: docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md); negociação bilateral entre processos separados sobre mTLS TCP real com PKI do operador e binding cunhado nas duas pontas (verify_peer_binding), driver axiom negotiate com journal assinado do arquiteto; Fases 26–33 CLOSED_VERIFIED herdadas. Limites do veredito R1: sem garantia de freshness cross-session (frames sem nonce além do target; replay de challenge/accept da mesma spec aceito, sem ganho de privilégio), repointing de binding via object.__setattr__ falha na validação por snapshot (introspecção/token privado permanece resíduo in-process declarado), processos loopback na mesma máquina, Pages não verificado, runs live pendentes; Fase 35 CLOSED_VERIFIED nesta publicação (AX-DOC-EXAMPLES): aprovada por reauditoria peer independente R2 do HEAD 348685d2d677a27aefa08cad8809c21df12c159e (parecer: docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md); documentação completa atualizada inclusive no site, com seção Exemplos práticos e 30 casos de uso reais executáveis em examples/casos_de_uso/ verificados pela CLI completa ponto a ponto da linguagem e travados por manifesto (fontes, comandos de fluxo e status do índice); Fases 26–34 CLOSED_VERIFIED herdadas. Limites do veredito R2: deploy no Pages não verificado, fluxo negotiate coberto pela suíte F34; Fase 36 CLOSED_VERIFIED nesta publicação (AX-SITE-TRUTH-AND-AI-FIRST): aprovada por reauditoria peer independente R2 do HEAD 87422bc9f3132019be34397a1f5dee6047ceef29 (parecer: docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md); site sem links raw/master quebrados nem fetch de releases, faixa compacta única de status/proveniência, busca corrigida para _/#, lexer .ax com paridade byte a byte e llms.txt AI-only gerado no build; superfícies vivas sincronizadas; Fases 26–35 CLOSED_VERIFIED herdadas. Limite do veredito R2: deploy no Pages não verificado (árvore gerada byte a byte); Fase 37 PLANNED. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.'
+    'Fase 27 CLOSED_VERIFIED nesta publicação (AX-FUZZ-PROPERTY, NO_OUTPUT_PROPERTY): aprovada por reauditoria peer independente do HEAD 24abd7e95567764ebd880d17c78b354cded1df7a (suíte dedicada 13 OK; adversarial 233 OK; F24+F26 54 OK sob -W error::ResourceWarning; principal 366 verde após --unshallow no clone do auditor). Parecer: docs/project/auditoria-fase27/AX-PHASE27-002_VEREDITO_PEER_R1.md. Fase 28 CLOSED_VERIFIED nesta publicação (AX-FIRST-CONTACT): aprovada por reauditoria peer independente do HEAD 7338103d46ce3e9a419f85e536a15f20e19a4bd5 (clone completo, suíte dedicada 7 OK; make test 373 + 240 OK exit 0 zero skips; F24+F26 54 OK sob -W error::ResourceWarning; ./axiom 100755, recibos tipados e mapa de versões conferidos pelo peer). Parecer: docs/project/auditoria-fase28/AX-PHASE28-002_VEREDITO_PEER_R1.md. Fase 29 CLOSED_VERIFIED nesta publicação (AX-DIAGNOSTICS, AX-LSP-SMT-001): aprovada por reauditoria peer independente do HEAD c9be9b4fdf2b80882329795c46de15c5adcaf06f (clone completo, suítes F29+F26+F27+F28 72 OK; make test 385 + 252 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; BF29-PEER-01 do CONSTRUCT fechado). Parecer: docs/project/auditoria-fase29/AX-PHASE29-002_VEREDITO_PEER_R1.md. Fase 30 CLOSED_VERIFIED nesta publicação (AX-CONTEXT-JOURNAL, ERR_CONTEXT_BUDGET_TOO_SMALL): aprovada por reauditoria peer independente do HEAD 1ed7f85ea11072268841b601761b01b628e9ef79 (clone completo, suítes F30+F29+F26+F27+F28 84 OK; make test 397 + 264 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; sweep de orçamento e journal reexecutados pelo peer). Parecer: docs/project/auditoria-fase30/AX-PHASE30-002_VEREDITO_PEER_R1.md. Fase 31 CLOSED_VERIFIED nesta publicação (AX-EDIT-ALGEBRA, SUGGESTED_EDIT_OP): aprovada por reauditoria peer independente do HEAD 6164fcd74b519910e2fab93360af87148f65d949 (clone completo, suítes F31+F30+F29+F26+F27+F28 97 OK; make test 410 + 277 OK zero skips; F24+F26 54 OK sob -W error::ResourceWarning; rejeições de worker/token e adulteração de clearance reexecutadas pelo peer). Parecer: docs/project/auditoria-fase31/AX-PHASE31-002_VEREDITO_PEER_R1.md. Fase 32 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE, ERR_INVALID_CHALLENGE_PROOF): aprovada por reauditoria peer independente R2 do HEAD 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 (parecer: docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md); máquina de estados de negociação !AXIOM-MSG v0.3 in-process, canal autenticado modelado por flag (authenticated_channel=True), transporte mTLS real (handshake TLS/validação de certificado) fora do escopo da Fase 32, verificação zero-trust de CHALLENGE_SPEC no Z3 do arquiteto com quota anti-bluff, counter-budget com fill provado, escalação ?ask estruturada e revisão de política assinada registrada no journal. Limites do veredito R2: sem canal mTLS real, Pages não verificado, resíduos declarados fora do critério; Fase 33 CLOSED_VERIFIED nesta publicação (AX-TRANSPORT-REAL): aprovada por reauditoria peer independente R2 do HEAD 4c30ed3b29c379fe2e4a260eaf70d7a9e136939d (parecer: docs/project/auditoria-fase33/AX-PHASE33-002_VEREDITO_PEER_R2.md); canal mTLS real TLS>=1.3 com CERT_REQUIRED e binding por SHA-256 do certificado do peer vinculado ao DID (verify_peer_binding fail-closed antes de qualquer frame), negociação bilateral sobre socket TLS com binding registrado no journal (generator.channel), e cliente MCP real subprocesso stdio (initialize/tools/list/tools/call contra axiom mcp). As cinco correções obrigatórias do R2 foram aplicadas nesta promoção (validador único de escalação, paths PEM tipados, timeout MCP validado, MtlsBinding fechado por construção). Limites do veredito R2: PKI efêmera de loopback, par TLS em threads, MCP contra o servidor do próprio repo, Pages não verificado, runs live pendentes; Fase 34 CLOSED_VERIFIED nesta publicação (AX-NEGOTIATE-MP): aprovada por reauditoria peer independente R1 do HEAD 5c2fda961913719a1f7f291a340bd925374d3794 (parecer: docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md); negociação bilateral entre processos separados sobre mTLS TCP real com PKI do operador e binding cunhado nas duas pontas (verify_peer_binding), driver axiom negotiate com journal assinado do arquiteto; Fases 26–33 CLOSED_VERIFIED herdadas. Limites do veredito R1: sem garantia de freshness cross-session (frames sem nonce além do target; replay de challenge/accept da mesma spec aceito, sem ganho de privilégio), repointing de binding via object.__setattr__ falha na validação por snapshot (introspecção/token privado permanece resíduo in-process declarado), processos loopback na mesma máquina, Pages não verificado, runs live pendentes; Fase 35 CLOSED_VERIFIED nesta publicação (AX-DOC-EXAMPLES): aprovada por reauditoria peer independente R2 do HEAD 348685d2d677a27aefa08cad8809c21df12c159e (parecer: docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md); documentação completa atualizada inclusive no site, com seção Exemplos práticos e 30 casos de uso reais executáveis em examples/casos_de_uso/ verificados pela CLI completa ponto a ponto da linguagem e travados por manifesto (fontes, comandos de fluxo e status do índice); Fases 26–34 CLOSED_VERIFIED herdadas. Limites do veredito R2: deploy no Pages não verificado, fluxo negotiate coberto pela suíte F34; Fase 36 CLOSED_VERIFIED nesta publicação (AX-SITE-TRUTH-AND-AI-FIRST): aprovada por reauditoria peer independente R2 do HEAD 87422bc9f3132019be34397a1f5dee6047ceef29 (parecer: docs/project/auditoria-fase36/AX-PHASE36-002_VEREDITO_PEER_R2.md); site sem links raw/master quebrados nem fetch de releases, faixa compacta única de status/proveniência, busca corrigida para _/#, lexer .ax com paridade byte a byte e llms.txt AI-only gerado no build; superfícies vivas sincronizadas; Fases 26–35 CLOSED_VERIFIED herdadas. Limite do veredito R2: deploy no Pages não verificado (árvore gerada byte a byte); Fase 37 READY_FOR_REAUDIT. Runs live sob AX-EVAL-PROTO-001 seguem pendência externa, fail-closed unavailable até haver endpoint.'
 )
 
 # ---------------------------------------------------------------- selos
@@ -70,7 +70,7 @@ def classify(src_rel: str) -> tuple[str, bool]:
     return "evidência", False
 
 
-STATUS_COMPACT = "Fases 17–36 CLOSED_VERIFIED · Fase 37 PLANNED"
+STATUS_COMPACT = "Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT"
 
 
 def render_compact_status_bar(selo: str, repo_rel_path: str, rel_to_root: str) -> str:
@@ -265,6 +265,7 @@ def main() -> int:
         "(quickstart.md)": "(quickstart.md)",
         "(isa-reference.md)": "(../linguagem/isa-reference.md)",
         "(security.md)": "(../verificacao/security.md)",
+        "](study/": "](https://verticecyber.github.io/AXIOM-0/study/",
         "(mcp-lsp-query.md)": "(../agentes/mcp-lsp-query.md)",
         "(project/README.md)": "(../arquivo/index.md)",
         "(project/SITE_BLUEPRINT.md)":
@@ -415,6 +416,7 @@ def main() -> int:
         return r.returncode
     _postprocess_html(output)
     _write_llms_txt(output)
+    _run_agent_mode(output)
     _purge_overrides(output)
     _ovr = output / "overrides"
     if _ovr.exists():
@@ -892,6 +894,76 @@ def _highlight_blocks(output: Path) -> None:
             f"highlighted {checked} .ax blocks but manifest has "
             f"{len(manifest_src)} cases")
 
+
+def _run_agent_mode(output: Path) -> None:
+    """Generate the agent surfaces after the deterministic MkDocs build."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import agent_mode
+
+    agent_mode.run(output, PAGES, STATUS_COMPACT)
+    landing_html = ROOT / "docs" / "index.html"
+    landing_md = ROOT / "docs" / "index.md"
+    landing_text = landing_html.read_text(encoding="utf-8")
+    landing_match = re.search(r"<main[^>]*>(.*?)</main>", landing_text, re.S)
+    if not landing_match:
+        raise RuntimeError("docs/index.html has no <main> for the agent Markdown mirror")
+    landing_body = agent_mode._html_to_markdown(landing_match.group(1))
+    landing_body = landing_body.replace("](study/", "](https://verticecyber.github.io/AXIOM-0/study/")
+    landing_title = agent_mode._title_of(landing_body, "AXIOM-0")
+    landing_md.write_text(
+        agent_mode._front_matter(landing_title, "normative", "en", "docs/index.html", "index.html") + landing_body,
+        encoding="utf-8")
+    # Remove remnants from a previous run before inserting one canonical set.
+    landing_text = re.sub(r"^[ \t]*<link rel=\"alternate\" type=\"text/markdown\"[^>]*>[ \t]*(?:\r?\n)?", "", landing_text, flags=re.M)
+    landing_text = re.sub(r"^[ \t]*<link rel=\"stylesheet\" href=\"agent-mode\.css\">[ \t]*(?:\r?\n)?", "", landing_text, flags=re.M)
+    landing_text = re.sub(r"^[ \t]*<script src=\"[^\"]*agent-mode\.js\" defer></script>[ \t]*(?:\r?\n)?", "", landing_text, flags=re.M)
+    landing_text = re.sub(r"(?ms)^[ \t]*<nav class=\"agent-mode\"[^>]*>.*?</nav>[ \t]*(?:\r?\n)?", "", landing_text)
+    landing_text = re.sub(r"(?:\n[ \t]*){3,}", "\n\n", landing_text)
+    landing_tag = "<link rel=\"alternate\" type=\"text/markdown\" href=\"index.md\" title=\"Agent / Markdown version\">"
+    landing_text = re.sub(r"[ \t]*</head>", "  " + landing_tag + "\n<link rel=\"stylesheet\" href=\"agent-mode.css\">\n</head>", landing_text, count=1)
+    landing_controls = (
+        "<nav class=\"agent-mode\" aria-label=\"Agent reading mode\">"
+        "<a href=\"index.md\">Markdown</a> | <a href=\"agent-index.json\">Agent index</a> | "
+        "<a href=\"llms-normative.txt\">Normative bundle</a> | <a href=\"llms.txt\">llms.txt</a> | "
+        "<a href=\"documentacao/agent-mode/index.html\">Modo Agente</a> "
+        "<button type=\"button\" data-agent-copy=\"index.md\" hidden>Copiar Markdown</button>"
+        "<span data-agent-copy-status aria-live=\"polite\"></span></nav>"
+    )
+    landing_text = re.sub(r"(<body\b[^>]*>)[ \t]*(?:\r?\n)?", lambda m: m.group(1) + "\n" + landing_controls + "\n", landing_text, count=1, flags=re.I)
+    landing_text = re.sub(r"[ \t]*</body>", "<script src=\"agent-mode.js\" defer></script>\n</body>", landing_text, count=1)
+    landing_text = re.sub(r"(?:\n[ \t]*){3,}", "\n\n", landing_text)
+    landing_html.write_text(landing_text, encoding="utf-8")
+
+    output_index = json.loads((output / "agent-index.json").read_text(encoding="utf-8"))
+    root_entries = []
+    for entry in output_index["documents"]:
+        item = dict(entry)
+        if item["surface"] in ("documentacao", "examples"):
+            item["html_path"] = "documentacao/" + item["html_path"]
+            item["md_path"] = "documentacao/" + item["md_path"]
+        elif item["surface"] == "study":
+            item["md_path"] = item["md_path"].replace("../", "", 1)
+        root_entries.append(item)
+    landing_data = landing_md.read_bytes()
+    root_entries.append({
+        "id": "landing",
+        "title": landing_title,
+        "surface": "documentacao",
+        "tier": "normative",
+        "lang": "en",
+        "html_path": "index.html",
+        "md_path": "index.md",
+        "source_repo_path": "docs/index.html",
+        "bytes_md": len(landing_data),
+        "approx_tokens_md": (len(landing_data.decode("utf-8")) + 3) // 4,
+        "sha256_md": __import__("hashlib").sha256(landing_data).hexdigest(),
+        "headings": agent_mode._headings_of(landing_data.decode("utf-8"))[:40],
+    })
+    root_counts = dict(output_index["counts"])
+    root_counts["total"] += 1
+    root_counts["documentacao"] += 1
+    root_counts["normative"] += 1
+    agent_mode.write_agent_index(ROOT / "docs", root_entries, STATUS_COMPACT, root_counts)
 
 def _write_llms_txt(output: Path) -> None:
     """AI-only plain-text index emitted at <output>/llms.txt (F36)."""

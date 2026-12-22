@@ -1,0 +1,23 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Faixa etária por comparação somada</title><link rel="alternate" type="text/markdown" href="../13-13_faixa_etaria.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="../13-13_faixa_etaria.md">Markdown</a> | <a href="../../agent-index.json">Agent index</a> | <a href="../../llms-normative.txt">Normative bundle</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../13-13_faixa_etaria.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>Faixa etária por comparação somada</h1><pre><code>!AXIOM v0.1 @core
+
+@node #faixa_etaria
+  IN: [idade: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB]
+  SPEC:
+    PRE: idade &gt;= 0 AND idade &lt;= 130
+    POST: OUT &gt;= 0 AND OUT &lt;= 2
+    TEST: [10] =&gt; 0
+    TEST: [15] =&gt; 1
+    TEST: [40] =&gt; 2
+  BODY:
+    %ge12 = GT [idade, 11]
+    %ge18 = GT [idade, 17]
+    %faixa = ADD [%ge12, %ge18]
+    RET %faixa
+</code></pre></main><script src="../../agent-mode.js" defer></script>
+</body></html>

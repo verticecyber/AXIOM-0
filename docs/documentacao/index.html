@@ -53,7 +53,9 @@
 
     
     
-  </head>
+    <link rel="alternate" type="text/markdown" href="index.md" title="Agent / Markdown version">
+<link rel="stylesheet" href="agent-mode.css">
+</head>
   
   
     
@@ -64,6 +66,8 @@
     
     
     <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue-grey">
+<nav class="agent-mode" aria-label="Agent reading mode"><a href="index.md">Markdown</a> | <a href="agent-index.json">Agent index</a> | <a href="llms-normative.txt">Normative bundle</a> | <a href="llms.txt">llms.txt</a> | <a href="agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="index.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav>
+
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -355,7 +359,7 @@
   <span class="md-ellipsis">
     
   
-    AXIOM-0 (0.9.0-alpha Research Preview)
+    Intent as contract.Proof as compiler.
   
 
     
@@ -3354,6 +3358,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -7371,6 +7379,62 @@
   
   
     <li class="md-nav__item">
+      <a href="arquivo/auditoria-fase37/ax-phase37-000-inventario/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE37-000 — Inventário da Fase 37
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arquivo/auditoria-fase37/ax-phase37-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE37-001 — Entrega do modo de leitura para agentes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -7781,7 +7845,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/documentacao/index.md" rel="noopener">Fonte: <code>docs/documentacao/index.md</code></a><a class="ax-status-bar__ai" href="llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="comece/status/">Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/documentacao/index.md" rel="noopener">Fonte: <code>docs/documentacao/index.md</code></a><a class="ax-status-bar__ai" href="llms.txt">AI-only</a></div>
 
 <h1 id="documentacao-axiom-0">Documentação AXIOM-0<a class="headerlink" href="#documentacao-axiom-0" title="Permanent link">&para;</a></h1>
 <p><strong>Intent as Contract. Proof as Compiler.</strong> Documentação completa da
@@ -7790,7 +7854,7 @@ linguagem: comece aqui, referência, verificação, governança e o arquivo
 completo <code>AX-*</code>, indexado e pesquisável.</p>
 <div class="admonition info">
 <p class="admonition-title">Status honesto, sem maquiagem</p>
-<p>Fases 17–36 CLOSED_VERIFIED · Fase 37 PLANNED. O ledger completo de auditorias vive em
+<p>Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT. O ledger completo de auditorias vive em
 <a href="comece/status/">Status e remediação</a>. Ressalvas declaradas: uma
 falha operacional de latência de cache em WSL <code>/mnt/c</code>
 (<code>test_phase3</code>, 5,78ms vs teto de 5,0ms), workflows de CI ainda não
@@ -7877,7 +7941,7 @@ executado.</p>
 </ul>
 <p>Cada página declara a fonte no repositório. Nada existe só no site: a
 documentação é gerada dos arquivos do repo por
-<code>scripts/build_documentacao.py</code> (227 páginas). Enquanto os workflows
+<code>scripts/build_documentacao.py</code> (229 páginas). Enquanto os workflows
 de CI não estão ativos, o HTML gerado é commitado em
 <code>docs/documentacao/</code> como fallback do GitHub Pages (branch <code>main</code>,
 pasta <code>/docs</code>); com Actions ativo, o build passa a ser no CI e o HTML
@@ -7920,13 +7984,13 @@ e acessíveis pelo <a href="arquivo/">índice completo</a>.</p>
         
         
           
-          <a href="comece/visao-geral/" class="md-footer__link md-footer__link--next" aria-label="Próximo: AXIOM-0 (0.9.0-alpha Research Preview)">
+          <a href="comece/visao-geral/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Intent as contract.Proof as compiler.">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                AXIOM-0 (0.9.0-alpha Research Preview)
+                Intent as contract.Proof as compiler.
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -7964,5 +8028,6 @@ e acessíveis pelo <a href="arquivo/">índice completo</a>.</p>
       <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
-  </body>
+  <script src="agent-mode.js" defer></script>
+</body>
 </html>
