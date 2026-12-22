@@ -219,6 +219,7 @@ Status atual: Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED (ledger completo:
 | Veredito peer — Fase 37 (AX-AGENT-MODE), re-auditoria R2 | evidência | docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md |
 | Correção das fricções do site — rodada 2 | evidência | docs/project/auditoria-fase37/AX-PHASE37-004_FRICCOES_SITE_R2.md |
 | Refinamento do site e leitura FUBU | evidência | docs/project/auditoria-fase37/AX-PHASE37-005_REFINO_FUBU.md |
+| Veredito peer R1 — refinamento FUBU do site | evidência | docs/project/auditoria-fase37/AX-PHASE37-006_VEREDITO_PEER_REFINO_FUBU_R1.md |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md |
