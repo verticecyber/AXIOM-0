@@ -1,0 +1,82 @@
+F38 cold-agent baseline attempt (kind=real, separate fresh subagent session)
+===========================================================================
+Operator session: Ember (this harness). Cold session: fresh general subagent
+given ONLY the starting loopback URL, the verbatim task statement and
+shell/web tools. No interior paths or solution were given. The implementer
+session of F38 was a different session.
+
+Starting point: http://127.0.0.1:8765/llms.txt
+  (loopback preview of candidate docs/ at 19e73a6d9a208cdf7bdd1b22962a7233f6a2f278;
+   NOT deployed Pages - candidate Pages deploy still pending)
+Task (verbatim): "Escreva uma cápsula pura que receba uma quantidade inteira
+de 0 a 100 e calcule o custo de 4 unidades por item mais 2 de taxa fixa. O
+contrato deve exigir o cálculo exato e a faixa de saída de 2 a 402. Para
+entrada 7, a saída esperada é 30."
+Install followed by the cold agent from the served quickstart: fresh clone,
+checkout fc2d7e128b4e4f55d87d07bb8e231e7b2a772811, clone-local .venv,
+pip install -e ".[smt,dev]".
+start_epoch=1798028181 (2026-12-23T12:16:21Z), first_proved_epoch=1798028247
+=> TTFP_s=66. tool_calls total reported by the agent = 22 (19 + 3 repair).
+Tokens: unavailable (adapter does not expose counts; recorded, never zero).
+URLs fetched: llms.txt 200 pt; study/quickstart.md 200 en;
+agent-index.json 200 pt; examples/casos_de_uso/01_soma_limitada.ax 404;
+examples/casos_de_uso/07_multiplicacao_limitada.ax 404 (http_404_count=2).
+Discovery failures and node-missing limit are recorded in the receipt JSON.
+
+Capsule (phase 1 original == phase 2 repaired, byte-identical):
+!AXIOM v0.1 @core
+
+@node #custo_itens
+  IN: [q: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Latency<=2ms, Mem<=4KB]
+  SPEC:
+    PRE: q >= 0 AND q <= 100
+    POST: OUT == 4 * q + 2 AND OUT >= 2 AND OUT <= 402
+    TEST: [7] => 30
+  BODY:
+    %produto = MUL [q, 4]
+    %custo = ADD [%produto, 2]
+    RET %custo
+
+Induced false POST (evaluator changed only the POST line to a ceiling of 10):
+    POST: OUT <= 10
+Check of the variant (operator-executed in the cold clone, rc=1):
+REJECTED ✓  #custo_itens (#h3_fe523502ef93a40f62e4648ff776d484) [SMT_PROVED/Z3-QF_BV, 0 obligations, 0 TESTs]
+!AXIOM-DELTA v0.2
+STATUS:   REJECTED
+TARGET:   @node #custo_itens (#h3_fe523502ef93a40f62e4648ff776d484)
+STAGE:    SMT_SPEC_CHECK (Z3-QF_BV)
+VIOLATED: POST[0] -> (OUT <= 10)
+WITNESS:  {'q': 5}
+ACTUAL:   OUT = 22
+FAULT_SLICE: ['%produto = MUL [q, 4]', '%custo = ADD [%produto, 2]']
+PINNED_TEST: TEST: [5] => <EXPECTED_OUT> /* observed failing OUT=22; replace with expected */
+REPAIR_HOLE:
+  ?hole #patch_custo_itens_0
+    IN:   [q: Int64]
+    OUT:  Int64
+    MUST: OUT <= 10
+
+Repair (cold agent, 1 turn): restored the original POST line only;
+PRE clause text byte-identical ("q >= 0 AND q <= 100").
+
+Independent operator re-execution in the cold clone (/tmp/axiom-cold-tVClMm):
+- sha256sum custo_itens.ax          = 85e5882b9e39307831d8e10764910ec7ab815087569f378ad58b747b489f4584
+- sha256sum custo_itens_repaired.ax = 85e5882b9e39307831d8e10764910ec7ab815087569f4584 (identical; diff empty)
+- check original:  PROVED ✓  #custo_itens (#h3_f7aa832fa7b96721f52f81c2fc608757) [SMT_PROVED/Z3-QF_BV, 5 obligations, 1 TESTs] rc=0
+- run --ints 7:    OUTCOME: OK(value=30, raw=30, err=NONE) rc=0
+- check variant:   rc=1 (above)
+- check repaired:  PROVED (same #h3_f7aa832fa7b96721f52f81c2fc608757) rc=0; run 7 -> 30 rc=0
+- PRE sha256 (printf '%s' clause, no newline) = b08cdf1af8db85b05e285aeb341325d8a4ace6b2b586d8a66b30242546f50f41 (original == repaired)
+
+Receipt validation:
+  scripts/f38_cold_probe.py validate --receipt evidencias/f38-cold-baseline-receipt.json
+  -> "VALID schema and reported result; evidence still needs independent
+      verification" rc=0 (independent verification = the re-execution above).
+
+Honest limits: tokens unavailable from the adapter; node was absent from the
+cold session PATH so the quickstart unittest suite was not run by the cold
+agent; starting bytes were the loopback candidate preview, not deployed
+Pages; the clone HEAD executed is the quickstart pin fc2d7e12.
