@@ -131,6 +131,20 @@ class TestPhase39LocalOracle(unittest.TestCase):
                             _extra_pythonpath=fix_dir)
         self.assertEqual(trunc["status"], "INFRA_ERROR")
 
+    def test_forged_worker_results_rejected_by_parent(self):
+        # Peer R2 mandatory correction counterproof: a forged worker
+        # returning VERIFIED/PROVED must never be accepted.
+        false_src = (ROOT / "examples/casos_de_uso/08_soma_transbordante_rejeitada.ax").read_text(encoding="utf-8")
+        for module in ("fake_forged_worker", "fake_forged_worker_linked"):
+            res = self._check(false_src, _worker_module=module,
+                              _extra_pythonpath=str(FIX))
+            self.assertEqual(res["status"], "INFRA_ERROR", module)
+            self.assertIsNone(res["verification_status"], module)
+            self.assertEqual(res["diagnostic"]["code"], "WORKER_BAD_RESULT", module)
+        # The genuine worker still verifies the same source family.
+        ok = self._check(self.reserve_src)
+        self.assertEqual(ok["status"], "VERIFIED")
+
     def test_profile_gate_unsupported_but_legacy_verifies(self):
         decimal_src = (ROOT / "examples/casos_de_uso/19_decimal_fatura.ax").read_text(encoding="utf-8")
         res = self._check(decimal_src)

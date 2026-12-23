@@ -24,6 +24,53 @@ from .oracle_contracts import (
 _SENSITIVE_MARKERS = ("TOKEN", "SECRET", "PASSWORD", "CREDENTIAL", "PRIVATE_KEY")
 
 
+_WORKER_CHECK_STATUSES = {
+    "VERIFIED", "REFUTED", "INCONCLUSIVE", "LIMIT_EXCEEDED",
+    "UNSUPPORTED", "INVALID_REQUEST", "INFRA_ERROR",
+}
+
+
+def _validate_worker_result(result: Any, subject_sha: str) -> bool:
+    """Peer R2 mandatory correction: the parent never trusts a worker
+    payload beyond envelope schema. Operation, subject binding, closed
+    status set and — for VERIFIED — a receipt with linked non-empty
+    obligations are all required; any divergence is INFRA_ERROR."""
+    if not isinstance(result, dict):
+        return False
+    if result.get("schema") != SCHEMA or result.get("operation") != "check":
+        return False
+    if result.get("subject_sha256") != subject_sha:
+        return False
+    if result.get("status") not in _WORKER_CHECK_STATUSES:
+        return False
+    receipt = result.get("receipt")
+    if receipt is not None:
+        if not isinstance(receipt, dict) or receipt.get("source_sha256") != subject_sha:
+            return False
+    if result.get("status") == "VERIFIED":
+        if result.get("verification_status") != "PROVED":
+            return False
+        if not isinstance(receipt, dict):
+            return False
+        obligations = receipt.get("obligations")
+        if not isinstance(obligations, list) or not obligations:
+            return False
+        if receipt.get("pre_satisfiable") is not True:
+            return False
+        for ob in obligations:
+            if not isinstance(ob, dict):
+                return False
+            if ob.get("result") not in ("sat", "unsat", "unknown"):
+                return False
+            digest = ob.get("smt2_sha256")
+            if not (isinstance(digest, str) and len(digest) == 64
+                    and all(c in "0123456789abcdef" for c in digest)):
+                return False
+            if type(ob.get("seq")) is not int:
+                return False
+    return True
+
+
 def _canonical_bytes(obj: Any) -> bytes:
     return json.dumps(obj, sort_keys=True, ensure_ascii=False,
                       separators=(",", ":")).encode("utf-8")
@@ -146,10 +193,10 @@ def run_check(payload: Any, *, config: Optional[Dict[str, Any]] = None,
         result["diagnostic"] = _diag("WORKER_BAD_JSON", "INFRA", subject_sha, None,
                                      "worker stdout was not one JSON result")
         return result
-    if not isinstance(result, dict) or result.get("schema") != SCHEMA:
+    if not _validate_worker_result(result, subject_sha):
         infra = _base_result("check", "INFRA_ERROR", subject_sha)
         infra["diagnostic"] = _diag("WORKER_BAD_RESULT", "INFRA", subject_sha, None,
-                                    "worker result failed envelope check")
+                                    "worker result failed subject/status/receipt binding validation")
         return infra
     return result
 

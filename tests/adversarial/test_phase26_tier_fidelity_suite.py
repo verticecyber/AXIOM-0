@@ -1759,6 +1759,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/smt_verifier.py', '_CapsuleZ3Prover.check_sat', '<UNFOLDED_CLOSED_STRING_EXPR:call:int>', 0): 'F39 sink reads integer solver params (rlimit/timeout/seed) from the worker config; parameter conversion only',
         ('axiomc/local_oracle.py', '_changed_fields', '<UNFOLDED_CLOSED_STRING_EXPR:IfExp>', 0): 'F39 preview labels a changed field target.BODY vs other_nodes while diffing parsed ASTs; computes a diff, constructs no status',
         ('axiomc/local_oracle.py', '_sanitized_env', '<UNFOLDED_CLOSED_STRING_EXPR:Subscript>', 0): 'F39 parent copies allowlisted worker environment variables; environment construction only',
+        ('axiomc/local_oracle.py', '_validate_worker_result', 'PROVED', 0): 'F39 parent requires verification_status PROVED (plus linked receipt) before accepting a worker VERIFIED; validation comparison only, mints no tier status',
         ('axiomc/local_oracle.py', 'run_preview', '<UNFOLDED_CLOSED_STRING_EXPR:module:json.dumps>', 0): 'F39 preview serializes excluded PRE inputs into the scope-violation hint; reporting only, constructs no status',
         ('axiomc/oracle_worker.py', '_z3_artifact_digest', '<UNFOLDED_CLOSED_STRING_EXPR:module:hashlib.sha256>', 0): 'F39 worker measures the installed solver artifact digest for receipt provenance; recording only',
         ('axiomc/oracle_worker.py', '_z3_version', '<UNFOLDED_CLOSED_STRING_EXPR:call:str>', 0): 'F39 worker records the loaded Z3 version string for receipt provenance; recording only',
