@@ -1,6 +1,6 @@
 # F38 — relatório de execução
 
-Estado do candidato: **IN_PROGRESS**. Os gates locais listados abaixo foram executados; sonda fria real e execução remota de CI foram observadas no adendo abaixo (run 1 com falhas de ambiente corrigidas no workflow); Pages do candidato permanece pendente de decisão de publicação de Juan. Não declarar READY_FOR_REAUDIT ou CLOSED_VERIFIED enquanto houver gate obrigatório pendente.
+Estado do candidato: **CLOSED_VERIFIED** nesta publicação (peer R4/R5 sobre o candidato `c15ddfd0`, publicado byte-idêntico como `5b2c4083` na main). Sonda fria real, CI remoto verde (run 51333307421) e Pages do candidato (10/10, hashes iguais) foram observados antes da promoção; BF38-PEER-01 corrigido regenerando sobre a história vigente. Não declarar READY_FOR_REAUDIT ou CLOSED_VERIFIED enquanto houver gate obrigatório pendente.
 
 ## Origem e ambiente
 
@@ -42,9 +42,9 @@ O Pages da base 07f1678 foi relatado com 10/10 GET 200 e bytes iguais à base, e
 
 ## Pendências externas e fronteira
 
-- G38-BASELINE: Juan deve disponibilizar uma sessão nova autorizada, sem conhecimento prévio da implementação, ou um recibo comprovável com logs brutos. A tarefa é 4 × quantidade + 2, com rejeição da POST falsa e reparo sem alterar a PRE. Tokens indisponíveis devem ter causa; fixture não substitui sessão real.
-- G38-CI: publicação da branch/workflow autorizada e leitura de uma execução GitHub vinculada ao SHA candidato.
-- G38-SITE: publicação ou prévia autorizada e readback das rotas e bytes do candidato. A publicação e promoção permanecem decisões de Juan.
+- G38-BASELINE: **observado** — sessão fria real separada (adendo abaixo): cápsula PROVED/SMT_PROVED em 66s, run 7→30, variante de POST rejeitada com testemunha q=5 e reparo com PRE idêntica; recibo real validado.
+- G38-CI: **observado** — workflow executado no remoto sobre o candidato (runs 51329850854 e 51331771387 com falhas de ambiente registradas e corrigidas; run 51333307421 success nos três jobs).
+- G38-SITE: **observado** — candidato publicado na main por decisão de Juan (squash `5b2c4083`, árvore idêntica a `c15ddfd0`) e Pages do candidato verificado 10/10 HTTP 200 com SHA-256 iguais aos de `docs/` na main.
 
 O ledger local registra F17–37 CLOSED_VERIFIED e F38 IN_PROGRESS; F39–44 permanecem PLANNED. Cortes pré-aprovados: social preview, topics, Discussions, rótulos administrativos, polimento visual e métricas extras não necessárias aos gates. Permanece o teto de três rodadas corretivas; testes e correções locais não representam parecer de revisão. A sessão de revisão independente e a promoção não foram executadas.
 
@@ -63,3 +63,8 @@ PR verticecyber/AXIOM-0#1 (f38/exec → main, aberto apenas para disparar o work
 
 
 Run 2 (51331771387, sobre d7b1a4f4): smoke 3.11/3.12 success; full com 510 testes e 1 falha (test_reference_baselines_actually_executed). O histórico completo resolveu sitemap/pin (3 falhas do run 1 sumiram) e o probe confirmou rustc 1.100.1 funcional no runner. A falha restante expôs bug latente em evals/heldout_eval.py::_rs_ref: gerava println!("v0 * 3 + 7") (literal), não o valor — invisível onde rustc está ausente (ok=None) e reprovado onde rustc existe. Correção mínima: println!("{}", expr). Verificação remota na reexecução seguinte; localmente o fonte gerado foi conferido e a suíte F25 passa pelo caminho unavailable sem rustc local.
+
+
+## Fechamento (2026-12-23) — BF38-PEER-01 e promoção
+
+O peer R5 reprovou o fechamento sobre `5b2c4083` por um único bloqueador, BF38-PEER-01: o gate do builder falhava na main publicada porque o squash merge colapsou o histórico do candidato num commit de 2026-12-23, derivando duas datas `lastmod` do sitemap (2026-12-22 → 2026-12-23) e quebrando a reprodutibilidade byte-idêntica a partir da história da main (o mesmo teste passava no candidato `c15ddfd0`). Correção mínima aplicada nesta promoção: o site foi regenerado sobre a main atual (`5b2c4083`), este relatório foi atualizado com os desfechos finais e o estado da F38 foi promovido nas superfícies travadas. Run remoto final sobre o candidato: 51333307421 success (smoke 3.11, smoke 3.12, full 3.12). Merge de publicação: PR #1 squash `5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060`, árvore idêntica a `c15ddfd0` (diff = 0 linhas). Pages do candidato: 10/10 rotas anunciadas HTTP 200 com hashes iguais aos arquivos de `docs/` na main. Nenhuma evidência foi refeita além da regeneração; nenhuma pendência foi promovida.

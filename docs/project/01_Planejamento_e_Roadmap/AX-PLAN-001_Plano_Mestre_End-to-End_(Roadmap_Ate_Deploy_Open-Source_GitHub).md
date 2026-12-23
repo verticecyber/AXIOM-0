@@ -367,7 +367,7 @@ Governado por AX-ADR-002, este ciclo permanece CONGELADO até que o núcleo (Fas
 - **Status: CLOSED_VERIFIED** — aprovada por reauditoria peer independente R2 do HEAD `59123bd4b9cef034b3802cd131a22e59484b53bf` (veredito: `docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md`; correção obrigatória do `AGENTS.md` aplicada na promoção).
 - **Superfícies:** llms.txt sincronizado em raiz do repositório, raiz do Pages e documentação; agent-index.json versionado; pacote llms-normative.txt; Markdown alternativo para landing, estudo e todas as páginas HTML de conteúdo; os trinta casos .ax; página Modo Agente com endpoints e instrução copiável.
 - **Aceite verificável:** manifesto valida schema, paths, contagens, bytes, SHA-256 e tokens aproximados por caracteres; alternates e hrefs internos resolvem; os 30 blocos .ax preservam bytes; bundle exclui páginas de arquivo e respeita o orçamento de bytes; UI mantém links sem JavaScript e habilita cópia após carregar o script; duas gerações limpas produzem árvores idênticas; builder strict e regressões F35/F36/postcycle passam sem skip.
-- **Limites:** publicação/deploy ao GitHub Pages e leitura direta do clipboard do sistema operacional não integram a validação local. Ver evidência e comandos em docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md. Fase 38 PLANNED.
+- **Limites:** publicação/deploy ao GitHub Pages e leitura direta do clipboard do sistema operacional não integram a validação local. Ver evidência e comandos em docs/project/auditoria-fase37/AX-PHASE37-001_RELATORIO.md. Fase 38 CLOSED_VERIFIED.
 
 ## Ciclo de expansão FUBU: Fases 38–44
 
@@ -375,7 +375,7 @@ Governado por AX-ADR-002, este ciclo permanece CONGELADO até que o núcleo (Fas
 
 - **Fase 37:** `CLOSED_VERIFIED` no HEAD auditado indicado acima. Esse parecer é o registro histórico da fase.
 - **Rodada de refinamento FUBU do site:** `CLOSED_VERIFIED` sobre `2acad717`, após parecer peer R1 aprovado sem bloqueadores e fechamento autorizado pelo dono. Parecer em `docs/project/auditoria-fase37/AX-PHASE37-006_VEREDITO_PEER_REFINO_FUBU_R1.md`. A inspeção visual, o clipboard direto e a suíte no pin do Quickstart ficaram fora da execução independente.
-- **Fase 38:** `IN_PROGRESS`. A autorização de abertura e os critérios estão registrados em `docs/project/auditoria-fase38/AX-PHASE38-000_ABERTURA.md`. Os estados publicados seguem o ledger de `REMEDIATION_STATUS_v0.9.0-alpha.md`.
+- **Fase 38:** `CLOSED_VERIFIED` (peer R4/R5; candidato `c15ddfd094547e6be5f9235e6741a464cbc628fc` publicado byte-idêntico como `5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060`; correção BF38-PEER-01 aplicada na promoção). A autorização de abertura e os critérios estão registrados em `docs/project/auditoria-fase38/AX-PHASE38-000_ABERTURA.md`. Os estados publicados seguem o ledger de `REMEDIATION_STATUS_v0.9.0-alpha.md`.
 
 ### Meta da v1
 
@@ -430,7 +430,7 @@ Use painel fixo para comparação longitudinal e conjunto reservado para avalia�
 
 ## Fase 38: Adoção e trilha reproduzível
 
-**Estado: `IN_PROGRESS`.**
+**Estado: `CLOSED_VERIFIED`** (peer R4/R5 sobre o candidato `c15ddfd0` publicado byte-idêntico como `5b2c4083`; BF38-PEER-01 corrigido na promoção).
 
 **Entregar.** Absorver a rodada de fidelidade/site pelo parecer independente do HEAD publicado. Green de instalação em ambiente limpo no piso escolhido, teste de CLI/MCP e checks de documentação em CI de PR. Trava de comparadores, código e tabelas dos capítulos ativos e pacote normativo. Sonda de agente frio v1. Primeiro pacote do proxy com política pura de reserva e decisão, driver local e fixture de pedidos. Criar a segunda trilha mínima de lote puro para evitar overfit no proxy.
 

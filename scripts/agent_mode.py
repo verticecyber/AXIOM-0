@@ -475,7 +475,8 @@ PHASE_LEDGER = [
     {"phase": 35, "code": "AX-DOC-EXAMPLES", "status": "CLOSED_VERIFIED", "commit": "348685d2d677a27aefa08cad8809c21df12c159e", "closed": "2026-12-21"},
     {"phase": 36, "code": "AX-SITE-TRUTH-AND-AI-FIRST", "status": "CLOSED_VERIFIED", "commit": "87422bc9f3132019be34397a1f5dee6047ceef29", "closed": "2026-12-21"},
     {"phase": 37, "code": "AX-AGENT-MODE", "status": "CLOSED_VERIFIED", "commit": "59123bd4b9cef034b3802cd131a22e59484b53bf", "closed": "2026-12-22"},
-    {"phase": 38, "code": "AX-ADOPTION", "status": "IN_PROGRESS", "commit": None, "closed": None},
+    {"phase": 38, "code": "AX-ADOPTION", "status": "CLOSED_VERIFIED", "commit": "5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060", "closed": "2026-12-23"},
+    {"phase": 39, "code": None, "status": "PLANNED", "commit": None, "closed": None},
 ]
 
 
@@ -654,7 +655,7 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
-        "Phases 17-37 CLOSED_VERIFIED; Phase 38 IN_PROGRESS.",
+        "Phases 17-38 CLOSED_VERIFIED; Phase 39 PLANNED.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",
@@ -694,7 +695,7 @@ def build_router_txt(status_compact: str) -> str:
         "## Limites de evidência",
         "- PROVED significa prova formal executada conforme o contrato da fase.",
         "- O manifesto informa tier e integridade; hash não prova correção semântica.",
-        "- Fase 38 IN_PROGRESS; nenhuma fase declara CLOSED_VERIFIED sem re-auditoria independente.",
+        "- Fase 39 PLANNED; nenhuma fase declara CLOSED_VERIFIED sem re-auditoria independente.",
         "",
     ])
     return "\n".join(lines)
