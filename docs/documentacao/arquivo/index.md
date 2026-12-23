@@ -223,6 +223,7 @@ Status atual: Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED (ledger completo:
 | F38 — abertura | evidência | `docs/project/auditoria-fase38/AX-PHASE38-000_ABERTURA.md` |
 | F38 — relatório de execução | evidência | `docs/project/auditoria-fase38/AX-PHASE38-001_RELATORIO.md` |
 | AX-PHASE38-002 — Veredito peer F38 R5 | evidência | `docs/project/auditoria-fase38/AX-PHASE38-002_VEREDITO_PEER_R5.md` |
+| AX-PHASE38-003 — Veredito peer F38 R6 (reauditoria curta de fechamento) | evidência | `docs/project/auditoria-fase38/AX-PHASE38-003_VEREDITO_PEER_R6.md` |
 | F38 — contrato da sonda fria v1 | evidência | `docs/project/auditoria-fase38/F38_COLD_PROBE_V1.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
