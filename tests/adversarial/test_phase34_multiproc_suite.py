@@ -406,7 +406,7 @@ class TestPhase34Multiproc(unittest.TestCase):
             self.assertIn("verify_peer_binding", _text, _name)
             self.assertIn("negotiate", _text, _name)
             self.assertIn("freshness", _text, _name)
-        self.assertIn("Fase 38 PLANNED", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 38 IN_PROGRESS", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("axiom negotiate", _surfaces["REPORT"])
         _verdict = read("docs/project/auditoria-fase34/AX-PHASE34-002_VEREDITO_PEER_R1.md")

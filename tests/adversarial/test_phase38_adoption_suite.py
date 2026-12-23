@@ -97,5 +97,69 @@ class TestPhase38ColdProbe(unittest.TestCase):
             self.assertNotEqual(check(bad).returncode, 0, change)
 
 
+
+class TestPhase38Fidelity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("f38_fidelity", ROOT / "scripts/f38_check_fidelity.py")
+        cls.fidelity = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.fidelity)
+
+    def test_contract_structural_mutations_fail(self):
+        docs = ROOT / "docs"
+        manifest = json.loads((docs / "agent-index.json").read_text())
+        entry = next(e for e in manifest["documents"] if e["id"] == "study-contracts")
+        with tempfile.TemporaryDirectory() as directory:
+            copied = Path(directory)
+            for key in ("html_path", "md_path"):
+                dest = copied / entry[key]
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes((docs / entry[key]).read_bytes())
+            path = copied / entry["md_path"]
+            original = path.read_text()
+            self.assertEqual(*self.fidelity.compare(entry, copied))
+            post = next(line for line in original.splitlines() if line.startswith("- POST"))
+            mutations = (original.replace(post, ""),
+                         original.replace("x > 0 AND x < 0", "x > 0 AND x > 0"),
+                         original.replace("| SMT_PROVED |", "| SMT_FORGED |"))
+            for mutated in mutations:
+                self.assertNotEqual(mutated, original)
+                path.write_text(mutated)
+                self.assertNotEqual(*self.fidelity.compare(entry, copied))
+
+    def test_router_missing_destination_fails(self):
+        docs = ROOT / "docs"
+        original = (docs / "llms.txt").read_text()
+        self.assertEqual(self.fidelity.missing_routes(original, docs), [])
+        bad = original.replace("/study/overview.md", "/study/f38-missing-required.md", 1)
+        self.assertNotEqual(original, bad)
+        with tempfile.TemporaryDirectory() as directory:
+            router = Path(directory) / "llms.txt"
+            router.write_text(bad)
+            result = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/f38_check_fidelity.py"),
+                                     "--router", str(router)], capture_output=True, text=True, timeout=180)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("f38-missing-required.md", result.stdout)
+
+    def test_pilots_are_discoverable_from_example_index(self):
+        page = (ROOT / "docs/documentacao/exemplos/00-indice/index.md").read_text()
+        for name in ("reserve_budget.ax", "reconcile_delta.ax", "run_demo.py"):
+            self.assertIn(name, page)
+
+    def test_false_pilot_posts_rejected_with_witness(self):
+        cases = (("reserve_budget.ax", "spent + OUT <= limit)", "spent + OUT <= limit AND OUT != 70)"),
+                 ("reconcile_delta.ax", "OUT == observed - expected", "OUT == expected - observed"))
+        with tempfile.TemporaryDirectory() as directory:
+            for name, old, new in cases:
+                source = (ROOT / "examples/fubu_phase38" / name).read_text()
+                self.assertIn(old, source)
+                path = Path(directory) / name
+                path.write_text(source.replace(old, new, 1))
+                result = driver.call("check", str(path))
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("VIOLATED: POST", result.stdout)
+                self.assertIn("WITNESS:", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

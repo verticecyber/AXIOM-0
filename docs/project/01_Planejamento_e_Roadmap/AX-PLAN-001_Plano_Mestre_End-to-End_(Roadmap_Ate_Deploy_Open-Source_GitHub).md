@@ -375,7 +375,7 @@ Governado por AX-ADR-002, este ciclo permanece CONGELADO até que o núcleo (Fas
 
 - **Fase 37:** `CLOSED_VERIFIED` no HEAD auditado indicado acima. Esse parecer é o registro histórico da fase.
 - **Rodada de refinamento FUBU do site:** `CLOSED_VERIFIED` sobre `2acad717`, após parecer peer R1 aprovado sem bloqueadores e fechamento autorizado pelo dono. Parecer em `docs/project/auditoria-fase37/AX-PHASE37-006_VEREDITO_PEER_REFINO_FUBU_R1.md`. A inspeção visual, o clipboard direto e a suíte no pin do Quickstart ficaram fora da execução independente.
-- **Fase 38:** `PLANNED`, próxima fase da sequência. A abertura depende de decisão do dono, HEAD de partida e critérios de aceite registrados. Os estados publicados seguem o ledger de `REMEDIATION_STATUS_v0.9.0-alpha.md`.
+- **Fase 38:** `IN_PROGRESS`. A autorização de abertura e os critérios estão registrados em `docs/project/auditoria-fase38/AX-PHASE38-000_ABERTURA.md`. Os estados publicados seguem o ledger de `REMEDIATION_STATUS_v0.9.0-alpha.md`.
 
 ### Meta da v1
 
@@ -394,7 +394,7 @@ Projeto complexo de referência: **controlador de orçamento de ferramentas MCP*
 
 | Fase | Estado | Entrega própria | Depende de | Proveniência na proposta |
 | --- | --- | --- | --- | --- |
-| 38 | `PLANNED` | Primeira adoção, instalação compatível e projeto de referência básico | Base atual e avaliação independente do refinamento | F38 + fatia inicial da instalação e do dogfood |
+| 38 | `IN_PROGRESS` | Primeira adoção, instalação compatível e projeto de referência básico | Base atual e avaliação independente do refinamento | F38 + fatia inicial da instalação e do dogfood |
 | 39 | `PLANNED` | Ciclo local do agente, recibo de prova e corpus inicial | 38 | F39 + pin e VCs mínimos de F42 |
 | 40 | `PLANNED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
 | 41 | `PLANNED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
@@ -430,7 +430,7 @@ Use painel fixo para comparação longitudinal e conjunto reservado para avalia�
 
 ## Fase 38: Adoção e trilha reproduzível
 
-**Estado: `PLANNED`.**
+**Estado: `IN_PROGRESS`.**
 
 **Entregar.** Absorver a rodada de fidelidade/site pelo parecer independente do HEAD publicado. Green de instalação em ambiente limpo no piso escolhido, teste de CLI/MCP e checks de documentação em CI de PR. Trava de comparadores, código e tabelas dos capítulos ativos e pacote normativo. Sonda de agente frio v1. Primeiro pacote do proxy com política pura de reserva e decisão, driver local e fixture de pedidos. Criar a segunda trilha mínima de lote puro para evitar overfit no proxy.
 

@@ -339,7 +339,7 @@ class TestPhase31ShadowSim(unittest.TestCase):
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("SUGGESTED_EDIT_OP", _text, _name)
             self.assertIn("6164fcd", _text, _name)
-        self.assertIn("Fase 38 PLANNED", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 38 IN_PROGRESS", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("shadow_clearance", _report)
         self.assertIn("CLOSED_VERIFIED", _verdict)

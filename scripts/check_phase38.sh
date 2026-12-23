@@ -12,6 +12,7 @@ python -m pip check
 axiom primer >/dev/null
 axiom check examples/casos_de_uso/01_soma_limitada.ax --json
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | axiom mcp
+python -B scripts/f38_check_fidelity.py
 python -B -m unittest tests.adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables -v
 case "$mode" in
   smoke) ;;

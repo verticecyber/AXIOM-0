@@ -375,7 +375,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             if row["closed"]:
                 self.assertIn(row["closed"], remediation, row)
         self.assertIn("59123bd4", study_status)
-        self.assertIn("CLOSED_VERIFIED; Phase 38 is PLANNED", study_status)
+        self.assertIn("CLOSED_VERIFIED; Phase 38 is IN_PROGRESS", study_status)
         self.assertNotIn("Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT", study_status)
         # Embedded search corpus must not carry the stale status text.
         site_js = (DOCS / "study" / "site.js").read_text(encoding="utf-8")

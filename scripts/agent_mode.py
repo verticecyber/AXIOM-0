@@ -89,12 +89,12 @@ def _html_to_markdown(fragment: str, *, study_links: bool = False) -> str:
                 r'<a\b[^>]*href="([^"]*)"[^>]*>(.*?)</a>',
                 lambda match: protect(f"[{_clean(match.group(2))}]({_html.unescape(match.group(1))})"),
                 source, flags=re.S)
-        return _clean(source)
+        return _clean(source).replace("<", "&lt;").replace(">", "&gt;")
 
     def _code(m: re.Match) -> str:
         inner = re.sub(r'<a id="__codelineno-[^"]*"[^>]*></a>', "", m.group(1))
         plain = _html.unescape(_TAG_RE.sub("", inner))
-        return "\n\n" + protect(f"```\n{plain.rstrip()}\n```") + "\n\n"
+        return "\n\n" + protect(f"```\n{plain.removesuffix(chr(10))}\n```") + "\n\n"
 
     fragment = _CODEBLOCK_RE.sub(_code, fragment)
     # Study pages use <figure class="code"><pre><code> (no highlight
@@ -107,7 +107,7 @@ def _html_to_markdown(fragment: str, *, study_links: bool = False) -> str:
     def _table(m: re.Match) -> str:
         rows = []
         for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", m.group(1), re.S):
-            cells = [_md_escape(_clean(c)) for c in
+            cells = [_md_escape(inline(c)) for c in
                      re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", tr, re.S)]
             if cells:
                 rows.append(cells)
@@ -123,7 +123,7 @@ def _html_to_markdown(fragment: str, *, study_links: bool = False) -> str:
 
     def _head(m: re.Match) -> str:
         level = int(m.group(1))
-        text = _clean(m.group(2)).replace("¶", "").strip()
+        text = inline(re.sub(r'<a class="headerlink"[^>]*>.*?</a>', "", m.group(2), flags=re.S)).strip()
         return f"\n{'#' * level} {protect(text)}\n"
 
     fragment = _H_RE.sub(_head, fragment)
@@ -475,7 +475,7 @@ PHASE_LEDGER = [
     {"phase": 35, "code": "AX-DOC-EXAMPLES", "status": "CLOSED_VERIFIED", "commit": "348685d2d677a27aefa08cad8809c21df12c159e", "closed": "2026-12-21"},
     {"phase": 36, "code": "AX-SITE-TRUTH-AND-AI-FIRST", "status": "CLOSED_VERIFIED", "commit": "87422bc9f3132019be34397a1f5dee6047ceef29", "closed": "2026-12-21"},
     {"phase": 37, "code": "AX-AGENT-MODE", "status": "CLOSED_VERIFIED", "commit": "59123bd4b9cef034b3802cd131a22e59484b53bf", "closed": "2026-12-22"},
-    {"phase": 38, "code": None, "status": "PLANNED", "commit": None, "closed": None},
+    {"phase": 38, "code": "AX-ADOPTION", "status": "IN_PROGRESS", "commit": None, "closed": None},
 ]
 
 
@@ -574,7 +574,7 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         "- [Quickstart de estudo](https://verticecyber.github.io/AXIOM-0/study/quickstart.html)\n"
         "- [Documentação completa](../)\n\n"
         "## Instrução para outro agente\n\n"
-        f"{instruction}\n"
+        f"```\n{instruction}\n```\n"
     )
     md_path.write_text(md, encoding="utf-8")
     html_path = page_dir / "index.html"
@@ -620,6 +620,14 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         '<span data-agent-copy-status aria-live="polite"></span></p>'
         '</main><script src="../agent-mode.js" defer></script></body></html>\n'
     )
+    import markdown as markdown_module
+    body = markdown_module.markdown(md.split("---", 2)[2], extensions=["fenced_code", "tables"])
+    body = body.replace("<pre><code>", '<pre class="agent-mode-instruction"><code>', 1)
+    body = re.sub(r"<p>Status: (.*?)</p>", r'<div class="ax-status-bar"><a class="ax-status-bar__link" href="../comece/status/">Status: \1</a></div>', body, count=1)
+    nav = re.search(r'<nav class="agent-mode agent-mode-endpoints".*?</nav>', html, re.S).group(0)
+    controls = re.findall(r'<p><button type="button".*?</p>', html, re.S)
+    main = '<main class="agent-mode-page" id="content">' + body + nav + "".join(controls) + "</main>"
+    html = re.sub(r"<main\b[^>]*>.*?</main>", lambda _: main, html, count=1, flags=re.S)
     html_path.write_text(html, encoding="utf-8")
     data = md_path.read_bytes()
     return {
@@ -646,7 +654,7 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
-        "Phases 17-37 CLOSED_VERIFIED; Phase 38 PLANNED.",
+        "Phases 17-37 CLOSED_VERIFIED; Phase 38 IN_PROGRESS.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",
@@ -686,7 +694,7 @@ def build_router_txt(status_compact: str) -> str:
         "## Limites de evidência",
         "- PROVED significa prova formal executada conforme o contrato da fase.",
         "- O manifesto informa tier e integridade; hash não prova correção semântica.",
-        "- Fase 38 PLANNED; nenhuma fase declara CLOSED_VERIFIED sem re-auditoria independente.",
+        "- Fase 38 IN_PROGRESS; nenhuma fase declara CLOSED_VERIFIED sem re-auditoria independente.",
         "",
     ])
     return "\n".join(lines)
