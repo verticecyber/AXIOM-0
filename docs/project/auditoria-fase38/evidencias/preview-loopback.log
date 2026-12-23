@@ -1,0 +1,12 @@
+HEAD f6d092e3654f438041087ec8a6cb2958d6135b62
+/ HTTP 200 bytes_equal True sha256 5ff5bef30bc70d95f3f4b6a58762f3b2044a8f4990d43a7715b8e2af79e51f41
+/study/overview.html HTTP 200 bytes_equal True sha256 9cda859ad83afa1bd210f4daa12d852640af3444a8e9f59b7b83cfa1a6e68c9a
+/study/contracts.md HTTP 200 bytes_equal True sha256 4067d008e5db2e8ba7e0809a02ffcd09bc9891657313372a5a63ac3b324049da
+/study/quickstart.md HTTP 200 bytes_equal True sha256 efeded5ac48e770e115871cf8ac7989eaf0b20f464951db8fcd898e87b8aed06
+/documentacao/agent-mode/ HTTP 200 bytes_equal True sha256 83318ed7b704dc792a5651dacc4ebb79150c6f1eabead43f26e1d12f4ef7bb42
+/documentacao/exemplos/00-indice/ HTTP 200 bytes_equal True sha256 1138351f3c404c69d9b69cac08d9e0ff0395123a2c871abd053d5113ef12cb6d
+/documentacao/exemplos/ HTTP 200 bytes_equal True sha256 c8593b7b344911938766b69d33d89ecde95247a3fd38bdd0d8150e013aeac94e
+/llms.txt HTTP 200 bytes_equal True sha256 3dd90285df4d9ff36c15fc818be7522028ea77c3a4f0d4ba3ab6b42f9f0310e2
+/agent-index.json HTTP 200 bytes_equal True sha256 ea7c9de8a46f9255efd39ddfb4eedfa426d90def4dd1b71808e89da99b144b34
+/llms-normative.txt HTTP 200 bytes_equal True sha256 7e98e5aca1a0322ca7d5745e9787f9dfa6f71d90b6d171fe1127e9fabb21a2dd
+PASS: 10/10 local loopback routes and bytes
