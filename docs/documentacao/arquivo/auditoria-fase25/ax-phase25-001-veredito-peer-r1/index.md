@@ -46,7 +46,7 @@ Nenhum LLM respondeu (transporte morto), mas o relatório declarava `empirical_c
 
 - P1-27: servidor falso capturou payloads dos 3 adaptadores: seed explícito e temperatura 0 em todos, grammar nativa no llama.cpp, primer+GBNF no prompt dos demais; nenhum caminho cru.
 
-- Held-out: baseline adulterado falha de verdade (axiom e Python); portões bloqueiam pass@k com transporte injetado / contador injetado / 3 seeds (`blocked_reasons` completos); seeds<5 sem flag levanta; retry equivalente axiom/Python solved na 2ª tentativa, 2 chamadas por tarefa em cada braço executável.
+- Held-out: baseline adulterado falha de verdade (axiom e Python); portões bloqueiam pass@k com transporte injetado / contador injetado / 3 seeds (`blocked_reasons` completos); seeds&lt;5 sem flag levanta; retry equivalente axiom/Python solved na 2ª tentativa, 2 chamadas por tarefa em cada braço executável.
 
 - Simulado: sem pass@k em topo nem linhas, `simulated_internal`, `empirical_claim=False`, sem reduções vs baselines.
 

@@ -37,17 +37,17 @@ Em cumprimento à Seção 8.1 do AX-PLAN-001 v5.1, nenhuma correção pertencent
 | ID | Descrição do Achado | Ação Executada e Evidência Verificável |
 | --- | --- | --- |
 | P0-28 | Claim falso de "130+ fuzz vectors" e "ASan/UBSan gate" sem flags no CI | Expurgado de README.md e docs/; .github/workflows/ci.yml agora compila e executa native/axiom_native.c com -O2 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Werror (test_P0_28_honest_redteam_and_ci_sanitizer_claims: PASS). |
-| P0-29 (parcial — spec) | Ausência de especificação semântica normativa unificada | Publicado o oráculo normativo spec/SPEC_v0.9_Semantic_Draft.md (134 linhas, cobrindo Int64, divisão truncada a zero, shifts, Decimal<0..6>, Float32/64 sem NaN/Inf, vereditos disjuntos por tier, lattice de taint, GATE governado por política, modelo de canais implícitos, códigos 1001..1021 e tetos anti-DoS). (Auto-geração do AXIOM_PRIMER.txt permanece rastreada em test_P0_29 para a Fase 25). |
+| P0-29 (parcial — spec) | Ausência de especificação semântica normativa unificada | Publicado o oráculo normativo spec/SPEC_v0.9_Semantic_Draft.md (134 linhas, cobrindo Int64, divisão truncada a zero, shifts, Decimal&lt;0..6&gt;, Float32/64 sem NaN/Inf, vereditos disjuntos por tier, lattice de taint, GATE governado por política, modelo de canais implícitos, códigos 1001..1021 e tetos anti-DoS). (Auto-geração do AXIOM_PRIMER.txt permanece rastreada em test_P0_29 para a Fase 25). |
 | P0-30 (quarentena) | Rótulo prematuro v2.0.0 GA / checklists de lançamento público | Rebaixado para 0.9.0a0 / 0.9.0-alpha (Research Preview) em pyproject.toml, axiomc/init.py e axiom_native.c; removidos RELEASE_CHECKLIST_v2.0.0.md e RELEASE_CHECKLIST_v0.1.0-alpha.md; criado REMEDIATION_STATUS_v0.9.0-alpha.md bloqueando release público (test_P0_30_quarantine_notice_and_experimental_target_gate: PASS). |
 | P1-20, P1-21 | Claims inflados sobre axiom-native ("zero-dependency" / "paridade formal total") e swarm "Multi-Model" | README.md, docs/v2-l0-native-evals.md, docs/autonomous-multi-backend.md e examples/zero_trust_swarm/run_showcase.py retificados para descrever honestamente axiom-native como compilador experimental de subconjunto escalar linkado dinamicamente à libc e o showcase local como callbacks Python determinísticos sem LLM. |
 | P1-22 | Job asan-ubsan-redteam no GitHub Actions não passava flags de sanitizer | Corrigido em .github/workflows/ci.yml e Makefile (ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1, UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 + compilação real GCC -fsanitize=address,undefined -Werror). |
-| P1-24, P1-25, P1-28 | Claims de L0v2 ("40–65%"), "< 5 ms on 50+ graphs", "~20-token cards", "keyless Ed25519 UCAN" | Todos corrigidos em README.md e docs/*.md para os valores reais medidos (~39% no grafo de 55 cápsulas, ~15–30 ms em Python, ~110–140 caracteres nos cards e aviso explícito de que axucan1. atual é macaroon HMAC-SHA256 simétrico em remediação na Fase 24). |
+| P1-24, P1-25, P1-28 | Claims de L0v2 ("40–65%"), "&lt; 5 ms on 50+ graphs", "~20-token cards", "keyless Ed25519 UCAN" | Todos corrigidos em README.md e docs/*.md para os valores reais medidos (~39% no grafo de 55 cápsulas, ~15–30 ms em Python, ~110–140 caracteres nos cards e aviso explícito de que axucan1. atual é macaroon HMAC-SHA256 simétrico em remediação na Fase 24). |
 | P1-26 | ./axiom sem bit +x (PermissionError) e ax_telemetry_t tel; não inicializado em build_standalone_elf | Aplicado chmod 0755 axiom (mode 100755 preservado no .git e no .zip) e inicializado ax_telemetry_t tel = {0}; em axiomc/cli.py (test_phase4_suite.py: 5/5 PASS). |
 | P1-29 (isolamento) | aarch64, wgsl e cuda expostos como backends de produção sem execução real no CI | Movidos codegen_aarch64.py e codegen_gpu.py para axiomc/experimental/; bloqueados na CLI com rc = 2 sem --experimental-target e bloqueados no axiom mcp sem experimental_ack=true. |
 | P2-11..P2-14 | Seção Out of Scope ausente, string residual "Installed v1.0.0" em teste, docstrings desatualizadas | Adicionada seção explícita Out of Scope for the 0.9.x Series em README.md e spec/SPEC_v0.9_Semantic_Draft.md (Trava #14) e corrigida mensagem de test_phase5_packaging_suite.py. |
 | RT-06 | Corrupção de indentação no snapshot plaintext do Drive | Trabalhado 100% sobre o binário original AX-V2-001A verificado por SHA-256; py_compile executado e aprovado em 67/67 arquivos Python (0 erros). |
 
-## 2. Sumário git diff --stat (v2.0.0-quarantined-baseline -> v0.9.0-alpha.phase17)
+## 2. Sumário git diff --stat (v2.0.0-quarantined-baseline -&gt; v0.9.0-alpha.phase17)
 
 - Total: 47 arquivos tocados, +1.539 inserções, -987 remoções (792 linhas correspondem à movimentação limpa de codegen_aarch64.py e codegen_gpu.py para axiomc/experimental/).
 
@@ -55,15 +55,15 @@ Em cumprimento à Seção 8.1 do AX-PLAN-001 v5.1, nenhuma correção pertencent
 
 - Arquivos Removidos da Raiz: RELEASE_CHECKLIST_v2.0.0.md, RELEASE_CHECKLIST_v0.1.0-alpha.md, axiomc/codegen_aarch64.py, axiomc/codegen_gpu.py.
 
-## 3. Mapa ID -> Teste Congelado e Log de Execução no Sandbox
+## 3. Mapa ID -&gt; Teste Congelado e Log de Execução no Sandbox
 
 Arquivo: tests/adversarial/test_p0_regression_matrix.py (34 métodos cobrindo P0-01..P0-30 e RT-01..RT-05):
 
 - Passando hoje (fechados na Fase 17):
 
-- test_P0_28_honest_redteam_and_ci_sanitizer_claims -> ok
+- test_P0_28_honest_redteam_and_ci_sanitizer_claims -&gt; ok
 
-- test_P0_30_quarantine_notice_and_experimental_target_gate -> ok
+- test_P0_30_quarantine_notice_and_experimental_target_gate -&gt; ok
 
 - Reproduzindo a falha real na baseline (expected failure = 32, bloqueando auto-certificação prematura):
 
@@ -85,4 +85,4 @@ Arquivo: tests/adversarial/test_p0_regression_matrix.py (34 métodos cobrindo P0
 
 ## Logs Brutos de Verificação
 
-[RT-06 CHECK] py_compile verified 67 Python files with 0 syntax/indentation errors. [CI ASAN+UBSAN CHECK] gcc -std=c11 -O2 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Werror native/axiom_native.c -> rc=0 axiom-native 0.9.0-alpha | PROVED ✓ #parse_ipv4_ihl_bytes (#h_d7252ae98d6d) [ADVERSARIAL MATRIX] python3 -B -m unittest tests/adversarial/test_p0_regression_matrix.py -v Ran 34 tests in 17.213s -> OK (expected failures=32) [FULL DISCOVERY] python3 -B -m unittest discover -s tests -p "test_*.py" Ran 150 tests in 165.266s -> OK (expected failures=32) 
+[RT-06 CHECK] py_compile verified 67 Python files with 0 syntax/indentation errors. [CI ASAN+UBSAN CHECK] gcc -std=c11 -O2 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Werror native/axiom_native.c -&gt; rc=0 axiom-native 0.9.0-alpha | PROVED ✓ #parse_ipv4_ihl_bytes (#h_d7252ae98d6d) [ADVERSARIAL MATRIX] python3 -B -m unittest tests/adversarial/test_p0_regression_matrix.py -v Ran 34 tests in 17.213s -&gt; OK (expected failures=32) [FULL DISCOVERY] python3 -B -m unittest discover -s tests -p "test_*.py" Ran 150 tests in 165.266s -&gt; OK (expected failures=32) 

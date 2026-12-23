@@ -10,7 +10,7 @@ html: documentacao/arquivo/auditoria-fase29/ax-phase29-001-relatorio/index.html
 
 Base: Fases 26–28 `CLOSED_VERIFIED` (F28 em `7338103d46ce3e9a419f85e536a15f20e19a4bd5`, promoção em `e23d095`) Estado: Fase 29 `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` vedado até reauditoria independente; Fase 30 PLANNED.
 
-## Escopo entregue (axiomc/lsp_server.py, sem mudar vereditos)
+## Escopo entregue (`axiomc/lsp_server.py`, sem mudar vereditos)
 
 - Spans reais por classe: sintaxe cobre o token ofensor exato (opcode desconhecido localizado pelo nome na linha do erro); erro estático de campo cobre exatamente os caracteres do campo desconhecido na sua linha — em `PROJECT` (localizado pela instrução parseada) e em `CONSTRUCT` (token do campo presente a mais; na ausência sem campo correspondente, a instrução `CONSTRUCT` inteira) — com a linha do nó alvo só como fallback final; violação SMT de contrato cobre a cláusula `POST:` inteira (da coluna do `P` ao fim da linha); PRE insatisfatível/vacuoso cobre a cláusula `PRE:` inteira.
 

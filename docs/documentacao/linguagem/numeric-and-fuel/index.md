@@ -1,12 +1,12 @@
 ---
-title: Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
+title: Multi-Theory Numeric Domains & Fuel-Bounded Loops (`v0.9.0`)
 tier: reference
 lang: pt
 source: docs/numeric-and-fuel.md
 html: documentacao/linguagem/numeric-and-fuel/index.html
 ---
 
-# Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0)
+# Multi-Theory Numeric Domains & Fuel-Bounded Loops (`v0.9.0`)
 
 AXIOM-0 keeps `@core` minimal and canonical while enabling specialized numeric domains via isolated `@profile` modules:
 

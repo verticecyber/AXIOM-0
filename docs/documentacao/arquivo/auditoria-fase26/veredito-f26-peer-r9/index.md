@@ -26,7 +26,7 @@ REPROVADA — HEAD 796c5de30d1f8c9af5296b58dc30e43abe002533 sobre 471a1e9, clone
 
 ### BF26-R9-PEER-01 — badge por bool segue público
 
-axiomc/lens.py:35-37: render_node_lens(node, verify_badge=True) publica [FORMALLY PROVED] por bool do chamador, sem solver. PoC executado: nó com POST result > 999999 e retorno x — caminho solver publica [REQUIRES RESYNTHESIS / UNPROVED], com verify_badge=True publica [FORMALLY PROVED]. Caminho público emitindo claim formal sem solver, fora do resíduo in-process. Correção: remover/privatizar o parâmetro ou exigir evidência.
+axiomc/lens.py:35-37: render_node_lens(node, verify_badge=True) publica [FORMALLY PROVED] por bool do chamador, sem solver. PoC executado: nó com POST result &gt; 999999 e retorno x — caminho solver publica [REQUIRES RESYNTHESIS / UNPROVED], com verify_badge=True publica [FORMALLY PROVED]. Caminho público emitindo claim formal sem solver, fora do resíduo in-process. Correção: remover/privatizar o parâmetro ou exigir evidência.
 
 ### BF26-R9-PEER-02 — sweep cego a bindings novos
 

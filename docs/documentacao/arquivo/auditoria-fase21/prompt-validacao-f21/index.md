@@ -39,7 +39,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
 
 - P0-14 strings: `"a b"` × `"ab"` × `"a b"` × `"a\tb"`, string com vírgula/colchete, string com texto de registrador (`"%0 = ADD"`) dentro das aspas, e string UTF-8 multibyte (o comprimento é em bytes). Nenhuma colisão; dois programas iguais devem dar o mesmo hash.
 
-- P1-09 decoder: truncar um blob válido em todos os comprimentos de prefixo; virar cada byte do header/payload um por um — toda falha deve ser `ValueError` (ou subclasse), nunca `IndexError`, `struct.error`, hang ou sucesso silencioso. Varint com 10.000 bytes `0xFF` e framing SHA válido deve falhar em <2 s. Ids de profile/tier/domain/ABI fora das tabelas, opcode desconhecido, lixo final: rejeitar. Artefatos `AX0x01`/`AX0x02` e refs `#h_<12hex>`: rejeitar em decode, parser, registry e ingest.
+- P1-09 decoder: truncar um blob válido em todos os comprimentos de prefixo; virar cada byte do header/payload um por um — toda falha deve ser `ValueError` (ou subclasse), nunca `IndexError`, `struct.error`, hang ou sucesso silencioso. Varint com 10.000 bytes `0xFF` e framing SHA válido deve falhar em &lt;2 s. Ids de profile/tier/domain/ABI fora das tabelas, opcode desconhecido, lixo final: rejeitar. Artefatos `AX0x01`/`AX0x02` e refs `#h_<12hex>`: rejeitar em decode, parser, registry e ingest.
 
 - P0-15 cache: plantar `.so` + manifesto forjado (inclusive com HMAC calculado sobre conteúdo errado), `.cache_secret` como symlink, manifesto como symlink, e diretório de cache pré-criado modo 0755. Nada plantado pode executar; symlink deve ser recusado.
 

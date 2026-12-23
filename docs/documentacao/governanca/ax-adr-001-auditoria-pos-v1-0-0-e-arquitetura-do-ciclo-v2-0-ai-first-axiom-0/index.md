@@ -26,19 +26,19 @@ Metadados de Auditoria
 
 ## 1. Síntese Executiva da Auditoria Pós-v1.0.0 (Perspectiva AI-as-the-Client)
 
-Com as Fases 0 a 12 concluídas na v1.0.0 GA, a AXIOM-0 validou sua fundação pós-antropocêntrica (gramática LL(1) plana, 24 opcodes congelados, Forma Normal Canônica, taint epistêmico, Zero-GC Arena, MCP < 5 ms, enxame !AXIOM-MSG com UCAN, Replay determinístico e compilador C11 autônomo de ~50,4 KB).
+Com as Fases 0 a 12 concluídas na v1.0.0 GA, a AXIOM-0 validou sua fundação pós-antropocêntrica (gramática LL(1) plana, 24 opcodes congelados, Forma Normal Canônica, taint epistêmico, Zero-GC Arena, MCP &lt; 5 ms, enxame !AXIOM-MSG com UCAN, Replay determinístico e compilador C11 autônomo de ~50,4 KB).
 
 Contudo, a inspeção direta da implementação real em AX-V1-001B revelou 7 tetos estruturais onde o compilador e o runtime ainda restringem um modelo de IA ao construir sistemas complexos de produção:
 
 | Gap ID | Módulo(s) Auditado(s) na v1.0.0 | Limitação Real Detectada no Código | Decisão ADR & Fase Alvo |
 | --- | --- | --- | --- |
-| Gap 17 | runtime/axiom_rt.h, axiomc/codegen_c.py, codegen_wasm.py, codegen_x86_64.py | ax_res_t e campos de Record/Union transportam apenas int64_t; MAP só executa scale * x + bias, FILTER apenas x > limiar e FOLD apenas soma; faltam opcodes nativos de manipulação de Str/Bytes. | ADR-001.1 -> Fase 13 (v1.1.0 / AX-DATA) |
-| Gap 18 | axiomc/infer_bridge.py, axiomc/telemetry.py, runtime/axiom_rt.h | InferOutput retorna apenas um int escalar e ax_extern_fn_t aceita até 3 int64_t retornando int64_t, impedindo extração neural ou I/O FFI de estruturas Record/Union/Str/Bytes. | ADR-001.2 -> Fase 13 (v1.1.0 / AX-DATA) |
-| Gap 19 | axiomc/lexer_parser.py, axiomc/static_analyzer.py | O cabeçalho !AXIOM v0.1 @profile trava o módulo inteiro em um único perfil, impedindo compor @systems + @finance + @stochastic + @async no mesmo grafo. | ADR-001.3 -> Fase 14 (v1.2.0 / AX-SYNTH) |
-| Gap 20 | axiomc/smt_verifier.py | A IA precisa adivinhar manualmente constantes de borda (risco de off-by-one), o !AXIOM-DELTA não isola o subgrafo SSA culpado (Fault-Slice) e contraexemplos WITNESS não viram TEST: permanentes automaticamente. | ADR-001.4 -> Fase 14 (v1.2.0 / AX-SYNTH) |
-| Gap 21 | runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/wasm_vm.py | Em traps de runtime (GUARD, GATE, ARITH_OVERFLOW, FUEL_EXHAUSTED), o retorno informa apenas o código numérico do erro, sem o snapshot dos registradores SSA na instrução exata da falha. | ADR-001.5 -> Fase 14 (v1.2.0 / AX-SYNTH) |
-| Gap 22 | axiomc/mcp_server.py, axiomc/gbnf_gen.py | O MCP exige reenvio do arquivo .ax inteiro a cada edição; a GBNF escopada usa o curinga [^\\n;]+ em expr-tail (permitindo erro de tipo/taint nos operandos) e não poda ramos GUARD contraditórios (UNSAT) durante a geração. | ADR-001.6 -> Fase 15 (v1.3.0 / AX-GRAPH) |
-| Gap 23 | axiomc/ir.py, native/axiom_native.c, evals/run_evals.py | L0 encapsula texto L1 em vez de bytecode binário De Bruijn puro; axiom_native.c calcula #h_... sem normalização De Bruijn, não embute solver formal e usa stubs fixos para WGSL/CUDA; evals/ usa pares estáticos sem rodar LLMs vivos. | ADR-001.7 -> Fase 16 (v2.0.0 GA / AX-V2) |
+| Gap 17 | runtime/axiom_rt.h, axiomc/codegen_c.py, codegen_wasm.py, codegen_x86_64.py | ax_res_t e campos de Record/Union transportam apenas int64_t; MAP só executa scale * x + bias, FILTER apenas x &gt; limiar e FOLD apenas soma; faltam opcodes nativos de manipulação de Str/Bytes. | ADR-001.1 -&gt; Fase 13 (v1.1.0 / AX-DATA) |
+| Gap 18 | axiomc/infer_bridge.py, axiomc/telemetry.py, runtime/axiom_rt.h | InferOutput retorna apenas um int escalar e ax_extern_fn_t aceita até 3 int64_t retornando int64_t, impedindo extração neural ou I/O FFI de estruturas Record/Union/Str/Bytes. | ADR-001.2 -&gt; Fase 13 (v1.1.0 / AX-DATA) |
+| Gap 19 | axiomc/lexer_parser.py, axiomc/static_analyzer.py | O cabeçalho !AXIOM v0.1 @profile trava o módulo inteiro em um único perfil, impedindo compor @systems + @finance + @stochastic + @async no mesmo grafo. | ADR-001.3 -&gt; Fase 14 (v1.2.0 / AX-SYNTH) |
+| Gap 20 | axiomc/smt_verifier.py | A IA precisa adivinhar manualmente constantes de borda (risco de off-by-one), o !AXIOM-DELTA não isola o subgrafo SSA culpado (Fault-Slice) e contraexemplos WITNESS não viram TEST: permanentes automaticamente. | ADR-001.4 -&gt; Fase 14 (v1.2.0 / AX-SYNTH) |
+| Gap 21 | runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/wasm_vm.py | Em traps de runtime (GUARD, GATE, ARITH_OVERFLOW, FUEL_EXHAUSTED), o retorno informa apenas o código numérico do erro, sem o snapshot dos registradores SSA na instrução exata da falha. | ADR-001.5 -&gt; Fase 14 (v1.2.0 / AX-SYNTH) |
+| Gap 22 | axiomc/mcp_server.py, axiomc/gbnf_gen.py | O MCP exige reenvio do arquivo .ax inteiro a cada edição; a GBNF escopada usa o curinga [^\\n;]+ em expr-tail (permitindo erro de tipo/taint nos operandos) e não poda ramos GUARD contraditórios (UNSAT) durante a geração. | ADR-001.6 -&gt; Fase 15 (v1.3.0 / AX-GRAPH) |
+| Gap 23 | axiomc/ir.py, native/axiom_native.c, evals/run_evals.py | L0 encapsula texto L1 em vez de bytecode binário De Bruijn puro; axiom_native.c calcula #h_... sem normalização De Bruijn, não embute solver formal e usa stubs fixos para WGSL/CUDA; evals/ usa pares estáticos sem rodar LLMs vivos. | ADR-001.7 -&gt; Fase 16 (v2.0.0 GA / AX-V2) |
 
 ## 2. Registros Formais de Decisão Arquitetural (ADR-001.1 a ADR-001.7)
 
@@ -56,7 +56,7 @@ Contudo, a inspeção direta da implementação real em AX-V1-001B revelou 7 tet
 
 - Contexto e Gargalo: Modelos neurais invocados via @infer e bibliotecas C/WASI invocadas via @extern na v1.0.0 só conseguem devolver um Int64. Em fluxos reais de agentes (extração de entidades de documentos, leitura de linhas SQL, parsing de respostas HTTP), a fronteira externa produz estruturas multi-campo.
 
-- Decisão Adotada: Permitir OUT: #TipoAlgebrico=C> em @infer e inputs/outputs Record/Union/Str/Bytes em @extern. O compilador derivará automaticamente uma gramática GBNF estrita isomórfica ao layout de #TipoAlgebrico para decodificação restrita zero-copy no motor neural, calculando a confiança epistêmica conservadora pelo mínimo exp(logprob) entre todos os campos gerados antes da barreira GATE.
+- Decisão Adotada: Permitir OUT: #TipoAlgebrico=C&gt; em @infer e inputs/outputs Record/Union/Str/Bytes em @extern. O compilador derivará automaticamente uma gramática GBNF estrita isomórfica ao layout de #TipoAlgebrico para decodificação restrita zero-copy no motor neural, calculando a confiança epistêmica conservadora pelo mínimo exp(logprob) entre todos os campos gerados antes da barreira GATE.
 
 - Impacto Mensurável (IA & Hardware): Elimina 100% de parsers JSON frágeis e exceções de desserialização entre LLM/FFI e código nativo, preservando rastreamento estático de taint campo a campo até a promoção por GATE.
 
@@ -68,7 +68,7 @@ Contudo, a inspeção direta da implementação real em AX-V1-001B revelou 7 tet
 
 - Decisão Adotada: Introduzir o perfil composto @multitheory no módulo e permitir anotação explícita (ou inferência estática determinística) de domínio por cápsula (DOMAIN: @systems | @tensor | @finance | @stochastic | @async | @core), despachando o solver especializado correspondente (QF_BV, Intervalos IEEE-754, QF_LIA-Decimal, Assume-Guarantee) para cada @node e verificando conversões explícitas totais nas fronteiras entre cápsulas.
 
-- Impacto Mensurável (IA & Hardware): Permite arquitetar microsserviços completos fim a fim em um único DAG verificado sem gambiarras de IPC externo, mantendo decidibilidade rápida (< 50 ms por cápsula) porque cada solver opera apenas sobre o subdomínio puro do seu @node.
+- Impacto Mensurável (IA & Hardware): Permite arquitetar microsserviços completos fim a fim em um único DAG verificado sem gambiarras de IPC externo, mantendo decidibilidade rápida (&lt; 50 ms por cápsula) porque cada solver opera apenas sobre o subdomínio puro do seu @node.
 
 - Alternativas Descartadas: Fundir todas as teorias (QF_BV + QF_NRA + QF_LIA + arrays) em uma única fórmula SMT monolítica global — descartado porque destrói a decidibilidade e explode o tempo de prova exponencialmente.
 
@@ -110,7 +110,7 @@ Contudo, a inspeção direta da implementação real em AX-V1-001B revelou 7 tet
 
 - Expor axiom_step_check para validar a satisfatibilidade incremental do caminho parcial logo após cada GUARD, abortando ramos UNSAT imediatamente.
 
-- Impacto Mensurável (IA & Hardware): Reduz o custo de edição/refatoração em repositórios grandes de O(tamanho_do_arquivo) para O(tamanho_da_capsula) (~60 tokens) com feedback < 5 ms, e reduz a zero erros de tipo, aridade e taint durante Constrained Decoding.
+- Impacto Mensurável (IA & Hardware): Reduz o custo de edição/refatoração em repositórios grandes de O(tamanho_do_arquivo) para O(tamanho_da_capsula) (~60 tokens) com feedback &lt; 5 ms, e reduz a zero erros de tipo, aridade e taint durante Constrained Decoding.
 
 - Alternativas Descartadas: Diffs textuais baseados em número de linha (estilo unified diff / sed) — descartados porque números de linha são artefatos humanos frágeis que causam corrupção frequente em edições concorrentes por enxames de agentes.
 
@@ -126,6 +126,6 @@ Contudo, a inspeção direta da implementação real em AX-V1-001B revelou 7 tet
 
 - Construir evals/run_live_llm_evals.py conectando modelos reais (via llama.cpp, Ollama e endpoints compatíveis + MCP) sobre um benchmark de 25+ tarefas multi-domínio comparando AXIOM-0 (com Primer + Scoped GBNF + !AXIOM-DELTA) vs Python 3 e Rust.
 
-- Impacto Mensurável (IA & Hardware): Fecha 100% da divergência semântica entre a toolchain de referência e o binário autônomo (< 150 KB, startup < 5 ms), habilita execução nativa direta em servidores ARM64/GPUs e comprova cientificamente pass@1, pass@2 e economia real de tokens em modelos vivos para a Release v2.0.0 GA.
+- Impacto Mensurável (IA & Hardware): Fecha 100% da divergência semântica entre a toolchain de referência e o binário autônomo (&lt; 150 KB, startup &lt; 5 ms), habilita execução nativa direta em servidores ARM64/GPUs e comprova cientificamente pass@1, pass@2 e economia real de tokens em modelos vivos para a Release v2.0.0 GA.
 
-- Alternativas Descartadas: Embutir libz3.so (~35 MB em C++) dentro do axiom-native — descartado porque violaria drasticamente o orçamento de binário ultracompacto zero-toolchain (< 150 KB C11 puro) e o startup sub-5ms.
+- Alternativas Descartadas: Embutir libz3.so (~35 MB em C++) dentro do axiom-native — descartado porque violaria drasticamente o orçamento de binário ultracompacto zero-toolchain (&lt; 150 KB C11 puro) e o startup sub-5ms.

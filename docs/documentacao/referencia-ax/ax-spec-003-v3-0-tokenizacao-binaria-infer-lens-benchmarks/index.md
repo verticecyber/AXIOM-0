@@ -14,7 +14,7 @@ Este documento pertence à baseline `v2.0.0` rebaixada pela auditoria adversaria
 
 Escopo desta Versão (v3): Consolidação profunda dos três pilares estruturais pendentes — (1) Gramática Binária/Tokenizada Compacta, (2) Especificação Formal de Nós Híbridos Determinístico-Estocásticos (`@infer`), e (3) Camada Bidirecional de Projeção Humana (`Lens`) — seguida de uma Análise Comparativa de Desempenho Ponta a Ponta contra as principais linguagens vigentes (Python, Rust, C++, Go, TypeScript e Mojo), demonstrando como a AXIOM-0 ataca gargalos tanto na velocidade de síntese por IA quanto na velocidade de execução em hardware (CPU/GPU/NPU).
 
-## 1. Gramática Binária e Tokenização Compacta (L2 Native Bytecode & Single-Token ISA)
+## 1. Gramática Binária e Tokenização Compacta (`L2 Native Bytecode & Single-Token ISA`)
 
 Nas linguagens tradicionais, um LLM gasta até 70% dos seus FLOPs e da sua banda de memória de KV-Cache emitindo tokens puramente cosméticos: espaços de indentação, chaves `{ }`, parênteses, palavras reservadas longas (`public static async function`), vírgulas e boilerplate de tratamento de erros.
 
@@ -24,37 +24,37 @@ Na AXIOM-0, eliminamos esse desperdício mapeando toda a gramática estrutural p
 
 | Opcode Hex | Token L2 Dedicado | Equivalente L1 (ASCII) | Papel Semântico | Economia Média de Tokens |
 | --- | --- | --- | --- | --- |
-| 0xE001 | <AX_TYPE> | @type | Declaração de tipo com invariante | 3 -> 1 (-66%) |
-| 0xE002 | <AX_CAP> | @cap | Contrato explícito de capacidade/efeito | 3 -> 1 (-66%) |
-| 0xE003 | <AX_NODE> | @node / @capsule | Cápsula determinística pura/isolada | 4 -> 1 (-75%) |
-| 0xE004 | <AX_INFER> | @infer | Cápsula estocástica neural governada | 3 -> 1 (-66%) |
-| 0xE005 | <AX_HOLE> | ?hole | Lacuna tipada para síntese paralela | 3 -> 1 (-66%) |
-| 0xE006 | <AX_FILL> | @fill | Resolução verificável de lacuna | 3 -> 1 (-66%) |
-| 0xE010 | <AX_SPEC> | SPEC: | Abertura de contrato formal | 2 -> 1 (-50%) |
-| 0xE011 | <AX_PRE> | PRE: | Pré-condição matemática de entrada | 2 -> 1 (-50%) |
-| 0xE012 | <AX_POST> | POST: | Pós-condição garantida na saída | 2 -> 1 (-50%) |
-| 0xE013 | <AX_INV> | INV: | Invariante de estado inquebrável | 2 -> 1 (-50%) |
-| 0xE014 | <AX_BUDGET> | BUDGET: | Envelope estático de tempo/memória/custo | 3 -> 1 (-66%) |
-| 0xE020 | <AX_BODY> | BODY: | Início da sequência plana SSA | 2 -> 1 (-50%) |
-| 0xE021 | <AX_GUARD> | GUARD | Verificação com saída imediata (sem if/else aninhado) | 5 -> 1 (-80%) |
-| 0xE022 | <AX_GATE> | GATE | Barreira epistêmica (Stochastic -> Verified) | 6 -> 1 (-83%) |
-| 0xE023 | <AX_MATCH> | MATCH | Despacho exaustivo de união discriminada | 4 -> 1 (-75%) |
-| 0xE024 | <AX_CALL> | CALL | Invocação de sub-nó ou capacidade externa | 3 -> 1 (-66%) |
-| 0xE025 | <AX_PAR> | PAR_MAP | Execução paralela determinística SIMD/GPU | 6 -> 1 (-83%) |
-| 0xE02F | <AX_RET> | RET | Retorno total da cápsula | 2 -> 1 (-50%) |
-| 0xE030..3F | <R0>..<R15> | %0..%15 | Registradores SSA locais indexados (sem nomes arbitrários) | 3 -> 1 (-66%) |
+| `0xE001` | `<AX_TYPE>` | `@type` | Declaração de tipo com invariante | 3 -&gt; 1 (-66%) |
+| `0xE002` | `<AX_CAP>` | `@cap` | Contrato explícito de capacidade/efeito | 3 -&gt; 1 (-66%) |
+| `0xE003` | `<AX_NODE>` | `@node` / `@capsule` | Cápsula determinística pura/isolada | 4 -&gt; 1 (-75%) |
+| `0xE004` | `<AX_INFER>` | `@infer` | Cápsula estocástica neural governada | 3 -&gt; 1 (-66%) |
+| `0xE005` | `<AX_HOLE>` | `?hole` | Lacuna tipada para síntese paralela | 3 -&gt; 1 (-66%) |
+| `0xE006` | `<AX_FILL>` | `@fill` | Resolução verificável de lacuna | 3 -&gt; 1 (-66%) |
+| `0xE010` | `<AX_SPEC>` | `SPEC:` | Abertura de contrato formal | 2 -&gt; 1 (-50%) |
+| `0xE011` | `<AX_PRE>` | `PRE:` | Pré-condição matemática de entrada | 2 -&gt; 1 (-50%) |
+| `0xE012` | `<AX_POST>` | `POST:` | Pós-condição garantida na saída | 2 -&gt; 1 (-50%) |
+| `0xE013` | `<AX_INV>` | `INV:` | Invariante de estado inquebrável | 2 -&gt; 1 (-50%) |
+| `0xE014` | `<AX_BUDGET>` | `BUDGET:` | Envelope estático de tempo/memória/custo | 3 -&gt; 1 (-66%) |
+| `0xE020` | `<AX_BODY>` | `BODY:` | Início da sequência plana SSA | 2 -&gt; 1 (-50%) |
+| `0xE021` | `<AX_GUARD>` | `GUARD` | Verificação com saída imediata (sem `if/else` aninhado) | 5 -&gt; 1 (-80%) |
+| `0xE022` | `<AX_GATE>` | `GATE` | Barreira epistêmica (`Stochastic -> Verified`) | 6 -&gt; 1 (-83%) |
+| `0xE023` | `<AX_MATCH>` | `MATCH` | Despacho exaustivo de união discriminada | 4 -&gt; 1 (-75%) |
+| `0xE024` | `<AX_CALL>` | `CALL` | Invocação de sub-nó ou capacidade externa | 3 -&gt; 1 (-66%) |
+| `0xE025` | `<AX_PAR>` | `PAR_MAP` | Execução paralela determinística SIMD/GPU | 6 -&gt; 1 (-83%) |
+| `0xE02F` | `<AX_RET>` | `RET` | Retorno total da cápsula | 2 -&gt; 1 (-50%) |
+| `0xE030`..`3F` | `<R0>`..`<R15>` | `%0`..`%15` | Registradores SSA locais indexados (sem nomes arbitrários) | 3 -&gt; 1 (-66%) |
 
-### 1.2. Indexação Posicional De Bruijn para Registradores (<R0>..<Rn>)
+### 1.2. Indexação Posicional De Bruijn para Registradores (`<R0>..<Rn>`)
 
 Em Python ou TypeScript, a IA inventa e repete nomes de variáveis longos (`validated_customer_transaction_payload`), gastando 5 a 8 tokens cada vez que referencia o valor — além do risco de erro de digitação (typo). * Na camada L2 da AXIOM-0, variáveis locais não têm nomes textuais: são registradores SSA indexados por single-tokens `<R0>`, `<R1>`, `<R2>`. * Impacto Direto na Velocidade de Geração: Uma função típica de 45 linhas em TypeScript (~420 tokens) colapsa para ~135 single-tokens em AXIOM-0 L2 (redução de 67,8%). Como a latência autoregressiva de LLMs é linearmente dominada pela largura de banda de memória por token gerado (memory-bandwidth bound), gerar 3x menos tokens triplica imediatamente o throughput de síntese de código (3x tokens lógicos/segundo) e reduz o consumo de KV-Cache na mesma proporção.
 
-## 2. Especificação Profunda dos Nós Híbridos Determinístico-Estocásticos (@infer + GATE)
+## 2. Especificação Profunda dos Nós Híbridos Determinístico-Estocásticos (`@infer` + `GATE`)
 
-Nas linguagens atuais (como Python + LangChain/PyTorch), chamadas a redes neurais são tratadas como chamadas HTTP/FFI lentas que devolvem strings ou dicionários não verificados, criando dois problemas graves: vulnerabilidade lógica (alucinações e prompt injection quebrando regras determinísticas) e desempenho péssimo (serialização JSON -> HTTP -> Desserialização -> Regex).
+Nas linguagens atuais (como Python + LangChain/PyTorch), chamadas a redes neurais são tratadas como chamadas HTTP/FFI lentas que devolvem strings ou dicionários não verificados, criando dois problemas graves: vulnerabilidade lógica (alucinações e prompt injection quebrando regras determinísticas) e desempenho péssimo (serialização JSON -&gt; HTTP -&gt; Desserialização -&gt; Regex).
 
 Na AXIOM-0, o nó `@infer` é compilado como um Operador Nativo de Grafo Tensorial Embutido, cercado por contratos estáticos em tempo de compilação e barreiras rápidas em tempo de execução.
 
-### 2.1. Anatomia Formal de Segurança e Performance de um @infer
+### 2.1. Anatomia Formal de Segurança e Performance de um `@infer`
 
 ```
 @infer #extract_invoice_line_items
@@ -73,7 +73,7 @@ Na AXIOM-0, o nó `@infer` é compilado como um Operador Nativo de Grafo Tensori
     ON Timeout      => Return(Err.InferenceBudgetExceeded)
 ```
 
-### 2.2. Como o @infer Interage com o BODY Determinístico sem Perder Performance
+### 2.2. Como o `@infer` Interage com o `BODY` Determinístico sem Perder Performance
 
 - Zero-Copy Tensor & Struct Passing (Fim do JSON Overhead): O compilador gera uma Máquina de Estados Finita (`CompiledFSM`) diretamente a partir do tipo de saída `#LineItem`. Enquanto o sub-modelo neural gera tokens na GPU/NPU, os valores decodificados preenchem diretamente a struct binária na memória compartilhada (formato C-ABI plano), sem jamais serializar ou parsear strings JSON.
 
@@ -94,11 +94,11 @@ Na AXIOM-0, o nó `@infer` é compilado como um Operador Nativo de Grafo Tensori
     RET Ok(%2)
 ```
 
-## 3. Camada de Projeção Humana Bidirecional (AXIOM Lens)
+## 3. Camada de Projeção Humana Bidirecional (`AXIOM Lens`)
 
 Como a AXIOM-0 removeu arquivos, indentação, loops imperativos e nomes verbosos para maximizar a eficiência das IAs, humanos não editam os fluxos L0/L1/L2 diretamente. Em vez disso, humanos interagem através do Lens: um motor determinístico de Edição Projecional Bidirecional (`AST <-> Human View`).
 
-### 3.1. Arquitetura Bidirecional Sem Perda (Lossless Round-Trip)
+### 3.1. Arquitetura Bidirecional Sem Perda (`Lossless Round-Trip`)
 
 ```
 [ Grafo Canônico L0 / Tokens L2 (Fonte da Verdade da IA) ]
@@ -147,17 +147,17 @@ Quando falamos em "melhorar o desempenho" de uma linguagem AI-Native, precisamos
 | Linguagem Vigente | Gargalo em Runtime (Hardware) | Gargalo para a IA (Síntese & Manutenção) |
 | --- | --- | --- |
 | Python | Interpretado, tipagem dinâmica lenta, GIL, objetos pesados em heap, serialização cara entre Python e C++/CUDA. | Erros silenciosos de tipo que só explodem em produção; indentação sensível a espaços; efeitos colaterais globais ocultos. |
-| TypeScript / JS | JIT warm-up, Garbage Collection (pausas de latência), números float64 por padrão, single-thread event loop. | Ecossistema fragmentado de imports/configs; any/undefined vazam contratos; verbosidade sintática alta. |
-| Go | Garbage Collector, sistema de tipos pouco expressivo (obriga verificações repetitivas if err != nil), FFI lento (cgo) para chamar modelos locais de IA. | Boilerplate massivo de tratamento de erro repetitivo infla o consumo de tokens em ~40%; nil pointer panics em runtime. |
-| Rust | Excelente runtime, mas tempos de compilação (rustc/LLVM) extremamente lentos que travam loops rápidos de feedback. | Altíssima fricção cognitiva para IA: o Borrow Checker com anotações complexas de lifetimes ('a, Pin<Box<dyn...>>) gera altos índices de rejeição sintática/semântica, exigindo 3 a 8 tentativas de recompilação cara. |
-| C / C++ | Excelente runtime, mas aliasing irrestrito de ponteiros impede otimizações agressivas automáticas do compilador sem restrict. | Undefined Behavior, corrupção silenciosa de memória, headers/macros pré-processados que poluem a janela de contexto. |
+| TypeScript / JS | JIT warm-up, Garbage Collection (pausas de latência), números float64 por padrão, single-thread event loop. | Ecossistema fragmentado de imports/configs; `any`/`undefined` vazam contratos; verbosidade sintática alta. |
+| Go | Garbage Collector, sistema de tipos pouco expressivo (obriga verificações repetitivas `if err != nil`), FFI lento (`cgo`) para chamar modelos locais de IA. | Boilerplate massivo de tratamento de erro repetitivo infla o consumo de tokens em ~40%; `nil` pointer panics em runtime. |
+| Rust | Excelente runtime, mas tempos de compilação (`rustc`/LLVM) extremamente lentos que travam loops rápidos de feedback. | Altíssima fricção cognitiva para IA: o Borrow Checker com anotações complexas de lifetimes (`'a`, `Pin<Box<dyn...>>`) gera altos índices de rejeição sintática/semântica, exigindo 3 a 8 tentativas de recompilação cara. |
+| C / C++ | Excelente runtime, mas aliasing irrestrito de ponteiros impede otimizações agressivas automáticas do compilador sem `restrict`. | Undefined Behavior, corrupção silenciosa de memória, headers/macros pré-processados que poluem a janela de contexto. |
 | Mojo | Muito rápido para kernels de IA/SIMD, mas ainda acoplado à ergonomia sintática e ecossistema imperativo estilo Python. | Mantém sintaxe textual humana indentada, mutabilidade imperativa tradicional e ausência de contratos formais SMT ou tipos epistêmicos nativos. |
 
 ### 4.2. As 6 Alavancas da AXIOM-0 para Superar as Linguagens Atuais em Desempenho
 
 A grande sacada arquitetural da AXIOM-0 é que as mesmas restrições que removem fricção para a IA geram informações matemáticas perfeitas para o compilador otimizar o código de máquina além do que C++ ou Rust conseguem normalmente:
 
-#### 1. Gerenciamento Linear de Memória Sem GC e Sem Borrow Checker Manual (Zero-Pause Arena & Linear Ownership)
+#### 1. Gerenciamento Linear de Memória Sem GC e Sem Borrow Checker Manual (`Zero-Pause Arena & Linear Ownership`)
 
 - Como funciona: Como todo `@node` na AXIOM-0 proíbe mutação compartilhada e ciclos de ponteiros (é um DAG estrito de valores imutáveis em SSA), o compilador conhece exatamente a última instrução `%k` que lê qualquer dado.
 
@@ -169,19 +169,19 @@ A grande sacada arquitetural da AXIOM-0 é que as mesmas restrições que remove
 
 - Alocação por Arena Estática de `BUDGET`: Como o cabeçalho declara `BUDGET: [Mem <= 2MB]`, o runtime pré-aloca um bloco linear contíguo na cache L1/L2 da CPU, reduzindo `malloc/free` a um simples incremento de ponteiro de 1 ciclo de clock.
 
-#### 2. Eliminação de Checagens em Runtime via Provas Estáticas (Proof-Directed Dead-Branch Elimination)
+#### 2. Eliminação de Checagens em Runtime via Provas Estáticas (`Proof-Directed Dead-Branch Elimination`)
 
 - Como funciona: Em Rust, Go ou Java, acessar arrays (`arr[i]`), dividir números ou converter tipos insere milhares de instruções ocultas de bounds checking e null checking no binário final.
 
 - Ganho de Desempenho: Na AXIOM-0, como os blocos `SPEC` (`PRE`, `RULE`, `GUARD`) provam matematicamente os intervalos das variáveis via SMT em tempo de compilação (ex: `idx >= 0 AND idx < arr.len`), o backend compilador (MLIR/LLVM) remove 100% das checagens redundantes de limites, overflow e desvios condicionais, destravando auto-vetorização AVX-512 / ARM NEON completa em loops `MAP` e `FOLD`.
 
-#### 3. Fusão Nativa de Grafo Determinístico + Tensorial via MLIR (Cross-Boundary Kernel Fusion)
+#### 3. Fusão Nativa de Grafo Determinístico + Tensorial via MLIR (`Cross-Boundary Kernel Fusion`)
 
 - Como funciona: Hoje, um sistema com IA alterna entre código de CPU (Python/Go/Rust) e kernels de GPU (PyTorch/CUDA/ONNX), copiando memória pela barramento PCIe ou serializando payloads a cada fronteira.
 
 - Ganho de Desempenho: Como tanto `@node` (lógica de sistema) quanto `@infer` (inferência neural) fazem parte da mesma representação intermediária canônica (L0) compilada sobre MLIR (Multi-Level Intermediate Representation), o compilador funde pré-processamento determinístico, inferência quantizada de tensores e validação pós-inferência (`VERIFY_FAST` + `GATE`) em um único pipeline contínuo Zero-Copy em memória unificada CPU/GPU/NPU.
 
-#### 4. Compilação Incremental Instantânea por Hash Semântico (O(1) Content-Addressed Compilation Cache)
+#### 4. Compilação Incremental Instantânea por Hash Semântico (`O(1) Content-Addressed Compilation Cache`)
 
 - Como funciona: O maior inimigo de linguagens rápidas como Rust e C++ é o tempo de compilação (minutos para recompilar crates/templates inteiros após mudar 5 linhas).
 
@@ -189,19 +189,19 @@ A grande sacada arquitetural da AXIOM-0 é que as mesmas restrições que remove
 
 - Se uma IA refatorar 3 cápsulas em um sistema de 100.000 cápsulas, 99.997 cápsulas já estão compiladas em código nativo de máquina no cache global.
 
-- Recompilar e verificar formalmente um patch (`@fill`) leva < 5 milissegundos, permitindo ciclos de síntese + verificação formal em tempo real durante a própria decodificação de tokens!
+- Recompilar e verificar formalmente um patch (`@fill`) leva &lt; 5 milissegundos, permitindo ciclos de síntese + verificação formal em tempo real durante a própria decodificação de tokens!
 
-#### 5. Paralelismo Automático Sem Locks (Lock-Free Deterministic Dataflow)
+#### 5. Paralelismo Automático Sem Locks (`Lock-Free Deterministic Dataflow`)
 
 - Como funciona: Em linguagens imperativas, paralelizar código com threads, `async/await` e `Mutex` introduz contenção de locks, race conditions e overhead de context switch.
 
 - Ganho de Desempenho: Como todo `@node` declara explicitamente suas capacidades (`CAPS`) no cabeçalho, o escalonador do compilador sabe estaticamente quais nós são independentes (ex: `%1 = CALL apiA` e `%2 = CALL apiB` sem dependência de dados entre si). O compilador paraleliza automaticamente grafos independentes em múltiplos núcleos de CPU ou work-stealing fibers ultraleves sem um único `Mutex` ou `lock`, garantindo determinismo absoluto.
 
-#### 6. Perfilamento Guiado por Telemetria Direta para Re-Síntese (Hardware-Feedback Auto-Optimization)
+#### 6. Perfilamento Guiado por Telemetria Direta para Re-Síntese (`Hardware-Feedback Auto-Optimization`)
 
 - Como funciona: Em linguagens humanas, otimizar cache-misses ou trocar uma árvore por um array plano (`SoA - Struct of Arrays`) exige dias de engenharia sênior.
 
-- Ganho de Desempenho: Como todo `@node` tem separação estrita entre `SPEC` (o que deve fazer) e `BODY` (como faz), o runtime da AXIOM-0 coleta contadores reais de hardware (ciclos de CPU, L1 cache misses, latência p99) e pode pedir autonomamente a um modelo otimizador em background: "Reescreva o `BODY` de `#h_8f3a` mudando o layout de memória para SoA SIMD para reduzir a latência de 12ms para <2ms, mantendo o `SPEC` idêntico". O verificador SMT prova que o novo código ultrarrápido é 100% equivalente ao antigo antes do hot-swap a quente.
+- Ganho de Desempenho: Como todo `@node` tem separação estrita entre `SPEC` (o que deve fazer) e `BODY` (como faz), o runtime da AXIOM-0 coleta contadores reais de hardware (ciclos de CPU, L1 cache misses, latência p99) e pode pedir autonomamente a um modelo otimizador em background: "Reescreva o `BODY` de `#h_8f3a` mudando o layout de memória para SoA SIMD para reduzir a latência de 12ms para &lt;2ms, mantendo o `SPEC` idêntico". O verificador SMT prova que o novo código ultrarrápido é 100% equivalente ao antigo antes do hot-swap a quente.
 
 ### 4.3. Matriz Comparativa Consolidada: AXIOM-0 vs. Estado da Arte
 
@@ -209,12 +209,12 @@ A grande sacada arquitetural da AXIOM-0 é que as mesmas restrições que remove
 | --- | --- | --- | --- | --- | --- | --- |
 | Densidade de Tokens p/ IA | Média (1.0x base) | Baixa (1.4x mais tokens) | Baixa (1.6x mais tokens) | Baixa (1.5x mais tokens) | Média (1.1x) | Extrema (~0.32x em L2 — 3x mais rápido p/ gerar) |
 | Taxa de Erro Sintático da IA | Média (indentação) | Baixa-Média | Baixa | Alta (lifetimes/borrows) | Média | 0.0% (Gramática LL(1) + Máscara FSM) |
-| Velocidade de Recompilação Incremental | Instantânea (sem check) | Rápida (~100ms) | Rápida (~300ms) | Lenta (segundos/minutos) | Média | Ultrarrápida (< 5ms por cápsula via Hash Merkle) |
+| Velocidade de Recompilação Incremental | Instantânea (sem check) | Rápida (~100ms) | Rápida (~300ms) | Lenta (segundos/minutos) | Média | Ultrarrápida (&lt; 5ms por cápsula via Hash Merkle) |
 | Velocidade de Execução CPU | Lenta (1x) | Média (10x–20x) | Alta (40x–60x) | Máxima (80x–100x) | Máxima (80x–100x) | Máxima+ (85x–105x: FBIP sem GC + Bounds Elision via SMT) |
 | Pausas de Garbage Collection | Sim (RefCount + GC) | Sim (Stop-the-world micro) | Sim (GC concorrente) | Zero | Zero | Zero (Propriedade Linear Automática + Arenas) |
-| Integração CPU <-> Inferência Neural | Lenta (FFI / JSON) | Muito Lenta (HTTP / FFI) | Lenta (cgo / gRPC) | Boa (mas manual via crates) | Nativa p/ Kernels | Nativa + Governada (@infer Zero-Copy + GATE Epistêmico) |
-| Segurança contra Prompt Injection / Alucinação | Nenhuma nativa | Nenhuma nativa | Nenhuma nativa | Nenhuma nativa | Nenhuma nativa | Nativa no Sistema de Tipos (Origin + Certainty + GATE) |
-| Paralelismo Multi-IA Nativo | Frágil (conflito de git/arquivos) | Frágil (conflito de arquivos) | Frágil | Muito difícil (acoplamento) | Frágil | Nativo Zero-Trust (?hole + @fill provados por SMT) |
+| Integração CPU &lt;-&gt; Inferência Neural | Lenta (FFI / JSON) | Muito Lenta (HTTP / FFI) | Lenta (cgo / gRPC) | Boa (mas manual via crates) | Nativa p/ Kernels | Nativa + Governada (`@infer` Zero-Copy + `GATE` Epistêmico) |
+| Segurança contra Prompt Injection / Alucinação | Nenhuma nativa | Nenhuma nativa | Nenhuma nativa | Nenhuma nativa | Nenhuma nativa | Nativa no Sistema de Tipos (`Origin` + `Certainty` + `GATE`) |
+| Paralelismo Multi-IA Nativo | Frágil (conflito de git/arquivos) | Frágil (conflito de arquivos) | Frágil | Muito difícil (acoplamento) | Frágil | Nativo Zero-Trust (`?hole` + `@fill` provados por SMT) |
 
 ## 5. Arquitetura do Pipeline Compilador/Runtime AXIOM-0 (Visão de Engenharia)
 
@@ -222,7 +222,7 @@ Para entregar esse nível de desempenho real em silício moderno, o toolchain da
 
 - Front-End Isomórfico (`L2/L1 <-> L0 Decoder`): Converte instantaneamente streams de single-tokens L2 ou texto universal L1 para o grafo binário Merkle-DAG L0 em `O(N)` linear sem backtracking.
 
-- Verificador Estático & Epistêmico (`Fast-SMT + Capability Checker`): Valida em paralelo (< 5ms por nó) capacidades `@cap`, limites de recursos `BUDGET`, transições epistêmicas `GATE` e provas `SPEC` (usando aritmética linear inteira decidível e domínios finitos para evitar explosão exponencial no solver).
+- Verificador Estático & Epistêmico (`Fast-SMT + Capability Checker`): Valida em paralelo (&lt; 5ms por nó) capacidades `@cap`, limites de recursos `BUDGET`, transições epistêmicas `GATE` e provas `SPEC` (usando aritmética linear inteira decidível e domínios finitos para evitar explosão exponencial no solver).
 
 - Otimizador Unificado (`AXIOM-MLIR Dialect`):
 

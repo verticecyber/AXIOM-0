@@ -1,26 +1,26 @@
 ---
-title: AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)
+title: AX-ASYNC-001: Phase 10 Completion Report — Structured `@async` Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-ASYNC-001_v0.10.0_Phase10_Report_Async_Streams_Persist.md
 html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-async-001-v0-10-0-phase10-report-async-streams-persist/index.html
 ---
 
-# AX-ASYNC-001: Phase 10 Completion Report — Structured @async Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)
+# AX-ASYNC-001: Phase 10 Completion Report — Structured `@async` Concurrency, Bounded Streams & Hierarchical Transactional Persistence (AXIOM-0 v0.10.0)
 
 Audit Metadata * Artifact ID: AX-ASYNC-001 * Version: v0.10.0 (Phase 10 Complete) * Date: 2026-12-12 * Status: VALIDATED — 68/68 Automated Tests Passing in 46.288s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.5), `AX-PLAN-001` (v2.4), `AX-NUM-001` (v0.9.0), `AX-FFI-001` (v0.8.0), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-ASYNC-001A_v0.10.0_AXIOM0_Monorepo.zip` (85 files, 196640 bytes) * Drive-as-Git Plaintext Snapshot: `AX-ASYNC-001B_v0.10.0_Source_Snapshot_Plaintext.md` (692385 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread`), NumPy 1.26.3, SciPy 1.12.0, SymPy
 
-## 1. Phase 10 Deliverables Validated (Gaps 3 & 4: @async Concurrency, Streams & Persistence)
+## 1. Phase 10 Deliverables Validated (Gaps 3 & 4: `@async` Concurrency, Streams & Persistence)
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
 | --- | --- | --- |
-| Isolated @async Profile & Scoped GBNF | ast_nodes.py, lexer_parser.py, ir.py (0xE051..0xE058), gbnf_gen.py, static_analyzer.py | Keeps @core frozen; adds Stream, Task, Persist types and 8 L2 opcodes (SPAWN, AWAIT, CHAN_NEW, SEND, RECV, PERSIST_LOAD, PERSIST_STORE, PERSIST_DELTA) unlocked strictly by BUDGET: [Tasks<=N, Queue<=K, Persist<=MKB]. Lossless L0/L2 round-trip preserving exact Merkle hash. |
-| Structured Concurrency (Real POSIX pthreads) | static_analyzer.py, smt_verifier.py, runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py | Enforces linear Task<T> ownership (STRUCTURED_CONCURRENCY_CHECK: zero orphan tasks, zero double-await, Tasks<=N cap, child capability containment callee.caps <= parent.caps). Assume-Guarantee SMT proves SPAWN PRE and injects AWAIT POST. Native C11 runs real pthread_create/pthread_join with isolated child arenas and automatic structured cleanup on early error returns (verified under ASan/UBSan with 0 leaks). |
-| Bounded FIFO Streams & Backpressure | static_analyzer.py, smt_verifier.py, runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py | Static Queue<=K envelope (STREAM_BACKPRESSURE_CHECK), symbolic FIFO proof (SMT_STREAM_BACKPRESSURE_CHECK), Zero-GC Arena ring buffer (ax_stream_t) trapping deterministically with AX_ERR_BACKPRESSURE (1016) / AX_ERR_STREAM_EMPTY (1017) identically on C11 and WebAssembly 1.0. |
-| Hierarchical Transactional Persistence | runtime/axiom_rt.h (ax_persist_region_t, ax_tx_log_t), codegen_c.py, codegen_wasm.py, wasm_vm.py | Separates ephemeral Linear Arena from durable Persistent Region (BUDGET: [Persist<=MKB]). All PERSIST_STORE/PERSIST_DELTA writes stage into a shadow transaction log with read-your-own-writes, committing atomically on AX_TAG_OK (tx=1c/0r) and rolling back atomically on any GUARD/ERR/REJECTED trap (tx=0c/1r) with 0 dirty writes. |
-| 1,000-Call Continuous Load (ASan/LSan 0 Leaks) | examples/async_streams_persist/lru_counter_service.ax, stream_pipeline.ax, run_phase10_showcase.py | 1,000 continuous invocations under gcc -fsanitize=address,undefined -pthread produce exact persistent state (slot[0] == 7000) with 0 leaked bytes and bit-for-bit C11 Native === WebAssembly 1.0 parity across commit, rollback, and 200-call LRU load. |
+| Isolated `@async` Profile & Scoped GBNF | `ast_nodes.py`, `lexer_parser.py`, `ir.py` (`0xE051`..`0xE058`), `gbnf_gen.py`, `static_analyzer.py` | Keeps `@core` frozen; adds `Stream`, `Task`, `Persist` types and 8 L2 opcodes (`SPAWN`, `AWAIT`, `CHAN_NEW`, `SEND`, `RECV`, `PERSIST_LOAD`, `PERSIST_STORE`, `PERSIST_DELTA`) unlocked strictly by `BUDGET: [Tasks<=N, Queue<=K, Persist<=MKB]`. Lossless L0/L2 round-trip preserving exact Merkle hash. |
+| Structured Concurrency (Real POSIX `pthreads`) | `static_analyzer.py`, `smt_verifier.py`, `runtime/axiom_rt.h`, `codegen_c.py`, `codegen_wasm.py` | Enforces linear `Task<T>` ownership (`STRUCTURED_CONCURRENCY_CHECK`: zero orphan tasks, zero double-await, `Tasks<=N` cap, child capability containment `callee.caps <= parent.caps`). Assume-Guarantee SMT proves `SPAWN` `PRE` and injects `AWAIT` `POST`. Native C11 runs real `pthread_create`/`pthread_join` with isolated child arenas and automatic structured cleanup on early error returns (verified under `ASan`/`UBSan` with 0 leaks). |
+| Bounded FIFO Streams & Backpressure | `static_analyzer.py`, `smt_verifier.py`, `runtime/axiom_rt.h`, `codegen_c.py`, `codegen_wasm.py` | Static `Queue<=K` envelope (`STREAM_BACKPRESSURE_CHECK`), symbolic FIFO proof (`SMT_STREAM_BACKPRESSURE_CHECK`), Zero-GC Arena ring buffer (`ax_stream_t`) trapping deterministically with `AX_ERR_BACKPRESSURE` (1016) / `AX_ERR_STREAM_EMPTY` (1017) identically on C11 and WebAssembly 1.0. |
+| Hierarchical Transactional Persistence | `runtime/axiom_rt.h` (`ax_persist_region_t`, `ax_tx_log_t`), `codegen_c.py`, `codegen_wasm.py`, `wasm_vm.py` | Separates ephemeral Linear Arena from durable Persistent Region (`BUDGET: [Persist<=MKB]`). All `PERSIST_STORE`/`PERSIST_DELTA` writes stage into a shadow transaction log with read-your-own-writes, committing atomically on `AX_TAG_OK` (`tx=1c/0r`) and rolling back atomically on any `GUARD`/`ERR`/`REJECTED` trap (`tx=0c/1r`) with 0 dirty writes. |
+| 1,000-Call Continuous Load (`ASan`/`LSan` 0 Leaks) | `examples/async_streams_persist/lru_counter_service.ax`, `stream_pipeline.ax`, `run_phase10_showcase.py` | 1,000 continuous invocations under `gcc -fsanitize=address,undefined -pthread` produce exact persistent state (`slot[0] == 7000`) with 0 leaked bytes and bit-for-bit C11 Native === WebAssembly 1.0 parity across commit, rollback, and 200-call LRU load. |
 
-## 2. Phase 10 Showcase Output (C11 Native pthreads === WebAssembly 1.0)
+## 2. Phase 10 Showcase Output (C11 Native `pthreads` === WebAssembly 1.0)
 
 ```
 === AXIOM-0 PHASE 10 SHOWCASE: Structured @async, Streams & Transactional Persistence ===
@@ -266,7 +266,7 @@ Ran 68 tests in 46.288s
 OK
 ```
 
-## 4. Complete v0.10.0 Monorepo Inventory (85 Files, 100% English)
+## 4. Complete `v0.10.0` Monorepo Inventory (85 Files, 100% English)
 
 - `.github/workflows/ci.yml`
 

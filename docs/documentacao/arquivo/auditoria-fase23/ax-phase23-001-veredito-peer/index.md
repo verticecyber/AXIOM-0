@@ -38,7 +38,7 @@ VEREDITO FINAL: APROVADA — recomendada `CLOSED_VERIFIED`, liberando a Fase 24.
 
 - AArch64: 40/100/300 registradores geram ELF, offsets unsigned scale12 máximos 320/800/2400, sem wrap simm9. Não executado (sem qemu) — codegen por construção.
 
-- GPU: WGSL/CUDA para Int64/UInt64/Float64/Decimal<2>: `ax_fuel` declarado, nenhum `array<i32>` para 64 bits. Não executado (sem naga/nvcc).
+- GPU: WGSL/CUDA para Int64/UInt64/Float64/Decimal&lt;2&gt;: `ax_fuel` declarado, nenhum `array<i32>` para 64 bits. Não executado (sem naga/nvcc).
 
 - VM traps tipados: DIV/0 → `(1,1006)`, `INT64_MIN/-1` → `(1,1005)`, sem exceção crua.
 

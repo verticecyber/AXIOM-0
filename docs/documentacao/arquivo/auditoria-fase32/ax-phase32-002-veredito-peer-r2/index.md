@@ -14,7 +14,7 @@ APROVADA — Fase 32 elegível a CLOSED_VERIFIED, HEAD 69a8cb897cadc1cbb953341db
 
 ## Bloqueadores da R1 fechados, reexecutados com PoCs próprios
 
-BF32-PEER-01 (.smt2 sem vínculo): artefato do worker nunca é executado/confiado; PRE_POST_CONTRADICTION sempre reexecuta a obrigação derivada da spec. Sobre spec satisfazível, rejeitados com strike: (assert false), variável alheia contraditória q>5 ∧ q<3, lixo não-SMT2, smt2 vazio, só (check-sat) e codificação real de PRE+POST (sat). Controle positivo: spec genuinamente contraditória aceita com smt2 falso e sem smt2 — aceitação vem da obrigação da spec, não do artefato.
+BF32-PEER-01 (.smt2 sem vínculo): artefato do worker nunca é executado/confiado; PRE_POST_CONTRADICTION sempre reexecuta a obrigação derivada da spec. Sobre spec satisfazível, rejeitados com strike: (assert false), variável alheia contraditória q&gt;5 ∧ q&lt;3, lixo não-SMT2, smt2 vazio, só (check-sat) e codificação real de PRE+POST (sat). Controle positivo: spec genuinamente contraditória aceita com smt2 falso e sem smt2 — aceitação vem da obrigação da spec, não do artefato.
 
 BF32-PEER-02 (DECREASES: x - y): bound recomputado witness[x] − witness[y]. {x:10,y:9} com required_steps=10 rejeitado com strike (bound real 1); {x:10,y:0} aceito; subtraendo ausente rejeitado com strike; bound igual ao orçamento, bound negativo e required_steps divergente rejeitados; forma de variável única legítima aceita e bluff de required_steps rejeitado.
 

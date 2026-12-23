@@ -50,7 +50,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
 
 - Contabilidade BPE (P1-23): rode o runner held-out com transporte injetado que devolve as referências e contador injetado — confira JSONL: `primer_bpe>0` e `gbnf_bpe>0` só no braço axiom, `prompt_sha256` presente, cumulativo coerente. Rode sem contador injetado e sem tiktoken: campos BPE devem ser `null`, `counter_mode="unavailable"`, nenhuma alegação. Com tiktoken instalado, confira contagem real `cl100k_base`.
 
-- Portões de alegação: tente obter `pass_at_1_pct` do runner held-out com (a) transporte injetado, (b) seeds=3, (c) contador injetado — todos devem ser bloqueados com `blocked_reasons` e chaves ausentes. Seeds<5 sem `allow_small_seeds` deve levantar.
+- Portões de alegação: tente obter `pass_at_1_pct` do runner held-out com (a) transporte injetado, (b) seeds=3, (c) contador injetado — todos devem ser bloqueados com `blocked_reasons` e chaves ausentes. Seeds&lt;5 sem `allow_small_seeds` deve levantar.
 
 - Retry equivalente: transporte que devolve o rascunho na 1ª e a referência na 2ª tentativa deve registrar `solved_at_attempt=2`; transporte que sempre devolve o rascunho deve esgotar as 2 tentativas nos três braços (conte as chamadas por braço).
 

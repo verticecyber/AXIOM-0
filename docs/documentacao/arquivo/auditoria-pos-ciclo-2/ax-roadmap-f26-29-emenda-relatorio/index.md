@@ -38,7 +38,7 @@ Nenhum item dos pareceres deixou de reproduzir no executável; onde a sondagem �
 
 ## Item a item (o que mudou, onde)
 
-### A. Varredura PROVED completa + três casos Luna
+### A. Varredura `PROVED` completa + três casos Luna
 
 - PLAN §10 item 10 reescrito: inventário da varredura nomeado (`synth.py`, `swarm.py`, `net_swarm.py`, `lens.py`, CLI, graph, MCP, equivalência) com regra "SMT-gated ou renomeado" e teste de varredura automatizado (literais `PROVED` em `axiomc/*.py` contra tabela allowlist justificada no teste; ocorrência nova reprova).
 
@@ -60,11 +60,11 @@ Nenhum item dos pareceres deixou de reproduzir no executável; onde a sondagem �
 
 - Listagem pública: sem decisão registrada do dono, proponho listar — aplicado como proposta marcada: README e REMEDIATION_STATUS ganham as Fases 26–29 como ☐/⏳ PLANNED com a nota "(emenda aguardando aprovação do dono)". Se o dono preferir não listar, a remoção é cosmética e reversível; o silêncio, não.
 
-### C. Dependência properties_checked
+### C. Dependência `properties_checked`
 
 Resolvido no plano: a Fase 26 define o campo e sua semântica (contagem de cláusulas de saída avaliadas: POST+INV+regras do OUT, por motor de tier; valores fechados de `assurance_kind`: `formal`/`bounded_sampling`/`runtime_check`). A Fase 27 não redefine — apenas recusa `properties_checked == 0` por ausência de propriedade. Escrito no item 10 (definição) e no item 11 (herança).
 
-### D. Compatibilidade de PUBLISHED (decisão registrada)
+### D. Compatibilidade de `PUBLISHED` (decisão registrada)
 
 Estratégia aditiva com depreciação, escrita no item 10: campos novos `publish_status` (valores fechados `PUBLISHED_SMT_PROVED`, `PUBLISHED_FUZZ_BOUNDED`, `PUBLISHED_RUNTIME_CHECKED`) + `assurance_kind` como status primário em CLI/MCP; campo legado `status="PUBLISHED"` mantido nesta fase (asserts antigos de F11/CLI/MCP seguem verdes sem reescrita); remoção do legado só em mudança versionada futura anunciada. Aceite cobre consumidor legado e novo na API Registry, CLI e MCP, nos três tiers. Ajustar assert para nome novo não é o aceite.
 

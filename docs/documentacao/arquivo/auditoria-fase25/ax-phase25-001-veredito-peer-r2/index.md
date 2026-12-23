@@ -24,7 +24,7 @@ Servidor HTTP falso local próprio (ollama), além do endpoint morto:
 
 | Cenário | live_runs | solved | pass_at_* | empirical_claim |
 | --- | --- | --- | --- | --- |
-| Endpoint morto 127.0.0.1:9 | 0 (21 tentadas, 21 transport_error) | 0 | ausentes | False |
+| Endpoint morto `127.0.0.1:9` | 0 (21 tentadas, 21 transport_error) | 0 | ausentes | False |
 | Fake só-lixo (42 requests, 2 tentativas) | 21 | 0 | ausentes | False |
 | HTTP 500 | 0 (21 transport_error) | 0 | ausentes | False |
 | JSON inválido | 0 (21 transport_error) | 0 | ausentes | False |

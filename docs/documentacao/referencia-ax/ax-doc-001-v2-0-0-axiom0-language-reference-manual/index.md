@@ -42,9 +42,9 @@ AXIOM-0 eliminates syntactic and semantic constructs engineered for human text e
 
 - Total Control Flow (Zero Exceptions, Zero Nulls): AXIOM-0 has no null / nil pointers and no stack-unwinding exception mechanism. Every partial operation is rendered total either by static proof obligations (e.g., proving divisor != 0 in SMT_TOTAL_DIV_CHECK), explicit early-exit precondition guards (GUARD () ELSE RET ), total union return types (e.g., PARSE_INT returning an Ok / Err tagged union inspected by an exhaustive MATCH), or deterministic typed status tags (AX_TAG_OK, AX_TAG_ERR, AX_TAG_REJECTED, AX_TAG_ESCALATED).
 
-- Functional-But-In-Place (FBIP) Arena Memory: Semantically, all composite values (Record, Union, Slice/List, Map, Str, Bytes) are immutable values. Physically, all dynamic allocations occur inside a capsule-scoped, 64-byte-aligned linear bump arena (ax_arena_t) bounded by BUDGET: [Mem<=NKB] with zero garbage collection (Zero-GC). When static liveness analysis (compute_ssa_last_uses) proves that an owned Slice register is at its last use, linear updates (UPDATE_LINEAR, MAP, PAR_MAP) mutate the underlying buffer in place; otherwise, the runtime performs an arena-allocated Copy-on-Write (CoW) fallback.
+- Functional-But-In-Place (FBIP) Arena Memory: Semantically, all composite values (Record, Union, Slice/List, Map, Str, Bytes) are immutable values. Physically, all dynamic allocations occur inside a capsule-scoped, 64-byte-aligned linear bump arena (ax_arena_t) bounded by BUDGET: [Mem&lt;=NKB] with zero garbage collection (Zero-GC). When static liveness analysis (compute_ssa_last_uses) proves that an owned Slice register is at its last use, linear updates (UPDATE_LINEAR, MAP, PAR_MAP) mutate the underlying buffer in place; otherwise, the runtime performs an arena-allocated Copy-on-Write (CoW) fallback.
 
-- Canonical Content Addressing (#h_<12hex>): Capsule identity is determined by semantic behavior rather than file path or identifier spelling. The IR canonicalizer (axiomc/ir.py and ax_compute_node_hash in native/axiom_native.c) desugars arithmetic VAL expressions into canonical opcodes, sorts commutative operand pairs, alpha-normalizes input parameters to positional De Bruijn indices ($I0, $I1, ...) and SSA registers to ($R0, $R1, ...), sorts CAPS and BUDGET keys lexicographically, and hashes the canonical representation with FIPS 180-4 SHA-256 to derive a 48-bit semantic identifier (#h_<12hex>).
+- Canonical Content Addressing (#h_&lt;12hex&gt;): Capsule identity is determined by semantic behavior rather than file path or identifier spelling. The IR canonicalizer (axiomc/ir.py and ax_compute_node_hash in native/axiom_native.c) desugars arithmetic VAL expressions into canonical opcodes, sorts commutative operand pairs, alpha-normalizes input parameters to positional De Bruijn indices ($I0, $I1, ...) and SSA registers to ($R0, $R1, ...), sorts CAPS and BUDGET keys lexicographically, and hashes the canonical representation with FIPS 180-4 SHA-256 to derive a 48-bit semantic identifier (#h_&lt;12hex&gt;).
 
 ## 1.2. Separation of Contract (SPEC + BUDGET + CAPS) from Mechanics (BODY)
 
@@ -52,9 +52,9 @@ Every computational unit (@node or ?hole) partitions externally visible guarante
 
 - Authority Envelope (CAPS:): Declares the exact set of @cap capability handles the capsule is permitted to exercise. A capsule with CAPS: [] is guaranteed to be pure (side-effect free) by static inspection (CAPABILITY_CHECK).
 
-- Resource Envelope (BUDGET:): Declares static and runtime upper bounds on execution latency (Latency<=Nms), linear arena memory (Mem<=NKB), effectful calls (Calls<=N), loop/recursion fuel (Steps<=N), concurrent child tasks (Tasks<=N), stream buffer capacity (Queue<=K), persistent state capacity (Persist<=NKB), and neural token generation (Tokens<=N).
+- Resource Envelope (BUDGET:): Declares static and runtime upper bounds on execution latency (Latency&lt;=Nms), linear arena memory (Mem&lt;=NKB), effectful calls (Calls&lt;=N), loop/recursion fuel (Steps&lt;=N), concurrent child tasks (Tasks&lt;=N), stream buffer capacity (Queue&lt;=K), persistent state capacity (Persist&lt;=NKB), and neural token generation (Tokens&lt;=N).
 
-- Mathematical Specification (SPEC:): Declares preconditions (PRE:), postconditions (POST:), inductive loop or state invariants (INV:), and concrete input-output regression vectors (TEST: [in0, ...] => expected).
+- Mathematical Specification (SPEC:): Declares preconditions (PRE:), postconditions (POST:), inductive loop or state invariants (INV:), and concrete input-output regression vectors (TEST: [in0, ...] =&gt; expected).
 
 - Implementation Mechanics (BODY: + RET): Supplies the SSA instruction sequence whose behavior is checked against CAPS:, BUDGET:, and SPEC: prior to code generation. Because callers verify against a callee's contract rather than its body (Assume-Guarantee reasoning), modifying a capsule's BODY: without altering its contract fingerprint invalidates zero callers in the semantic dependency graph.
 
@@ -77,7 +77,7 @@ AXIOM-0 L1 source files (.ax) are line-oriented UTF-8 streams engineered so that
 
 The lexer (AxiomLexer.tokenize in axiomc/lexer_parser.py) enforces four lexical invariants before parsing begins:
 
-- Strict UTF-8 & Control Character Rejection: Source text must be valid UTF-8. Every ASCII control byte < 0x20 other than horizontal tab (\t, 0x09), line feed (\n, 0x0A), and carriage return (\r, 0x0D), as well as DEL (0x7F), is rejected immediately with SyntaxErrorAxiom (Forbidden ASCII control character). At runtime, incoming C strings passed to Str parameters are validated against RFC 3629 UTF-8 (ax_utf8_validate, rejecting overlong encodings, surrogates 0xD800..0xDFFF, and code points > U+10FFFF) and trap with AX_ERR_INVALID_UTF8 (1011) on failure.
+- Strict UTF-8 & Control Character Rejection: Source text must be valid UTF-8. Every ASCII control byte &lt; 0x20 other than horizontal tab (\t, 0x09), line feed (\n, 0x0A), and carriage return (\r, 0x0D), as well as DEL (0x7F), is rejected immediately with SyntaxErrorAxiom (Forbidden ASCII control character). At runtime, incoming C strings passed to Str parameters are validated against RFC 3629 UTF-8 (ax_utf8_validate, rejecting overlong encodings, surrogates 0xD800..0xDFFF, and code points &gt; U+10FFFF) and trap with AX_ERR_INVALID_UTF8 (1011) on failure.
 
 - Line Tokenization & Comments: Leading and trailing spaces/tabs on each line are stripped (indentation carries zero semantic weight, though canonical emit_l1 uses 2-space clause indentation and 4-space instruction/spec indentation). Blank lines and lines whose stripped text begins with // or # (hash followed by space, used in GBNF/header comments) are ignored. Every remaining line is split on its first whitespace run into (lead, rest).
 
@@ -109,15 +109,15 @@ Following the header, a module contains one or more top-level declarations, each
 
 | Leading Token | AST Node | Purpose |
 | --- | --- | --- |
-| @import | ImportDecl | Links a verified capsule (#h_<12hex> [AS #alias]) or package (#pkg_<16hex>) from an immutable Merkle Package Registry. |
-| @type | TypeDecl | Defines a refinement type (BASE: + RULE: predicates), algebraic Record[...], tagged Union[...], or Enum[...]. |
-| @cap | CapDecl | Defines an authority capability token with explicit ALLOW: [...] and DENY: [...] operation lists. |
-| @extern | ExternDecl | Binds a capability-checked C or WASI foreign function (CAP:, OP:, ABI:, SYMBOL:) returning mandatory <Origin:External> tainted data. |
-| @infer | InferDecl | Binds a bounded neural inference step (MODEL:, BUDGET:, PROMPT:, VERIFY:, FALLBACK:) returning mandatory <Origin:Model, Conf>=p> tainted data. |
-| ?hole | HoleDecl | Declares an unimplemented architectural contract (IN:, OUT:, CAPS:, BUDGET:, SPEC:) for Zero-Trust multi-agent delegation. |
-| @node | NodeDecl | Declares a complete verifiable capsule containing both contract (IN:, OUT:, CAPS:, BUDGET:, optional DOMAIN:/TIER:, SPEC:) and implementation (BODY: + RET). |
-| @fill | FillDecl | Supplies an agent-attributed BODY: + RET implementation (@fill #hole_id BY Agent[...]) for a declared ?hole. |
-| @equiv | EquivDecl | Asserts mathematical input-output equivalence between two capsules (@equiv #node_a #node_b) checked via differential SMT or fuzzing. |
+| `@import` | `ImportDecl` | Links a verified capsule (`#h_<12hex> [AS #alias]`) or package (`#pkg_<16hex>`) from an immutable Merkle Package Registry. |
+| `@type` | `TypeDecl` | Defines a refinement type (`BASE:` + `RULE:` predicates), algebraic `Record[...]`, tagged `Union[...]`, or `Enum[...]`. |
+| `@cap` | `CapDecl` | Defines an authority capability token with explicit `ALLOW: [...]` and `DENY: [...]` operation lists. |
+| `@extern` | `ExternDecl` | Binds a capability-checked C or WASI foreign function (`CAP:`, `OP:`, `ABI:`, `SYMBOL:`) returning mandatory `<Origin:External>` tainted data. |
+| `@infer` | `InferDecl` | Binds a bounded neural inference step (`MODEL:`, `BUDGET:`, `PROMPT:`, `VERIFY:`, `FALLBACK:`) returning mandatory `<Origin:Model, Conf>=p>` tainted data. |
+| `?hole` | `HoleDecl` | Declares an unimplemented architectural contract (`IN:`, `OUT:`, `CAPS:`, `BUDGET:`, `SPEC:`) for Zero-Trust multi-agent delegation. |
+| `@node` | `NodeDecl` | Declares a complete verifiable capsule containing both contract (`IN:`, `OUT:`, `CAPS:`, `BUDGET:`, optional `DOMAIN:`/`TIER:`, `SPEC:`) and implementation (`BODY:` + `RET`). |
+| `@fill` | `FillDecl` | Supplies an agent-attributed `BODY:` + `RET` implementation (`@fill #hole_id BY Agent[...]`) for a declared `?hole`. |
+| `@equiv` | `EquivDecl` | Asserts mathematical input-output equivalence between two capsules (`@equiv #node_a #node_b`) checked via differential SMT or fuzzing. |
 
 ### 2.3. Complete Normative EBNF / GBNF Grammar Productions
 
@@ -135,7 +135,7 @@ cap-decl ::= "@cap " hash-id nl " ALLOW: [" ident-list? "]" nl " DENY: [" ident-
 
 extern-decl ::= "@extern " hash-id nl " CAP: " hash-id nl " OP: " ident nl " ABI: " ("C" | "WASI") nl " SYMBOL: \"" ident "\"" nl " IN: [" param-list? "]" nl " OUT: " type-expr "" nl " BUDGET: [" budget-list "]" nl
 
-infer-decl ::= "@infer " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr "=" conf-lit ">" nl " MODEL: " expr nl " BUDGET: [" budget-list "]" nl " PROMPT: " string-lit nl " VERIFY: " bool-expr nl " FALLBACK: " expr nl
+infer-decl ::= "@infer " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr "=" conf-lit "&gt;" nl " MODEL: " expr nl " BUDGET: [" budget-list "]" nl " PROMPT: " string-lit nl " VERIFY: " bool-expr nl " FALLBACK: " expr nl
 
 node-decl ::= "@node " hash-id nl " IN: [" param-list? "]" nl " OUT: " type-expr nl " CAPS: [" hash-id-list? "]" nl " BUDGET: [" budget-list? "]" nl (" DOMAIN: " capsule-dom nl)? (" TIER: " tier nl)? spec-block body-block
 
@@ -147,15 +147,15 @@ equiv-decl ::= "@equiv " hash-id " " hash-id nl
 
 tier ::= "SMT_PROVED" | "FUZZ_100K" | "RUNTIME_CHECKED"
 
-spec-block ::= " SPEC:" nl (" PRE: " bool-expr nl)* (" POST: " bool-expr nl)* (" INV: " bool-expr nl)* (" TEST: [" literal-list? "] => " num-lit nl)*
+spec-block ::= " SPEC:" nl (" PRE: " bool-expr nl)* (" POST: " bool-expr nl)* (" INV: " bool-expr nl)* (" TEST: [" literal-list? "] =&gt; " num-lit nl)*
 
 body-block ::= " BODY:" nl (" " reg " = " opcode (" " instr-args)? nl)+ " RET " ret-expr nl
 
 opcode ::= "CONST" | "VAL" | "CONSTRUCT" | "PROJECT" | "UPDATE_LINEAR" | "GUARD" | "MATCH" | "RET" | "MAP" | "FILTER" | "FOLD" | "PAR_MAP" | "CALL" | "STATE_DELTA" | "INFER" | "GATE" | "HOLE" | "ADD" | "SUB" | "MUL" | "DIV" | "EQ" | "LT" | "GT" | "LOOP" | "BAND" | "BOR" | "BXOR" | "BNOT" | "SHL" | "SHR" | "FADD" | "FSUB" | "FMUL" | "FDIV" | "FCLAMP" | "FABS" | "DADD" | "DSUB" | "DMUL" | "DDIV" | "SPAWN" | "AWAIT" | "CHAN_NEW" | "SEND" | "RECV" | "PERSIST_LOAD" | "PERSIST_STORE" | "PERSIST_DELTA" | "LEN" | "SLICE" | "CONCAT" | "FIND" | "PARSE_INT" | "BYTES_VIEW" | "BV_TO_INT" | "INT_TO_DEC" | "DEC_TO_FLOAT"
 
-param-list ::= param (", " param)* param ::= ident ": " param-type param-type ::= "@cap" hash-id | type-expr ("<Origin:" ("External" | "Model") ">")?
+param-list ::= param (", " param)* param ::= ident ": " param-type param-type ::= "@cap" hash-id | type-expr ("&lt;Origin:" ("External" | "Model") "&gt;")?
 
-budget-list ::= budget-item (", " budget-item)* budget-item ::= ident ("<=" | ">=" | "==") [A-Za-z0-9_.$]+
+budget-list ::= budget-item (", " budget-item)* budget-item ::= ident ("&lt;=" | "&gt;=" | "==") [A-Za-z0-9_.$]+
 
 hash-id ::= "#" [A-Za-z_][A-Za-z0-9_]* hash-id-list ::= hash-id (", " hash-id)* ident ::= [A-Za-z_][A-Za-z0-9_]* ident-list ::= ident (", " ident)* reg ::= "%" [A-Za-z0-9_]+ conf-lit ::= "0." [0-9]+ | "1.0" num-lit ::= "-"? ("0x" [0-9a-fA-F]+ | [0-9]+ ("." [0-9]+)?) string-lit ::= "\"" [^"\\r\n]* "\"" nl ::= "\n"  Note on optional clause ordering in @node and ?hole: AxiomLL1Parser._parse_node and _parse_hole accept DOMAIN: and TIER: in either relative order (DOMAIN: then TIER:, or TIER: then DOMAIN:), while emit_l1 always canonicalizes DOMAIN: before TIER:.
 
@@ -179,11 +179,11 @@ AXIOM-0 features a value-oriented algebraic type system without implicit narrowi
 
 Under the @finance profile (or @multitheory capsules with DOMAIN: @finance), monetary and ledger quantities use exact base-10 fixed-point arithmetic (parse_decimal_scale in axiomc/ast_nodes.py):
 
-- Decimal: Shorthand for Decimal<4> (4 fractional decimal digits; scaling factor $10^4 = 10,000$).
+- Decimal: Shorthand for Decimal&lt;4&gt; (4 fractional decimal digits; scaling factor $10^4 = 10,000$).
 
 - Decimal: Parameterized exact decimal where integer scale $S \in {0, 1, 2, 3, 4, 5, 6}$ (scaling factor $10^S$). Scales outside 0..6 are rejected at parse/type check.
 
-- Representation & Zero-Drift Lowering: Decimal literals such as 19.99 or 0.05 are parsed via decimal.Decimal (ROUND_DOWN, zero binary floating-point intermediate) into exact scaled int64_t integers (1999 and 5 under Decimal<2>).
+- Representation & Zero-Drift Lowering: Decimal literals such as 19.99 or 0.05 are parsed via decimal.Decimal (ROUND_DOWN, zero binary floating-point intermediate) into exact scaled int64_t integers (1999 and 5 under Decimal&lt;2&gt;).
 
 - DADD and DSUB perform checked 64-bit signed addition and subtraction.
 
@@ -195,9 +195,9 @@ Under the @finance profile (or @multitheory capsules with DOMAIN: @finance), mon
 
 A @type declaration with a scalar BASE: and one or more RULE: predicates defines a refinement type whose predicates use the keyword self:
 
-@type #BasisPoints BASE: Int64 RULE: self >= 0 AND self <= 10000  During formal verification (axiomc/smt_verifier.py), refinement rules are injected automatically into the SMT proof obligation:
+@type #BasisPoints BASE: Int64 RULE: self &gt;= 0 AND self &lt;= 10000  During formal verification (axiomc/smt_verifier.py), refinement rules are injected automatically into the SMT proof obligation:
 
-- For every input parameter rate: #BasisPoints, self is substituted with rate and conjoined to the capsule's PRE: assumptions (rate >= 0 AND rate <= 10000).
+- For every input parameter rate: #BasisPoints, self is substituted with rate and conjoined to the capsule's PRE: assumptions (rate &gt;= 0 AND rate &lt;= 10000).
 
 - When a capsule declares OUT: #BasisPoints, self is substituted with OUT and added as a mandatory POST: proof obligation (TYPE_RULE(#BasisPoints)), ensuring no capsule can return an unverified #BasisPoints value.
 
@@ -213,19 +213,19 @@ AXIOM-0 supports three structural algebraic @type forms:
 
 @type #SettlementResult BASE: Union[Approved: Int64, Rejected: Int64, ManualReview]  - Lowered to ax_union_t ({ int32_t tag; int32_t _pad; int64_t payload; }) in C11 and a (tag_local, payload_local) i64 pair in WebAssembly 1.0. - Constructed via CONSTRUCT #SettlementResult.Approved(%net) or CONSTRUCT #SettlementResult.ManualReview. - Enumerations (Enum[TagA, TagB, TagC]):
 
-@type #RiskTier BASE: Enum[Low, Medium, High]  - A payload-free specialization of Union assigning deterministic sequential zero-based integer tags (0, 1, 2, ...). - Exhaustive Pattern Matching (MATCH): - MATCH %u [Approved(v) => v, Rejected(code) => 0, ManualReview => 0] inspects a Union, Enum, or PARSE_INT result (__ParseResult with variants Ok and Err). - Static pass MATCH_EXHAUSTIVENESS_CHECK verifies that either every declared variant of the target sum type is covered explicitly or a wildcard arm _ => is present, and rejects any unknown variant names. Non-exhaustive MATCH instructions fail compilation prior to codegen.
+@type #RiskTier BASE: Enum[Low, Medium, High]  - A payload-free specialization of Union assigning deterministic sequential zero-based integer tags (0, 1, 2, ...). - Exhaustive Pattern Matching (MATCH): - MATCH %u [Approved(v) =&gt; v, Rejected(code) =&gt; 0, ManualReview =&gt; 0] inspects a Union, Enum, or PARSE_INT result (__ParseResult with variants Ok and Err). - Static pass MATCH_EXHAUSTIVENESS_CHECK verifies that either every declared variant of the target sum type is covered explicitly or a wildcard arm _ =&gt; is present, and rejects any unknown variant names. Non-exhaustive MATCH instructions fail compilation prior to codegen.
 
 ## 3.5. Arena-Scoped Composite & Handle Types
 
 | Type | C11 Representation | Wasm 1.0 Representation | Description |
 | --- | --- | --- | --- |
 | Str | ax_str_t | Byte length / literal evaluation | Immutable, UTF-8 validated byte sequence managed inside the Linear Arena (NUL-terminated on arena concatenation/slicing for C FFI safety). |
-| Bytes | ax_bytes_t | Arena slice (len << 32) \| ptr | Raw unaligned byte buffer in the Linear Arena (0..255 per element, no UTF-8 constraint). |
-| List / Slice | ax_i64_slice_t | Packed i64 handle (len << 32) \| ptr | Contiguous Arena-allocated 64-bit element array supporting FBIP in-place mutation (UPDATE_LINEAR, MAP, PAR_MAP) and FILTER/FOLD. |
+| Bytes | ax_bytes_t | Arena slice (len &lt;&lt; 32) \| ptr | Raw unaligned byte buffer in the Linear Arena (0..255 per element, no UTF-8 constraint). |
+| List / Slice | ax_i64_slice_t | Packed i64 handle (len &lt;&lt; 32) \| ptr | Contiguous Arena-allocated 64-bit element array supporting FBIP in-place mutation (UPDATE_LINEAR, MAP, PAR_MAP) and FILTER/FOLD. |
 | Map / Map | ax_map_t | Arena table [len, cap, k0, v0, ...] | Arena-allocated deterministic associative array mapping Int64 keys to Int64 values (CONSTRUCT Map[k: v], UPDATE_LINEAR, FIND, LEN). |
-| Stream | ax_stream_t* (ring buffer in Arena) | Arena ring buffer [cap, head, tail, count, data...] | Bounded FIFO channel under @async (BUDGET: [Queue<=K]) supporting CHAN_NEW, SEND, and RECV. |
-| Task | ax_task_t (POSIX pthread_t + child arena) | Synchronous child frame + (tag<<32)\|err pair | Linear structured-concurrency handle produced by SPAWN under @async (BUDGET: [Tasks<=N]); must be consumed exactly once by AWAIT. |
-| Persist | ax_persist_region_t + ax_tx_log_t | Dedicated linear memory region + tx_log_base | Transactional persistent Int64 slot array (BUDGET: [Persist<=NKB]) surviving across invocations with atomic commit on OK and rollback on trap. |
+| Stream | ax_stream_t* (ring buffer in Arena) | Arena ring buffer [cap, head, tail, count, data...] | Bounded FIFO channel under @async (BUDGET: [Queue&lt;=K]) supporting CHAN_NEW, SEND, and RECV. |
+| Task | ax_task_t (POSIX pthread_t + child arena) | Synchronous child frame + (tag&lt;&lt;32)\|err pair | Linear structured-concurrency handle produced by SPAWN under @async (BUDGET: [Tasks&lt;=N]); must be consumed exactly once by AWAIT. |
+| Persist | ax_persist_region_t + ax_tx_log_t | Dedicated linear memory region + tx_log_base | Transactional persistent Int64 slot array (BUDGET: [Persist&lt;=NKB]) surviving across invocations with atomic commit on OK and rollback on trap. |
 
 # Chapter 4: Domain Profiles & @multitheory Composition
 
@@ -253,7 +253,7 @@ Declaring !AXIOM v0.1 @multitheory enables heterogeneous pipelines—for example
 
 Each @node (or ?hole) in a @multitheory module resolves its active domain via effective_domain(node, prog.profile) (axiomc/ast_nodes.py):
 
-- Explicit DOMAIN: Clause (Recommended): If the capsule specifies DOMAIN: (any valid profile except @multitheory), that profile governs type isolation, arithmetic semantics, and SMT solver dispatch for that capsule. Deterministic Static Inference (When DOMAIN: is Omitted in @multitheory): The compiler inspects the capsule's opcodes and parameter/return types in strict priority order: @async if any @async opcode (SPAWN..PERSIST_DELTA) or Stream/Task/Persist type is present; @systems if any bitwise opcode (BAND..SHR) or UInt8/UInt32/UInt64 type is present; @tensor if any floating-point opcode (FADD..FABS) or Float32/Float64 type is present; @finance if any decimal opcode (DADD..DDIV) or Decimal/Decimal type is present; @stochastic if INFER is present; @core otherwise. Across @node -> @node calls (CALL #callee [...] or SPAWN #callee [...]), compositional verification proves the caller satisfies #callee's PRE: in the caller's theory (applying #callee's decimal scaling if #callee is @finance) and injects #callee's POST: into the caller's path assumptions. ## 4.3. Total Cross-Domain Conversion Opcodes To prevent silent representation corruption across theory boundaries inside @multitheory DAGs, AXIOM-0 provides three explicit total conversion opcodes (0xE061..0xE063): %r = BV_TO_INT [x] (0xE061, ): Converts an unsigned masked @systems bit-vector value (UInt8, UInt32, or non-negative UInt64 within 0..INT64_MAX) into a signed @core Int64. Preserves exact integer identity in QF_LIA.
+- Explicit DOMAIN: Clause (Recommended): If the capsule specifies DOMAIN: (any valid profile except @multitheory), that profile governs type isolation, arithmetic semantics, and SMT solver dispatch for that capsule. Deterministic Static Inference (When DOMAIN: is Omitted in @multitheory): The compiler inspects the capsule's opcodes and parameter/return types in strict priority order: @async if any @async opcode (SPAWN..PERSIST_DELTA) or Stream/Task/Persist type is present; @systems if any bitwise opcode (BAND..SHR) or UInt8/UInt32/UInt64 type is present; @tensor if any floating-point opcode (FADD..FABS) or Float32/Float64 type is present; @finance if any decimal opcode (DADD..DDIV) or Decimal/Decimal type is present; @stochastic if INFER is present; @core otherwise. Across @node -&gt; @node calls (CALL #callee [...] or SPAWN #callee [...]), compositional verification proves the caller satisfies #callee's PRE: in the caller's theory (applying #callee's decimal scaling if #callee is @finance) and injects #callee's POST: into the caller's path assumptions. ## 4.3. Total Cross-Domain Conversion Opcodes To prevent silent representation corruption across theory boundaries inside @multitheory DAGs, AXIOM-0 provides three explicit total conversion opcodes (0xE061..0xE063): %r = BV_TO_INT [x] (0xE061, ): Converts an unsigned masked @systems bit-vector value (UInt8, UInt32, or non-negative UInt64 within 0..INT64_MAX) into a signed @core Int64. Preserves exact integer identity in QF_LIA.
 
 - %r = INT_TO_DEC [x, S] (0xE062, ): Converts an Int64 integer quantity x into a scaled Decimal fixed-point representation ($x \times 10^S$, where $S \in 0..6$; defaults to the capsule's decimal scale or 2 if omitted). Performs checked multiplication (ax_smul_i64) and traps with AX_ERR_ARITH_OVERFLOW (1005) + !AXIOM-TRAP-TRACE on 64-bit overflow.
 
@@ -285,7 +285,7 @@ Every AXIOM-0 structural directive, register index %0..%15, and executable opcod
 | 0xE013 |  | INV: | Inductive loop / state invariant clause |
 | 0xE014 |  | BUDGET: | Static/runtime resource budget envelope |
 | 0xE015 |  | BODY: | Flat SSA instruction sequence opener |
-| 0xE016 |  | TEST: | Concrete anti-reward-hacking vector ([in,...]=>out) |
+| 0xE016 |  | TEST: | Concrete anti-reward-hacking vector ([in,...]=&gt;out) |
 | 0xE017 |  | TIER: | Verification tier (SMT_PROVED, FUZZ_100K, RUNTIME_CHECKED) |
 | 0xE030..0xE03F | .. | %0..%15 | De Bruijn positional SSA register tokens |
 | 0xE059 |  | @import | Content-addressed Merkle capsule/package import |
@@ -305,9 +305,9 @@ Every AXIOM-0 structural directive, register index %0..%15, and executable opcod
 | 0xE01D |  | MAP |  |  |  | HIGHER_ORDER_PURITY_CHECK & ARITY_CHECK (1 param) + SMT Assume-Guarantee; traps 1004/1005 |
 | 0xE01E |  | FILTER |  |  |  | HIGHER_ORDER_PURITY_CHECK (1 param, keeps elements where #pred_fn != 0); traps 1004 |
 | 0xE01F |  | FOLD |  |  |  | HIGHER_ORDER_PURITY_CHECK & ARITY_CHECK (2 params (acc, x)); traps 1005 |
-| 0xE020 |  | GT |  |  |  | Relational a > b; bounded [0, 1] in SMT |
+| 0xE020 |  | GT |  |  |  | Relational a &gt; b; bounded [0, 1] in SMT |
 | 0xE021 |  | GUARD |  |  |  | Adds to subsequent SMT path assumptions; traps 1001 (GUARD_FAILED, tag REJECTED) or returns base case |
-| 0xE022 |  | GATE |  |  |  | EPISTEMIC_GATE_CHECK (Conf>=p mandatory for Model taint); clears taint; traps 1002 or 1003 |
+| 0xE022 |  | GATE |  |  |  | EPISTEMIC_GATE_CHECK (Conf&gt;=p mandatory for Model taint); clears taint; traps 1002 or 1003 |
 | 0xE023 |  | MATCH |  |  |  | MATCH_EXHAUSTIVENESS_CHECK (all variants or _ required); symbolic path split per arm |
 | 0xE024 |  | CALL |  |  |  | CAPABILITY_CHECK, EPISTEMIC_TAINT_CHECK, BUDGET_ENVELOPE_CHECK, SMT PRE/POST; traps 1007/1012/1013 |
 | 0xE025 |  | PAR_MAP |  |  |  | Data-parallel deterministic MAP (requires CAPS: [] on #pure_fn); FBIP in-place capable |
@@ -319,15 +319,15 @@ Every AXIOM-0 structural directive, register index %0..%15, and executable opcod
 | 0xE02B |  | MUL |  |  |  | Commutative in L0 hash; linear in SMT_PROVED; checked overflow (1005) in @core |
 | 0xE02C |  | DIV |  |  |  | SMT_TOTAL_DIV_CHECK proves b != 0 statically; runtime traps 1006 (DIV_BY_ZERO) or 1005 (INT64_MIN/-1) |
 | 0xE02D |  | EQ |  |  |  | Equality test a == b |
-| 0xE02E |  | LT |  |  |  | Signed less-than test a < b |
+| 0xE02E |  | LT |  |  |  | Signed less-than test a &lt; b |
 | 0xE02F |  | RET |  |  |  | Terminates capsule body; commits pending @async persist TX on OK, rolls back on error |
-| 0xE040 |  | LOOP |  |  |  | FUEL_BUDGET_CHECK + SMT inductive INV: or exact unrolling (<=64); traps 1013 (FUEL_EXHAUSTED) |
+| 0xE040 |  | LOOP |  |  |  | FUEL_BUDGET_CHECK + SMT inductive INV: or exact unrolling (&lt;=64); traps 1013 (FUEL_EXHAUSTED) |
 | 0xE041 |  | BAND |  |  |  | Commutative; exact bvand in QF_BV |
 | 0xE042 |  | BOR |  |  |  | Commutative; exact bvor in QF_BV |
 | 0xE043 |  | BXOR |  |  |  | Commutative; exact bvxor in QF_BV |
 | 0xE044 |  | BNOT |  |  |  | Bitwise complement (~a) & mask(W); exact bvnot in QF_BV |
-| 0xE045 |  | SHL |  |  |  | BITVECTOR_SHIFT_CHECK (0 <= k < W); traps 1015 (SHIFT_OOB) |
-| 0xE046 |  | SHR |  |  |  | Logical unsigned right shift (bvlshr); BITVECTOR_SHIFT_CHECK (0 <= k < W); traps 1015 |
+| 0xE045 |  | SHL |  |  |  | BITVECTOR_SHIFT_CHECK (0 &lt;= k &lt; W); traps 1015 (SHIFT_OOB) |
+| 0xE046 |  | SHR |  |  |  | Logical unsigned right shift (bvlshr); BITVECTOR_SHIFT_CHECK (0 &lt;= k &lt; W); traps 1015 |
 | 0xE047 |  | FADD |  |  |  | Commutative; directed-rounding interval [rd_down(a.lo+b.lo), rd_up(a.hi+b.hi)]; traps 1014 |
 | 0xE048 |  | FSUB |  |  |  | Directed-rounding interval [rd_down(a.lo-b.hi), rd_up(a.hi-b.lo)]; traps 1014 |
 | 0xE049 |  | FMUL |  |  |  | Commutative; 4-corner directed-rounding interval product; traps 1014 |
@@ -338,16 +338,16 @@ Every AXIOM-0 structural directive, register index %0..%15, and executable opcod
 | 0xE04E |  | DSUB |  |  |  | Exact scaled Int64 subtraction; traps 1005 |
 | 0xE04F |  | DMUL |  |  |  | Commutative; 128-bit (a * b) / 10^S; linear Euclidean axiom in QF_LIA; traps 1005 |
 | 0xE050 |  | DDIV |  |  |  | 128-bit (a * 10^S) / b; SMT_TOTAL_DIV_CHECK proves b != 0; traps 1006 or 1005 |
-| 0xE051 |  | SPAWN |  |  |  | STRUCTURED_CONCURRENCY_CHECK (Tasks<=N, non-recursive, callee.caps <= caps, untainted); traps 1018 |
+| 0xE051 |  | SPAWN |  |  |  | STRUCTURED_CONCURRENCY_CHECK (Tasks&lt;=N, non-recursive, callee.caps &lt;= caps, untainted); traps 1018 |
 | 0xE052 |  | AWAIT |  |  |  | Linear single-consumption check (no double-await, no orphan task); joins pthread and propagates errors |
-| 0xE053 |  | CHAN_NEW |  |  |  | STREAM_BACKPRESSURE_CHECK (1 <= capacity <= Queue); allocates FIFO in Arena; traps 1004 |
-| 0xE054 |  | SEND |  |  |  | SMT_STREAM_BACKPRESSURE_CHECK proves count < cap; traps 1016 (BACKPRESSURE) |
-| 0xE055 |  | RECV |  |  |  | SMT_STREAM_EMPTY_CHECK proves count > 0; traps 1017 (STREAM_EMPTY) |
-| 0xE056 |  | PERSIST_LOAD |  |  |  | PERSIST_REGION_CHECK (0 <= slot < Persist/8); reads staged TX log first (read-your-own-writes); traps 1019 |
+| 0xE053 |  | CHAN_NEW |  |  |  | STREAM_BACKPRESSURE_CHECK (1 &lt;= capacity &lt;= Queue); allocates FIFO in Arena; traps 1004 |
+| 0xE054 |  | SEND |  |  |  | SMT_STREAM_BACKPRESSURE_CHECK proves count &lt; cap; traps 1016 (BACKPRESSURE) |
+| 0xE055 |  | RECV |  |  |  | SMT_STREAM_EMPTY_CHECK proves count &gt; 0; traps 1017 (STREAM_EMPTY) |
+| 0xE056 |  | PERSIST_LOAD |  |  |  | PERSIST_REGION_CHECK (0 &lt;= slot &lt; Persist/8); reads staged TX log first (read-your-own-writes); traps 1019 |
 | 0xE057 |  | PERSIST_STORE |  |  |  | PERSIST_REGION_CHECK + EPISTEMIC_TAINT_CHECK (tainted write forbidden); stages write in shadow log; traps 1019/1004 |
 | 0xE058 |  | PERSIST_DELTA |  |  |  | Checked read + delta + stage into TX shadow log (atomic rollback on any failure); traps 1019/1005 |
 | 0xE05A |  | LEN |  |  |  | Total byte length of Str/Bytes, element count of Slice, or key count of Map |
-| 0xE05B |  | SLICE |  |  |  | Total clamped sub-range [max(0,start), min(len,end)] allocated in Arena ("" / empty if end <= start); traps 1004 |
+| 0xE05B |  | SLICE |  |  |  | Total clamped sub-range [max(0,start), min(len,end)] allocated in Arena ("" / empty if end &lt;= start); traps 1004 |
 | 0xE05C |  | CONCAT |  |  |  | Arena concatenation of two Str values, two Bytes buffers, or two Slices; traps 1004 |
 | 0xE05D |  | FIND |  |  |  | Total search: first byte offset of needle in Str (-1 if absent), or value for key in Map (-1 if absent) |
 | 0xE05E |  | PARSE_INT |  |  |  | Total base-10 integer parser (ax_str_parse_i64): returns Ok(val) (tag 0), Err(1020) syntax (tag 1), or Err(1005) overflow (tag 2) |
@@ -370,7 +370,7 @@ Inside VAL , GUARD (), and SPEC: clauses (PRE:, POST:, INV:), the AST-whiteliste
 
 - Bitwise operators &, |, ^, ~ (in integer/bit-vector expressions);
 
-- Chained or simple relational comparisons ==, !=, <, <=, >, >=;
+- Chained or simple relational comparisons ==, !=, &lt;, &lt;=, &gt;, &gt;=;
 
 - Short-circuit logical connectives AND, OR, NOT (uppercase keywords);
 
@@ -384,13 +384,13 @@ AXIOM-0 forbids unbounded while (true) loops and unrestricted mutual recursion. 
 
 - Structured LOOP (0xE040):
 
-%0 = LOOP [i: 0, acc: 0] WHILE (i < n) STEP [i: i + 1, acc: acc + 2] YIELD acc  - Requires BUDGET: [Steps<=N] with $1 \le N \le 1,000,000$ (FUEL_BUDGET_CHECK). - The STEP [...] clause must update the exact same set of state variables initialized in [v: init, ...] (LOOP_SYNTAX_CHECK). State updates are simultaneous (all next expressions are evaluated against the current iteration's state before mutating loop variables, preventing ordering bugs across backends). - Formal Verification (axiomc/smt_verifier.py): - Inductive Mode (when SPEC: includes an INV: clause mentioning any loop state variable): The solver proves (1) Base Case: PRE => INV(init), (2) Inductive Step: PRE /\ INV(state) /\ WHILE(state) => INV(step(state)), and (3) Exit Postcondition: PRE /\ INV(state) /\ NOT WHILE(state) => POST(YIELD). - Bounded Symbolic Unrolling Mode (when no loop INV: is given and Steps <= 64): The solver symbolically unrolls up to Steps iterations, proving both that POST holds on every reachable exit and that WHILE(state) is unsatisfiable (UNSAT) after Steps iterations (SMT_LOOP_FUEL_EXHAUSTION_CHECK). If Steps > 64 without an INV: clause, verification fails closed (SMT_UNKNOWN_FAIL_CLOSED). - Runtime Fuel Enforcement: Every loop back-edge decrements ctx->fuel_remaining (C11), HDR_FUEL_REM (Wasm), r12 (x86-64), x19 (AArch64), or ax_fuel (WGSL/CUDA). Reaching 0 traps deterministically with AX_ERR_FUEL_EXHAUSTED (1013). - Fuel-Bounded Self-Recursion (CALL #self [...]): - _detect_node_call_cycles rejects all multi-node call cycles (#a -> #b -> #a) and rejects self-recursion (#f -> #f) unless #f declares BUDGET: [Steps<=N] ($N \ge 1$). - In a self-recursive @node, a base-case GUARD (n > 0) ELSE RET 0 returns AX_TAG_OK(val=0) directly when the guard condition is false, while each recursive CALL #f [...] decrements the shared fuel counter.
+%0 = LOOP [i: 0, acc: 0] WHILE (i &lt; n) STEP [i: i + 1, acc: acc + 2] YIELD acc  - Requires BUDGET: [Steps&lt;=N] with $1 \le N \le 1,000,000$ (FUEL_BUDGET_CHECK). - The STEP [...] clause must update the exact same set of state variables initialized in [v: init, ...] (LOOP_SYNTAX_CHECK). State updates are simultaneous (all next expressions are evaluated against the current iteration's state before mutating loop variables, preventing ordering bugs across backends). - Formal Verification (axiomc/smt_verifier.py): - Inductive Mode (when SPEC: includes an INV: clause mentioning any loop state variable): The solver proves (1) Base Case: PRE =&gt; INV(init), (2) Inductive Step: PRE /\ INV(state) /\ WHILE(state) =&gt; INV(step(state)), and (3) Exit Postcondition: PRE /\ INV(state) /\ NOT WHILE(state) =&gt; POST(YIELD). - Bounded Symbolic Unrolling Mode (when no loop INV: is given and Steps &lt;= 64): The solver symbolically unrolls up to Steps iterations, proving both that POST holds on every reachable exit and that WHILE(state) is unsatisfiable (UNSAT) after Steps iterations (SMT_LOOP_FUEL_EXHAUSTION_CHECK). If Steps &gt; 64 without an INV: clause, verification fails closed (SMT_UNKNOWN_FAIL_CLOSED). - Runtime Fuel Enforcement: Every loop back-edge decrements ctx-&gt;fuel_remaining (C11), HDR_FUEL_REM (Wasm), r12 (x86-64), x19 (AArch64), or ax_fuel (WGSL/CUDA). Reaching 0 traps deterministically with AX_ERR_FUEL_EXHAUSTED (1013). - Fuel-Bounded Self-Recursion (CALL #self [...]): - _detect_node_call_cycles rejects all multi-node call cycles (#a -&gt; #b -&gt; #a) and rejects self-recursion (#f -&gt; #f) unless #f declares BUDGET: [Steps&lt;=N] ($N \ge 1$). - In a self-recursive @node, a base-case GUARD (n &gt; 0) ELSE RET 0 returns AX_TAG_OK(val=0) directly when the guard condition is false, while each recursive CALL #f [...] decrements the shared fuel counter.
 
 ### 5.2.3. Higher-Order Pure Collection Operators (#node as Operator)
 
 MAP, PAR_MAP, FILTER, and FOLD operate in two modes:
 
-- Scalar Shorthand Mode: MAP [%xs, scale, bias] (computes $x \cdot \text{scale} + \text{bias}$ via auto-vectorizable ax_simd_map_affine_i64), FILTER [%xs, threshold] (retains $x > \text{threshold}$), and FOLD [%xs, init] (computes $\text{init} + \sum x$).
+- Scalar Shorthand Mode: MAP [%xs, scale, bias] (computes $x \cdot \text{scale} + \text{bias}$ via auto-vectorizable ax_simd_map_affine_i64), FILTER [%xs, threshold] (retains $x &gt; \text{threshold}$), and FOLD [%xs, init] (computes $\text{init} + \sum x$).
 
 - First-Class Pure #node Mode (Phase 13 AX-DATA):
 
@@ -400,11 +400,11 @@ MAP, PAR_MAP, FILTER, and FOLD operate in two modes:
 
 Capsules operating in @async (or DOMAIN: @async under @multitheory) enforce three structural invariants:
 
-- Zero Orphan Tasks & Linear Await (SPAWN / AWAIT): Every SPAWN #worker [...] requires BUDGET: [Tasks<=N] ($1 \le N \le 64$), checks worker.caps <= parent.caps, and registers an open linear Task handle. Every open Task must be consumed by AWAIT [%t] before RET; leaving a task un-awaited or awaiting a handle twice is rejected statically at STRUCTURED_CONCURRENCY_CHECK. In generated C11, if an intermediate instruction exits early (e.g., via GUARD or DIV_BY_ZERO), the compiler-injected epilogue iterates ax_open_tasks and calls pthread_join on every active child thread before returning, preventing dangling stack-arena pointers or thread leaks.
+- Zero Orphan Tasks & Linear Await (SPAWN / AWAIT): Every SPAWN #worker [...] requires BUDGET: [Tasks&lt;=N] ($1 \le N \le 64$), checks worker.caps &lt;= parent.caps, and registers an open linear Task handle. Every open Task must be consumed by AWAIT [%t] before RET; leaving a task un-awaited or awaiting a handle twice is rejected statically at STRUCTURED_CONCURRENCY_CHECK. In generated C11, if an intermediate instruction exits early (e.g., via GUARD or DIV_BY_ZERO), the compiler-injected epilogue iterates ax_open_tasks and calls pthread_join on every active child thread before returning, preventing dangling stack-arena pointers or thread leaks.
 
-- Static & Runtime Stream Backpressure (CHAN_NEW / SEND / RECV): CHAN_NEW [K] requires BUDGET: [Queue<=Q] ($1 \le K \le Q \le 4096$). During symbolic execution, the SMT verifier tracks FIFO occupancy (SMT_STREAM_BACKPRESSURE_CHECK and SMT_STREAM_EMPTY_CHECK), rejecting static overflows or empty reads before runtime.
+- Static & Runtime Stream Backpressure (CHAN_NEW / SEND / RECV): CHAN_NEW [K] requires BUDGET: [Queue&lt;=Q] ($1 \le K \le Q \le 4096$). During symbolic execution, the SMT verifier tracks FIFO occupancy (SMT_STREAM_BACKPRESSURE_CHECK and SMT_STREAM_EMPTY_CHECK), rejecting static overflows or empty reads before runtime.
 
-- Atomic Shadow-Log Persistence (PERSIST_LOAD / PERSIST_STORE / PERSIST_DELTA): Requires BUDGET: [Persist<=MKB] ($8\text{ B} \le M \le 1\text{ MB}$, providing $M / 8$ Int64 slots). Mutations never overwrite durable memory directly during capsule execution; they append (slot_idx, new_val) entries to a 128-entry shadow transaction log (ax_tx_log_t) consulted by subsequent PERSIST_LOAD operations (read-your-own-writes). The wrapper ax_invoke_data_ commits the shadow log to persist_slots_buf if and only if the capsule returns AX_TAG_OK, and discards the log (ax_tx_rollback) on any ERR or REJECTED outcome.
+- Atomic Shadow-Log Persistence (PERSIST_LOAD / PERSIST_STORE / PERSIST_DELTA): Requires BUDGET: [Persist&lt;=MKB] ($8\text{ B} \le M \le 1\text{ MB}$, providing $M / 8$ Int64 slots). Mutations never overwrite durable memory directly during capsule execution; they append (slot_idx, new_val) entries to a 128-entry shadow transaction log (ax_tx_log_t) consulted by subsequent PERSIST_LOAD operations (read-your-own-writes). The wrapper ax_invoke_data_ commits the shadow log to persist_slots_buf if and only if the capsule returns AX_TAG_OK, and discards the log (ax_tx_rollback) on any ERR or REJECTED outcome.
 
 # Chapter 6: Specifications (SPEC), Resource Envelopes (BUDGET), ProofTier & Symbolic Synthesis (?c_)
 
@@ -414,24 +414,24 @@ A SPEC: block defines up to four clause kinds:
 
 - PRE: : Input domain assumptions. Multiple PRE: lines are conjoined. Callers of #node (via CALL, SPAWN, MAP, PAR_MAP) or ?hole (via HOLE) must mathematically prove the callee's PRE: at the call site (SMT_NODE_CALL_PRE_CHECK, SMT_HOLE_PRE_CHECK, SMT_SPAWN_PRE_CHECK, SMT_HIGHER_ORDER_PRE_CHECK).
 
-- POST: : Output guarantees over OUT and input parameters. For union-wrapped returns such as RET Approved(%3), conditional implication syntax (OUT is Approved(v)) => (v >= 0 AND v <= 20000) binds v to the Approved payload. Multiple POST: clauses and AND/OR boolean combinations are negated (PRE /\ Guards /\ ¬POST) and checked for unsatisfiability (UNSAT). If SAT, the solver extracts a concrete counterexample (WITNESS:), computes the backward SSA FAULT_SLICE:, and emits a PINNED_TEST: suggestion and REPAIR_HOLE: scaffold.
+- POST: : Output guarantees over OUT and input parameters. For union-wrapped returns such as RET Approved(%3), conditional implication syntax (OUT is Approved(v)) =&gt; (v &gt;= 0 AND v &lt;= 20000) binds v to the Approved payload. Multiple POST: clauses and AND/OR boolean combinations are negated (PRE /\ Guards /\ ¬POST) and checked for unsatisfiability (UNSAT). If SAT, the solver extracts a concrete counterexample (WITNESS:), computes the backward SSA FAULT_SLICE:, and emits a PINNED_TEST: suggestion and REPAIR_HOLE: scaffold.
 
 - INV: : Inductive loop invariant (when referencing LOOP state variables) or capsule-level state invariant (checked identically to POST: when no matching LOOP variable is present).
 
-- TEST: [in0, in1, ...] => expected: Concrete input-output regression vectors evaluated directly on the AST (_check_spec_test_vectors in axiomc/smt_verifier.py and ax_verify_program in native/axiom_native.c) before SMT proof acceptance. TEST: vectors prevent specification reward-hacking—for example, an agent satisfying a weak inequality POST: OUT >= 0 by emitting RET 0 for a fee-calculation capsule is immediately rejected at SPEC_TEST_VECTOR_CHECK when TEST: [100, 15] => 85 fails.
+- TEST: [in0, in1, ...] =&gt; expected: Concrete input-output regression vectors evaluated directly on the AST (_check_spec_test_vectors in axiomc/smt_verifier.py and ax_verify_program in native/axiom_native.c) before SMT proof acceptance. TEST: vectors prevent specification reward-hacking—for example, an agent satisfying a weak inequality POST: OUT &gt;= 0 by emitting RET 0 for a fee-calculation capsule is immediately rejected at SPEC_TEST_VECTOR_CHECK when TEST: [100, 15] =&gt; 85 fails.
 
 ## 6.2. Resource Envelopes (BUDGET:)
 
 | Budget Key | Syntax Example | Static Verification Enforcement | Runtime Enforcement |
 | --- | --- | --- | --- |
-| Latency | Latency<=40ms | Transitive sum of @infer, @extern, ?hole, CALL #node, and SPAWN #node latency budgets checked against parent Latency (BUDGET_ENVELOPE_CHECK & axiom_step_check). | Measured in nanoseconds via CLOCK_MONOTONIC (!AXIOM-TELEMETRY LATENCY:); used as HTTP socket timeout on @infer backends. |
-| Mem | Mem<=64KB | Sizes static arena_buf (min 64 B, default 65536 B) and Wasm linear memory pages (global $arena_cap). | Checked on every 64-byte-aligned bump allocation (ax_arena_alloc); exceeding capacity returns NULL and traps with AX_ERR_MEM_BUDGET_EXCEEDED (1004). |
-| Calls | Calls<=2 | Transitive count of effectful @cap, @extern, ?hole, and #node calls checked statically (BUDGET_ENVELOPE_CHECK & PRUNE_BUDGET_EXCEEDED). | Tracked in tel.cap_calls and tel.extern_calls. |
-| Steps | Steps<=32 | Mandatory ($1 \\le N \\le 10^6$) whenever LOOP or self-recursion is used (FUEL_BUDGET_CHECK); bounds SMT loop unrolling. | Hardware/context fuel counter decremented per step; traps at 0 with AX_ERR_FUEL_EXHAUSTED (1013). |
-| Tasks | Tasks<=4 | Mandatory ($1 \\le N \\le 64$) for @async SPAWN (STRUCTURED_CONCURRENCY_CHECK). | Caps ax_open_tasks[64]; pthread_create failure traps with AX_ERR_TASK_BUDGET (1018). |
-| Queue | Queue<=16 | Mandatory ($1 \\le K \\le 4096$) for @async CHAN_NEW (STREAM_BACKPRESSURE_CHECK). | Ring-buffer full check in ax_stream_send traps with AX_ERR_BACKPRESSURE (1016). |
-| Persist | Persist<=4KB | Mandatory ($8\\text{ B} \\le M \\le 1\\text{ MB}$) for PERSIST_* (PERSIST_REGION_CHECK); static slot bounds check [0, M/8 - 1]. | Runtime slot bounds check traps with AX_ERR_PERSIST_OOB (1019); >128 staged writes traps with 1004. |
-| Tokens | Tokens<=64 | Checked for syntax hygiene in @infer declarations. | Bounds neural completion length (n_predict / num_predict) in @infer backends. |
+| Latency | Latency&lt;=40ms | Transitive sum of @infer, @extern, ?hole, CALL #node, and SPAWN #node latency budgets checked against parent Latency (BUDGET_ENVELOPE_CHECK & axiom_step_check). | Measured in nanoseconds via CLOCK_MONOTONIC (!AXIOM-TELEMETRY LATENCY:); used as HTTP socket timeout on @infer backends. |
+| Mem | Mem&lt;=64KB | Sizes static arena_buf (min 64 B, default 65536 B) and Wasm linear memory pages (global $arena_cap). | Checked on every 64-byte-aligned bump allocation (ax_arena_alloc); exceeding capacity returns NULL and traps with AX_ERR_MEM_BUDGET_EXCEEDED (1004). |
+| Calls | Calls&lt;=2 | Transitive count of effectful @cap, @extern, ?hole, and #node calls checked statically (BUDGET_ENVELOPE_CHECK & PRUNE_BUDGET_EXCEEDED). | Tracked in tel.cap_calls and tel.extern_calls. |
+| Steps | Steps&lt;=32 | Mandatory ($1 \\le N \\le 10^6$) whenever LOOP or self-recursion is used (FUEL_BUDGET_CHECK); bounds SMT loop unrolling. | Hardware/context fuel counter decremented per step; traps at 0 with AX_ERR_FUEL_EXHAUSTED (1013). |
+| Tasks | Tasks&lt;=4 | Mandatory ($1 \\le N \\le 64$) for @async SPAWN (STRUCTURED_CONCURRENCY_CHECK). | Caps ax_open_tasks[64]; pthread_create failure traps with AX_ERR_TASK_BUDGET (1018). |
+| Queue | Queue&lt;=16 | Mandatory ($1 \\le K \\le 4096$) for @async CHAN_NEW (STREAM_BACKPRESSURE_CHECK). | Ring-buffer full check in ax_stream_send traps with AX_ERR_BACKPRESSURE (1016). |
+| Persist | Persist&lt;=4KB | Mandatory ($8\\text{ B} \\le M \\le 1\\text{ MB}$) for PERSIST_* (PERSIST_REGION_CHECK); static slot bounds check [0, M/8 - 1]. | Runtime slot bounds check traps with AX_ERR_PERSIST_OOB (1019); &gt;128 staged writes traps with 1004. |
+| Tokens | Tokens&lt;=64 | Checked for syntax hygiene in @infer declarations. | Bounds neural completion length (n_predict / num_predict) in @infer backends. |
 
 ## 6.3. Verification Tiers (TIER:) & Differential Equivalence (@equiv)
 
@@ -439,7 +439,7 @@ Every @node and ?hole defaults to TIER: SMT_PROVED. When a capsule intentionally
 
 - TIER: SMT_PROVED (Default, Highest Assurance): Full fail-closed formal proof in QF_LIA, QF_BV, or Interval-IEEE754 plus all concrete TEST: vectors. Any undecidable or non-linear obligation raises SMTUnknownError and rejects the capsule (SMT_UNKNOWN_FAIL_CLOSED).
 
-- TIER: FUZZ_100K: Executes all concrete TEST: vectors followed by deterministic seeded boundary + random property testing (5,000 trials per verification pass in _run_fuzz_tier_verification, sampling boundary values [-1000..10000] and uniform [-10000, 10000]) checking PRE => (no DIV_ZERO / FUEL trap /\ POST /\ INV /\ TYPE_RULE).
+- TIER: FUZZ_100K: Executes all concrete TEST: vectors followed by deterministic seeded boundary + random property testing (5,000 trials per verification pass in _run_fuzz_tier_verification, sampling boundary values [-1000..10000] and uniform [-10000, 10000]) checking PRE =&gt; (no DIV_ZERO / FUEL trap /\ POST /\ INV /\ TYPE_RULE).
 
 - TIER: RUNTIME_CHECKED: Executes all concrete TEST: vectors at compile time and compiles every POST: predicate directly into runtime C11 and WebAssembly assertions immediately prior to RET, trapping with AX_ERR_POST_VIOLATED (1010) if any output violates POST: at runtime.
 
@@ -451,7 +451,7 @@ Models frequently emit the correct algorithmic structure while miscalculating ex
 
 !AXIOM v0.1 @verified
 
-@node #tiered_fee IN: [units: Int64] OUT: Int64 CAPS: [] BUDGET: [Latency<=2ms, Mem<=4KB] SPEC: PRE: units >= 0 AND units <= 100 POST: OUT >= 10 AND OUT <= 510 TEST: [0] => 10 TEST: [4] => 30 BODY: %0 = MUL [units, ?c_rate] %1 = ADD [%0, ?c_base] RET %1  Invoking axiom synth file.ax --emit-l1 (or MCP tool axiom_synth) executes Counterexample-Guided Inductive Synthesis (CEGIS) (synthesize_program_cegis, up to 12 rounds):
+@node #tiered_fee IN: [units: Int64] OUT: Int64 CAPS: [] BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB] SPEC: PRE: units &gt;= 0 AND units &lt;= 100 POST: OUT &gt;= 10 AND OUT &lt;= 510 TEST: [0] =&gt; 10 TEST: [4] =&gt; 30 BODY: %0 = MUL [units, ?c_rate] %1 = ADD [%0, ?c_base] RET %1  Invoking axiom synth file.ax --emit-l1 (or MCP tool axiom_synth) executes Counterexample-Guided Inductive Synthesis (CEGIS) (synthesize_program_cegis, up to 12 rounds):
 
 - Seeds linear constraints over ?c_* from concrete TEST: vectors (or 0-point POST: instantiations when TEST: is empty) and solves for integer ?c_* bindings in [-1000000, 1000000] via HiGHS MILP.
 
@@ -467,19 +467,19 @@ Side effects in AXIOM-0 are mediated by explicit capability declarations:t @cap 
 
  Static pass `CAPABILITY_CHECK` enforces four rules: 1. Explicit Grant: Every `@cap` name listed in a capsule's `CAPS: [...]` must be declared in the module. 2. Pure Capsule Isolation: If `CAPS: []`, any direct effectful `CALL cap.Op [...]` or `@extern` call is rejected (`Pure capsule attempted effectful CALL`). 3. `DENY` Precedence & `ALLOW` Whitelisting: In every `CALL handle.Op [...]` or `@extern` binding (`OP: Op`), if `Op` appears in the granted capability's `DENY:` list, compilation fails—even if `Op` also appears in `ALLOW:`. Otherwise, `Op` must appear in `ALLOW:`. 4. Transitive Callee Containment: Whenever capsule `A` invokes `#B` via `CALL #B`, `SPAWN #B`, or `HOLE #B`, `A`'s `CAPS:` must be a superset of `#B`'s `CAPS:` ($\text{CAPS}(B) \subseteq \text{CAPS}(A)$). Privilege escalation through helper capsules or child threads is statically impossible.
 
-### 7.2. Neural Cognitive Nodes (@infer)
+### 7.2. Neural Cognitive Nodes (`@infer`)
 
 `@infer` embeds a bounded stochastic LLM/SLM invocation directly into the typed dataflow graph:
 
 ```text @type #RiskVerdict BASE: Record[score: Int64, category: Int64]
 
-@infer #classify_claim IN: [claim_text: Str] OUT: #RiskVerdict=0.95> MODEL: Capability[FraudSLM] & Latency<=35ms BUDGET: [Latency<=35ms, Tokens<=64] PROMPT: "Evaluate claim fraud score (0..100) and category (1..3)" VERIFY: OUT.score >= 0 AND OUT.score <= 100 FALLBACK: 0  - Mandatory Taint & Confidence Annotation: The OUT: clause of every @infer must include =p> with $0.0 \le p \le 1.0$. - Epistemic Prompt Sandboxing: build_epistemic_prompt (axiomc/infer_bridge.py) wraps untrusted runtime strings inside ... delimiters with an explicit non-execution contract. - Schema-Derived Constrained Decoding (axiom infer-gbnf): When OUT: references a #Record, #Union, or #Enum, generate_return_gbnf compiles the AXIOM-0 type definition into an exact JSON-like .gbnf grammar passed to llama.cpp so the model is grammatically constrained to emit well-typed fields. - Worst-Token Certainty Calibration: calibrate_certainty_bps converts token log-probabilities into basis points (0..10000) using the minimum token probability across the completion ($\text{round}(\exp(\min_i \text{logprob}_i) \times 10000)$), preventing high average confidence from masking a single uncertain numeric token.
+@infer #classify_claim IN: [claim_text: Str] OUT: #RiskVerdict=0.95&gt; MODEL: Capability[FraudSLM] & Latency&lt;=35ms BUDGET: [Latency&lt;=35ms, Tokens&lt;=64] PROMPT: "Evaluate claim fraud score (0..100) and category (1..3)" VERIFY: OUT.score &gt;= 0 AND OUT.score &lt;= 100 FALLBACK: 0  - Mandatory Taint & Confidence Annotation: The OUT: clause of every @infer must include =p&gt; with $0.0 \le p \le 1.0$. - Epistemic Prompt Sandboxing: build_epistemic_prompt (axiomc/infer_bridge.py) wraps untrusted runtime strings inside ... delimiters with an explicit non-execution contract. - Schema-Derived Constrained Decoding (axiom infer-gbnf): When OUT: references a #Record, #Union, or #Enum, generate_return_gbnf compiles the AXIOM-0 type definition into an exact JSON-like .gbnf grammar passed to llama.cpp so the model is grammatically constrained to emit well-typed fields. - Worst-Token Certainty Calibration: calibrate_certainty_bps converts token log-probabilities into basis points (0..10000) using the minimum token probability across the completion ($\text{round}(\exp(\min_i \text{logprob}_i) \times 10000)$), preventing high average confidence from masking a single uncertain numeric token.
 
 ## 7.3. Capability-FFI Foreign Bindings (@extern)
 
 @extern binds C (ABI: C) or WebAssembly System Interface (ABI: WASI) functions under capability control:
 
-@extern #sqlite_fetch_limit CAP: #Ledger OP: ReadBalance ABI: C SYMBOL: "sqlite3_ax_fetch_limit" IN: [account_id: Int64] OUT: Int64 BUDGET: [Latency<=5ms]  - EXTERN_TAINT_MANDATORY enforces at both parse time and static analysis that every @extern OUT: type carries . - In WebAssembly 1.0 codegen, @extern bindings compile to capability-namespaced imports (import "axiom:" "" ...), and AxiomWasmVM refuses module instantiation (WasmCapabilityDeniedError) if any required capability import is withheld by the host sandbox.
+@extern #sqlite_fetch_limit CAP: #Ledger OP: ReadBalance ABI: C SYMBOL: "sqlite3_ax_fetch_limit" IN: [account_id: Int64] OUT: Int64 BUDGET: [Latency&lt;=5ms]  - EXTERN_TAINT_MANDATORY enforces at both parse time and static analysis that every @extern OUT: type carries . - In WebAssembly 1.0 codegen, @extern bindings compile to capability-namespaced imports (import "axiom:" "" ...), and AxiomWasmVM refuses module instantiation (WasmCapabilityDeniedError) if any required capability import is withheld by the host sandbox.
 
 ## 7.4. Transitive Epistemic Taint Lattice & Mandatory GATE Promotion
 
@@ -493,7 +493,7 @@ Static Taint Sinks (EPISTEMIC_TAINT_CHECK): Any attempt to pass a tainted regist
 
 GATE Promotion Barrier (0xE022):
 
-%2 = GATE %1 REQUIRE (Conf>=0.95 AND score <= 80 AND category >= 1) ELSE RET Rejected(0)  - EPISTEMIC_GATE_CHECK verifies that GATE includes non-empty REQUIRE (...) and ELSE ... clauses, and—whenever the source register carries Model taint—explicitly checks Conf>=p. - At runtime, GATE verifies status == 0, checks conf_bps >= p * 10000 (trapping with AX_ERR_GATE_LOW_CONFIDENCE, 1002, tag AX_TAG_REJECTED on failure), and evaluates every domain inequality in REQUIRE over scalar (val / OUT / risk) or #Record field names (trapping with AX_ERR_GATE_VERIFY_FAILED, 1003 on failure). - In the SMT verifier, every arithmetic inequality inside REQUIRE (...) (excluding Conf>=...) is injected as a proven path assumption on the promoted register/record fields, enabling downstream POST: and callee PRE: proofs to succeed mathematically.
+%2 = GATE %1 REQUIRE (Conf&gt;=0.95 AND score &lt;= 80 AND category &gt;= 1) ELSE RET Rejected(0)  - EPISTEMIC_GATE_CHECK verifies that GATE includes non-empty REQUIRE (...) and ELSE ... clauses, and—whenever the source register carries Model taint—explicitly checks Conf&gt;=p. - At runtime, GATE verifies status == 0, checks conf_bps &gt;= p * 10000 (trapping with AX_ERR_GATE_LOW_CONFIDENCE, 1002, tag AX_TAG_REJECTED on failure), and evaluates every domain inequality in REQUIRE over scalar (val / OUT / risk) or #Record field names (trapping with AX_ERR_GATE_VERIFY_FAILED, 1003 on failure). - In the SMT verifier, every arithmetic inequality inside REQUIRE (...) (excluding Conf&gt;=...) is injected as a proven path assumption on the promoted register/record fields, enabling downstream POST: and callee PRE: proofs to succeed mathematically.
 
 ## 7.5. Complete Annotated Multi-Domain Executable Program
 
@@ -503,15 +503,15 @@ The following complete module (!AXIOM v0.1 @multitheory) demonstrates @type, @ca
 
 @cap #SettlementVault ALLOW: [QueryLimit, CommitWire] DENY: [RawSocket, DropLedger]
 
-@extern #fetch_account_tier CAP: #SettlementVault OP: QueryLimit ABI: C SYMBOL: "vault_fetch_tier" IN: [acct_id: Int64] OUT: Int64 BUDGET: [Latency<=5ms]
+@extern #fetch_account_tier CAP: #SettlementVault OP: QueryLimit ABI: C SYMBOL: "vault_fetch_tier" IN: [acct_id: Int64] OUT: Int64 BUDGET: [Latency&lt;=5ms]
 
-@infer #risk_oracle IN: [memo: Str] OUT: Int64=0.95> MODEL: Capability[RiskSLM] & Latency<=20ms BUDGET: [Latency<=20ms, Tokens<=32] PROMPT: "Output integer fraud risk score in 0..100" VERIFY: OUT >= 0 AND OUT <= 100 FALLBACK: 100
+@infer #risk_oracle IN: [memo: Str] OUT: Int64=0.95&gt; MODEL: Capability[RiskSLM] & Latency&lt;=20ms BUDGET: [Latency&lt;=20ms, Tokens&lt;=32] PROMPT: "Output integer fraud risk score in 0..100" VERIFY: OUT &gt;= 0 AND OUT &lt;= 100 FALLBACK: 100
 
-@node #extract_flags IN: [packet_hdr: UInt32] OUT: UInt32 CAPS: [] BUDGET: [Latency<=1ms, Mem<=4KB] DOMAIN: @systems SPEC: PRE: packet_hdr >= 0 AND packet_hdr <= 65535 POST: OUT >= 0 AND OUT <= 15 TEST: [0x00F4] => 15 TEST: [0x002A] => 2 BODY: %0 = SHR [packet_hdr, 4] %1 = BAND [%0, 0x0F] RET %1
+@node #extract_flags IN: [packet_hdr: UInt32] OUT: UInt32 CAPS: [] BUDGET: [Latency&lt;=1ms, Mem&lt;=4KB] DOMAIN: @systems SPEC: PRE: packet_hdr &gt;= 0 AND packet_hdr &lt;= 65535 POST: OUT &gt;= 0 AND OUT &lt;= 15 TEST: [0x00F4] =&gt; 15 TEST: [0x002A] =&gt; 2 BODY: %0 = SHR [packet_hdr, 4] %1 = BAND [%0, 0x0F] RET %1
 
-@node #compute_net_settlement IN: [gross: Decimal<2>, fee_rate: Decimal<2>] OUT: Decimal<2> CAPS: [] BUDGET: [Latency<=2ms, Mem<=4KB] DOMAIN: @finance SPEC: PRE: gross >= 10.00 AND gross <= 5000.00 AND fee_rate >= 0.00 AND fee_rate <= 0.10 POST: OUT >= 0.00 AND OUT <= 5000.00 TEST: [100.00, 0.05] => 95.00 BODY: %0 = DMUL [gross, fee_rate] %1 = DSUB [gross, %0] RET %1
+@node #compute_net_settlement IN: [gross: Decimal&lt;2&gt;, fee_rate: Decimal&lt;2&gt;] OUT: Decimal&lt;2&gt; CAPS: [] BUDGET: [Latency&lt;=2ms, Mem&lt;=4KB] DOMAIN: @finance SPEC: PRE: gross &gt;= 10.00 AND gross &lt;= 5000.00 AND fee_rate &gt;= 0.00 AND fee_rate &lt;= 0.10 POST: OUT &gt;= 0.00 AND OUT &lt;= 5000.00 TEST: [100.00, 0.05] =&gt; 95.00 BODY: %0 = DMUL [gross, fee_rate] %1 = DSUB [gross, %0] RET %1
 
-@node #authorize_transfer IN: [acct_id: Int64, hdr_word: Int64, units: Int64, memo: Str, vault: @cap#SettlementVault] OUT: Int64 CAPS: [#SettlementVault] BUDGET: [Latency<=40ms, Mem<=16KB, Calls<=2] DOMAIN: @stochastic SPEC: PRE: acct_id >= 1 AND hdr_word >= 0 AND hdr_word <= 255 AND units >= 10 AND units <= 1000 POST: OUT >= 0 BODY: %0 = CALL #extract_flags [hdr_word] %1 = BV_TO_INT [%0] %2 = CALL #fetch_account_tier [acct_id] %3 = GATE %2 REQUIRE (val >= 1 AND val <= 10) ELSE RET Rejected(0) %4 = INFER #risk_oracle [memo] %5 = GATE %4 REQUIRE (Conf>=0.95 AND risk <= 50) ELSE RET Rejected(0) %6 = INT_TO_DEC [units, 2] %7 = ADD [%6, %1] %8 = CALL vault.CommitWire [%7, %3] RET %7
+@node #authorize_transfer IN: [acct_id: Int64, hdr_word: Int64, units: Int64, memo: Str, vault: @cap#SettlementVault] OUT: Int64 CAPS: [#SettlementVault] BUDGET: [Latency&lt;=40ms, Mem&lt;=16KB, Calls&lt;=2] DOMAIN: @stochastic SPEC: PRE: acct_id &gt;= 1 AND hdr_word &gt;= 0 AND hdr_word &lt;= 255 AND units &gt;= 10 AND units &lt;= 1000 POST: OUT &gt;= 0 BODY: %0 = CALL #extract_flags [hdr_word] %1 = BV_TO_INT [%0] %2 = CALL #fetch_account_tier [acct_id] %3 = GATE %2 REQUIRE (val &gt;= 1 AND val &lt;= 10) ELSE RET Rejected(0) %4 = INFER #risk_oracle [memo] %5 = GATE %4 REQUIRE (Conf&gt;=0.95 AND risk &lt;= 50) ELSE RET Rejected(0) %6 = INT_TO_DEC [units, 2] %7 = ADD [%6, %1] %8 = CALL vault.CommitWire [%7, %3] RET %7
 
 ## Chapter 8: Known Language Limitations & Decidability Boundaries (v2.0.0 GA)
 
@@ -523,11 +523,11 @@ In keeping with scientific transparency, developers and autonomous agents target
 
 - Constant Shift Counts in QF_BV (@systems): While the C11, Wasm, x86-64, AArch64, and GPU backends execute dynamic shift counts (%r = SHL [a, %k]) with runtime AX_ERR_SHIFT_OOB (1015) trapping, verify_systems_qfbv requires the shift amount in SHL / SHR under TIER: SMT_PROVED to be an integer literal in [0, W - 1] so bit-blasted wiring remains purely linear (Non-constant shift rejected fail-closed in QF_BV).
 
-- Bounded Float64 Inputs & OUT const Postconditions in @tensor: verify_tensor_intervals requires every Float32/Float64 input parameter to be bounded to a finite closed interval [lo, hi] via PRE: or GUARD (SMT_INTERVAL_FINITENESS_CHECK), and requires POST: atoms in @tensor capsules to compare OUT against a numeric constant (OUT >= 0.0, OUT <= 1.0). Relational postconditions between OUT and symbolic float inputs (e.g., OUT >= x) are not supported by the 5-level interval branch-and-bound subdivider and fail closed.
+- Bounded Float64 Inputs & OUT const Postconditions in @tensor: verify_tensor_intervals requires every Float32/Float64 input parameter to be bounded to a finite closed interval [lo, hi] via PRE: or GUARD (SMT_INTERVAL_FINITENESS_CHECK), and requires POST: atoms in @tensor capsules to compare OUT against a numeric constant (OUT &gt;= 0.0, OUT &lt;= 1.0). Relational postconditions between OUT and symbolic float inputs (e.g., OUT &gt;= x) are not supported by the 5-level interval branch-and-bound subdivider and fail closed.
 
-- Loop Unrolling Threshold (Steps <= 64 without INV:): A LOOP with BUDGET: [Steps<=N] where $N > 64$ must supply an explicit inductive INV: clause over the loop state variables; unrolling beyond 64 steps without INV: fails closed to prevent exponential path blowup.
+- Loop Unrolling Threshold (Steps &lt;= 64 without INV:): A LOOP with BUDGET: [Steps&lt;=N] where $N &gt; 64$ must supply an explicit inductive INV: clause over the loop state variables; unrolling beyond 64 steps without INV: fails closed to prevent exponential path blowup.
 
-- Symbolic String & Collection Theory Scope: LEN, CONCAT, PROJECT, MAP, FILTER, and FOLD are tracked with exact symbolic element lengths/values when operating on literals or CONSTRUCT-ed slices/maps within the same capsule. When Str, Slice, or Map values arrive as unconstrained external inputs, SLICE and FIND introduce bounded opaque integer symbols (LEN >= 0, FIND >= -1) rather than solving full string-automata equations (QF_S).
+- Symbolic String & Collection Theory Scope: LEN, CONCAT, PROJECT, MAP, FILTER, and FOLD are tracked with exact symbolic element lengths/values when operating on literals or CONSTRUCT-ed slices/maps within the same capsule. When Str, Slice, or Map values arrive as unconstrained external inputs, SLICE and FIND introduce bounded opaque integer symbols (LEN &gt;= 0, FIND &gt;= -1) rather than solving full string-automata equations (QF_S).
 
 ## 8.2. Lexical & Syntactic Restrictions
 

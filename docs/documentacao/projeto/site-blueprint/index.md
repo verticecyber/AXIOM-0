@@ -52,8 +52,8 @@ Um site público em `https://verticecyber.github.io/AXIOM-0/` que sirva, ao mesm
 
 | Rota | Prós | Contras |
 | --- | --- | --- |
-| A. Pages direto de /docs (branch) | Zero build; funciona hoje só ativando Pages; index.html atual vai ao ar como está | Markdown vira página só via Jekyll (tema pobre, sem busca decente); docs/project/ fica cru; navegação manual |
-| B. MkDocs Material via Actions (recomendada) | Busca, navegação, tema escuro, código copiável, llms.txt gerado; usa o mkdocs.yml que já existe; deploy reproduzível | Depende de o mantenedor ativar workflows + Pages com source "GitHub Actions" |
+| A. Pages direto de `/docs` (branch) | Zero build; funciona hoje só ativando Pages; `index.html` atual vai ao ar como está | Markdown vira página só via Jekyll (tema pobre, sem busca decente); `docs/project/` fica cru; navegação manual |
+| B. MkDocs Material via Actions (recomendada) | Busca, navegação, tema escuro, código copiável, `llms.txt` gerado; usa o `mkdocs.yml` que já existe; deploy reproduzível | Depende de o mantenedor ativar workflows + Pages com source "GitHub Actions" |
 | C. Gerador customizado | Controle total | Custo de manutenção sem ganho real nesta fase — não fazer |
 
 Decisão do blueprint: rota B como alvo, rota A como fallback imediato (ativar Pages de `/docs` já coloca a landing no ar enquanto os workflows não são ativados; migrar depois trocando a source do Pages).
@@ -90,15 +90,15 @@ Regras: URL estável por página; renomear página exige redirect (`mkdocs-redir
 
 | Seção do site | Fontes no repo | Natureza |
 | --- | --- | --- |
-| Comece aqui | README.md, docs/quickstart.md, docs/index.md | Normativo/atual |
-| Linguagem | docs/isa-reference.md, spec/SPEC_v0.9_Semantic_Draft.md, spec/AXIOM_PRIMER.txt, spec/axiom0_v0.1.gbnf | Normativo |
-| Verificação formal | docs/security.md, relatórios F19 em docs/project/03_* | Normativo + evidência |
-| Taint & Capabilities | docs/project/auditoria-fase20/*, relatórios F20, examples/operator_policy.py, examples/policy.axpolicy.json | Evidência — Fase 20 CLOSED_VERIFIED (r4), trilha completa visível |
-| Backends & runtime | docs/autonomous-multi-backend.md, docs/ffi-and-wasm.md, docs/numeric-and-fuel.md, docs/async-streams-persist.md | Maturidade por alvo (tabela do README) |
-| MCP/LSP & agentes | docs/mcp-lsp-query.md, AGENTS.md, llms.txt | Normativo |
-| Governança e auditoria | docs/project/00_Governanca_e_Auditoria/*, docs/project/auditoria-adversarial/*, REMEDIATION_STATUS_v0.9.0-alpha.md | Evidência; vereditos literais |
-| Projeto / roadmap | docs/project/01_Planejamento_e_Roadmap/* (AX-PLAN-001/002), AX-MAN-001(-EN), AX-PAPER-001 | Plano e manifesto |
-| Arquivo completo | docs/project/ inteiro (82 arquivos) com índice | Histórico + normativo, rotulado por arquivo |
+| Comece aqui | `README.md`, `docs/quickstart.md`, `docs/index.md` | Normativo/atual |
+| Linguagem | `docs/isa-reference.md`, `spec/SPEC_v0.9_Semantic_Draft.md`, `spec/AXIOM_PRIMER.txt`, `spec/axiom0_v0.1.gbnf` | Normativo |
+| Verificação formal | `docs/security.md`, relatórios F19 em `docs/project/03_*` | Normativo + evidência |
+| Taint & Capabilities | `docs/project/auditoria-fase20/*`, relatórios F20, `examples/operator_policy.py`, `examples/policy.axpolicy.json` | Evidência — Fase 20 `CLOSED_VERIFIED` (r4), trilha completa visível |
+| Backends & runtime | `docs/autonomous-multi-backend.md`, `docs/ffi-and-wasm.md`, `docs/numeric-and-fuel.md`, `docs/async-streams-persist.md` | Maturidade por alvo (tabela do README) |
+| MCP/LSP & agentes | `docs/mcp-lsp-query.md`, `AGENTS.md`, `llms.txt` | Normativo |
+| Governança e auditoria | `docs/project/00_Governanca_e_Auditoria/*`, `docs/project/auditoria-adversarial/*`, `REMEDIATION_STATUS_v0.9.0-alpha.md` | Evidência; vereditos literais |
+| Projeto / roadmap | `docs/project/01_Planejamento_e_Roadmap/*` (AX-PLAN-001/002), `AX-MAN-001(-EN)`, `AX-PAPER-001` | Plano e manifesto |
+| Arquivo completo | `docs/project/` inteiro (82 arquivos) com índice | Histórico + normativo, rotulado por arquivo |
 
 ### Normativo vs. histórico
 
@@ -170,13 +170,13 @@ Evolução do validador estrutural que já vive em `docs/index.html`. Regra de o
 
 | Fase | Entrega | Depende de | Critério de aceite |
 | --- | --- | --- | --- |
-| S0 | Pages no ar com a landing atual (rota A) | Mantenedor ativar Pages (main//docs) | ✅ Feito em 2026-12-13 — URL pública no ar com status honesto |
-| S1 | MkDocs buildando local e em CI; nav completa incl. docs/project/ rotulado; link-check --strict | Workflows ativados pelo mantenedor | ✅ Build local --strict feito (scripts/build_documentacao.py, docs em /documentacao/); CI pendente de workflows |
-| S2 | Deploy via Actions (rota B) + busca + llms.txt gerado | S1 + Pages source = Actions | Push em main publica; busca encontra AX-PLAN-001 e o prompt r3 |
-| S3 | Playground P1 (validador + exemplos + share por URL) | S0 ou S2 | Exemplos com vereditos declarados; nenhum PROVED na UI |
+| S0 | Pages no ar com a landing atual (rota A) | Mantenedor ativar Pages (`main`/`/docs`) | ✅ Feito em 2026-12-13 — URL pública no ar com status honesto |
+| S1 | MkDocs buildando local e em CI; nav completa incl. `docs/project/` rotulado; link-check `--strict` | Workflows ativados pelo mantenedor | ✅ Build local `--strict` feito (`scripts/build_documentacao.py`, docs em `/documentacao/`); CI pendente de workflows |
+| S2 | Deploy via Actions (rota B) + busca + `llms.txt` gerado | S1 + Pages source = Actions | Push em `main` publica; busca encontra AX-PLAN-001 e o prompt r3 |
+| S3 | Playground P1 (validador + exemplos + share por URL) | S0 ou S2 | Exemplos com vereditos declarados; nenhum `PROVED` na UI |
 | S4 | Página de status gerada de fonte única + linha do tempo de auditoria | S1 | Um arquivo atualizado muda README e site juntos |
 | S5 | Playground P2 (parser/AST reais) | S3 + medição Pyodide/WASM | Diagnósticos iguais aos do CLI na matriz compartilhada |
-| S6 | Playground P3 (Z3 WASM) — só se viável | S5 | PROVED apenas com unsat real; timeout fail-closed |
+| S6 | Playground P3 (Z3 WASM) — só se viável | S5 | `PROVED` apenas com `unsat` real; timeout fail-closed |
 | S7 | i18n PT/EN das seções principais + snapshots por fase | S2 | Comece aqui e Linguagem nos dois idiomas; snapshot citável por gate |
 
 Cada fase é executável por agente local ou por Muse a partir deste blueprint + repo clonado, sem contexto externo. Quem implementa uma fase do site não declara o próprio aceite: critério conferido contra a URL pública e o build.
@@ -201,9 +201,9 @@ Cada fase é executável por agente local ou por Muse a partir deste blueprint +
 
 | Item | Estado verificado | Ação |
 | --- | --- | --- |
-| GitHub Pages | ✅ Ativo (main / /docs); landing + documentação completa no ar | Nada — migração para Actions quando workflows forem ativados |
+| GitHub Pages | ✅ Ativo (`main` / `/docs`); landing + documentação completa no ar | Nada — migração para Actions quando workflows forem ativados |
 | About: descrição | ❌ Vazia (busca do conector não retorna descrição) | Colar a descrição preparada (ver README/checklist entregue) |
 | About: topics | ❌ Nenhum visível | Adicionar topics preparados |
-| Social preview | ❌ Sem banner.png (conector não sobe binário) | Upload manual em Settings → General |
-| Workflows de CI/docs | ❌ Não ativos no caminho real (App sem permissão workflows, 403) | Copiar docs/project/ci-workflows/*.yml.txt → .github/workflows/ e commitar com a própria conta |
-| Validação Fase 20 | ✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 CLOSED_VERIFIED em 13/12/2026. Fases 21–25 fecharam depois; Fase 26 foi fechada por reauditoria independente R15 em 2026-12-17 sobre 72d9a2960f06ae21e040cca13798c457bb50283f; Fase 27 foi fechada por reauditoria peer R1 sobre 24abd7e95567764ebd880d17c78b354cded1df7a; Fase 28 foi fechada por reauditoria peer R1 sobre 7338103d46ce3e9a419f85e536a15f20e19a4bd5; Fase 29 foi fechada por reauditoria peer R1 sobre c9be9b4fdf2b80882329795c46de15c5adcaf06f; Fase 30 foi fechada por reauditoria peer R1 sobre 1ed7f85ea11072268841b601761b01b628e9ef79; Fase 31 foi fechada por reauditoria peer R1 sobre 6164fcd74b519910e2fab93360af87148f65d949; Fase 32 fechada por reauditoria peer independente R2 sobre 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 (!AXIOM-MSG v0.3 in-process, authenticated_channel=True modelado; mTLS real fora do escopo); Fase 33 fechada por reauditoria peer independente R2 sobre 4c30ed3b29c379fe2e4a260eaf70d7a9e136939d; Fase 34 fechada por reauditoria peer independente R1 sobre 5c2fda961913719a1f7f291a340bd925374d3794; Fase 35 fechada por reauditoria peer independente R2 sobre 348685d2d677a27aefa08cad8809c21df12c159e; Fase 36 fechada por reauditoria peer independente R2 sobre 87422bc9f3132019be34397a1f5dee6047ceef29 (sem correção obrigatória) | Não reabrir a Fase 21 |
+| Social preview | ❌ Sem `banner.png` (conector não sobe binário) | Upload manual em Settings → General |
+| Workflows de CI/docs | ❌ Não ativos no caminho real (App sem permissão `workflows`, 403) | Copiar `docs/project/ci-workflows/*.yml.txt` → `.github/workflows/` e commitar com a própria conta |
+| Validação Fase 20 | ✅ Rodada 4 aprovada por re-auditoria externa; Fase 20 `CLOSED_VERIFIED` em 13/12/2026. Fases 21–25 fecharam depois; Fase 26 foi fechada por reauditoria independente R15 em 2026-12-17 sobre 72d9a2960f06ae21e040cca13798c457bb50283f; Fase 27 foi fechada por reauditoria peer R1 sobre 24abd7e95567764ebd880d17c78b354cded1df7a; Fase 28 foi fechada por reauditoria peer R1 sobre 7338103d46ce3e9a419f85e536a15f20e19a4bd5; Fase 29 foi fechada por reauditoria peer R1 sobre c9be9b4fdf2b80882329795c46de15c5adcaf06f; Fase 30 foi fechada por reauditoria peer R1 sobre 1ed7f85ea11072268841b601761b01b628e9ef79; Fase 31 foi fechada por reauditoria peer R1 sobre 6164fcd74b519910e2fab93360af87148f65d949; Fase 32 fechada por reauditoria peer independente R2 sobre 69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2 (`!AXIOM-MSG v0.3` in-process, `authenticated_channel=True` modelado; mTLS real fora do escopo); Fase 33 fechada por reauditoria peer independente R2 sobre 4c30ed3b29c379fe2e4a260eaf70d7a9e136939d; Fase 34 fechada por reauditoria peer independente R1 sobre 5c2fda961913719a1f7f291a340bd925374d3794; Fase 35 fechada por reauditoria peer independente R2 sobre 348685d2d677a27aefa08cad8809c21df12c159e; Fase 36 fechada por reauditoria peer independente R2 sobre 87422bc9f3132019be34397a1f5dee6047ceef29 (sem correção obrigatória) | Não reabrir a Fase 21 |

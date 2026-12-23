@@ -22,7 +22,7 @@ Parecer: REPROVADO. A suíte da R5 passa e a comparação byte a byte da documen
 
 ## Bloqueadores
 
-### BF26-R5-LUNA-01 — Stringificação C produz PROVED sem sítio no inventário
+### BF26-R5-LUNA-01 — Stringificação C produz `PROVED` sem sítio no inventário
 
 A contraprova compilada usa stringificação de macro:
 
@@ -76,14 +76,14 @@ Correção mínima: substituir no §11 somente a disposição já superada pela 
 | Item | Evidência executada | Julgamento |
 | --- | --- | --- |
 | 19 formas Python constantes | A suíte F26 executou a mutação consolidada; todas as formas foram detectadas. | Aprovado nas formas cobertas |
-| Concatenação C adjacente, continuação de linha, .h, escapes hex/octal | Suíte F26 e probes compilados passaram; a normalização de continuação e a leitura de headers funcionam nos casos testados. | Aprovado nas formas cobertas |
-| UCN \\\\u e \\\\U | Probes manuais compilados imprimiram PROVED; o coletor criou sítio. | Funciona, mas sem regressão específica |
-| Stringificação de macro # | Probe compilado imprimiu PROVED; coletor sem sítio. | Reprovado — BF26-R5-LUNA-01 |
-| Macro em .h usada em .c | Probe compilado imprimiu PROVED; definição inventariada, uso consumidor sem sítio. | Reprovado — BF26-R5-LUNA-02 |
+| Concatenação C adjacente, continuação de linha, `.h`, escapes hex/octal | Suíte F26 e probes compilados passaram; a normalização de continuação e a leitura de headers funcionam nos casos testados. | Aprovado nas formas cobertas |
+| UCN `\\u` e `\\U` | Probes manuais compilados imprimiram `PROVED`; o coletor criou sítio. | Funciona, mas sem regressão específica |
+| Stringificação de macro `#` | Probe compilado imprimiu `PROVED`; coletor sem sítio. | Reprovado — BF26-R5-LUNA-01 |
+| Macro em `.h` usada em `.c` | Probe compilado imprimiu `PROVED`; definição inventariada, uso consumidor sem sítio. | Reprovado — BF26-R5-LUNA-02 |
 | Igualdade entre docs commitada e builder | Teste oficial do builder comparou conjunto de arquivos e SHA-256; passou. | Aprovado para reprodução, não para atualidade normativa |
 | PLAN §11 | Texto ainda declara a documentação gerada atrasada e posterga sua regeneração. | Reprovado — BF26-R5-LUNA-03 |
 | Definição duplicada do teste de sweep | Busca no arquivo encontrou uma única definição. | Aprovado |
-| ResourceWarning em F24 + F26 | Execução com warnings tratados como erros: 46 testes, OK, sem warnings. | Aprovado nesse escopo |
+| `ResourceWarning` em F24 + F26 | Execução com warnings tratados como erros: 46 testes, OK, sem warnings. | Aprovado nesse escopo |
 
 ## Execuções e números brutos
 

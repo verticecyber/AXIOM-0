@@ -33,7 +33,7 @@ Observação não-bloqueante: POST fraco mas decidido recebe `INTERVAL_VERIFIED`
 
 Os cinco profiles proibidos com programa de POST decidido: check/build/run rc=2 (`UNSUPPORTED_IN_NATIVE_SUBSET: profile '…' outside native subset`), hash rc=0 sem gate, nos cinco. Permitidos (`@core @verified @systems @finance`): check rc=0 `INTERVAL_VERIFIED`, build/run/hash rc=0. Variantes próprias: profile inventado `@invented`, caixa `@Core`/`@CORE`, `@corex`, `@verifiedx`, sem `@`, ausente → rc=1 sintático em todos os comandos inclusive hash (nunca aceito calado); válido+inválido e inválido+válido juntos, duplicados → rc=1 `Trailing tokens`; espaços extras e tab antes de `@edge` → rc=2; `@edge;`/`@core;` → rc=1. Nenhuma grafia fura o gate.
 
-## Adaptação colateral bad.ax (Fase 12) — NÃO enfraquece
+## Adaptação colateral `bad.ax` (Fase 12) — NÃO enfraquece
 
 Diff conferido: ganhou `POST: OUT == 0`, decidido e verdadeiro para `CONST 0 / RET %0`; o `TEST [10] => 20` continua errado e a rejeição exercitada continua `SPEC_TEST_VECTOR_CHECK`, agora isolada da rejeição por vácuo. Correção de isolamento, não afrouxamento.
 
@@ -48,7 +48,7 @@ Diff conferido: ganhou `POST: OUT == 0`, decidido e verdadeiro para `CONST 0 / R
 | P1-07 | APROVADA | R1 + regressão |
 | P1-08 | APROVADA | R1 + regressão |
 | P1-13 | APROVADA | R1 + regressão |
-| P2-03 | APROVADA | -O1/-O2 -Werror limpos nesta rodada |
+| P2-03 | APROVADA | `-O1`/`-O2 -Werror` limpos nesta rodada |
 | P2-04 | APROVADA | R1 + regressão |
 | P2-07 | APROVADA | Bloqueio 2 fechado com variantes |
 | RT-03 | APROVADA | R1 + regressão |

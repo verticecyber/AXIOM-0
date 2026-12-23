@@ -1,18 +1,18 @@
 ---
-title: AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidirecional & CLI Unificada (axiom)
+title: AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (`Swarm`), `AXIOM Lens` Bidirecional & CLI Unificada (`axiom`)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-SWARM-001_v0.4_Relatorio_Fase4_Swarm_Lens_CLI.md
 html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-swarm-001-v0-4-relatorio-fase4-swarm-lens-cli/index.html
 ---
 
-# AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (Swarm), AXIOM Lens Bidirecional & CLI Unificada (axiom)
+# AX-SWARM-001: Relatório de Conclusão da Fase 4 — Orquestrador Multi-Modelo Zero-Trust (`Swarm`), `AXIOM Lens` Bidirecional & CLI Unificada (`axiom`)
 
 Metadados de Auditoria * ID do Artefato: AX-SWARM-001 * Versão: v0.4.0 (Entrega Oficial da Fase 4) * Data de Emissão: 10/12/2026 * Status: VALIDATED (20/20 Testes Automatizados Aprovados — Fases 2 + 3 + 4 Integradas) * Artefatos Predecessores: `AX-GOV-001`, `AX-PLAN-001`, `AX-SPEC-004`, `AX-COMP-001`, `AX-RT-001` * Pacote de Código-Fonte: `AX-SWARM-001_v0.4_Swarm_Lens_CLI.zip`
 
 ## 1. Design "AI-as-the-Client": Como um Enxame de Modelos Programa Sem Fricção e Sem Confiança Cega
 
-Quando múltiplos agentes de IA colaboram em Python, TypeScript ou Rust hoje, enfrentam três gargalos severos: 1. Explosão de Janela de Contexto: Cada Worker precisa ler dezenas de milhares de tokens do repositório para não quebrar contratos implícitos. 2. Confiança Cega ou Revisão Manual Lenta: Um agente menor ou externo pode alucinar um bug aritmético de borda ou injetar uma chamada não autorizada de exfiltração. 3. Atrito Humano <-> IA: Quando um humano altera uma regra de negócio, alguém precisa caçar manualmente quais funções ficaram inválidas.
+Quando múltiplos agentes de IA colaboram em Python, TypeScript ou Rust hoje, enfrentam três gargalos severos: 1. Explosão de Janela de Contexto: Cada Worker precisa ler dezenas de milhares de tokens do repositório para não quebrar contratos implícitos. 2. Confiança Cega ou Revisão Manual Lenta: Um agente menor ou externo pode alucinar um bug aritmético de borda ou injetar uma chamada não autorizada de exfiltração. 3. Atrito Humano &lt;-&gt; IA: Quando um humano altera uma regra de negócio, alguém precisa caçar manualmente quais funções ficaram inválidas.
 
 Na Fase 4 (`v0.4.0`), resolvemos esses três problemas estruturalmente:
 
@@ -26,19 +26,19 @@ Na Fase 4 (`v0.4.0`), resolvemos esses três problemas estruturalmente:
 
 - CLI Unificada `./axiom` com Compilação para Binário Nativo ELF Standalone (`-o`): Além do cache compartilhado `.so`, `./axiom build app.ax -o app_bin` gera um executável ELF Linux C11 nativo autônomo (`Zero-GC`, zero dependência de Python em runtime).
 
-## 2. Novos Módulos e Showcase Entregues (v0.4.0)
+## 2. Novos Módulos e Showcase Entregues (`v0.4.0`)
 
 | Arquivo | Papel Arquitetural |
 | --- | --- |
-| axiomc/swarm.py | Orquestrador Multi-Modelo Zero-Trust (SwarmOrchestrator, CallableSwarmWorker, LocalHTTPFillWorker para llama.cpp/Ollama, fatiador mínimo de ?hole e recibo !AXIOM-SWARM-RECEIPT). |
-| axiomc/lens.py | Motor bidirecional AXIOM Lens: projeção humana Contract-Only e De-SSA com mapa de calor FBIP/Epistêmico + re-ancoragem formal de edições humanas (reanchor_lens_edits). |
-| axiomc/smt_verifier.py | Evoluído para Prova Composicional Assume-Guarantee em chamadas HOLE (PRE check no chamador + POST guarantee assumida) e prova formal de todos os blocos @fill. |
-| axiomc/static_analyzer.py | Auditoria Zero-Trust de blocos @fill contra as CAPS, BUDGET e regras epistêmicas do ?hole alvo. |
-| axiom & axiomc/cli.py | CLI unificada (check, build [-o elf], run, lens [--contracts-only] [--reanchor], transcode, emit-c). |
-| examples/zero_trust_swarm/ | Showcase completo (escrow_architect.ax + run_showcase.py) com 1 Arquiteto e 3 Workers heterogêneos concorrentes. |
-| tests/test_phase4_suite.py | Suíte automatizada de 5 cenários E2E somada às suítes das Fases 2 e 3 (20/20 testes aprovados). |
+| `axiomc/swarm.py` | Orquestrador Multi-Modelo Zero-Trust (`SwarmOrchestrator`, `CallableSwarmWorker`, `LocalHTTPFillWorker` para `llama.cpp`/`Ollama`, fatiador mínimo de `?hole` e recibo `!AXIOM-SWARM-RECEIPT`). |
+| `axiomc/lens.py` | Motor bidirecional `AXIOM Lens`: projeção humana `Contract-Only` e `De-SSA` com mapa de calor FBIP/Epistêmico + re-ancoragem formal de edições humanas (`reanchor_lens_edits`). |
+| `axiomc/smt_verifier.py` | Evoluído para Prova Composicional Assume-Guarantee em chamadas `HOLE` (`PRE` check no chamador + `POST` guarantee assumida) e prova formal de todos os blocos `@fill`. |
+| `axiomc/static_analyzer.py` | Auditoria Zero-Trust de blocos `@fill` contra as `CAPS`, `BUDGET` e regras epistêmicas do `?hole` alvo. |
+| `axiom` & `axiomc/cli.py` | CLI unificada (`check`, `build [-o elf]`, `run`, `lens [--contracts-only] [--reanchor]`, `transcode`, `emit-c`). |
+| `examples/zero_trust_swarm/` | Showcase completo (`escrow_architect.ax` + `run_showcase.py`) com 1 Arquiteto e 3 Workers heterogêneos concorrentes. |
+| `tests/test_phase4_suite.py` | Suíte automatizada de 5 cenários E2E somada às suítes das Fases 2 e 3 (20/20 testes aprovados). |
 
-## 3. Evidência Real de Execução do Showcase End-to-End (run_showcase.py)
+## 3. Evidência Real de Execução do Showcase End-to-End (`run_showcase.py`)
 
 ```
 !AXIOM-SWARM-RECEIPT v0.1

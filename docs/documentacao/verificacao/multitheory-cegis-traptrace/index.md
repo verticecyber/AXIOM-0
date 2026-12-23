@@ -1,12 +1,12 @@
 ---
-title: Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
+title: Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (`v1.2.0`)
 tier: reference
 lang: pt
 source: docs/multitheory-cegis-traptrace.md
 html: documentacao/verificacao/multitheory-cegis-traptrace/index.html
 ---
 
-# Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0)
+# Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (`v1.2.0`)
 
 AXIOM-0 `v1.2.0` closes Phase 14 (Gaps 19, 20 & 21 — `AX-SYNTH`, governed by `AX-ADR-001`):
 

@@ -10,7 +10,7 @@ html: study/quickstart.html
 
 Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.
 
-Requires Python 3.10 or newer (`requires-python >=3.10` in `pyproject.toml`). The dedicated suite also requires Node.js on `PATH`. The checkout is pinned to commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` so the expected outputs below reproduce exactly; on Windows activate the venv with `.venv\Scripts\Activate.ps1` instead of the POSIX line.
+The current version requires Python 3.11 or newer. The historical pin below declares Python 3.10 (`requires-python >=3.10` in `pyproject.toml`). The dedicated suite also requires Node.js on `PATH`. The checkout is pinned to commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` so the expected outputs below reproduce exactly; on Windows activate the venv with `.venv\Scripts\Activate.ps1` instead of the POSIX line.
 
 ```
 git clone https://github.com/verticecyber/AXIOM-0.git

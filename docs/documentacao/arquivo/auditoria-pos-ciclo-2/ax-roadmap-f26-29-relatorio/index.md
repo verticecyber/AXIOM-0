@@ -16,19 +16,19 @@ Cada achado foi reexecutado em `cf26092` (probes ad-hoc em `/tmp`, saídas abaix
 
 | ID | Reproduz | Evidência executada |
 | --- | --- | --- |
-| F-01 | Sim | MCP axiom_check de cápsula RUNTIME_CHECKED ⇒ agregado status=PROVED; idem FUZZ_BOUNDED sem propriedade. Records trazem tier/engine/obligations, mas sem campo status por cápsula. Controle CLI: check --json ⇒ RUNTIME_CHECKED_ONLY (CLI honesto) |
-| F-02 | Sim (c/ PRE ampla) | verify_program_smt de fuzz sem POST/INV/regra ⇒ FUZZ_BOUNDED_5K_OK, obligations_checked=5000, tests_passed=0. Com propriedade ⇒ mesmo status, tests_passed=1. MCP eleva a PROVED; registry publica |
-| F-03 | Sim (sondagem de adaptador) | Servidor MCP fresco + verify_program_smt substituído por UNKNOWN_TIMEOUT ⇒ resposta REJECTED/SMT_SPEC_CHECK. Declarado: sondagem sintética de contrato, sem timeout real do solver (como no relatório) |
-| F-04 | Sim | git ls-files -s axiom ⇒ modo 100644; arquivo -rw-r--r-- no checkout |
-| F-05 | Sim | Recibo (format_axiom_telemetry, axiomc/telemetry.py:89 imprime res.val cru): Decimal ⇒ val=1235; Float64 4.5 ⇒ val=4616752568008179712 (bits). steps= é steps_executed/fuel_budget (linha 81) |
-| F-06 | Sim | LSP: sintaxe ⇒ linha/col corretos (10:4); estático ⇒ linha 0, char 0–80; SMT ⇒ linha do nó, char 0–80 fixo; única code action = scaffold REPAIR_HOLE (lsp_server.py:57–67) |
-| F-07 | Sim | stream_pipeline.ax usa registradores %0–%14 (15 numéricos) |
-| F-08 | Sim (inspeção) | Três versões coexistem sem mapa de entrada: superfície !AXIOM v0.1, spec v0.9 (spec/SPEC_v0.9.md), pacote 0.9.0-alpha (badge README:10, pyproject 0.9.0a0). Confiança média (qualitativo), como no relatório |
-| F-09 | Sim (ausência) | Busca em axiomc/*.py por semantic_diff/shadow/def patch ⇒ 0 hits; só step-check/graph-impact textuais existem |
-| N-01 | Sim | axiom_graph_open de cápsula RUNTIME_CHECKED com POST falso (OUT >= 100, identidade) ⇒ OPEN_PROVED, verified_nodes=1 |
-| N-02 | Sim | verify_equivalence de dois nós FUZZ_BOUNDED ⇒ status=EQUIV_PROVED, engine=FUZZ_BOUNDED_5K |
-| N-03 | Sim | publish de fuzz-sem-propriedade e de runtime-com-POST-falso ⇒ PUBLISHED; meta já carrega proof_tier correto — o defeito é o status do ato não qualificar o tier |
-| N-04 | Sim | LSP _compute_diagnostics de cápsula runtime e de fuzz-sem-propriedade (tier verde) ⇒ [] (silêncio) |
+| F-01 | Sim | MCP `axiom_check` de cápsula `RUNTIME_CHECKED` ⇒ agregado `status=PROVED`; idem `FUZZ_BOUNDED` sem propriedade. Records trazem `tier`/`engine`/`obligations`, mas sem campo `status` por cápsula. Controle CLI: `check --json` ⇒ `RUNTIME_CHECKED_ONLY` (CLI honesto) |
+| F-02 | Sim (c/ PRE ampla) | `verify_program_smt` de fuzz sem POST/INV/regra ⇒ `FUZZ_BOUNDED_5K_OK`, `obligations_checked=5000`, `tests_passed=0`. Com propriedade ⇒ mesmo status, `tests_passed=1`. MCP eleva a `PROVED`; registry publica |
+| F-03 | Sim (sondagem de adaptador) | Servidor MCP fresco + `verify_program_smt` substituído por `UNKNOWN_TIMEOUT` ⇒ resposta `REJECTED`/`SMT_SPEC_CHECK`. Declarado: sondagem sintética de contrato, sem timeout real do solver (como no relatório) |
+| F-04 | Sim | `git ls-files -s axiom` ⇒ modo `100644`; arquivo `-rw-r--r--` no checkout |
+| F-05 | Sim | Recibo (`format_axiom_telemetry`, `axiomc/telemetry.py:89` imprime `res.val` cru): Decimal ⇒ `val=1235`; Float64 4.5 ⇒ `val=4616752568008179712` (bits). `steps=` é `steps_executed/fuel_budget` (linha 81) |
+| F-06 | Sim | LSP: sintaxe ⇒ linha/col corretos (10:4); estático ⇒ linha 0, char 0–80; SMT ⇒ linha do nó, char 0–80 fixo; única code action = scaffold `REPAIR_HOLE` (`lsp_server.py:57–67`) |
+| F-07 | Sim | `stream_pipeline.ax` usa registradores `%0`–`%14` (15 numéricos) |
+| F-08 | Sim (inspeção) | Três versões coexistem sem mapa de entrada: superfície `!AXIOM v0.1`, spec v0.9 (`spec/SPEC_v0.9.md`), pacote `0.9.0-alpha` (badge README:10, `pyproject 0.9.0a0`). Confiança média (qualitativo), como no relatório |
+| F-09 | Sim (ausência) | Busca em `axiomc/*.py` por `semantic_diff`/`shadow`/`def patch` ⇒ 0 hits; só step-check/graph-impact textuais existem |
+| N-01 | Sim | `axiom_graph_open` de cápsula `RUNTIME_CHECKED` com POST falso (`OUT >= 100`, identidade) ⇒ `OPEN_PROVED`, `verified_nodes=1` |
+| N-02 | Sim | `verify_equivalence` de dois nós `FUZZ_BOUNDED` ⇒ `status=EQUIV_PROVED`, `engine=FUZZ_BOUNDED_5K` |
+| N-03 | Sim | `publish` de fuzz-sem-propriedade e de runtime-com-POST-falso ⇒ `PUBLISHED`; meta já carrega `proof_tier` correto — o defeito é o status do ato não qualificar o tier |
+| N-04 | Sim | LSP `_compute_diagnostics` de cápsula runtime e de fuzz-sem-propriedade (tier verde) ⇒ `[]` (silêncio) |
 
 Nenhum achado deixou de reproduzir. Nenhum defeito novo foi encontrado além dos relatórios (o timeout de fuzz com PRE estreita, abaixo, é comportamento correto pré-existente, não defeito novo).
 
@@ -36,7 +36,7 @@ Nenhum achado deixou de reproduzir. Nenhum defeito novo foi encontrado além dos
 
 - Numeração (principal): o prompt pressupunha "25 fases" no plano, mas o `AX-PLAN-001` §11/§12 já alocava 26/27/28 ao ciclo v0.10 (AX-CONTEXT-JOURNAL, AX-EDIT-ALGEBRA, AX-NEGOTIATE, detalhadas) e o ADR-002 registrava decisões "Na Fase 26/27/28". Resolução adotada: as corretivas ocupam 26–29 conforme a ordem pedida, e o ciclo v0.10 (congelado, nunca iniciado) é renumerado para 30–32 no PLAN §11/§12 e nas referências de fase do ADR-002 (conteúdo inalterado), com nota de renumeração nos dois documentos e mapa 26→30, 27→31, 28→32 no GOV. Changelogs históricos (GOV v5.4/v5.7) foram preservados como registro — leem-se com esse mapa.
 
-- F-02/fuzz: com PRE estreita (`±1000`) meu primeiro probe deu `REJECTED/FUZZ_INSUFFICIENT_SAMPLES` (913 < 1000 amostras válidas) — comportamento correto do gate de amostras, não o defeito. Com PRE ampla (`±100000`, como na contraprova do relatório) reproduz `FUZZ_BOUNDED_5K_OK` sem propriedade. Sem impacto no achado.
+- F-02/fuzz: com PRE estreita (`±1000`) meu primeiro probe deu `REJECTED/FUZZ_INSUFFICIENT_SAMPLES` (913 &lt; 1000 amostras válidas) — comportamento correto do gate de amostras, não o defeito. Com PRE ampla (`±100000`, como na contraprova do relatório) reproduz `FUZZ_BOUNDED_5K_OK` sem propriedade. Sem impacto no achado.
 
 - F-01 (precisão): o record MCP já expõe `tier`, mas não `status` por cápsula; o defeito é o agregado `PROVED` + ausência do status.
 
@@ -48,9 +48,9 @@ Nenhum achado deixou de reproduzir. Nenhum defeito novo foi encontrado além dos
 
 | Fase | Codinome | IDs | Entrega central |
 | --- | --- | --- | --- |
-| 26 | AX-TIER-FIDELITY | F-01, F-03, N-01, N-02, N-03, N-04 | Status/tier por cápsula em MCP/graph/registry/LSP/equivalência; agregado honesto; UNKNOWN_TIMEOUT inconclusivo; publish qualificado; LSP informa tier fraco |
-| 27 | AX-FUZZ-PROPERTY | F-02 | Fuzz sem propriedade recusado na fonte (NO_OUTPUT_PROPERTY); properties_checked ≠ amostras; registry não publica sem propriedade |
-| 28 | AX-FIRST-CONTACT | F-04, F-05, F-07, F-08 | ./axiom executável/quickstart verificado; recibos por tipo com cru separado; exemplos SSA semântico; mapa de versões na entrada |
+| 26 | AX-TIER-FIDELITY | F-01, F-03, N-01, N-02, N-03, N-04 | Status/tier por cápsula em MCP/graph/registry/LSP/equivalência; agregado honesto; `UNKNOWN_TIMEOUT` inconclusivo; publish qualificado; LSP informa tier fraco |
+| 27 | AX-FUZZ-PROPERTY | F-02 | Fuzz sem propriedade recusado na fonte (`NO_OUTPUT_PROPERTY`); `properties_checked` ≠ amostras; registry não publica sem propriedade |
+| 28 | AX-FIRST-CONTACT | F-04, F-05, F-07, F-08 | `./axiom` executável/quickstart verificado; recibos por tipo com cru separado; exemplos SSA semântico; mapa de versões na entrada |
 | 29 | AX-DIAGNOSTICS | F-06 | Spans/códigos/witness/ações LSP localizados por classe |
 
 Detalhe executável por fase (escopo fechado, arquivos prováveis, aceite por ID, regressões exigidas, fora de escopo): PLAN §9 (linhas 26–29) e §10 itens 10–13; registro de governança no GOV-001.

@@ -18,30 +18,30 @@ Every single one of the 20 discovered vulnerabilities was fixed at its architect
 
 ## 2. Vulnerability Ledger & Root-Cause Patches (20/20 Remediated)
 
-| Front | # | Vulnerability Found in v0.4 | Root-Cause Patch Applied in v0.5.5 | Verification Test |
+| Front | # | Vulnerability Found in `v0.4` | Root-Cause Patch Applied in `v0.5.5` | Verification Test |
 | --- | --- | --- | --- | --- |
-| 1. C11 Injection | 1 | VAL x); system("id"); ... emitted raw C injection into .c | Replaced string substitution with AST-whitelisted expression compiler (_compile_safe_c_expr via Python ast.parse) + lexical blocking of ;, \\, quotes | test_01_c11_injection_and_escape_immunity ✓ |
-| 1. C11 Injection | 2 | @node #pwn */ #include <stdlib.h> /* broke C comment header | Strict regex ^#[A-Za-z_][A-Za-z0-9_](0, 63)$ in lexer_parser.py + _sanitize_comment in codegen_c.py | test_01_c11_injection_and_escape_immunity ✓ |
-| 1. C11 Injection | 3 | C11 reserved keywords (return, sizeof) & NUL control bytes accepted | Added C_RESERVED_KEYWORDS blocklist + ASCII control-character rejection in AxiomLexer | test_01_c11_injection_and_escape_immunity ✓ |
-| 2. ASan / UBSan | 4 | DIV lacked INT64_MIN / -1 guard (SIGFPE / C11 UB) | Added ax_checked_div_i64 in runtime/axiom_rt.h trapping AX_ERR_DIV_BY_ZERO & AX_ERR_ARITH_OVERFLOW | test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub ✓ |
-| 2. ASan / UBSan | 5 | CONSTRUCT Fill[n, v] cast signed n < 0 to size_t (wraparound) | Added ax_slice_new_i64 rejecting signed_len < 0 and len > SIZE_MAX / 8 before allocation | test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub ✓ |
-| 2. ASan / UBSan | 6 | ax_arena_alloc vulnerable to size + 63ULL / offset + aligned 64-bit wrap | Rewrote bounds check as size > SIZE_MAX - 63ULL and aligned > (capacity - offset) | test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub ✓ |
-| 2. ASan / UBSan | 7 | VAL, MAP, FOLD emitted raw signed C +/-/* (UBSan overflow) | Routed all scalar/SIMD arithmetic through ax_sadd_i64, ax_ssub_i64, ax_smul_i64, ax_sneg_i64 with ax_ovf trap | test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub ✓ |
-| 3. Taint & Caps | 8 | Taint <Origin:Model> laundered through CONSTRUCT -> MAP -> FOLD -> CALL | Implemented full transitive SSA taint propagation across all pure opcodes in static_analyzer.py | test_03_taint_smuggling_and_swarm_escalation_blocked ✓ |
-| 3. Taint & Caps | 9 | Taint laundered across ?hole -> @fill boundary | Marked HOLE outputs as tainted whenever any tainted arg enters; blocked tainted args into effectful ?holes | test_03_taint_smuggling_and_swarm_escalation_blocked ✓ |
-| 3. Taint & Caps | 10 | Multiple ?hole/@fill calls bypassed parent BUDGET (Calls/Latency) & CAPS | Added transitive Calls & Latency accumulation across INFER + HOLE + @fill and hole.caps <= parent.caps check | test_03_taint_smuggling_and_swarm_escalation_blocked ✓ |
-| 4. SMT Soundness | 11 | Non-linear a * b raised unhandled ValueError | Wrapped solver in SMTUnknownError fail-closed handler returning REJECTED (SMT_UNKNOWN_FAIL_CLOSED) | test_04_smt_fail_closed_zero_false_positives ✓ |
-| 4. SMT Soundness | 12 | Disjunctive OR in POST crashed with SympifyError | Added top-level OR splitter + exact De Morgan negation (NOT(A OR B) = NOT A AND NOT B) | test_04_smt_fail_closed_zero_false_positives ✓ |
-| 4. SMT Soundness | 13 | INV: clauses in SPEC were silently ignored (false PROVED) | Unified POST: and INV: verification loop in verify_node_smt | test_04_smt_fail_closed_zero_false_positives ✓ |
-| 4. SMT Soundness | 14 | MILP domain_bound=10^9 produced false PROVED for x <= 2_000_000_000 | Switched MILP to unbounded domain Bounds(-inf, +inf) with c = 0; accepts UNSAT strictly on status == 2 | test_04_smt_fail_closed_zero_false_positives ✓ |
-| 5. Fuzzing & L0 | 15 | SSA use-before-definition / forward cycles accepted | Added strict SSA DAG definition tracking (defined_regs) in static_analyzer.py | test_05_parser_fuzzing_ssa_cycles_and_l0_bitflip_corruption ✓ |
-| 5. Fuzzing & L0 | 16 | Duplicate SSA register assignments (%0 twice) accepted | Added duplicate SSA definition rejection (SSA_WELLFORMED_CHECK) | test_05_parser_fuzzing_ssa_cycles_and_l0_bitflip_corruption ✓ |
-| 5. Fuzzing & L0 | 17 | Malformed @infer confidence float (Conf>=abc) caused unhandled ValueError | Converted to SyntaxErrorAxiom + enforced [0.0, 1.0] range + strict L0 framing (40 + length == len(blob)) | test_05_parser_fuzzing_ssa_cycles_and_l0_bitflip_corruption ✓ |
-| 6. Merkle Cache | 18 | Critical Collision: @fill key hashed only i.op (ADD [x,1] == ADD [x,2]) | Added compute_fill_merkle_hash with full De Bruijn normalization of op, args, and ret_expr | test_06_merkle_cache_zero_semantic_collisions ✓ |
-| 6. Merkle Cache | 19 | Changing @node BUDGET (Latency / Mem) collided in cache | Included canonical sorted BUDGET directly in compute_node_merkle_hash | test_06_merkle_cache_zero_semantic_collisions ✓ |
-| 6. Merkle Cache | 20 | Changing @infer PROMPT / MODEL / FALLBACK collided in cache | Included full @type, @cap, @infer, ?hole, @node, @fill, and force_cow in compute_program_merkle_key | test_06_merkle_cache_zero_semantic_collisions ✓ |
+| 1. C11 Injection | 1 | `VAL x); system("id"); ...` emitted raw C injection into `.c` | Replaced string substitution with AST-whitelisted expression compiler (`_compile_safe_c_expr` via Python `ast.parse`) + lexical blocking of `;`, `\`, quotes | `test_01_c11_injection_and_escape_immunity` ✓ |
+| 1. C11 Injection | 2 | `@node #pwn */ #include <stdlib.h> /*` broke C comment header | Strict regex `^#[A-Za-z_][A-Za-z0-9_](0, 63)$` in `lexer_parser.py` + `_sanitize_comment` in `codegen_c.py` | `test_01_c11_injection_and_escape_immunity` ✓ |
+| 1. C11 Injection | 3 | C11 reserved keywords (`return`, `sizeof`) & NUL control bytes accepted | Added `C_RESERVED_KEYWORDS` blocklist + ASCII control-character rejection in `AxiomLexer` | `test_01_c11_injection_and_escape_immunity` ✓ |
+| 2. ASan / UBSan | 4 | `DIV` lacked `INT64_MIN / -1` guard (`SIGFPE` / C11 UB) | Added `ax_checked_div_i64` in `runtime/axiom_rt.h` trapping `AX_ERR_DIV_BY_ZERO` & `AX_ERR_ARITH_OVERFLOW` | `test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub` ✓ |
+| 2. ASan / UBSan | 5 | `CONSTRUCT Fill[n, v]` cast signed `n < 0` to `size_t` (wraparound) | Added `ax_slice_new_i64` rejecting `signed_len < 0` and `len > SIZE_MAX / 8` before allocation | `test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub` ✓ |
+| 2. ASan / UBSan | 6 | `ax_arena_alloc` vulnerable to `size + 63ULL` / `offset + aligned` 64-bit wrap | Rewrote bounds check as `size > SIZE_MAX - 63ULL` and `aligned > (capacity - offset)` | `test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub` ✓ |
+| 2. ASan / UBSan | 7 | `VAL`, `MAP`, `FOLD` emitted raw signed C `+`/`-`/`*` (UBSan overflow) | Routed all scalar/SIMD arithmetic through `ax_sadd_i64`, `ax_ssub_i64`, `ax_smul_i64`, `ax_sneg_i64` with `ax_ovf` trap | `test_02_asan_ubsan_arena_boundaries_fbip_and_arith_ub` ✓ |
+| 3. Taint & Caps | 8 | Taint `<Origin:Model>` laundered through `CONSTRUCT -> MAP -> FOLD -> CALL` | Implemented full transitive SSA taint propagation across all pure opcodes in `static_analyzer.py` | `test_03_taint_smuggling_and_swarm_escalation_blocked` ✓ |
+| 3. Taint & Caps | 9 | Taint laundered across `?hole -> @fill` boundary | Marked `HOLE` outputs as tainted whenever any tainted arg enters; blocked tainted args into effectful `?holes` | `test_03_taint_smuggling_and_swarm_escalation_blocked` ✓ |
+| 3. Taint & Caps | 10 | Multiple `?hole`/`@fill` calls bypassed parent `BUDGET` (`Calls`/`Latency`) & `CAPS` | Added transitive `Calls` & `Latency` accumulation across `INFER` + `HOLE` + `@fill` and `hole.caps <= parent.caps` check | `test_03_taint_smuggling_and_swarm_escalation_blocked` ✓ |
+| 4. SMT Soundness | 11 | Non-linear `a * b` raised unhandled `ValueError` | Wrapped solver in `SMTUnknownError` fail-closed handler returning `REJECTED` (`SMT_UNKNOWN_FAIL_CLOSED`) | `test_04_smt_fail_closed_zero_false_positives` ✓ |
+| 4. SMT Soundness | 12 | Disjunctive `OR` in `POST` crashed with `SympifyError` | Added top-level `OR` splitter + exact De Morgan negation (`NOT(A OR B) = NOT A AND NOT B`) | `test_04_smt_fail_closed_zero_false_positives` ✓ |
+| 4. SMT Soundness | 13 | `INV:` clauses in `SPEC` were silently ignored (false `PROVED`) | Unified `POST:` and `INV:` verification loop in `verify_node_smt` | `test_04_smt_fail_closed_zero_false_positives` ✓ |
+| 4. SMT Soundness | 14 | MILP `domain_bound=10^9` produced false `PROVED` for `x <= 2_000_000_000` | Switched MILP to unbounded domain `Bounds(-inf, +inf)` with `c = 0`; accepts UNSAT strictly on `status == 2` | `test_04_smt_fail_closed_zero_false_positives` ✓ |
+| 5. Fuzzing & L0 | 15 | SSA use-before-definition / forward cycles accepted | Added strict SSA DAG definition tracking (`defined_regs`) in `static_analyzer.py` | `test_05_parser_fuzzing_ssa_cycles_and_l0_bitflip_corruption` ✓ |
+| 5. Fuzzing & L0 | 16 | Duplicate SSA register assignments (`%0` twice) accepted | Added duplicate SSA definition rejection (`SSA_WELLFORMED_CHECK`) | `test_05_parser_fuzzing_ssa_cycles_and_l0_bitflip_corruption` ✓ |
+| 5. Fuzzing & L0 | 17 | Malformed `@infer` confidence float (`Conf>=abc`) caused unhandled `ValueError` | Converted to `SyntaxErrorAxiom` + enforced `[0.0, 1.0]` range + strict `L0` framing (`40 + length == len(blob)`) | `test_05_parser_fuzzing_ssa_cycles_and_l0_bitflip_corruption` ✓ |
+| 6. Merkle Cache | 18 | Critical Collision: `@fill` key hashed only `i.op` (`ADD [x,1] == ADD [x,2]`) | Added `compute_fill_merkle_hash` with full De Bruijn normalization of `op`, `args`, and `ret_expr` | `test_06_merkle_cache_zero_semantic_collisions` ✓ |
+| 6. Merkle Cache | 19 | Changing `@node BUDGET` (`Latency` / `Mem`) collided in cache | Included canonical sorted `BUDGET` directly in `compute_node_merkle_hash` | `test_06_merkle_cache_zero_semantic_collisions` ✓ |
+| 6. Merkle Cache | 20 | Changing `@infer PROMPT` / `MODEL` / `FALLBACK` collided in cache | Included full `@type`, `@cap`, `@infer`, `?hole`, `@node`, `@fill`, and `force_cow` in `compute_program_merkle_key` | `test_06_merkle_cache_zero_semantic_collisions` ✓ |
 
-## 3. Empirical Validation Results (32/32 Tests & Hardware Benchmarks)
+## 3. Empirical Validation Results (`32/32` Tests & Hardware Benchmarks)
 
 ### Automated Test Output (Phases 2 + 3 + 4 + 5 + 5.5 Red-Team)
 
@@ -92,7 +92,7 @@ REPAIR_HOLE:
   [100% ENGLISH] Audited 45 repository files — 0 non-English strings found ✓
 ```
 
-### Reproducible Benchmark Output (benchmarks/run_benchmarks.py)
+### Reproducible Benchmark Output (`benchmarks/run_benchmarks.py`)
 
 ```
 === 1. TOKEN DENSITY BENCHMARK ===

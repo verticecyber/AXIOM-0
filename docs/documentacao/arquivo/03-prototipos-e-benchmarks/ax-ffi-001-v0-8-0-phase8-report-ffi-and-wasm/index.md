@@ -1,12 +1,12 @@
 ---
-title: AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component Model Backend (AXIOM-0 v0.8.0)
+title: AX-FFI-001: Phase 8 Completion Report — Capability-FFI (`@extern @cap`) & W3C WebAssembly 1.0 / WASI Component Model Backend (AXIOM-0 v0.8.0)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-FFI-001_v0.8.0_Phase8_Report_FFI_and_Wasm.md
 html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-ffi-001-v0-8-0-phase8-report-ffi-and-wasm/index.html
 ---
 
-# AX-FFI-001: Phase 8 Completion Report — Capability-FFI (@extern @cap) & W3C WebAssembly 1.0 / WASI Component Model Backend (AXIOM-0 v0.8.0)
+# AX-FFI-001: Phase 8 Completion Report — Capability-FFI (`@extern @cap`) & W3C WebAssembly 1.0 / WASI Component Model Backend (AXIOM-0 v0.8.0)
 
 Audit Metadata * Artifact ID: AX-FFI-001 * Version: v0.8.0 (Phase 8 Complete) * Date: 2026-12-11 * Status: VALIDATED — 52/52 Automated Tests Passing in 31.65s (0 Warnings, 0 ASan/UBSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.3), `AX-PLAN-001` (v2.2), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-FFI-001A_v0.8.0_AXIOM0_Monorepo.zip` (72 files, 145910 bytes) * Drive-as-Git Plaintext Snapshot: `AX-FFI-001B_v0.8.0_Source_Snapshot_Plaintext.md` (476065 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer`), SQLite 3.40.1, NumPy 1.26.3, SciPy 1.12.0, SymPy 1.6
 
@@ -14,12 +14,12 @@ Audit Metadata * Artifact ID: AX-FFI-001 * Version: v0.8.0 (Phase 8 Complete) * 
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
 | --- | --- | --- |
-| Capability-FFI (@extern @cap) | ast_nodes.py, lexer_parser.py, ir.py (0xE000), gbnf_gen.py, static_analyzer.py, smt_verifier.py | Strict LL(1) @extern declarations enforcing CAP:, OP: (ALLOW/DENY), ABI: C\\\|WASI, C-safe SYMBOL:, and mandatory OUT: <Type><Origin:External>. Automatic <Origin:External> tainting blocks un-gated flows (direct or transitive) into effectful CALLs; SMT proves gated external returns and rejects loose GATE bounds with exact WITNESS. |
-| Native C11 FFI Bridge (ASan/UBSan) | runtime/axiom_rt.h, axiomc/codegen_c.py, axiomc/telemetry.py, axiomc/merkle_cache.py | Added ax_extern_fn_t, AX_ERR_EXTERN_FAILED (1012), and extern_calls telemetry counter. Fail-closed trap when extern_bridge == NULL or FFI fails; verified under gcc -fsanitize=address,undefined with 0 errors. |
-| W3C WebAssembly 1.0 Binary Encoder + WAT + WASI .wit | axiomc/codegen_wasm.py (axiom build/run --target wasm, emit-wat, emit-wit) | Zero-dependency spec-compliant .wasm encoder (\\x00asm\\x01\\x00\\x00\\x00, LEB128, sections 1/2/3/5/6/7/10), bounded Zero-GC Linear Arena, capability-scoped (import "axiom:<Cap>" "<symbol>"), WAT disassembler, and WASI Component Model 0.2 .wit interface generator. |
-| Sandboxed Wasm 1.0 Validator & Stack VM | axiomc/wasm_vm.py (AxiomWasmVM, parse_and_validate_wasm) | Byte-level structural validator + stack-machine VM enforcing fail-closed capability import isolation (WasmCapabilityDeniedError), bounded Linear Memory Arena traps (MEM_BUDGET_EXCEEDED), and !AXIOM-TELEMETRY v0.1 [WASM_VM]. |
-| Bit-for-Bit C11 === Wasm Parity & Real SQLite 3 Showcase | examples/capability_ffi_sqlite/ledger_ffi.ax, run_sqlite_ffi_demo.py | Exact same verified .ax capsule executes identically on Native C11 and WebAssembly 1.0 against a live SQLite 3 database (50000 - 7500 = 42500), blocks corrupted DB row (-999) via GATE, and matches C11 bit-for-bit across Record, Union/MATCH, DIV, @node->@node, and Slice/MAP/FILTER/FOLD. |
-| MCP & CLI Integration | axiomc/cli.py, axiomc/mcp_server.py | Added axiom build/run --target wasm, axiom emit-wat, axiom emit-wit, and 2 new MCP tools (axiom_build_wasm, axiom_run_wasm -> 10 MCP tools + 2 resources). |
+| Capability-FFI (`@extern @cap`) | `ast_nodes.py`, `lexer_parser.py`, `ir.py` (`0xE000`), `gbnf_gen.py`, `static_analyzer.py`, `smt_verifier.py` | Strict `LL(1)` `@extern` declarations enforcing `CAP:`, `OP:` (`ALLOW`/`DENY`), `ABI: C\|WASI`, C-safe `SYMBOL:`, and mandatory `OUT: <Type><Origin:External>`. Automatic `<Origin:External>` tainting blocks un-gated flows (direct or transitive) into effectful `CALL`s; SMT proves gated external returns and rejects loose `GATE` bounds with exact `WITNESS`. |
+| Native C11 FFI Bridge (`ASan`/`UBSan`) | `runtime/axiom_rt.h`, `axiomc/codegen_c.py`, `axiomc/telemetry.py`, `axiomc/merkle_cache.py` | Added `ax_extern_fn_t`, `AX_ERR_EXTERN_FAILED` (1012), and `extern_calls` telemetry counter. Fail-closed trap when `extern_bridge == NULL` or FFI fails; verified under `gcc -fsanitize=address,undefined` with 0 errors. |
+| W3C WebAssembly 1.0 Binary Encoder + WAT + WASI `.wit` | `axiomc/codegen_wasm.py` (`axiom build/run --target wasm`, `emit-wat`, `emit-wit`) | Zero-dependency spec-compliant `.wasm` encoder (`\x00asm\x01\x00\x00\x00`, LEB128, sections 1/2/3/5/6/7/10), bounded Zero-GC Linear Arena, capability-scoped `(import "axiom:<Cap>" "<symbol>")`, WAT disassembler, and WASI Component Model 0.2 `.wit` interface generator. |
+| Sandboxed Wasm 1.0 Validator & Stack VM | `axiomc/wasm_vm.py` (`AxiomWasmVM`, `parse_and_validate_wasm`) | Byte-level structural validator + stack-machine VM enforcing fail-closed capability import isolation (`WasmCapabilityDeniedError`), bounded Linear Memory Arena traps (`MEM_BUDGET_EXCEEDED`), and `!AXIOM-TELEMETRY v0.1 [WASM_VM]`. |
+| Bit-for-Bit C11 === Wasm Parity & Real SQLite 3 Showcase | `examples/capability_ffi_sqlite/ledger_ffi.ax`, `run_sqlite_ffi_demo.py` | Exact same verified `.ax` capsule executes identically on Native C11 and WebAssembly 1.0 against a live SQLite 3 database (`50000 - 7500 = 42500`), blocks corrupted DB row (`-999`) via `GATE`, and matches C11 bit-for-bit across `Record`, `Union`/`MATCH`, `DIV`, `@node->@node`, and `Slice`/`MAP`/`FILTER`/`FOLD`. |
+| MCP & CLI Integration | `axiomc/cli.py`, `axiomc/mcp_server.py` | Added `axiom build/run --target wasm`, `axiom emit-wat`, `axiom emit-wit`, and 2 new MCP tools (`axiom_build_wasm`, `axiom_run_wasm` -&gt; 10 MCP tools + 2 resources). |
 
 ## 2. Real SQLite 3 Capability-FFI Showcase (C11 Native === WebAssembly 1.0)
 
@@ -202,7 +202,7 @@ Ran 52 tests in 29.595s
 OK
 ```
 
-## 4. Complete v0.8.0 Monorepo Inventory (72 Files, 100% English)
+## 4. Complete `v0.8.0` Monorepo Inventory (72 Files, 100% English)
 
 - `.gitignore`
 

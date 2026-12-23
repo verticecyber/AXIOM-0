@@ -34,17 +34,17 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 - PRE-masking: cláusula PRE não parseável = fail-closed; pre_exprs nunca é descartado. Termos lineares (x + 0, 2*val - 1) são suportados no parser Z3 do GATE.
 
-- Intervalo degenerado [INT64_MIN+1, INT64_MAX-1] e simbólico sem bound provado sob PRE+policy: rejeitados. Intervalo simbólico com bound provado sob PRE (a>=0, b<=100) continua aceito.
+- Intervalo degenerado [INT64_MIN+1, INT64_MAX-1] e simbólico sem bound provado sob PRE+policy: rejeitados. Intervalo simbólico com bound provado sob PRE (a&gt;=0, b&lt;=100) continua aceito.
 
 - Nova largura máxima via policy: gate.max_declassify_width, default conservador 1_000_000_000 (documentado em axiomc/policy.py); operador pode alargar na policy assinada, cápsula nunca. Prova Z3 com duas cópias aceitas sob mesmo PRE/policy: largura do conjunto aceito ≤ limite e conjunto ⊆ required_bounds.
 
-- required_bounds de um lado só (["val >= 0"]): insuficiente, erro explícito.
+- required_bounds de um lado só (["val &gt;= 0"]): insuficiente, erro explícito.
 
-- Origin:Model exige Conf e intervalo; Conf>=0.95 AND val != c rejeitado. Record: cada campo referenciado exige intervalo próprio (lo+hi ou igualdade) com largura ≤ limite.
+- Origin:Model exige Conf e intervalo; Conf&gt;=0.95 AND val != c rejeitado. Record: cada campo referenciado exige intervalo próprio (lo+hi ou igualdade) com largura ≤ limite.
 
 ### P0-08b — conf_floor / origem
 
-- min(_floors) → MAX: combinar infer 0.99+0.10 via EQ/ADD/DIV não rebaixa o piso; GATE Conf>=0.50 rejeitado.
+- min(_floors) → MAX: combinar infer 0.99+0.10 via EQ/ADD/DIV não rebaixa o piso; GATE Conf&gt;=0.50 rejeitado.
 
 - SEND/RECV carrega conf_floor no canal; RECV restaura.
 
@@ -52,11 +52,11 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 ### P0-09 — fluxo implícito standalone
 
-- Nó standalone PERSIST_LOAD -> GUARD ELSE RET 0 -> RET 1 com OUT limpo: EPISTEMIC_TAINT_CHECK no próprio nó (antes só contaminava o summary do chamador).
+- Nó standalone PERSIST_LOAD -&gt; GUARD ELSE RET 0 -&gt; RET 1 com OUT limpo: EPISTEMIC_TAINT_CHECK no próprio nó (antes só contaminava o summary do chamador).
 
 ### P0-10 — GBNF delega ao analisador
 
-- SPAWN #fetch(External)->AWAIT->CALL v.Pay: rejeitado. Helper de 2 saltos até PERSIST_LOAD: rejeitado. MAP/FOLD closure PERSIST_LOAD: rejeitado (summaries do analisador no infer_scope). PERSIST_STORE [0, u] tainted: rejeitado (antes (True, "OK") default). Opcode desconhecida: rejeitada.
+- SPAWN #fetch(External)-&gt;AWAIT-&gt;CALL v.Pay: rejeitado. Helper de 2 saltos até PERSIST_LOAD: rejeitado. MAP/FOLD closure PERSIST_LOAD: rejeitado (summaries do analisador no infer_scope). PERSIST_STORE [0, u] tainted: rejeitado (antes (True, "OK") default). Opcode desconhecida: rejeitada.
 
 ### P0-11 — fechado na r2, mantido (ressalva GBNF resolvida pela delegação).
 
@@ -74,7 +74,7 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 ### P1-12 — infer sem backend abstém, mock opt-in marcado (mantido da r2).
 
-### P1-15 — HOLE na lista PC-taint: GUARD (u>0) ELSE RET Rejected(0) + HOLE #do_pay [x] com CAPS e fill executando CALL v.Pay = PC_TAINT_CHECK. Lista de ops com efeito auditada (CALL, HOLE, SPAWN, SEND, PERSIST_STORE, @extern).
+### P1-15 — HOLE na lista PC-taint: GUARD (u&gt;0) ELSE RET Rejected(0) + HOLE #do_pay [x] com CAPS e fill executando CALL v.Pay = PC_TAINT_CHECK. Lista de ops com efeito auditada (CALL, HOLE, SPAWN, SEND, PERSIST_STORE, @extern).
 
 ### ADR-002.2 — abstention
 
@@ -84,17 +84,17 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 ### Latência phase3 test_03
 
-- Cache hit não reexecuta análise: chave inclui hash da policy; manifest grava policy_hash + HMAC (segredo privado por cache-dir, 0600) ligando chave+policy+hash do .so. Hit em memória e em disco pulam analyze_program_static; análise roda uma vez só no miss. Medido solo: test_03 passa nas 3 execuções (assert build_ms < 5.0 sem afrouxamento).
+- Cache hit não reexecuta análise: chave inclui hash da policy; manifest grava policy_hash + HMAC (segredo privado por cache-dir, 0600) ligando chave+policy+hash do .so. Hit em memória e em disco pulam analyze_program_static; análise roda uma vez só no miss. Medido solo: test_03 passa nas 3 execuções (assert build_ms &lt; 5.0 sem afrouxamento).
 
 - Efeito colateral: P0-15 (cache plant pré-plantado) fechou antes da Fase 21 pelo HMAC do manifest; teste promovido de expectedFailure para teste normal, plantando na chave real atual.
 
 ## Migrações de legado (sem afrouxar asserções)
 
-- GATEs Conf-only / risk<=N de um lado só em testes/exemplos/evals/benchmarks migrados para Conf+intervalo (val>=0 AND val<=100, risk>=0 AND risk<=N, invoice risk>=0).
+- GATEs Conf-only / risk&lt;=N de um lado só em testes/exemplos/evals/benchmarks migrados para Conf+intervalo (val&gt;=0 AND val&lt;=100, risk&gt;=0 AND risk&lt;=N, invoice risk&gt;=0).
 
 - Chamadores legados de analyze/GBNF/step/graph/registry/swarm/lens/synth/record/replay passaram a fornecer policy do operador explicitamente (fixtures tests/operator_fixture.py / examples/operator_policy.py; caps adversariais #R DeleteEverything e vault.ExportRawKeys continuam NÃO concedidos).
 
-- Fixture r1 com required_bounds=["val >= 0"] migrada para dois bounds.
+- Fixture r1 com required_bounds=["val &gt;= 0"] migrada para dois bounds.
 
 ## Números brutos
 

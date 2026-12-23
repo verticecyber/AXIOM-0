@@ -78,34 +78,34 @@ Correção mínima: para mutação não-nó sem prova SMT associada, responder c
 
 | Critério | Evidência nesta rodada | Julgamento |
 | --- | --- | --- |
-| Varredura recursiva de PROVED, classificada e protegida por allowlist | Literal novo em arquivo não autorizado falha; nova emissão com literal autorizado em axiomc/synth.py passa | REprovado — BF26-01 |
-| SYNTHESIZED_STATIC_ONLY não se apresenta como prova SMT | Suíte F26 dedicada passou; caso de síntese estática sem SMT foi coberto | Aprovado no caso executado |
-| Guard NO_OUTPUT_PROPERTY nas superfícies declaradas, antes de aceitar/publicar | Suíte F26 passou nos casos API/CLI/MCP/graph/Registry e positivos de controle | Aprovado nos casos cobertos |
+| Varredura recursiva de `PROVED`, classificada e protegida por allowlist | Literal novo em arquivo não autorizado falha; nova emissão com literal autorizado em `axiomc/synth.py` passa | REprovado — BF26-01 |
+| `SYNTHESIZED_STATIC_ONLY` não se apresenta como prova SMT | Suíte F26 dedicada passou; caso de síntese estática sem SMT foi coberto | Aprovado no caso executado |
+| Guard `NO_OUTPUT_PROPERTY` nas superfícies declaradas, antes de aceitar/publicar | Suíte F26 passou nos casos API/CLI/MCP/graph/Registry e positivos de controle | Aprovado nos casos cobertos |
 | Agregados preservam mistura e não ocultam rejeição/timeout | Casos homogêneos/mistos e lotes com fuzz sem propriedade e timeout sintético passaram | Aprovado para os casos amostrados |
-| properties_checked versus properties_instrumented; runtime sem execução fica guardado | Testes MCP/API para ausência de execução e execução observada passaram | Parcial: implementação MCP conta apenas cláusulas POST; não foi verificado se INV e regras do tipo de saída devem integrar o contador/garantia publicada. Critério deve declarar explicitamente o conjunto contado. |
-| proofs[] contém apenas obrigação SMT real, reexecutada e hash conferido | PoC positivo reexecutou Z3 e validou asserts/hash; fuzz/runtime sem prova não aparecem como prova | Aprovado nos casos executados |
+| `properties_checked` versus `properties_instrumented`; runtime sem execução fica guardado | Testes MCP/API para ausência de execução e execução observada passaram | Parcial: implementação MCP conta apenas cláusulas `POST`; não foi verificado se `INV` e regras do tipo de saída devem integrar o contador/garantia publicada. Critério deve declarar explicitamente o conjunto contado. |
+| `proofs[]` contém apenas obrigação SMT real, reexecutada e hash conferido | PoC positivo reexecutou Z3 e validou asserts/hash; fuzz/runtime sem prova não aparecem como prova | Aprovado nos casos executados |
 | Exportador vazio não cria artefato/prova falsa | O ramo de fallback com exporter forçado a retornar vazio não foi executado | Não verificado |
-| graph_commit runtime pode gravar somente com garantia explícita | PoC runtime com POST falso passou como COMMITTED, com tier/assurance declarado | Aprovado no caso executado |
-| graph_commit recusa SMT falso e não deixa arquivo de sucesso | Não executado nesta rodada | Não verificado |
-| Build separa BUILT de verification_status | Casos runtime e SMT na suíte F26 passaram; runtime pode construir com status de verificação honesto e SMT reprovado não é BUILT | Aprovado nos casos cobertos |
+| `graph_commit` runtime pode gravar somente com garantia explícita | PoC runtime com POST falso passou como `COMMITTED`, com tier/assurance declarado | Aprovado no caso executado |
+| `graph_commit` recusa SMT falso e não deixa arquivo de sucesso | Não executado nesta rodada | Não verificado |
+| Build separa `BUILT` de `verification_status` | Casos runtime e SMT na suíte F26 passaram; runtime pode construir com status de verificação honesto e SMT reprovado não é `BUILT` | Aprovado nos casos cobertos |
 | Equivalência fuzz recebe status fraco; SMT continua formal | Par fuzz com propriedades e par SMT passaram em API/MCP | Aprovado para pares com propriedade |
-| Equivalência fuzz com saída sem propriedade é recusada | O teste F26 não inclui par sem propriedade; o código contém guarda explícita de recusa em verify_equivalence | Implementado, mas contraprova runtime não executada |
+| Equivalência fuzz com saída sem propriedade é recusada | O teste F26 não inclui par sem propriedade; o código contém guarda explícita de recusa em `verify_equivalence` | Implementado, mas contraprova runtime não executada |
 | Swarm preserva tier fraco em tentativa | Execução loopback amostrada e teste dedicado passaram | Parcial: o recibo contradiz o tier; BF26-02 |
-| Upsert graph nunca atribui garantia formal sem base | Inspeção encontrou retorno não-nó APPLIED_PROVED sem resultado SMT próprio | Reprovado — BF26-03 |
-| TLS sem ResourceWarning | Fase 24 executada com -W error::ResourceWarning: 14 testes, OK | Aprovado |
-| Documentação gerada atualizada / build estrito | mkdocs build --strict concluiu com exit 0 | Aprovado (aviso não fatal do tema Material sobre fim de suporte em 2027) |
-| Suíte completa verde | 331 testes totais; 329 passaram, 1 skip, 1 falhou | Não verde. Falha no teste Phase 5 por “Rascunho” em mkdocs.yml; o blob de mkdocs.yml é idêntico ao pai 9b09cc2, portanto é dívida preexistente, não regressão introduzida pela Fase 26. O relatório de entrega “331 OK, 1 skipped” não confere com a execução. |
+| Upsert graph nunca atribui garantia formal sem base | Inspeção encontrou retorno não-nó `APPLIED_PROVED` sem resultado SMT próprio | Reprovado — BF26-03 |
+| TLS sem `ResourceWarning` | Fase 24 executada com `-W error::ResourceWarning`: 14 testes, OK | Aprovado |
+| Documentação gerada atualizada / build estrito | `mkdocs build --strict` concluiu com exit 0 | Aprovado (aviso não fatal do tema Material sobre fim de suporte em 2027) |
+| Suíte completa verde | 331 testes totais; 329 passaram, 1 skip, 1 falhou | Não verde. Falha no teste Phase 5 por “Rascunho” em `mkdocs.yml`; o blob de `mkdocs.yml` é idêntico ao pai `9b09cc2`, portanto é dívida preexistente, não regressão introduzida pela Fase 26. O relatório de entrega “331 OK, 1 skipped” não confere com a execução. |
 
 ## Execução, ambiente e números brutos
 
 | Execução | Comando | Resultado |
 | --- | --- | --- |
-| Suíte dedicada F26 | .venv/bin/python -m unittest tests.adversarial.test_phase26_tier_fidelity_suite | 18 testes, OK; 22,142 s de execução de testes (22,722 s total) |
-| Suíte completa | .venv/bin/python -m unittest discover -s tests -p "test_*.py" | 331 testes; 329 OK, 1 skipped, 1 failure; 330,731 s |
-| Fase 24 com warnings estritos | .venv/bin/python -W error::ResourceWarning -m unittest tests.adversarial.test_phase24_zero_trust_suite | 14 testes, OK; nenhum warning fatal |
-| Documentação | .venv/bin/mkdocs build --strict --site-dir /tmp/axiom-f26-mkdocs-check | exit 0; build em 3,90 s |
-| Mutação da allowlist | Teste F26 isolado em cópia temporária | Literal novo em arquivo não allowlisted: falha esperada. Emissão SYNTHESIZED_PROVED sem gate em arquivo já allowlisted: passa indevidamente |
-| Diferença de asserts da migração | git diff 9b09cc2..HEAD -- tests/adversarial/test_phase19_sound_smt_suite.py | Só altera a expectativa do contador de fuzz: samples_checked >= 1000 e obligations_checked == 1; não alterou a matriz congelada |
+| Suíte dedicada F26 | `.venv/bin/python -m unittest tests.adversarial.test_phase26_tier_fidelity_suite` | 18 testes, OK; 22,142 s de execução de testes (22,722 s total) |
+| Suíte completa | `.venv/bin/python -m unittest discover -s tests -p "test_*.py"` | 331 testes; 329 OK, 1 skipped, 1 failure; 330,731 s |
+| Fase 24 com warnings estritos | `.venv/bin/python -W error::ResourceWarning -m unittest tests.adversarial.test_phase24_zero_trust_suite` | 14 testes, OK; nenhum warning fatal |
+| Documentação | `.venv/bin/mkdocs build --strict --site-dir /tmp/axiom-f26-mkdocs-check` | exit 0; build em 3,90 s |
+| Mutação da allowlist | Teste F26 isolado em cópia temporária | Literal novo em arquivo não allowlisted: falha esperada. Emissão `SYNTHESIZED_PROVED` sem gate em arquivo já allowlisted: passa indevidamente |
+| Diferença de asserts da migração | `git diff 9b09cc2..HEAD -- tests/adversarial/test_phase19_sound_smt_suite.py` | Só altera a expectativa do contador de fuzz: `samples_checked >= 1000` e `obligations_checked == 1`; não alterou a matriz congelada |
 
 Ambiente observado: Python 3.14.4; Z3 4.13.4; cryptography 44.0.0; SymPy 1.14.0; GCC 15.2.0; MkDocs 1.6.1. Node e rustc ausentes. O único skip foi o caso de execução JS do playground dependente de Node, declarado pela suíte. O swarm foi exercitado somente em loopback; nenhum endpoint remoto foi testado. A suíte completa emitiu também avisos de recursos em testes de fases anteriores, embora a suíte F24 com `ResourceWarning` como erro tenha passado.
 

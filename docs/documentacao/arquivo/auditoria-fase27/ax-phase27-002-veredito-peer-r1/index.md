@@ -16,7 +16,7 @@ APROVADA — Fase 27 elegível a CLOSED_VERIFIED, com uma correção obrigatóri
 
 Suíte dedicada F27: 13 OK (API/CLI/MCP/graph/registry, precedência, contadores, claims).
 
-PoCs próprios além da suíte: sem propriedade, sem propriedade com PRE vacuoso e FUZZ_100K vacuoso retornam NO_OUTPUT_PROPERTY com obligations_checked=0, properties_checked=0, samples_checked=0, não aceitos. POST, INV e regra de tipo de saída aceitos FUZZ_BOUNDED_5K_OK, properties_checked > 0, samples_checked=5000. Amostragem insuficiente REJECTED (40 amostras); violação REJECTED com properties_checked >= 1. POST malformado e INV referenciando OUT rejeitados no parser, fail-closed.
+PoCs próprios além da suíte: sem propriedade, sem propriedade com PRE vacuoso e FUZZ_100K vacuoso retornam NO_OUTPUT_PROPERTY com obligations_checked=0, properties_checked=0, samples_checked=0, não aceitos. POST, INV e regra de tipo de saída aceitos FUZZ_BOUNDED_5K_OK, properties_checked &gt; 0, samples_checked=5000. Amostragem insuficiente REJECTED (40 amostras); violação REJECTED com properties_checked &gt;= 1. POST malformado e INV referenciando OUT rejeitados no parser, fail-closed.
 
 Descoberta adversarial completa: 233 OK, zero skips.
 

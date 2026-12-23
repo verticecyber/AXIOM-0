@@ -50,7 +50,7 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - Decisão Adotada:
 
-- Na Fase 18 (AX-PARSE-SAFE): A superfície textual L1 adota registradores SSA semânticos nomeados (%[a-z][a-z0-9_]{0,31}, ex.: %net_payout, %tax_cents), enquanto a indexação posicional canónica De Bruijn fica 100% restrita ao formato binário AX0\x03 (Fase 21) para preservar equivalência alfa em #h3_<32hex>.
+- Na Fase 18 (AX-PARSE-SAFE): A superfície textual L1 adota registradores SSA semânticos nomeados (%[a-z][a-z0-9_]{0,31}, ex.: %net_payout, %tax_cents), enquanto a indexação posicional canónica De Bruijn fica 100% restrita ao formato binário AX0\x03 (Fase 21) para preservar equivalência alfa em #h3_&lt;32hex&gt;.
 
 - Trava Global de ISA: Nenhum novo opcode será adicionado entre as Fases 18 e 28. Funcionalidades reutilizáveis entram como pacotes/cápsulas verificadas sobre a ISA existente.
 
@@ -58,7 +58,7 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - Impacto Mensurável (IA & Hardware): Redução direta de erros de register-aliasing em geração autoregressiva sem perder O(1) de deduplicação alfa em AX0\x03 e 0 ciclos extras no código C11/Wasm/x86_64 emitido.
 
-- Alternativas Descartadas: Exigir que o próprio LLM gere um sufixo CRC32/hash por linha em L1. Motivo técnico da rejeição: Transformers não computam funções hash criptográficas ou CRC aritmético num passe forward de logits; exigir checksum gerado pelo modelo causaria >90% de rejeições sintáticas espúrias em código semanticamente correto.
+- Alternativas Descartadas: Exigir que o próprio LLM gere um sufixo CRC32/hash por linha em L1. Motivo técnico da rejeição: Transformers não computam funções hash criptográficas ou CRC aritmético num passe forward de logits; exigir checksum gerado pelo modelo causaria &gt;90% de rejeições sintáticas espúrias em código semanticamente correto.
 
 ## ADR-002.2 — Abstenção Epistémica Tipada (RET Escalated / Uncertain) e Contabilidade Cognitiva do Loop Completo (Fases 20 e 25)
 
@@ -98,9 +98,9 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - Decisão Adotada:
 
-- Diário Estruturado Assinado (.axjournal.json): Cada pacote/cápsula pode ser acompanhado por um sidecar JSON canónico assinado em Ed25519 contendo: identidade do gerador (agent_did, model_id, temperature, seed), context_sha256 do !AXIOM-CONTEXT utilizado, lista de tentativas rejeitadas (attempt_hash, stage, witness, delta_digest) e mapeamento causal pinned_test -> source_failure_id. Por residir fora da árvore Merkle semântica AX0\x03, duas IAs distintas que sintetizem a mesma função continuam convergindo para o mesmíssimo #h3_<32hex> sem perder a memória histórica auditável.
+- Diário Estruturado Assinado (.axjournal.json): Cada pacote/cápsula pode ser acompanhado por um sidecar JSON canónico assinado em Ed25519 contendo: identidade do gerador (agent_did, model_id, temperature, seed), context_sha256 do !AXIOM-CONTEXT utilizado, lista de tentativas rejeitadas (attempt_hash, stage, witness, delta_digest) e mapeamento causal pinned_test -&gt; source_failure_id. Por residir fora da árvore Merkle semântica AX0\x03, duas IAs distintas que sintetizem a mesma função continuam convergindo para o mesmíssimo #h3_&lt;32hex&gt; sem perder a memória histórica auditável.
 
-- Desfragmentação de Perfis (!AXIOM v1.0): Unificação dos 9 perfis num cabeçalho único !AXIOM v1.0, movendo a ativação de teorias e efeitos para metadados explícitos por cápsula (THEORY: [Int64, Decimal<2>], CAPS: [...], BUDGET: [...]), com tradutor automático lossless axiom migrate para módulos !AXIOM v0.1.
+- Desfragmentação de Perfis (!AXIOM v1.0): Unificação dos 9 perfis num cabeçalho único !AXIOM v1.0, movendo a ativação de teorias e efeitos para metadados explícitos por cápsula (THEORY: [Int64, Decimal&lt;2&gt;], CAPS: [...], BUDGET: [...]), com tradutor automático lossless axiom migrate para módulos !AXIOM v0.1.
 
 - Impacto Mensurável (IA & Hardware): Zero repetição de caminhos já refutados pelo Z3 entre sessões de agentes distintos e eliminação de 100% das falhas de PROFILE_ISOLATION_CHECK causadas por cabeçalho de módulo errado.
 
@@ -120,7 +120,7 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - swap_callee(node, call_reg, new_callee_ref)
 
-- tighten_post(node, extra_post_clause) e weaken_pre(node, new_pre) (restritos por role_token Ed25519 ao papel architect, respeitando P0-25). Cada operador valida pré-condições estruturais, re-executa o Z3 incrementalmente e devolve um recibo !AXIOM-SEMANTIC-DIFF v0.1 descrevendo o que mudou matematicamente no comportamento (ex.: subdomínio de entradas agora rejeitado por GUARD, fortalecimento provado POST_new => POST_old, preservação de terminação).
+- tighten_post(node, extra_post_clause) e weaken_pre(node, new_pre) (restritos por role_token Ed25519 ao papel architect, respeitando P0-25). Cada operador valida pré-condições estruturais, re-executa o Z3 incrementalmente e devolve um recibo !AXIOM-SEMANTIC-DIFF v0.1 descrevendo o que mudou matematicamente no comportamento (ex.: subdomínio de entradas agora rejeitado por GUARD, fortalecimento provado POST_new =&gt; POST_old, preservação de terminação).
 
 - Impacto Mensurável (IA & Hardware): Redução de ~70–85% nos tokens emitidos durante ciclos de reparo !AXIOM-DELTA e impossibilidade estrutural de um Worker alterar SPEC: ou apagar TEST: ao aplicar um add_guard ou replace_instr.
 
@@ -130,15 +130,15 @@ Para preservar a disciplina de engenharia e segurança do ciclo v0.9.0-alpha (Fa
 
 - Contexto e Gargalo: Mesmo um código estaticamente tipado e provado quanto a limites numéricos pode emitir uma sequência de chamadas @cap indesejada perante dados concretos complexos antes do agente ou operador humano inspecionar os efeitos reais.
 
-- Decisão Adotada: Na Fase 31 (AX-EDIT-ALGEBRA), introduz-se o motor de Execução Sombra (axiom simulate / MCP axiom_simulate): a cápsula executa sobre o runtime determinístico conectada exclusivamente a handlers simulados derivados de policy.axpolicy.json e fixtures declaradas (zero toque em rede, disco ou banco real). O motor grava todos os efeitos pretendidos (CALL cap.Op, CALL #extern, mutações PERSIST_* staged) num recibo assinado !AXIOM-SHADOW-EFFECTS v0.1, verifica invariantes temporais/quantitativos da política (ex.: soma total debitada, ordem Read -> Write, idempotência) e emite um token de liberação shadow_clearance exigível antes da execução em produção.
+- Decisão Adotada: Na Fase 31 (AX-EDIT-ALGEBRA), introduz-se o motor de Execução Sombra (axiom simulate / MCP axiom_simulate): a cápsula executa sobre o runtime determinístico conectada exclusivamente a handlers simulados derivados de policy.axpolicy.json e fixtures declaradas (zero toque em rede, disco ou banco real). O motor grava todos os efeitos pretendidos (CALL cap.Op, CALL #extern, mutações PERSIST_* staged) num recibo assinado !AXIOM-SHADOW-EFFECTS v0.1, verifica invariantes temporais/quantitativos da política (ex.: soma total debitada, ordem Read -&gt; Write, idempotência) e emite um token de liberação shadow_clearance exigível antes da execução em produção.
 
 - Impacto Mensurável (IA & Hardware): Barreira dry-run 100% determinística para agentes autónomos operarem sobre capacidades críticas sem risco de efeito colateral irreversível por alucinação semântica plausível.
 
-- Alternativas Descartadas: Sandboxing apenas por containers SO (Docker/seccomp) tocando réplicas reais pesadas. Motivo: Lento para loop interno de agente (< 5 ms requerido) e não produz rastro semântico tipado ao nível de @cap.
+- Alternativas Descartadas: Sandboxing apenas por containers SO (Docker/seccomp) tocando réplicas reais pesadas. Motivo: Lento para loop interno de agente (&lt; 5 ms requerido) e não produz rastro semântico tipado ao nível de @cap.
 
 ## ADR-002.7 — Negociação Multi-Agente Tipada Assistida por Z3 (!AXIOM-MSG v0.3 — Fase 32)
 
-- Contexto e Gargalo: Num enxame real de modelos heterogéneos, o contrato inicial escrito por um modelo Arquiteto pode ser matematicamente irrealizável (PRE fraca demais para garantir POST sem overflow Int64, ou BUDGET: [Steps<=10] insuficiente). Num protocolo puramente DISPATCH_HOLE / SUBMIT_FILL, o Worker fica preso em retry cego fadado ao fracasso.
+- Contexto e Gargalo: Num enxame real de modelos heterogéneos, o contrato inicial escrito por um modelo Arquiteto pode ser matematicamente irrealizável (PRE fraca demais para garantir POST sem overflow Int64, ou BUDGET: [Steps&lt;=10] insuficiente). Num protocolo puramente DISPATCH_HOLE / SUBMIT_FILL, o Worker fica preso em retry cego fadado ao fracasso.
 
 - Decisão Adotada: Na Fase 32 (AX-NEGOTIATE), o protocolo !AXIOM-MSG (já sobre mTLS 1.3 + axucan2. Ed25519 da Fase 24) ganha 5 primitivas tipadas de negociação verificadas pelo solver:
 

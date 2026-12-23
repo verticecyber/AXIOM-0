@@ -1,12 +1,12 @@
 ---
-title: Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89)
+title: Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre `ccced89`)
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md
 html: documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda3-relatorio/index.html
 ---
 
-# Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89)
+# Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre `ccced89`)
 
 HEAD de partida: `ccced8985b6686734a8f16dac1500e422c7865e9`. Natureza: emenda mínima cirúrgica, somente docs/governança — nenhum código de produção tocado, nenhuma renumeração nova. Fases 26–29 seguem PLANNED; a Fase 26 abre somente após aprovação do dono desta emenda. Fontes: parecer Luna V2 (`AX-ROADMAP-F26-29_VALIDACAO_EMENDA2_CCCED89.md`, arquivado aqui) + as três ressalvas do Muse conforme o prompt do dono (nenhum arquivo separado do Muse desta rodada foi recebido; aplicado a partir do texto do prompt, declarado na §Divergências).
 
@@ -28,13 +28,13 @@ Probes ad-hoc sobre `ccced89`:
 
 - Gate de `CLOSED_VERIFIED` da Fase 26 (item 10) agora lista F-02 com os cinco caminhos (API, CLI, MCP, graph, Registry) e controles positivos (fuzz-com-propriedade e SMT aceitos).
 
-- Regra de lote escrita como norma (novo subitem e2): status por cápsula sempre preservado; qualquer recusado ⇒ agregado `PARTIAL_REJECTED`; qualquer inconclusivo ⇒ `INCONCLUSIVE_PARTIAL` (precedência recusado > inconclusivo > homogêneo/misto de sucesso); proibido selecionar só a formal e responder `PROVED`; cápsula afetada nunca publicada; publish de lote com item recusado/inconclusivo recusado como um todo. Aceite inclui os dois lotes adversariais (SMT+fuzz-sem-propriedade; SMT+`UNKNOWN_TIMEOUT`), nos dois top-level não-sucesso.
+- Regra de lote escrita como norma (novo subitem e2): status por cápsula sempre preservado; qualquer recusado ⇒ agregado `PARTIAL_REJECTED`; qualquer inconclusivo ⇒ `INCONCLUSIVE_PARTIAL` (precedência recusado &gt; inconclusivo &gt; homogêneo/misto de sucesso); proibido selecionar só a formal e responder `PROVED`; cápsula afetada nunca publicada; publish de lote com item recusado/inconclusivo recusado como um todo. Aceite inclui os dois lotes adversariais (SMT+fuzz-sem-propriedade; SMT+`UNKNOWN_TIMEOUT`), nos dois top-level não-sucesso.
 
 - §9 linha da Fase 26: IDs passam a incluir "F-02 (guard mínimo, conclusão na 27)".
 
 - Regressões exigidas da 26 nomeiam o PoC do guard nas cinco superfícies com controles positivos (ressalva Muse incluída).
 
-### V2-02 — Validade do artefato em proofs[]
+### V2-02 — Validade do artefato em `proofs[]`
 
 Item 10(i) reescrito: cada entrada de `proofs[]` codifica PRE e a obrigação correspondente (POST/INV/regra de saída) com asserts da obrigação, é reexecutável pelo auditor (z3 aceita o script) e tem `sha256` conferido sobre os bytes exatos — com controle SMT válido no aceite. Saída sem assert/obrigação é rejeitada ou movida a `verification_artifacts` com `proved=false`; status interno `PROVED` não valida o payload e digest de script vazio não é evidência. (Baseline reproduzido: hoje nem a cápsula SMT válida tem assert no artefato.)
 

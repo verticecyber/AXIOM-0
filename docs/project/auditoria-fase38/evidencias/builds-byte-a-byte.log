@@ -1,0 +1,5 @@
+build 1 rc= 0
+files= 588 source_diff_sha256= d82ea1eabf48f4967aca08678dfefdef04a98c7dcbb38a49ad59627dda86f528
+build 2 rc= 0
+files= 588 source_diff_sha256= d82ea1eabf48f4967aca08678dfefdef04a98c7dcbb38a49ad59627dda86f528
+PASS: all paths and file bytes identical; tracked source diff stable

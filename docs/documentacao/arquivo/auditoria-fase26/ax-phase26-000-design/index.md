@@ -32,7 +32,7 @@ O prompt de abertura ainda cita a "barreira E" e a não-promovibilidade enquanto
 
 - Definições fechadas na 26: `properties_checked` (avaliadas de fato) separado de `properties_instrumented` (compiladas); `assurance_kind` ∈ {formal, bounded_sampling, runtime_check} por cápsula; contadores por garantia/cápsula, nunca somados entre unidades distintas.
 
-- Agregados homogêneo/misto + regra de lote: `PROVED` só todo formal; `VERIFIED_FUZZ_BOUNDED` homogêneo fuzz; `VERIFIED_RUNTIME_CHECKED` só com run observado (`properties_checked > 0`), senão `RUNTIME_GUARDED`; `VERIFIED_MIXED_TIERS` só com >1 garantia distinta; `PARTIAL_REJECTED`/`INCONCLUSIVE_PARTIAL` com precedência sobre sucesso; graph_commit com `assurances_present` + regra explícita.
+- Agregados homogêneo/misto + regra de lote: `PROVED` só todo formal; `VERIFIED_FUZZ_BOUNDED` homogêneo fuzz; `VERIFIED_RUNTIME_CHECKED` só com run observado (`properties_checked > 0`), senão `RUNTIME_GUARDED`; `VERIFIED_MIXED_TIERS` só com &gt;1 garantia distinta; `PARTIAL_REJECTED`/`INCONCLUSIVE_PARTIAL` com precedência sobre sucesso; graph_commit com `assurances_present` + regra explícita.
 
 - Superfícies: MCP check/run/build/graph (status por cápsula, `verification_status` separado de `BUILT`, `proofs[]` só com obrigação SMT codificada — asserts presentes, reexecutável, hash conferido — resto em `verification_artifacts proved=false`), equivalência (`EQUIV_FUZZ_BOUNDED`), registry (`publish_status` aditivo + legado `status=PUBLISHED` depreciado, consumidor legado/novo), LSP (diagnóstico informativo de tier), CLI (agregado honesto), synth/swarm/net_swarm/lens (varredura), TLS ResourceWarning como subentrega separada não-mascarável.
 

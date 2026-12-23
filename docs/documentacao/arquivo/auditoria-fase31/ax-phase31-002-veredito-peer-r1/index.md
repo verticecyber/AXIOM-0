@@ -18,7 +18,7 @@ Suítes F31+F30+F29+F26+F27+F28: 97 OK. F24+F26 sob -W error::ResourceWarning: 5
 
 make test: principal 410 OK, adversarial 277 OK, zero falhas/skips, exit 0.
 
-PoCs próprios de rejeição, todos corretos: tighten_post worker com cláusula mais fraca e equivalente reformulada (OUT > -1) rejeitado por não ser estritamente mais forte; cláusula falsa rejeitada por regressão; replace_body/replace_instr quebrando POST rejeitados; add_guard insatisfatível e com variável não declarada rejeitados; weaken_pre com token de outro alvo e de outra PRE rejeitado; weaken que quebra POST rejeitado mesmo com token architect válido.
+PoCs próprios de rejeição, todos corretos: tighten_post worker com cláusula mais fraca e equivalente reformulada (OUT &gt; -1) rejeitado por não ser estritamente mais forte; cláusula falsa rejeitada por regressão; replace_body/replace_instr quebrando POST rejeitados; add_guard insatisfatível e com variável não declarada rejeitados; weaken_pre com token de outro alvo e de outra PRE rejeitado; weaken que quebra POST rejeitado mesmo com token architect válido.
 
 Shadow: efeitos ordenados ReadBalance → WriteDebit, valor 95, clearance verifica; adulteração de todos os campos do payload (target_hash, node, policy_sha256, inputs, intents), campo extra no payload, signer e assinatura rejeitados. Overdraw: violação EFFECT_ON_REJECTED_PATH, sem clearance.
 

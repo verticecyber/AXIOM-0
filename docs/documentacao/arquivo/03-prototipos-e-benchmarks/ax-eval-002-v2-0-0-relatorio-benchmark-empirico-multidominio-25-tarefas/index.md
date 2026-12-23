@@ -50,7 +50,7 @@ O executor suporta quatro backends intercambiáveis:
 
 - E01–E10 (Núcleo @core & FUBU Anti-Slop): Captura 100% de estouros negativos de payout (SPEC_TEST_VECTOR_CHECK), divisão por zero (SMT_TOTAL_DIV_CHECK), vazamento de Prompt Injection sem GATE (EPISTEMIC_TAINT_CHECK), MATCH não-exaustivo, reward-hacking com CONST 0, escalada de @cap, erro de campo em Record, quebra de @type RULE:, refatoração inválida em @equiv e aritmética não-linear sem ProofTier.
 
-- E11–E15 (Domínios Numéricos Multi-Teoria & Combustível Steps<=N): Valida @systems (QF_BV bit-blasted bloqueando máscara incorreta e shift fora de faixa), @tensor (intervalos IEEE-754 bloqueando FDIV cruzando 0.0 e parâmetros ilimitados Inf/NaN), @finance (Decimal<2> exato sem deriva de centavos) e terminação matemática de LOOP e autorrecursão por BUDGET: [Steps<=N].
+- E11–E15 (Domínios Numéricos Multi-Teoria & Combustível Steps&lt;=N): Valida @systems (QF_BV bit-blasted bloqueando máscara incorreta e shift fora de faixa), @tensor (intervalos IEEE-754 bloqueando FDIV cruzando 0.0 e parâmetros ilimitados Inf/NaN), @finance (Decimal&lt;2&gt; exato sem deriva de centavos) e terminação matemática de LOOP e autorrecursão por BUDGET: [Steps&lt;=N].
 
 - E16–E20 (Concorrência @async, FFI @extern & Coleções Algébricas de Ordem Superior): Bloqueia tarefas SPAWN órfãs sem AWAIT, estouro estático de backpressure em SEND/CHAN_NEW, corrupção de estado persistente (garantindo rollback atômico), vazamento transitivo de vindo de @extern e passagem de @node impuro para PAR_MAP/FOLD (HIGHER_ORDER_PURITY_CHECK).
 

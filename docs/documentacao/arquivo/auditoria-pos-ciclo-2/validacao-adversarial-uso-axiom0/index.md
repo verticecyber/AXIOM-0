@@ -40,7 +40,7 @@ Examinei parser e contratos, tiers de verificação, CLI, método de checagem MC
 | --- | --- | --- |
 | @core | SSA com nomes semânticos, cálculo de taxa e contrato | check provou; run produziu 7500 para entrada 10000. |
 | @systems | UInt8, shift e máscara de bits | check provou; run produziu 2 para [170, 1]. |
-| @finance | Decimal<2>, soma de um centavo | check provou; run retornou 1235 como inteiro escalado, correspondente a 12,35. |
+| @finance | Decimal&lt;2&gt;, soma de um centavo | check provou; run retornou 1235 como inteiro escalado, correspondente a 12,35. |
 | @tensor | Float64 e valor absoluto | check provou; run retornou 4616752568008179712, representação crua dos bits de 4,5. |
 
 ### Contraprovas realizadas
@@ -127,7 +127,7 @@ Correção: marcar o script executável no Git, ou atualizar o quickstart para u
 
 Severidade: P2 — média Confiança: alta; observado nas amostras.
 
-axiomc/telemetry.py:89–90 imprime res.val cru. Float64 apareceu como 4616752568008179712 em vez de 4,5; Decimal<2> apareceu como 1235 em vez de 12,35. O valor interno pode ser apropriado para o runtime, mas o recibo não expõe escala nem interpretação.
+axiomc/telemetry.py:89–90 imprime res.val cru. Float64 apareceu como 4616752568008179712 em vez de 4,5; Decimal&lt;2&gt; apareceu como 1235 em vez de 12,35. O valor interno pode ser apropriado para o runtime, mas o recibo não expõe escala nem interpretação.
 
 Na amostra core, o recibo mostrou steps=0/4 depois de duas operações SSA. O contador parece refletir fuel/loops, mas “steps” sugere número de instruções executadas. Também é necessário explicar qual intervalo LATENCY mede.
 

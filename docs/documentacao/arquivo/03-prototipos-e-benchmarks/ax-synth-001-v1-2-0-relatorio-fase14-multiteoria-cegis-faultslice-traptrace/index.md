@@ -30,13 +30,13 @@ A Fase 14 (release v1.2.0 — AX-SYNTH) avança o Ciclo Evolucionário v2.0 AI-F
 
 - Perfil Composto @multitheory e Cláusula DOMAIN: (axiomc/ast_nodes.py, axiomc/lexer_parser.py, axiomc/static_analyzer.py): Adição de @multitheory em VALID_PROFILES, campo domain opcional em NodeDecl e HoleDecl e função determinística effective_domain() que resolve ou infere o domínio de cada cápsula preservando isolamento rigoroso contra contaminação cruzada interna (PROFILE_ISOLATION_CHECK).
 
-- Opcodes L2 de Domínio e Conversão Total de Fronteira: (0xE060–0xE063 em axiomc/ir.py, smt_verifier.py, codegen_c.py, codegen_wasm.py): Introdução de DOMAIN: (0xE060 / ), BV_TO_INT (0xE061 / ), INT_TO_DEC (0xE062 / ) e DEC_TO_FLOAT (0xE063 / ) com round-trip criptográfico sem perdas L0 <-> L1 <-> L2.
+- Opcodes L2 de Domínio e Conversão Total de Fronteira: (0xE060–0xE063 em axiomc/ir.py, smt_verifier.py, codegen_c.py, codegen_wasm.py): Introdução de DOMAIN: (0xE060 / ), BV_TO_INT (0xE061 / ), INT_TO_DEC (0xE062 / ) e DEC_TO_FLOAT (0xE063 / ) com round-trip criptográfico sem perdas L0 &lt;-&gt; L1 &lt;-&gt; L2.
 
-- Despacho Modular de Solvers & Paridade de Silício: Cada cápsula invoca seu solver especializado (QF_BV bit-blasting para @systems, QF_LIA-Decimal para @finance, Intervalos IEEE-754 para @tensor, Assume-Guarantee para @async/@stochastic) com propagação de escalas decimais nas chamadas cruzadas e paridade bit-a-bit C11 === WebAssembly 1.0 (0x5100 -> 256 -> 281,60 / 28160).
+- Despacho Modular de Solvers & Paridade de Silício: Cada cápsula invoca seu solver especializado (QF_BV bit-blasting para @systems, QF_LIA-Decimal para @finance, Intervalos IEEE-754 para @tensor, Assume-Guarantee para @async/@stochastic) com propagação de escalas decimais nas chamadas cruzadas e paridade bit-a-bit C11 === WebAssembly 1.0 (0x5100 -&gt; 256 -&gt; 281,60 / 28160).
 
 ## 2.2. Síntese Simbólica CEGIS (?c_), FAULT_SLICE Causal & Auto-Pinning (Gap 20 — ADR-001.4)
 
-- Motor CEGIS: (axiomc/synth.py): Novo sintetizador synthesize_program_cegis() que formula EXISTS ?c FORALL inputs: PRE => POST AND TESTs via HiGHS MILP + ciclo iterativo de refinamento por contraexemplos WITNESS do verificador SMT, devolvendo recibo !AXIOM-SYNTH-RECEIPT v0.1 e código L1/L0 canônico provado (rejeitando especificações contraditórias com UNSAT_NO_SOLUTION).
+- Motor CEGIS: (axiomc/synth.py): Novo sintetizador synthesize_program_cegis() que formula EXISTS ?c FORALL inputs: PRE =&gt; POST AND TESTs via HiGHS MILP + ciclo iterativo de refinamento por contraexemplos WITNESS do verificador SMT, devolvendo recibo !AXIOM-SYNTH-RECEIPT v0.1 e código L1/L0 canônico provado (rejeitando especificações contraditórias com UNSAT_NO_SOLUTION).
 
 - !AXIOM-DELTA v0.2 com FAULT_SLICE: & PINNED_TEST: (axiomc/synth.py, axiomc/smt_verifier.py): compute_fault_slice() isola a cadeia reversa mínima de dependências SSA responsáveis pela violação (excluindo registradores mortos/irrelevantes) e auto_pin_witness_test() converte automaticamente o contraexemplo WITNESS em vetor TEST: permanente contra regressão.
 
@@ -53,9 +53,9 @@ A Fase 14 (release v1.2.0 — AX-SYNTH) avança o Ciclo Evolucionário v2.0 AI-F
 | Dimensão Verificada | Resultado Medido | Status |
 | --- | --- | --- |
 | Suíte Completa Acumulada (Fases 2 a 14 + Red-Team) | 100 / 100 testes aprovados em 97,44s (0 warnings -Werror) |  |
-| Novos Testes da Fase 14 (test_phase14_multitheory_synth_suite.py) | 8 / 8 testes aprovados (DAG híbrido, isolamento DOMAIN, CEGIS < 40ms, refinamento/UNSAT, DELTA v0.2 FAULT_SLICE+PINNED_TEST, Trap-Trace C11===Wasm+ASan, CLI+MCP 16 tools, Showcase v1.2.0) |  |
+| Novos Testes da Fase 14 (test_phase14_multitheory_synth_suite.py) | 8 / 8 testes aprovados (DAG híbrido, isolamento DOMAIN, CEGIS &lt; 40ms, refinamento/UNSAT, DELTA v0.2 FAULT_SLICE+PINNED_TEST, Trap-Trace C11===Wasm+ASan, CLI+MCP 16 tools, Showcase v1.2.0) |  |
 | Harness Anti-Slop (evals/run_evals.py) | AXIOM-0 = 100,0% vs Rust = 20,0% vs Python = 0,0% \| pass@2 = 100,0% \| C11 = 100,0% |  |
-| Showcase examples/multitheory_synth/run_phase14_showcase.py | DAG híbrido @systems+@finance+@async C11=28160 === Wasm=28160; CEGIS sintetizou {?c_scale: 3, ?c_bias: 15} em 1 rodada (35,98 ms); Trap-Trace DIV(500,0) -> err=1006 em 90 ns (C11 === Wasm) |  |
+| Showcase examples/multitheory_synth/run_phase14_showcase.py | DAG híbrido @systems+@finance+@async C11=28160 === Wasm=28160; CEGIS sintetizou {?c_scale: 3, ?c_bias: 15} em 1 rodada (35,98 ms); Trap-Trace DIV(500,0) -&gt; err=1006 em 90 ns (C11 === Wasm) |  |
 | Sanitizadores de Memória (ASan/UBSan 200x carga contínua) | 0 erros e 0 vazamentos em executável ELF standalone |  |
 | Empacotamento & Auditoria Open-Source | Wheel axiom0-1.2.0-py3-none-any.whl out-of-tree funcional \| 109 arquivos 100% em Inglês |  |
 

@@ -18,7 +18,7 @@ Suíte F28 dedicada: 7 OK.
 
 F-04: ./axiom modo git 100755 confirmado no índice; check nos quatro exemplos de domínio (finance_settlement, tensor_norm, packet_header, fuel_accumulator) todos PROVED. Nota: com o Python do sistema sem dependências o script falha na importação — o quickstart instala dependências antes, e com o venv no PATH roda.
 
-F-05 PoCs próprios de format_typed_value: Decimal<2> 11500 → value=115.00, raw=11500; negativo, escala 0 e 6 corretos; Float64 0.5 → value=0.5, raw=4602678819172646912; -0.0 preserva sinal; Int64 e tipo vazio value == raw; origem no tipo não quebra. Recibos reais: finance OK(value=115.00, raw=11500), fuel fuel=10/50 sem steps=, LATENCY wall-clock invoke em C11 e Wasm.
+F-05 PoCs próprios de format_typed_value: Decimal&lt;2&gt; 11500 → value=115.00, raw=11500; negativo, escala 0 e 6 corretos; Float64 0.5 → value=0.5, raw=4602678819172646912; -0.0 preserva sinal; Int64 e tipo vazio value == raw; origem no tipo não quebra. Recibos reais: finance OK(value=115.00, raw=11500), fuel fuel=10/50 sem steps=, LATENCY wall-clock invoke em C11 e Wasm.
 
 F-07: nenhum % nos exemplos de domínio; SSA semântico (%vat_amount, %total_amount, %sum_result).
 

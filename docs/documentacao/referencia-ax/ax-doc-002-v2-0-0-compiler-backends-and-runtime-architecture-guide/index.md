@@ -30,7 +30,7 @@ QUARANTINED PRE-RELEASE — REMEDIATION NOTICE (AX-GOV-001 v5.7 / AX-PLAN-001 v5
 
 ## Chapter 1: Compiler Architecture & Dual-Implementation Matrix
 
-AXIOM-0 v2.0.0 GA provides two interoperable compiler implementations sharing an identical canonical Merkle hash algorithm (#h_<12hex>), identical L0 v2 (AX0\x02) wire framing, and identical runtime error codes (1001..1021):
+AXIOM-0 v2.0.0 GA provides two interoperable compiler implementations sharing an identical canonical Merkle hash algorithm (#h_&lt;12hex&gt;), identical L0 v2 (AX0\x02) wire framing, and identical runtime error codes (1001..1021):
 
 - axiomc (Full Reference Toolchain — Python 3.10+ / Z3 / SciPy HiGHS / GCC): Implements 100% of the AXIOM-0 v2.0.0 GA specification, including full multi-theory SMT verification, CEGIS ?c_ synthesis, algebraic Arena ABI, @async POSIX pthreads/streams/persistence, @infer neural bridges, @extern C/WASI FFI, Merkle Package Registry, !AXIOM-MSG network Swarm, deterministic .axtape.json replay, LSP, and the 22-tool persistent axiom mcp daemon.
 
@@ -40,7 +40,7 @@ AXIOM-0 v2.0.0 GA provides two interoperable compiler implementations sharing an
 
 Every build or execution request in axiomc passes through five sequential fail-closed stages. No target code is emitted or executed unless Stages 1–3 succeed completely:
 
-[L1 .ax / L0 v1 / L0 v2 / L2 Stream] │ ▼ Stage 1: Strict LL(1) Lexer & Parser (axiomc/lexer_parser.py | ax_parse_source) │ Enforces UTF-8 hygiene, blocks 56 C11 keywords & metacharacters (; /* */ \ ') ▼ Stage 2: Static Boundary & Taint Analyzer (axiomc/static_analyzer.py) │ Enforces SSA dominance, profile isolation, MATCH exhaustiveness, DAG acyclicity, │ capability containment (ALLOW/DENY), transitive epistemic taint, & @async linearity ▼ Stage 3: Multi-Theory Formal Verifier (axiomc/smt_verifier.py + multi_theory.py | ax_verify_program) │ 1. Concrete anti-reward-hacking TEST: vector evaluation │ 2. ProofTier dispatch: SMT_PROVED (QF_LIA / QF_BV / Interval-IEEE754) | FUZZ_100K | RUNTIME_CHECKED │ 3. Emits !AXIOM-DELTA v0.2 (WITNESS + FAULT_SLICE + PINNED_TEST + REPAIR_HOLE) on failure ▼ Stage 4: Canonical Normal Form & Merkle Cache Lookup (axiomc/ir.py + merkle_cache.py) │ Desugars VAL, sorts commutative operands, De Bruijn normalizes ($I0.., $R0..), │ computes #h_<12hex> and program key ax_<16hex> (O(1) RAM/Disk .so hit in ~1.45 ms) ▼ Stage 5: Multi-Backend Target Emission ├── c11 : AST-whitelisted Zero-GC C11 + SIMD + pthreads (codegen_c.py + axiom_rt.h) ├── wasm : W3C WebAssembly 1.0 (.wasm) + .wat + WASI .wit + AxiomWasmVM (codegen_wasm.py) ├── x86_64 : Direct freestanding Linux x86-64 ELF64 machine code at 0x400078 (codegen_x86_64.py) ├── aarch64 : Direct freestanding Linux ARM64 ELF64 (EM_AARCH64=183) at 0x400078 (codegen_aarch64.py) ├── wgsl : WebGPU Shading Language (@compute @workgroup_size(64)) (codegen_gpu.py) └── cuda : NVIDIA CUDA C++ (extern "C" global void) (codegen_gpu.py)
+[L1 .ax / L0 v1 / L0 v2 / L2 Stream] │ ▼ Stage 1: Strict LL(1) Lexer & Parser (axiomc/lexer_parser.py | ax_parse_source) │ Enforces UTF-8 hygiene, blocks 56 C11 keywords & metacharacters (; /* */ \ ') ▼ Stage 2: Static Boundary & Taint Analyzer (axiomc/static_analyzer.py) │ Enforces SSA dominance, profile isolation, MATCH exhaustiveness, DAG acyclicity, │ capability containment (ALLOW/DENY), transitive epistemic taint, & @async linearity ▼ Stage 3: Multi-Theory Formal Verifier (axiomc/smt_verifier.py + multi_theory.py | ax_verify_program) │ 1. Concrete anti-reward-hacking TEST: vector evaluation │ 2. ProofTier dispatch: SMT_PROVED (QF_LIA / QF_BV / Interval-IEEE754) | FUZZ_100K | RUNTIME_CHECKED │ 3. Emits !AXIOM-DELTA v0.2 (WITNESS + FAULT_SLICE + PINNED_TEST + REPAIR_HOLE) on failure ▼ Stage 4: Canonical Normal Form & Merkle Cache Lookup (axiomc/ir.py + merkle_cache.py) │ Desugars VAL, sorts commutative operands, De Bruijn normalizes ($I0.., $R0..), │ computes #h_&lt;12hex&gt; and program key ax_&lt;16hex&gt; (O(1) RAM/Disk .so hit in ~1.45 ms) ▼ Stage 5: Multi-Backend Target Emission ├── c11 : AST-whitelisted Zero-GC C11 + SIMD + pthreads (codegen_c.py + axiom_rt.h) ├── wasm : W3C WebAssembly 1.0 (.wasm) + .wat + WASI .wit + AxiomWasmVM (codegen_wasm.py) ├── x86_64 : Direct freestanding Linux x86-64 ELF64 machine code at 0x400078 (codegen_x86_64.py) ├── aarch64 : Direct freestanding Linux ARM64 ELF64 (EM_AARCH64=183) at 0x400078 (codegen_aarch64.py) ├── wgsl : WebGPU Shading Language (@compute @workgroup_size(64)) (codegen_gpu.py) └── cuda : NVIDIA CUDA C++ (extern "C" global void) (codegen_gpu.py)
 
 ## 1.2. Wave 1 Internal Validation vs. Wave 2 External Validation Boundary
 
@@ -62,7 +62,7 @@ Every build or execution request in axiomc passes through five sequential fail-c
 | Supported Profiles | All 9 (@core, @edge, @stochastic, @verified, @systems, @tensor, @finance, @async, @multitheory) | @core, @edge, @verified, @systems, @finance, @tensor (scalar subset), @multitheory |
 | Supported Opcodes | All 53 executable opcodes (0xE018..0xE063) | 22 core/bitwise/decimal/control opcodes (CONST, VAL, ADD, SUB, MUL, DIV, EQ, LT, GT, BAND, BOR, BXOR, BNOT, SHL, SHR, DADD, DSUB, DMUL, DDIV, GUARD, LOOP, CALL #node) |
 | Formal Verification | Full QF_LIA (Z3/HiGHS), bit-blasted QF_BV, directed-rounding IEEE-754 Intervals, inductive LOOP INV:, FUZZ_100K, @equiv, CEGIS ?c_ | Pure-C11 forward interval propagation ([-10^12, 10^12]), NATIVE_FORMAL_DIV_ZERO_CHECK, NATIVE_FORMAL_INTERVAL_CHECK (POST: bounds with 0 TEST:s), BITVECTOR_SHIFT_CHECK, FUEL_BUDGET_CHECK, CAPABILITY_CHECK, concrete TEST: gate |
-| De Bruijn Merkle Hash | compute_node_merkle_hash (#h_<12hex>) | ax_compute_node_hash (#h_<12hex>, 100% bit-for-bit identical on shared subset) |
+| De Bruijn Merkle Hash | compute_node_merkle_hash (#h_&lt;12hex&gt;) | ax_compute_node_hash (#h_&lt;12hex&gt;, 100% bit-for-bit identical on shared subset) |
 | Binary L0 Formats | L0 v1 (AX0\\x01) encode/decode + L0 v2 (AX0\\x02) encode/decode + L2 stream encode/decode | L0 v1 (AX0\\x01) encode + L0 v2 (AX0\\x02) encode (transcode --v2, 100% readable by axiomc) |
 | Codegen Targets | c11 (.so / standalone ELF), wasm (+ .wat/.wit), x86_64, aarch64, wgsl, cuda | Direct x86_64 ELF64, direct aarch64 ELF64, direct wasm 1.0, wgsl, cuda + built-in Zero-GC AST interpreter (axiom-native run) |
 | AI-First DX Servers | axiom mcp (22 tools), axiom lsp, axiom query, axiom pkg, axiom record/replay | axiom-native primer, axiom-native check --json, axiom-native hash |
@@ -97,28 +97,28 @@ Before computing a capsule's Merkle hash (compute_node_merkle_hash in axiomc/ir.
 
 - Commutative Operand Sorting:
 
-- For every instruction whose opcode is in COMMUTATIVE_OPS = {"ADD", "MUL", "BAND", "BOR", "BXOR", "FADD", "FMUL", "DADD", "DMUL"}, the two normalized operands [p0, p1] are sorted lexicographically (if p0 > p1: swap(p0, p1)). Consequently, ADD [b, a] ([$I1,$I0]) canonicalizes to ADD([$I0,$I1]), matching ADD [a, b].
+- For every instruction whose opcode is in COMMUTATIVE_OPS = {"ADD", "MUL", "BAND", "BOR", "BXOR", "FADD", "FMUL", "DADD", "DMUL"}, the two normalized operands [p0, p1] are sorted lexicographically (if p0 &gt; p1: swap(p0, p1)). Consequently, ADD [b, a] ([$I1,$I0]) canonicalizes to ADD([$I0,$I1]), matching ADD [a, b].
 
-## 2.2. Capsule Merkle Digest (#h_<12hex>) Payload Specification
+## 2.2. Capsule Merkle Digest (#h_&lt;12hex&gt;) Payload Specification
 
-The exact UTF-8 byte string hashed by FIPS 180-4 SHA-256 to derive #h_ (48 bits / 6 raw bytes) is the pipe-delimited canonical record:t NODE|IN:,|OUT:|CAPS:|BUDGET:,|DOMAIN:|TIER:|PRE:;|POST:|INV:|TEST:[in0]=>exp0;[in1]=>exp1|BODY:();()|RET:
+The exact UTF-8 byte string hashed by FIPS 180-4 SHA-256 to derive #h_ (48 bits / 6 raw bytes) is the pipe-delimited canonical record:t NODE|IN:,|OUT:|CAPS:|BUDGET:,|DOMAIN:|TIER:|PRE:;|POST:|INV:|TEST:[in0]=&gt;exp0;[in1]=&gt;exp1|BODY:();()|RET:
 
  * `CAPS:` items are sorted lexicographically (`sorted(node.caps)`). * `BUDGET:` key-constraint pairs are sorted lexicographically by key (`Calls<=1,Latency<=40ms,Mem<=16KB`). * `DOMAIN:` is the explicit `node.domain` string or `""` when omitted. * `TIER:` defaults to `"SMT_PROVED"` when omitted in `L1`. * For `@fill` blocks in Zero-Trust Swarms, `compute_fill_merkle_hash` hashes `FILL|TARGET:<hole_name>|BODY:<canon_ops>|RET:<canon_ret>` to produce `#f_<12hex>`.
 
-### 2.3. Pure Binary L0 v2 (AX0\x02) Wire Specification (Byte-Level Layout)
+### 2.3. Pure Binary `L0 v2` (`AX0\x02`) Wire Specification (Byte-Level Layout)
 
 Introduced in Phase 16 (`v2.0.0 GA`), `L0 v2` eliminates embedded `L1` ASCII keywords entirely, reducing multi-capsule graph size by `39.0%` to `40.7%` compared to `L0 v1` (`AX0\x01`) while preserving 100% lossless AST & Merkle round-trip across `encode_l0_v2_binary` / `decode_l0_v2_binary` and `axiom-native transcode --v2`.
 
-#### 2.3.1. Outer 40-Byte Cryptographic Envelope (Shared by AX0\x01 and AX0\x02)
+#### 2.3.1. Outer 40-Byte Cryptographic Envelope (Shared by `AX0\x01` and `AX0\x02`)
 
 | Byte Offset | Width | Encoding | Field Description |
 | --- | --- | --- | --- |
-| 0..3 | 4 B | Raw ASCII + version byte | Magic header: AX0\\x02 (0x41 0x58 0x30 0x02) for L0 v2 (or AX0\\x01 for legacy L0 v1). |
-| 4..7 | 4 B | Big-endian uint32 (>I) | Exact byte length L of the binary payload following byte 39. Decoders reject immediately if 40 + L != len(blob). |
-| 8..39 | 32 B | Raw 256-bit SHA-256 | SHA-256(payload[0..L-1]). Checked fail-closed before parsing any varint or UTF-8 field; a 1-bit flip anywhere in the payload raises ValueError("L0v2 Merkle SHA-256 integrity mismatch"). |
-| 40..40+L-1 | L B | Binary L0 v2 sections | Structured binary payload specified below. |
+| `0..3` | `4 B` | Raw ASCII + version byte | Magic header: `AX0\x02` (`0x41 0x58 0x30 0x02`) for `L0 v2` (or `AX0\x01` for legacy `L0 v1`). |
+| `4..7` | `4 B` | Big-endian `uint32` (`>I`) | Exact byte length `L` of the binary payload following byte `39`. Decoders reject immediately if `40 + L != len(blob)`. |
+| `8..39` | `32 B` | Raw 256-bit SHA-256 | `SHA-256(payload[0..L-1])`. Checked fail-closed before parsing any varint or UTF-8 field; a 1-bit flip anywhere in the payload raises `ValueError("L0v2 Merkle SHA-256 integrity mismatch")`. |
+| `40..40+L-1` | `L B` | Binary `L0 v2` sections | Structured binary payload specified below. |
 
-#### 2.3.2. L0 v2 Primitive Encodings & Payload Sections
+#### 2.3.2. `L0 v2` Primitive Encodings & Payload Sections
 
 - Unsigned Varint (`uvar`): Base-128 little-endian ULEB128 (`7` payload bits per byte, MSB `0x80` continuation bit).
 
@@ -164,7 +164,7 @@ The payload (`offset 40`) consists of 10 sequential sections:
 
 - Equivs Section: `uvar(count)` followed by `(str(node_a), str(node_b))` per `@equiv`.
 
-### 2.4. Bidirectional L2 Codec & O(1) Compilation Cache (AxiomMerkleCache)
+### 2.4. Bidirectional `L2` Codec & O(1) Compilation Cache (`AxiomMerkleCache`)
 
 - `encode_l2_stream` / `decode_l2_stream` (`axiomc/ir.py`): Serializes any `NodeDecl` into a flat token array starting with `<AX_NODE> #h_<12hex> <AX_IN> $I0:Type ... <AX_BODY> (<Ri> <AX_OP> <norm_args>)+ <AX_RET> <ret>` plus its raw big-endian `uint16` opcode byte stream. `decode_l2_stream(..., verify_merkle=True)` reconstructs the full `NodeDecl` (recovering `CAPS`, `BUDGET`, `DOMAIN`, `TIER`, `SPEC`/`TEST:`, and `BODY`) and verifies that the reconstructed AST hashes back to the declared `#h_<12hex>` header token.
 
@@ -182,11 +182,11 @@ The payload (`offset 40`) consists of 10 sequential sections:
 
 ## Chapter 3: Formal Verification Internals
 
-### 3.1. Static Boundary Passes (axiomc/static_analyzer.py)
+### 3.1. Static Boundary Passes (`axiomc/static_analyzer.py`)
 
 `analyze_program_static` executes in linear time over the AST before invoking any mathematical solver, checking 14 deterministic stages: 1. `MERKLE_IMPORT_UNRESOLVED`: Ensures all `@import #h_...` / `#pkg_...` directives were linked via `AxiomMerkleRegistry.link_program()` prior to verification. 2. `EXTERN_TAINT_MANDATORY`: Confirms every `@extern` declares `<Origin:External>` on `OUT:`. 3. `CALL_GRAPH_CYCLE_CHECK`: Depth-first Tarjan/stack cycle detector over `CALL` and `SPAWN` edges; rejects all multi-node cycles and rejects self-loops unless `BUDGET: [Steps<=N]` ($N \ge 1$) is present. 4. `CAPABILITY_CHECK`: Validates declared `@cap` references, `CAPS: []` purity, `DENY` precedence over `ALLOW`, and transitive callee capability containment (`callee.caps <= caller.caps`). 5. `PROFILE_ISOLATION_CHECK`: Blocks cross-theory types and opcodes outside their authorized domain profile (`effective_domain`). 6. `FUEL_BUDGET_CHECK` & `LOOP_SYNTAX_CHECK`: Enforces `1 <= Steps <= 1,000,000` and exact init/step state-variable parity on `LOOP`. 7. `BITVECTOR_SHIFT_CHECK`: Rejects constant shift counts outside `[0, bitwidth - 1]`. 8. `STRUCTURED_CONCURRENCY_CHECK`: Enforces `1 <= Tasks <= 64`, forbids recursive `SPAWN`, forbids double-`AWAIT`, and rejects any orphan `Task` un-awaited at `RET`. 9. `STREAM_BACKPRESSURE_CHECK`: Enforces `1 <= Queue <= 4096` and `1 <= CHAN_NEW capacity <= Queue`. 10. `PERSIST_REGION_CHECK`: Enforces `8 B <= Persist <= 1 MB`, opcode arity, and static slot bounds `[0, Persist/8 - 1]`. 11. `SSA_WELLFORMED_CHECK`: Rejects duplicate register definitions and use-before-definition references in instructions and `RET`. 12. `HIGHER_ORDER_NODE_CHECK` / `PURITY_CHECK` / `ARITY_CHECK`: Enforces `CAPS: []` and exact arity (`1` or `2`) on `#node` arguments to `MAP`, `PAR_MAP`, `FILTER`, and `FOLD`. 13. `TYPE_CHECK` & `MATCH_EXHAUSTIVENESS_CHECK`: Verifies exact `Record` field sets, valid `Union`/`Enum` variants, and exhaustive `MATCH` coverage. 14. `EPISTEMIC_TAINT_CHECK`, `EPISTEMIC_GATE_CHECK` & `BUDGET_ENVELOPE_CHECK`: Tracks transitive taint across all dataflow edges, validates `GATE` confidence clauses, and checks transitive `Calls` and `Latency` sums against `BUDGET:`.
 
-### 3.2. QF_LIA Symbolic Execution, Euclidean Division Axioms & Solver Dispatch (smt_verifier.py)
+### 3.2. `QF_LIA` Symbolic Execution, Euclidean Division Axioms & Solver Dispatch (`smt_verifier.py`)
 
 For `@core`, `@edge`, `@verified`, `@stochastic`, `@finance`, and `@async` capsules under `TIER: SMT_PROVED`:
 
@@ -196,7 +196,7 @@ For `@core`, `@edge`, `@verified`, `@stochastic`, `@finance`, and `@async` capsu
 
 - At every `DIV [num, den]` or `DDIV [num, den]`, the verifier first checks satisfiability of `assumptions /\ (den == 0)` (`SMT_TOTAL_DIV_CHECK`). Any satisfying assignment immediately rejects the capsule with a `DIV_BY_ZERO` witness.
 
-- When `den` is proven non-zero and is a positive integer constant $k > 0$ (or for `DMUL` where the divisor is the constant decimal scaling factor $10^S$), integer division $q = \lfloor \text{num} / k \rfloor$ is axiomatized linearly in `QF_LIA` without non-linear multiplication: If `num >= 0` is proven (`assumptions /\ (num < 0)` is `UNSAT`): $k \cdot q \le \text{num} \land k \cdot q \ge \text{num} - (k - 1) \land q \ge 0$.
+- When `den` is proven non-zero and is a positive integer constant $k &gt; 0$ (or for `DMUL` where the divisor is the constant decimal scaling factor $10^S$), integer division $q = \lfloor \text{num} / k \rfloor$ is axiomatized linearly in `QF_LIA` without non-linear multiplication: If `num >= 0` is proven (`assumptions /\ (num < 0)` is `UNSAT`): $k \cdot q \le \text{num} \land k \cdot q \ge \text{num} - (k - 1) \land q \ge 0$.
 
 - Otherwise (signed truncation toward zero): $k \cdot q \le \text{num} + (k - 1) \land k \cdot q \ge \text{num} - (k - 1)$.
 
@@ -204,37 +204,37 @@ For `@core`, `@edge`, `@verified`, `@stochastic`, `@finance`, and `@async` capsu
 
 - Primary (`z3-solver` when installed, `HAS_Z3 = True`): Translates SymPy linear expressions to `z3.Int` AST nodes (`_sympy_to_z3`) with a `2000 ms` fail-closed timeout per obligation.
 
-- Built-in Fallback (SciPy `HiGHS` MILP, `HAS_Z3 = False`): Lowers linear inequalities into exact integer linear programs (`scipy.optimize.milp` with `integrality = 1`, handling `!=` disjunctions via recursive branch splitting in `_check_sat_with_disjunctions`). Any polynomial of total degree $> 1$ or non-decisive solver status raises `SMTUnknownError` (`SMT_UNKNOWN_FAIL_CLOSED`).
+- Built-in Fallback (SciPy `HiGHS` MILP, `HAS_Z3 = False`): Lowers linear inequalities into exact integer linear programs (`scipy.optimize.milp` with `integrality = 1`, handling `!=` disjunctions via recursive branch splitting in `_check_sat_with_disjunctions`). Any polynomial of total degree $&gt; 1$ or non-decisive solver status raises `SMTUnknownError` (`SMT_UNKNOWN_FAIL_CLOSED`).
 
 - Auditable Proof Scripts (`axiom smt2`): `export_smtlib2` emits standard `(set-logic QF_LIA)` SMT-LIB2 scripts for independent verification in external solvers (Z3, cvc5, Yices).
 
-### 3.3. Bit-Blasted QF_BV (@systems) & Directed-Rounding Intervals (@tensor)
+### 3.3. Bit-Blasted `QF_BV` (`@systems`) & Directed-Rounding Intervals (`@tensor`)
 
 - `_BVSystem` (`axiomc/multi_theory.py`): Bit-blasts every `W`-bit unsigned variable (`W in {8, 32, 64}`) into `W` binary `{0, 1}` MILP variables (`b[0]` LSB .. `b[W-1]` MSB). `BAND`, `BOR`, `BXOR`, `BNOT`, ripple-carry `ADD`, two's-complement `SUB`, constant `SHL`/`SHR`, bitwise equality, and unsigned lexicographic `<` (`bv_ult_bit`) are encoded as exact linear 0/1 constraints solved by HiGHS MILP, accompanied by `(set-logic QF_BV)` SMT-LIB2 export.
 
 - `verify_tensor_intervals` (`axiomc/multi_theory.py`): Tightens parameter intervals `[lo, hi]` from `PRE:` and `GUARD` clauses, rejects any unbounded parameter (`SMT_INTERVAL_FINITENESS_CHECK`), subdivides the input box across 5 branch-and-bound bisection passes (up to $2^5 = 32$ sub-boxes along widest dimensions), and evaluates every sub-box using IEEE-754 directed rounding (`math.nextafter(x, -math.inf)` for lower bounds, `math.nextafter(x, +math.inf)` for upper bounds). If any `FDIV` denominator interval contains `0.0`, or any intermediate/output interval becomes non-finite or breaches `POST:`, verification rejects with a concrete floating-point counterexample.
 
-### 3.4. Pure-C11 Interval & Div-by-Zero Verifier in axiom-native 2.0.0
+### 3.4. Pure-C11 Interval & Div-by-Zero Verifier in `axiom-native 2.0.0`
 
 To ensure `axiom-native` never accepts unsafe code when running without Python/Z3/SciPy, `ax_verify_program` (`native/axiom_native.c`) implements a built-in static abstract interpreter in pure C11: * Initializes every parameter to `[-10^12, +10^12]` (or `[0, 2^W - 1]` under `@systems`) and narrows intervals from `PRE:` inequalities (`>=`, `<=`, `==`, `>`, `<`) and `GUARD` conditions. * Propagates intervals forward through `CONST`, `VAL`, `ADD`/`DADD`, `SUB`/`DSUB`, bounded `MUL`/`DMUL`, `DIV`/`DDIV`, `BAND`, and `SHL`/`SHR` (using `__int128` for scaled decimals). * Rejects unguarded division by zero (`NATIVE_FORMAL_DIV_ZERO_CHECK`) whenever a `DIV`/`DDIV` divisor interval straddles `0` (`a1_lo <= 0 && a1_hi >= 0`), rejects out-of-bounds bit shifts (`BITVECTOR_SHIFT_CHECK`), and rejects `POST:` bound violations on `OUT` (`NATIVE_FORMAL_INTERVAL_CHECK`)—even when a capsule declares zero `TEST:` vectors.
 
-## Chapter 4: Zero-GC Arena Runtime (runtime/axiom_rt.h) & FBIP Memory Architecture
+## Chapter 4: Zero-GC Arena Runtime (`runtime/axiom_rt.h`) & FBIP Memory Architecture
 
 `runtime/axiom_rt.h` is a single-header, strict C11 runtime (`_POSIX_C_SOURCE 200809L`) with zero dynamic `malloc`/`free` calls.
 
-### 4.1. 64-Byte Aligned Linear Arena (ax_arena_t)
+### 4.1. 64-Byte Aligned Linear Arena (`ax_arena_t`)
 
 Every generated C11 capsule entrypoint `ax_invoke_data_<node>` declares a cache-line-aligned static buffer sized directly from the capsule's `BUDGET: [Mem<=N]` (`default 65,536 B`, `minimum 64 B`):
 
-```c static AX_ALIGN64 uint8_t arena_buf[65536]; ax_arena_t arena; ax_arena_init(&arena, arena_buf, 65536ULL, &local_tel);  - O(1) Bump Allocation (ax_arena_alloc): Rounds every requested allocation size up to the next 64-byte boundary (aligned = (size + 63ULL) & ~63ULL) so every slice, string, byte buffer, and map array is aligned for AVX2 / AVX-512 / NEON vector loads. - Deterministic Budget Trapping: Guards against integer wrap (size > SIZE_MAX - 63ULL) and checks aligned > (a->capacity - a->offset). On exhaustion, sets a->overflowed = true, increments telemetry->budget_traps, and returns NULL, causing the caller instruction to return ax_err(AX_TAG_ERR, AX_ERR_MEM_BUDGET_EXCEEDED, 0) (1004). - O(1) Epilogue Reclamation (ax_arena_reset): Resets a->offset = 0 in a single store upon capsule return—zero GC pauses, zero heap fragmentation, and zero memory leaks.
+```c static AX_ALIGN64 uint8_t arena_buf[65536]; ax_arena_t arena; ax_arena_init(&arena, arena_buf, 65536ULL, &local_tel);  - O(1) Bump Allocation (ax_arena_alloc): Rounds every requested allocation size up to the next 64-byte boundary (aligned = (size + 63ULL) & ~63ULL) so every slice, string, byte buffer, and map array is aligned for AVX2 / AVX-512 / NEON vector loads. - Deterministic Budget Trapping: Guards against integer wrap (size &gt; SIZE_MAX - 63ULL) and checks aligned &gt; (a-&gt;capacity - a-&gt;offset). On exhaustion, sets a-&gt;overflowed = true, increments telemetry-&gt;budget_traps, and returns NULL, causing the caller instruction to return ax_err(AX_TAG_ERR, AX_ERR_MEM_BUDGET_EXCEEDED, 0) (1004). - O(1) Epilogue Reclamation (ax_arena_reset): Resets a-&gt;offset = 0 in a single store upon capsule return—zero GC pauses, zero heap fragmentation, and zero memory leaks.
 
 ## 4.2. Static SSA Liveness & Functional-But-In-Place (FBIP) Mutation
 
 compute_ssa_last_uses(body, ret_expr) (axiomc/codegen_c.py) computes the highest instruction index referencing each SSA register (len(body) if referenced in RET). When lowering UPDATE_LINEAR, MAP, or PAR_MAP on a Slice register src_reg:
 
-- In-Place Zero-Copy Path (is_lu == True): If src_reg was allocated in the current capsule (src_reg in owned_slices), is not referenced by any subsequent instruction or RET (last_uses[src_reg] <= idx), and force_cow is False, codegen emits ax_slice_update_inplace (or ax_simd_map_affine_i64(..., inplace=true)), mutating src.data in place (0 bytes allocated) and incrementing tel.fbip_inplace_hits.
+- In-Place Zero-Copy Path (is_lu == True): If src_reg was allocated in the current capsule (src_reg in owned_slices), is not referenced by any subsequent instruction or RET (last_uses[src_reg] &lt;= idx), and force_cow is False, codegen emits ax_slice_update_inplace (or ax_simd_map_affine_i64(..., inplace=true)), mutating src.data in place (0 bytes allocated) and incrementing tel.fbip_inplace_hits.
 
-- Safe Copy-on-Write Fallback (is_lu == False): If src_reg remains live later in the capsule (or is borrowed), codegen emits ax_slice_update_cow, allocating a fresh slice in ctx->arena, copying src.len * 8 bytes, applying the update, and incrementing tel.fbip_copy_fallbacks.
+- Safe Copy-on-Write Fallback (is_lu == False): If src_reg remains live later in the capsule (or is borrowed), codegen emits ax_slice_update_cow, allocating a fresh slice in ctx-&gt;arena, copying src.len * 8 bytes, applying the update, and incrementing tel.fbip_copy_fallbacks.
 
 ## 4.3. Core Runtime Data Structures & Polymorphic Output ABI (ax_struct_out_t)
 
@@ -253,9 +253,9 @@ compute_ssa_last_uses(body, ret_expr) (axiomc/codegen_c.py) computes the highest
 
 - Isolated Child Thread Frames (SPAWN / AWAIT): For each SPAWN #callee site, codegen_c.py emits a dedicated stack-allocated frame ax_spfrm___t containing its own 64-byte-aligned arena_buf (capped between 4 KB and 16 KB from #callee's Mem budget), its own ax_telemetry_t child_tel, bridge callbacks, typed arguments, and ax_res_t res. The parent records &r_k in ax_open_tasks[64], and every return statement inside the parent body is rewritten to run ax_task_join_if_open over all active tasks prior to stack-frame exit.
 
-- Bounded Ring-Buffer Streams (ax_stream_t): Allocates { int64_t* buf; size_t cap, head, tail, count; } inside the Arena. ax_stream_send traps with AX_ERR_BACKPRESSURE (1016) when count >= cap; ax_stream_recv traps with AX_ERR_STREAM_EMPTY (1017) when count == 0.
+- Bounded Ring-Buffer Streams (ax_stream_t): Allocates { int64_t* buf; size_t cap, head, tail, count; } inside the Arena. ax_stream_send traps with AX_ERR_BACKPRESSURE (1016) when count &gt;= cap; ax_stream_recv traps with AX_ERR_STREAM_EMPTY (1017) when count == 0.
 
-- Transactional Shadow Log (ax_persist_region_t + ax_tx_log_t): persist_slots_buf is emitted as static AX_ALIGN64 int64_t so state endures across calls, while ax_tx_log_t (AX_TX_MAX_WRITES = 128 staged (slot_idx, new_val) entries) lives on the stack. ax_persist_read scans tx_log backward from count down to 1 before reading pr->slots[slot], delivering exact read-your-own-writes isolation. On res.tag == AX_TAG_OK, ax_tx_commit flushes staged writes atomically; on any trap or GUARD/GATE rejection, ax_tx_rollback discards tx_log in O(1).
+- Transactional Shadow Log (ax_persist_region_t + ax_tx_log_t): persist_slots_buf is emitted as static AX_ALIGN64 int64_t so state endures across calls, while ax_tx_log_t (AX_TX_MAX_WRITES = 128 staged (slot_idx, new_val) entries) lives on the stack. ax_persist_read scans tx_log backward from count down to 1 before reading pr-&gt;slots[slot], delivering exact read-your-own-writes isolation. On res.tag == AX_TAG_OK, ax_tx_commit flushes staged writes atomically; on any trap or GUARD/GATE rejection, ax_tx_rollback discards tx_log in O(1).
 
 # Chapter 5: The Six Code Generation Backends
 
@@ -283,7 +283,7 @@ generate_wasm_module encodes spec-compliant W3C WebAssembly 1.0 binary modules (
 | 32..35 | i32 | HDR_EXTERN_CALLS | Count of capability-imported @extern invocations |
 | 36..39 | i32 | HDR_ARENA_PEAK | Peak bytes allocated above ARENA_BASE (global 0 - 128) |
 | 40..43 | i32 | HDR_STEPS_EXECUTED | Fuel steps consumed by LOOP and self-recursion |
-| 44..47 | i32 | HDR_FUEL_BUDGET | Initial Steps<=N fuel budget (guards recursive entry reset) |
+| 44..47 | i32 | HDR_FUEL_BUDGET | Initial Steps&lt;=N fuel budget (guards recursive entry reset) |
 | 48..51 | i32 | HDR_FUEL_REM | Remaining step fuel counter |
 | 52..55 | i32 | HDR_TASKS_SPAWNED | @async SPAWN counter |
 | 56..59 | i32 | HDR_TASKS_AWAITED | @async AWAIT counter |
@@ -297,16 +297,16 @@ generate_wasm_module encodes spec-compliant W3C WebAssembly 1.0 binary modules (
 | 88..95 | i64 | HDR_TRAP_OP0 | Concrete 64-bit first operand at trap site |
 | 96..103 | i64 | HDR_TRAP_OP1 | Concrete 64-bit second operand at trap site |
 | 104..107 | i32 | HDR_TRAP_OPC | Trapping opcode family tag (1=DIV, 2=GUARD, 3=LOOP) |
-| 128..arena_cap-1 | u8[] | ARENA_BASE | 64-byte-aligned Zero-GC Linear Bump Arena (Slice handles pack (len << 32) \| ptr) |
+| 128..arena_cap-1 | u8[] | ARENA_BASE | 64-byte-aligned Zero-GC Linear Bump Arena (Slice handles pack (len &lt;&lt; 32) \| ptr) |
 | tx_log_base.. | 16B * 128 | WASM_TX_MAX_WRITES | Optional 2,048-byte shadow transaction log + persist_base durable slot array |
 
 ## 5.3. Backend 3: Direct Freestanding Linux x86-64 ELF64 (codegen_x86_64.py & ax_emit_x86_64_elf)
 
 Emits raw x86-64 machine instructions directly into a static 120-byte ELF64 header (64 B Elf64_Ehdr with e_type=ET_EXEC (2), e_machine=EM_X86_64 (62) + 56 B Elf64_Phdr PT_LOAD PF_R|PF_X at p_vaddr = 0x400000, e_entry = 0x400078) with zero external assembler, linker, or libc:
 
-- Freestanding _start (0x400078): Saves initial rsp in r13 ([r13] = argc, [r13+16+i*8] = argv[1+i]), aligns rsp to 16 bytes, parses up to 6 CLI decimal or 0x hexadecimal integer arguments via hand-assembled ax_parse_i64 into System V AMD64 registers (rdi, rsi, rdx, rcx, r8, r9), loads BUDGET: [Steps<=N] into callee-saved hardware fuel register r12, invokes fn, formats OK(val=..., err=0)\n / REJECTED(val=..., err=1001)\n / ERR(val=..., err=...)\n to stdout via Linux syscall (SYS_write = 1), and terminates via SYS_exit = 60 (exit code 0 iff err_code == 0, else 1).
+- Freestanding _start (0x400078): Saves initial rsp in r13 ([r13] = argc, [r13+16+i*8] = argv[1+i]), aligns rsp to 16 bytes, parses up to 6 CLI decimal or 0x hexadecimal integer arguments via hand-assembled ax_parse_i64 into System V AMD64 registers (rdi, rsi, rdx, rcx, r8, r9), loads BUDGET: [Steps&lt;=N] into callee-saved hardware fuel register r12, invokes fn, formats OK(val=..., err=0)\n / REJECTED(val=..., err=1001)\n / ERR(val=..., err=...)\n to stdout via Linux syscall (SYS_write = 1), and terminates via SYS_exit = 60 (exit code 0 iff err_code == 0, else 1).
 
-- Hardware Trap Lowering: Capsule functions return (rax = value, rdx = err_code). Signed add, sub, imul, and neg check the CPU Overflow Flag (jno / trap 1005 on OF=1, bypassed for modular @systems); DIV/DDIV test divisor != 0 (1006) and INT64_MIN / -1 (1005) before cqo; idiv rcx; shifts verify rcx < bitwidth (1015) before shl/shr rax, cl; LOOP and self-CALL test r12 != 0 (1013) and execute dec r12.
+- Hardware Trap Lowering: Capsule functions return (rax = value, rdx = err_code). Signed add, sub, imul, and neg check the CPU Overflow Flag (jno / trap 1005 on OF=1, bypassed for modular @systems); DIV/DDIV test divisor != 0 (1006) and INT64_MIN / -1 (1005) before cqo; idiv rcx; shifts verify rcx &lt; bitwidth (1015) before shl/shr rax, cl; LOOP and self-CALL test r12 != 0 (1013) and execute dec r12.
 
 ## 5.4. Backend 4: Direct Freestanding Linux AArch64 (ARM64) ELF64 (codegen_aarch64.py & ax_emit_aarch64_elf)
 
@@ -320,30 +320,30 @@ Added in Phase 16 (v2.0.0 GA), AArch64Assembler encodes fixed-width 32-bit littl
 
 Lowers verified @core, @systems, @tensor, and @finance capsules into zero-allocation data-parallel array kernels where each GPU thread (idx) processes element idx independently:
 
-- WebGPU Shading Language (.wgsl): Emits @group(0) @binding(0) var ax_meta: AxParams (count: u32), read-only storage buffers in_ : array (T in {i32, u32, f32}), read-write output buffers out_val: array and out_err: array, and @compute @workgroup_size(64) fn ax_wgsl_(@builtin(global_invocation_id) gid: vec3). NVIDIA CUDA C++ (.cu): Emits extern "C" global void ax_cuda_(const T* in_p0, ..., T* out_val, int* out_err, unsigned int count) (T in {long long, unsigned long long, double}) using idx = blockIdx.x * blockDim.x + threadIdx.x. Per-Thread Total-Flow Safety: Every emitted WGSL and CUDA thread checks if (idx >= count) return;, initializes out_err[idx] = 0, guards every DIV/DDIV/FDIV denominator against 0 (writing out_err[idx] = 1006 and returning cleanly instead of hanging or poisoning warps), writes out_err[idx] = 1001 on GUARD rejection, and maintains a per-thread local ax_fuel counter on LOOP iterations (writing out_err[idx] = 1013 on fuel exhaustion so infinite GPU kernel hangs / watchdog resets are impossible). # Chapter 6: Complete CLI (axiom) & Autonomous Compiler (axiom-native 2.0.0) Manual ## 6.1. Reference Toolchain CLI (axiom — axiomc/cli.py) Global flag: axiom -V / axiom --version prints axiom 2.0.0. Environment variable AXIOM_REGISTRY_DIR overrides the default .axiom_registry directory when --registry is omitted. Every subcommand exits with status 0 on PROVED / OK and 1 on REJECTED / ERR. | Subcommand & Arguments | Action & Output Specification |
+- WebGPU Shading Language (.wgsl): Emits @group(0) @binding(0) var ax_meta: AxParams (count: u32), read-only storage buffers in_ : array (T in {i32, u32, f32}), read-write output buffers out_val: array and out_err: array, and @compute @workgroup_size(64) fn ax_wgsl_(@builtin(global_invocation_id) gid: vec3). NVIDIA CUDA C++ (.cu): Emits extern "C" global void ax_cuda_(const T* in_p0, ..., T* out_val, int* out_err, unsigned int count) (T in {long long, unsigned long long, double}) using idx = blockIdx.x * blockDim.x + threadIdx.x. Per-Thread Total-Flow Safety: Every emitted WGSL and CUDA thread checks if (idx &gt;= count) return;, initializes out_err[idx] = 0, guards every DIV/DDIV/FDIV denominator against 0 (writing out_err[idx] = 1006 and returning cleanly instead of hanging or poisoning warps), writes out_err[idx] = 1001 on GUARD rejection, and maintains a per-thread local ax_fuel counter on LOOP iterations (writing out_err[idx] = 1013 on fuel exhaustion so infinite GPU kernel hangs / watchdog resets are impossible). # Chapter 6: Complete CLI (axiom) & Autonomous Compiler (axiom-native 2.0.0) Manual ## 6.1. Reference Toolchain CLI (axiom — axiomc/cli.py) Global flag: axiom -V / axiom --version prints axiom 2.0.0. Environment variable AXIOM_REGISTRY_DIR overrides the default .axiom_registry directory when --registry is omitted. Every subcommand exits with status 0 on PROVED / OK and 1 on REJECTED / ERR. | Subcommand & Arguments | Action & Output Specification |
 | --- | --- |
 | axiom primer | Writes the 289-token !AXIOM-PRIMER v0.1 zero-shot cognitive bootloader to stdout. |
-| axiom grammar [--scoped ] [--target <#id>] | Without --scoped, outputs the full static LL(1) .gbnf grammar. With --scoped, emits the zero-wildcard operand-typed, taint-aware GBNF scoped to <#id>. |
-| axiom infer-gbnf [--infer <#id>] | Derives and prints the strict JSON/scalar .gbnf constrained-decoding grammar for a structured @infer declaration's OUT: schema (Record, Union, Enum, Bool, Str, Int64). |
+| axiom grammar [--scoped ] [--target &lt;#id&gt;] | Without --scoped, outputs the full static LL(1) .gbnf grammar. With --scoped, emits the zero-wildcard operand-typed, taint-aware GBNF scoped to &lt;#id&gt;. |
+| axiom infer-gbnf [--infer &lt;#id&gt;] | Derives and prints the strict JSON/scalar .gbnf constrained-decoding grammar for a structured @infer declaration's OUT: schema (Record, Union, Enum, Bool, Str, Int64). |
 | axiom check [--json] [--registry ] | Links any @import refs, runs LL(1) parse + 14 static checks + multi-theory SMT & TEST: verification. Prints per-capsule PROVED receipts or JSON ({"status": "PROVED"\|"REJECTED", ...}). |
-| axiom synth [--node <#id>] [--emit-l1] | Solves symbolic ?c_ integer constant holes via CEGIS. Prints !AXIOM-SYNTH-RECEIPT v0.1 (or concrete canonical .ax source when --emit-l1 is passed). |
-| axiom step-check [--node <#id>] [--line ""] [--json] | Evaluates a partial capsule body (optionally appending --line) for incremental GBNF/taint/budget validity and SMT path feasibility (STEP_OK vs. PRUNE_*). |
-| axiom graph impact <#target> [--json] | Loads into AxiomGraphWorkspace and reports direct/transitive reverse dependents and nodes_to_reverify. |
+| axiom synth [--node &lt;#id&gt;] [--emit-l1] | Solves symbolic ?c_ integer constant holes via CEGIS. Prints !AXIOM-SYNTH-RECEIPT v0.1 (or concrete canonical .ax source when --emit-l1 is passed). |
+| axiom step-check [--node &lt;#id&gt;] [--line ""] [--json] | Evaluates a partial capsule body (optionally appending --line) for incremental GBNF/taint/budget validity and SMT path feasibility (STEP_OK vs. PRUNE_*). |
+| axiom graph impact &lt;#target&gt; [--json] | Loads into AxiomGraphWorkspace and reports direct/transitive reverse dependents and nodes_to_reverify. |
 | axiom graph upsert [-o ] [--l0 ] [--json] | Surgically upserts the single declaration in , re-verifies only affected nodes (rolling back on failure), and optionally commits .ax and .l0 atomically. |
-| axiom equiv <#node_a> <#node_b> | Proves formal input-output equivalence between two capsules via differential SMT (EQUIV_PROVED) or emits a counterexample WITNESS:. |
+| axiom equiv &lt;#node_a&gt; &lt;#node_b&gt; | Proves formal input-output equivalence between two capsules via differential SMT (EQUIV_PROVED) or emits a counterexample WITNESS:. |
 | axiom smt2 | Exports standalone executable SMT-LIB2 (.smt2) proof obligation scripts (QF_LIA, QF_BV, QF_NRA) to stdout. |
 | axiom build [-o ] [--target c11\|wasm\|x86_64\|aarch64\|wgsl\|cuda] [--registry ] | Verifies and compiles : c11 without -o builds/fetches cached .so via AxiomMerkleCache; c11 -o bin builds a standalone -O3 native ELF with CLI --repeat=N benchmark driver; wasm, x86_64, aarch64, wgsl, and cuda emit .wasm, static ELF64 binaries, .wgsl, or .cu. |
 | axiom build-compiler [-o axiom-native] [--strip] | Compiles bundled native/axiom_native.c with gcc -std=c11 -O2 -Wall -Wextra -Werror (and optional strip) into the standalone zero-Python compiler binary. |
-| axiom run [--node <#id>] [--ints "a,b,.."] [--str "txt"] [--target c11\|wasm] [--registry ] | Verifies, compiles/caches, executes the target capsule on Zero-GC C11 Native or sandboxed AxiomWasmVM, and prints !AXIOM-TELEMETRY v0.1 (+ !AXIOM-TRAP-TRACE v0.1 on trap). |
+| axiom run [--node &lt;#id&gt;] [--ints "a,b,.."] [--str "txt"] [--target c11\|wasm] [--registry ] | Verifies, compiles/caches, executes the target capsule on Zero-GC C11 Native or sandboxed AxiomWasmVM, and prints !AXIOM-TELEMETRY v0.1 (+ !AXIOM-TRAP-TRACE v0.1 on trap). |
 | axiom emit-c \| emit-wat \| emit-wit \| emit-wgsl \| emit-cuda | Emits generated C11 source, WebAssembly Text (.wat), WASI Component Model (.wit), WebGPU (.wgsl), or CUDA (.cu) source directly to stdout. |
 | axiom lens [--contracts-only] [--reanchor ] | Renders the human-auditable De-SSA + epistemic/FBIP heatmap projection, or re-anchors human contract edits back into canonical L0/L1 (emitting ?hole scaffolds for invalidated bodies). |
 | axiom transcode --to l0\|l0v2\|l1\|l2 | Transcodes losslessly to canonical L1, L0 v1 (AX0\\x01), pure-binary L0 v2 (AX0\\x02), or L2 single-token stream. |
-| axiom query [] [--in "T1,T2"] [--out "T"] [--caps "#C\|none"] [--tier "SMT_PROVED"] [--spec "OUT>=0"] [--hash "#h_.."] [--json] | Indexes .ax files by alpha-equivalent Merkle hash and outputs deduplicated ~20-token capsule discovery cards. |
+| axiom query [] [--in "T1,T2"] [--out "T"] [--caps "#C\|none"] [--tier "SMT_PROVED"] [--spec "OUT&gt;=0"] [--hash "#h_.."] [--json] | Indexes .ax files by alpha-equivalent Merkle hash and outputs deduplicated ~20-token capsule discovery cards. |
 | axiom pkg publish\|resolve\|list\|verify [] [--registry ] [--json] | Manages the content-addressed Merkle Package Registry (Proof-Before-Publish, #h_ / #pkg_ resolution, and cryptographic store audit). |
-| axiom record -o [--node <#id>] [--ints ".."] [--str ".."] [--registry ] | Executes while recording all @infer, @extern, and @cap boundary crossings into a SHA-256 hash-chained .axtape.json execution tape. |
+| axiom record -o [--node &lt;#id&gt;] [--ints ".."] [--str ".."] [--registry ] | Executes while recording all @infer, @extern, and @cap boundary crossings into a SHA-256 hash-chained .axtape.json execution tape. |
 | axiom replay [--targets "c11,wasm"] | Verifies the tape's Merkle chain and replays execution 100% offline across C11 and WebAssembly 1.0, asserting bit-for-bit outcome parity. |
 | axiom mcp | Starts the persistent JSON-RPC 2.0 (2024-11-05) Model Context Protocol server over dual stdio (22 tools + 2 resources). |
-| axiom lsp | Starts the real-time Language Server Protocol daemon over Content-Length: stdio (diagnostics, Merkle hover cards, REPAIR_HOLE quick-fixes). | ## 6.2. Standalone Zero-Toolchain Compiler CLI (axiom-native 2.0.0 — native/axiom_native.c) # Version & Cognitive Primer ./axiom-native --version ./axiom-native primer # De Bruijn Merkle Hash Computation (100% bit-for-bit identical to Python axiomc) ./axiom-native hash program.ax # Formal C11 Interval + Div0 + Shift + Fuel + TEST Verification (Text or JSON) ./axiom-native check program.ax ./axiom-native check program.ax --json # Direct Zero-GCC / Zero-LD Multi-Backend Compilation ./axiom-native build program.ax --target x86_64 -o app.x86_64 ./axiom-native build program.ax --target aarch64 -o app.aarch64 ./axiom-native build program.ax --target wasm -o app.wasm ./axiom-native build program.ax --target wgsl -o app.wgsl ./axiom-native build program.ax --target cuda -o app.cu # Built-in Zero-GC Native Evaluator with Telemetry ./axiom-native run program.ax --ints=100,25 # Pure Binary L0 v2 (AX0\x02) & Legacy L0 v1 (AX0\x01) Transcoding ./axiom-native transcode program.ax --v2 -o program.l0v2 ./axiom-native transcode program.ax -o program.l0 # Chapter 7: Machine-Native Diagnostics, Telemetry & Normative Error Codes ## 7.1. !AXIOM-DELTA (v0.1 / v0.2) Formal Rejection Protocol Whenever compilation fails at Stage 2 (Static Boundary) or Stage 3 (Formal Verifier), AXIOM-0 emits a deterministic, low-token structured diagnostic designed for 1-turn autonomous repair rather than prose stack traces: !AXIOM-DELTA v0.1 STATUS: REJECTED TARGET: @node #avg (#h_7a4e12c9b018) STAGE: SMT_TOTAL_DIV_CHECK (Z3-SMT) VIOLATED: TotalFlow DIV safety -> (count != 0) AT_REG: %0 = DIV [total, count] WITNESS: {'total': 0, 'count': 0} FAULT_SLICE: ['%0 = DIV [total, count]'] PINNED_TEST: TEST: [0, 0] => /* observed failing OUT=DIV_BY_ZERO; replace with expected */ REPAIR_HOLE: ?hole #guard_nonzero_0 IN: [count: Int64] MUST: GUARD (count != 0) ELSE RET Err.DivByZero  - WITNESS:: Exact minimal input assignment extracted from the SMT/MILP model that triggers the fault. - FAULT_SLICE: (Phase 14 v0.2 enrichment, compute_fault_slice): Backward SSA dataflow slice from the failing instruction or RET register (plus active GUARD instructions), stripping unrelated SSA computations so the repairing LLM attends strictly to the causal chain. - PINNED_TEST: (auto_pin_witness_test): Pre-formatted TEST: regression line constructed from WITNESS: so the agent can permanently pin the edge case inside SPEC:. - REPAIR_HOLE:: Ready-to-fill ?hole contract isolating the violated obligation. ## 7.2. !AXIOM-TELEMETRY v0.1 & Cold-Path Zero-Overhead !AXIOM-TRAP-TRACE v0.1 Every invocation via axiom run, AxiomMerkleCache.invoke_node, standalone C11 ELFs, or AxiomWasmVM returns a deterministic hardware telemetry receipt: !AXIOM-TELEMETRY v0.1 TARGET: @node #checked_div (#h_3f9c08a1d4e2) CACHE: HIT_O1 OUTCOME: ERR(val=0, err=DIV_BY_ZERO) LATENCY: 412 ns (0.0004 ms) ARENA_MEM: 0 / 65536 B (0.00% used, allocs=0, traps=0) FBIP_REUSE: inplace=0, cow=0 (100.0% zero-copy) BOUNDARIES: guards=0/0, gates=0/0, infer=0, caps=0, extern=0 !AXIOM-TRAP-TRACE v0.1 [C11] TARGET: @node #checked_div (#h_3f9c08a1d4e2) TRAP_STAGE: DIV_BY_ZERO (1006) AT_REG: %0 = DIV OPERANDS: op0=100, op1=0 DETAIL: 0  Zero-Overhead Cold-Path Instrumentation: ax_record_trap (runtime/axiom_rt.h) and Wasm HDR_TRAP_* stores (codegen_wasm.py) are placed exclusively inside AX_UNLIKELY(...) failure branches immediately preceding an early error return. On the normal OK execution path, !AXIOM-TRAP-TRACE v0.1 executes zero additional instructions and adds zero register pressure. ## 7.3. Complete Normative Status Tags (0..3) & Runtime Error Codes (1001..1021) Synchronized identically across runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/codegen_wasm.py, axiomc/codegen_x86_64.py, axiomc/codegen_aarch64.py, axiomc/codegen_gpu.py, and native/axiom_native.c: ### Status Tags (ax_tag_t) 0 — AX_TAG_OK (OK): Normal verified completion; commits any staged @async persistent writes.
+| axiom lsp | Starts the real-time Language Server Protocol daemon over Content-Length: stdio (diagnostics, Merkle hover cards, REPAIR_HOLE quick-fixes). | ## 6.2. Standalone Zero-Toolchain Compiler CLI (axiom-native 2.0.0 — native/axiom_native.c) # Version & Cognitive Primer ./axiom-native --version ./axiom-native primer # De Bruijn Merkle Hash Computation (100% bit-for-bit identical to Python axiomc) ./axiom-native hash program.ax # Formal C11 Interval + Div0 + Shift + Fuel + TEST Verification (Text or JSON) ./axiom-native check program.ax ./axiom-native check program.ax --json # Direct Zero-GCC / Zero-LD Multi-Backend Compilation ./axiom-native build program.ax --target x86_64 -o app.x86_64 ./axiom-native build program.ax --target aarch64 -o app.aarch64 ./axiom-native build program.ax --target wasm -o app.wasm ./axiom-native build program.ax --target wgsl -o app.wgsl ./axiom-native build program.ax --target cuda -o app.cu # Built-in Zero-GC Native Evaluator with Telemetry ./axiom-native run program.ax --ints=100,25 # Pure Binary L0 v2 (AX0\x02) & Legacy L0 v1 (AX0\x01) Transcoding ./axiom-native transcode program.ax --v2 -o program.l0v2 ./axiom-native transcode program.ax -o program.l0 # Chapter 7: Machine-Native Diagnostics, Telemetry & Normative Error Codes ## 7.1. !AXIOM-DELTA (v0.1 / v0.2) Formal Rejection Protocol Whenever compilation fails at Stage 2 (Static Boundary) or Stage 3 (Formal Verifier), AXIOM-0 emits a deterministic, low-token structured diagnostic designed for 1-turn autonomous repair rather than prose stack traces: !AXIOM-DELTA v0.1 STATUS: REJECTED TARGET: @node #avg (#h_7a4e12c9b018) STAGE: SMT_TOTAL_DIV_CHECK (Z3-SMT) VIOLATED: TotalFlow DIV safety -&gt; (count != 0) AT_REG: %0 = DIV [total, count] WITNESS: {'total': 0, 'count': 0} FAULT_SLICE: ['%0 = DIV [total, count]'] PINNED_TEST: TEST: [0, 0] =&gt; /* observed failing OUT=DIV_BY_ZERO; replace with expected */ REPAIR_HOLE: ?hole #guard_nonzero_0 IN: [count: Int64] MUST: GUARD (count != 0) ELSE RET Err.DivByZero  - WITNESS:: Exact minimal input assignment extracted from the SMT/MILP model that triggers the fault. - FAULT_SLICE: (Phase 14 v0.2 enrichment, compute_fault_slice): Backward SSA dataflow slice from the failing instruction or RET register (plus active GUARD instructions), stripping unrelated SSA computations so the repairing LLM attends strictly to the causal chain. - PINNED_TEST: (auto_pin_witness_test): Pre-formatted TEST: regression line constructed from WITNESS: so the agent can permanently pin the edge case inside SPEC:. - REPAIR_HOLE:: Ready-to-fill ?hole contract isolating the violated obligation. ## 7.2. !AXIOM-TELEMETRY v0.1 & Cold-Path Zero-Overhead !AXIOM-TRAP-TRACE v0.1 Every invocation via axiom run, AxiomMerkleCache.invoke_node, standalone C11 ELFs, or AxiomWasmVM returns a deterministic hardware telemetry receipt: !AXIOM-TELEMETRY v0.1 TARGET: @node #checked_div (#h_3f9c08a1d4e2) CACHE: HIT_O1 OUTCOME: ERR(val=0, err=DIV_BY_ZERO) LATENCY: 412 ns (0.0004 ms) ARENA_MEM: 0 / 65536 B (0.00% used, allocs=0, traps=0) FBIP_REUSE: inplace=0, cow=0 (100.0% zero-copy) BOUNDARIES: guards=0/0, gates=0/0, infer=0, caps=0, extern=0 !AXIOM-TRAP-TRACE v0.1 [C11] TARGET: @node #checked_div (#h_3f9c08a1d4e2) TRAP_STAGE: DIV_BY_ZERO (1006) AT_REG: %0 = DIV OPERANDS: op0=100, op1=0 DETAIL: 0  Zero-Overhead Cold-Path Instrumentation: ax_record_trap (runtime/axiom_rt.h) and Wasm HDR_TRAP_* stores (codegen_wasm.py) are placed exclusively inside AX_UNLIKELY(...) failure branches immediately preceding an early error return. On the normal OK execution path, !AXIOM-TRAP-TRACE v0.1 executes zero additional instructions and adds zero register pressure. ## 7.3. Complete Normative Status Tags (0..3) & Runtime Error Codes (1001..1021) Synchronized identically across runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/codegen_wasm.py, axiomc/codegen_x86_64.py, axiomc/codegen_aarch64.py, axiomc/codegen_gpu.py, and native/axiom_native.c: ### Status Tags (ax_tag_t) 0 — AX_TAG_OK (OK): Normal verified completion; commits any staged @async persistent writes.
 
 - 1 — AX_TAG_ERR (ERR): Deterministic arithmetic, resource budget, FFI, or runtime postcondition trap; rolls back staged persistent writes.
 
@@ -357,24 +357,24 @@ Lowers verified @core, @systems, @tensor, and @finance capsules into zero-alloca
 | --- | --- | --- | --- |
 | 0 | AX_ERR_NONE |  | Execution succeeded with zero traps. |
 | 1001 | AX_ERR_GUARD_FAILED |  | Runtime GUARD () ELSE RET ... condition evaluated to false (or unmatched MATCH / RET Rejected). |
-| 1002 | AX_ERR_GATE_LOW_CONFIDENCE |  | @infer worst-token calibrated certainty conf_bps fell below GATE Conf>=p threshold (or @infer status != 0). |
+| 1002 | AX_ERR_GATE_LOW_CONFIDENCE |  | @infer worst-token calibrated certainty conf_bps fell below GATE Conf&gt;=p threshold (or @infer status != 0). |
 | 1003 | AX_ERR_GATE_VERIFY_FAILED |  | Value or #Record field failed @infer VERIFY: or GATE REQUIRE (...) domain inequality. |
-| 1004 | AX_ERR_MEM_BUDGET_EXCEEDED |  | Linear Arena bump allocation exceeded BUDGET: [Mem<=N] (or > 128 staged TX writes / negative slice length). |
+| 1004 | AX_ERR_MEM_BUDGET_EXCEEDED |  | Linear Arena bump allocation exceeded BUDGET: [Mem&lt;=N] (or &gt; 128 staged TX writes / negative slice length). |
 | 1005 | AX_ERR_ARITH_OVERFLOW |  | Signed 64-bit integer or fixed-point Decimal overflow (ADD, SUB, MUL, DIV INT64_MIN/-1, NEG INT64_MIN, DMUL, DDIV, INT_TO_DEC, PARSE_INT). |
 | 1006 | AX_ERR_DIV_BY_ZERO |  | Zero denominator in DIV, FDIV, or DDIV (under RUNTIME_CHECKED or unverified external runner). |
 | 1007 | AX_ERR_CAP_DENIED |  | Capability bridge denied operation or unresolved target node in axiom-native evaluator. |
-| 1008 | AX_ERR_INFER_FALLBACK |  | @infer bridge missing, HTTP timeout exceeded BUDGET: [Latency<=Nms], or unparseable model output. |
+| 1008 | AX_ERR_INFER_FALLBACK |  | @infer bridge missing, HTTP timeout exceeded BUDGET: [Latency&lt;=Nms], or unparseable model output. |
 | 1009 | AX_ERR_INVALID_SIZE |  | Invalid buffer/collection dimension parameter. |
 | 1010 | AX_ERR_POST_VIOLATED |  | Runtime POST: assertion failed before RET in a TIER: RUNTIME_CHECKED capsule. |
 | 1011 | AX_ERR_INVALID_UTF8 |  | Incoming Str byte buffer failed strict RFC 3629 UTF-8 validation (ax_utf8_validate). |
 | 1012 | AX_ERR_EXTERN_FAILED |  | @extern FFI bridge missing (NULL), raised host exception, or returned non-zero status code. |
-| 1013 | AX_ERR_FUEL_EXHAUSTED |  | LOOP or self-recursive CALL exhausted BUDGET: [Steps<=N] (fuel_remaining == 0). |
+| 1013 | AX_ERR_FUEL_EXHAUSTED |  | LOOP or self-recursive CALL exhausted BUDGET: [Steps&lt;=N] (fuel_remaining == 0). |
 | 1014 | AX_ERR_FLOAT_NONFINITE |  | @tensor floating-point operation produced NaN, +Inf, or -Inf (!isfinite(x)). |
-| 1015 | AX_ERR_SHIFT_OOB |  | @systems SHL or SHR shift count k < 0 or k >= bitwidth. |
-| 1016 | AX_ERR_BACKPRESSURE |  | @async SEND attempted on a full bounded Stream (count >= cap). |
+| 1015 | AX_ERR_SHIFT_OOB |  | @systems SHL or SHR shift count k &lt; 0 or k &gt;= bitwidth. |
+| 1016 | AX_ERR_BACKPRESSURE |  | @async SEND attempted on a full bounded Stream (count &gt;= cap). |
 | 1017 | AX_ERR_STREAM_EMPTY |  | @async RECV attempted on an empty Stream (count == 0). |
 | 1018 | AX_ERR_TASK_BUDGET |  | @async SPAWN failed OS thread creation (pthread_create != 0) or exceeded task budget. |
-| 1019 | AX_ERR_PERSIST_OOB |  | @async PERSIST_LOAD / STORE / DELTA slot index < 0 or >= Persist_Bytes / 8. |
+| 1019 | AX_ERR_PERSIST_OOB |  | @async PERSIST_LOAD / STORE / DELTA slot index &lt; 0 or &gt;= Persist_Bytes / 8. |
 | 1020 | AX_ERR_PARSE_SYNTAX |  | Returned inside PARSE_INT ax_union_t (tag = 1, payload = 1020) on non-digit / empty input string (handled totally via MATCH). |
 | 1021 | AX_ERR_KEY_NOT_FOUND |  | Reserved map/index lookup miss diagnostic code (FIND returns -1LL totally on miss). |
 
@@ -384,7 +384,7 @@ Developers deploying compiled AXIOM-0 artifacts in production must account for t
 
 - Direct Freestanding ELF64 (x86_64 & aarch64) 6-Parameter & Scalar Scope:
 
-- Both direct machine-code backends pass arguments exclusively in CPU registers (rdi, rsi, rdx, rcx, r8, r9 on x86-64; x0..x5 on AArch64) without libc or dynamic heap allocation. Capsules with > 6 scalar parameters or composite Arena types (Str, Record, Union, Slice, Map, @async pthreads, @infer, @extern) are rejected with CodegenSecurityError on direct ELF64 targets and should be compiled via --target c11 or --target wasm.
+- Both direct machine-code backends pass arguments exclusively in CPU registers (rdi, rsi, rdx, rcx, r8, r9 on x86-64; x0..x5 on AArch64) without libc or dynamic heap allocation. Capsules with &gt; 6 scalar parameters or composite Arena types (Str, Record, Union, Slice, Map, @async pthreads, @infer, @extern) are rejected with CodegenSecurityError on direct ELF64 targets and should be compiled via --target c11 or --target wasm.
 
 - In codegen_aarch64.py, local stack-frame offset addressing uses unscaled 9-bit signed STUR/LDUR ([-256, +255], capping local stack frame allocation to 240 bytes / ~28 SSA slots per function), and _start zero-initializes x0..x5 for standalone exit-code verification rather than parsing argv strings in ARM64 assembly.
 
@@ -392,12 +392,12 @@ Developers deploying compiled AXIOM-0 artifacts in production must account for t
 
 - Static Re-Entrancy of Generated C11 arena_buf & persist_slots_buf:
 
-- In generate_c11_module, the top-level host wrapper ax_invoke_data_ allocates static AX_ALIGN64 uint8_t arena_buf[N] in static BSS so large arenas (e.g., Mem<=1MB) never overflow the host OS thread stack. While @async child threads spawned inside a capsule receive independent per-task stack arenas (ax_spfrm_), concurrent calls to the same top-level ax_invoke_data_ wrapper from multiple external host OS threads are not re-entrant without an external mutex (or invoking ax_node_(ax_ctx_t, ...) directly with caller-provided per-thread ax_arena_t instances).
+- In generate_c11_module, the top-level host wrapper ax_invoke_data_ allocates static AX_ALIGN64 uint8_t arena_buf[N] in static BSS so large arenas (e.g., Mem&lt;=1MB) never overflow the host OS thread stack. While @async child threads spawned inside a capsule receive independent per-task stack arenas (ax_spfrm_), concurrent calls to the same top-level ax_invoke_data_ wrapper from multiple external host OS threads are not re-entrant without an external mutex (or invoking ax_node_(ax_ctx_t, ...) directly with caller-provided per-thread ax_arena_t instances).
 
 - Fixed Host Marshaling Ceilings (ax_struct_out_t, ax_infer_res_t, AX_TX_MAX_WRITES):
 
-- Inside a capsule's Arena, strings, byte buffers, slices, and maps can grow up to the full BUDGET: [Mem<=N] capacity. However, when returning a composite value across the C-to-Python FFI boundary via ax_struct_out_t, output marshaling is capped at 16 flattened int64_t fields (8 key-value pairs for Map), and 511 bytes (char str_buf[512]) for returned Str/Bytes payloads. Similarly, structured @infer C callbacks (ax_infer_res_t) support up to 8 scalar record fields and a 255-byte string field, and a single @async capsule invocation may stage at most AX_TX_MAX_WRITES = 128 persistent slot mutations before trapping with AX_ERR_MEM_BUDGET_EXCEEDED (1004).
+- Inside a capsule's Arena, strings, byte buffers, slices, and maps can grow up to the full BUDGET: [Mem&lt;=N] capacity. However, when returning a composite value across the C-to-Python FFI boundary via ax_struct_out_t, output marshaling is capped at 16 flattened int64_t fields (8 key-value pairs for Map), and 511 bytes (char str_buf[512]) for returned Str/Bytes payloads. Similarly, structured @infer C callbacks (ax_infer_res_t) support up to 8 scalar record fields and a 255-byte string field, and a single @async capsule invocation may stage at most AX_TX_MAX_WRITES = 128 persistent slot mutations before trapping with AX_ERR_MEM_BUDGET_EXCEEDED (1004).
 
 - GPU Kernel (WGSL / CUDA) Numerical Precision & Single-Capsule Entry:
 
-- emit_wgsl_kernel targets standard WebGPU 1.0 hardware without shader-f64 extensions, lowering @tensor floats to 32-bit f32 and @core/@finance integers to 32-bit i32/u32 (CUDA uses full 64-bit double, long long, and unsigned long long). Both GPU backends compile the module's entry @node (prog.nodes[0]) as a self-contained data-parallel kernel without device-side @node -> @node calls or Arena heap types.
+- emit_wgsl_kernel targets standard WebGPU 1.0 hardware without shader-f64 extensions, lowering @tensor floats to 32-bit f32 and @core/@finance integers to 32-bit i32/u32 (CUDA uses full 64-bit double, long long, and unsigned long long). Both GPU backends compile the module's entry @node (prog.nodes[0]) as a self-contained data-parallel kernel without device-side @node -&gt; @node calls or Arena heap types.

@@ -1,14 +1,14 @@
 ---
-title: AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
+title: AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)
 tier: normative
 lang: pt
 source: AGENTS.md
 html: documentacao/agentes/agents/index.html
 ---
 
-# AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
+# AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)
 
-Status: Phases 17-37 `CLOSED_VERIFIED`; Phase 38 `PLANNED`. Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded. Phase 37 (AX-AGENT-MODE) closed by independent peer re-audit R2 on `59123bd4b9cef034b3802cd131a22e59484b53bf` (verdict archived in `docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md`; mandatory AGENTS.md status correction applied in this promotion).
+Status: Phases 17-37 `CLOSED_VERIFIED`; Phase 38 `IN_PROGRESS`. Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded. Phase 37 (AX-AGENT-MODE) closed by independent peer re-audit R2 on `59123bd4b9cef034b3802cd131a22e59484b53bf` (verdict archived in `docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md`; mandatory AGENTS.md status correction applied in this promotion).
 
 - Read `spec/SPEC_v0.9_Semantic_Draft.md` for the normative `Int64`, `UInt*`, `Decimal<0..6>`, `Float32/64`, taint, and error-code (`1001..1021`) semantics.
 

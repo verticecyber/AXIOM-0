@@ -8,7 +8,7 @@ html: documentacao/comece/quickstart/index.html
 
 # 5-Minute Quickstart
 
-Requer Python 3.10 ou mais novo (`requires-python >=3.10` no `pyproject.toml`). O checkout é pinado no commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` para as saídas abaixo reproduzirem exatamente. A suíte dedicada também requer Node.js no PATH. No Windows, ative o venv com `.venv\Scripts\Activate.ps1`.
+A versão atual requer Python 3.11 ou mais novo. O pin histórico abaixo declara Python 3.10 (`requires-python >=3.10` no `pyproject.toml`). O checkout é pinado no commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` para as saídas abaixo reproduzirem exatamente. A suíte dedicada também requer Node.js no PATH. No Windows, ative o venv com `.venv\Scripts\Activate.ps1`.
 
 ```
 git clone https://github.com/verticecyber/AXIOM-0.git

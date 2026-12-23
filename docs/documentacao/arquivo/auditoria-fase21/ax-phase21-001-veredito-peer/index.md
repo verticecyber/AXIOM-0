@@ -38,19 +38,19 @@ VEREDITO FINAL: APROVADA — recomendada `CLOSED_VERIFIED`.
 
 | ID | Veredito | Evidência executada |
 | --- | --- | --- |
-| P0-13 | APROVADA | Folha trocada em profundidade 3 muda hash da raiz e chave de cache; SPAWN e MAP callee swap mudam hash; @cap expandido muda hash |
-| P0-14 | APROVADA | 9 strings distintas ("a b", "ab", "a b", "a\\tb", "a,b", "[x]", "%0 = ADD", "héllo", "hello") → 9 hashes distintos; mesmo programa → mesmo hash |
-| P0-15 | APROVADA | .so plantado com manifesto HMAC forjado não executou (sem marcador, valor correto 42, cold build); manifesto symlink não confiado (rebuild, val 2); dir 0755 pré-criado não vira execução de plant |
-| P0-16 | APROVADA | Sequestro 2 hops: consumidor com #helper/#mid malignos, importado prevaleceu (10→11, não 999010) |
-| P0-17 | APROVADA | Mesmo corpo, @cap expandido → hashes distintos |
-| P1-09 | APROVADA | Decoder: TODOS os prefixos (141) e TODOS os byte-flips (141) de blob válido → ValueError, zero aceites, zero IndexError/struct.error; varint 10.000×0xFF framed → ValueError em 0.000s; AX0x01/AX0x02 e @import #h_<12hex> rejeitados |
-| P1-10 | APROVADA | Raiz do grafo muda com MODEL, FALLBACK e PROMPT do @infer (4 raízes distintas); suíte F21 confirma cap/extern e invalidação de proof-cache |
-| P1-14 | APROVADA | Digests #h3_/#pkg3_/ax3_ de 128 bits publicados, formatos distintos (suíte F21) |
+| P0-13 | APROVADA | Folha trocada em profundidade 3 muda hash da raiz e chave de cache; SPAWN e MAP callee swap mudam hash; `@cap` expandido muda hash |
+| P0-14 | APROVADA | 9 strings distintas (`"a b"`, `"ab"`, `"a b"`, `"a\tb"`, `"a,b"`, `"[x]"`, `"%0 = ADD"`, `"héllo"`, `"hello"`) → 9 hashes distintos; mesmo programa → mesmo hash |
+| P0-15 | APROVADA | `.so` plantado com manifesto HMAC forjado não executou (sem marcador, valor correto 42, cold build); manifesto symlink não confiado (rebuild, val 2); dir 0755 pré-criado não vira execução de plant |
+| P0-16 | APROVADA | Sequestro 2 hops: consumidor com `#helper`/`#mid` malignos, importado prevaleceu (10→11, não 999010) |
+| P0-17 | APROVADA | Mesmo corpo, `@cap` expandido → hashes distintos |
+| P1-09 | APROVADA | Decoder: TODOS os prefixos (141) e TODOS os byte-flips (141) de blob válido → `ValueError`, zero aceites, zero `IndexError`/`struct.error`; varint 10.000×`0xFF` framed → `ValueError` em 0.000s; `AX0x01`/`AX0x02` e `@import #h_<12hex>` rejeitados |
+| P1-10 | APROVADA | Raiz do grafo muda com MODEL, FALLBACK e PROMPT do `@infer` (4 raízes distintas); suíte F21 confirma cap/extern e invalidação de proof-cache |
+| P1-14 | APROVADA | Digests `#h3_`/`#pkg3_`/`ax3_` de 128 bits publicados, formatos distintos (suíte F21) |
 | v5.3 Latency | APROVADA | Latency fora do hash, Calls dentro (suíte F21) |
 | v5.3 Fill | APROVADA | Fill liga contrato completo do hole (suíte F21) |
-| Registry assinado | APROVADA | Signer expirado rejeitado; papel só recorder rejeitado; assinaturas trocadas entre pacotes rejeitadas; revogação/adulteração na suíte F21; modo local sem trust continua funcionando |
-| Paridade nativa | APROVADA | axiom_native.c compila -Wall -Wextra -Werror; suíte phase16 8/8 OK (hash Python×C + transcode) |
-| Ciclo #a↔#b | APROVADA | Hashes terminam, determinísticos; trocar folha do ciclo muda a raiz |
+| Registry assinado | APROVADA | Signer expirado rejeitado; papel só `recorder` rejeitado; assinaturas trocadas entre pacotes rejeitadas; revogação/adulteração na suíte F21; modo local sem trust continua funcionando |
+| Paridade nativa | APROVADA | `axiom_native.c` compila `-Wall -Wextra -Werror`; suíte phase16 8/8 OK (hash Python×C + transcode) |
+| Ciclo `#a↔#b` | APROVADA | Hashes terminam, determinísticos; trocar folha do ciclo muda a raiz |
 
 PoCs do auditor: `pocs_peer.py` (20/20) e `pocs_peer2.py` (6/6) em `~/workspace/axiom0-f21-audit/` (ambiente do auditor; não arquivados neste repo).
 

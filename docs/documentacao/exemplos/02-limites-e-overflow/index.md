@@ -33,7 +33,7 @@ Problema real. Multiplicar quantidades/preços garantindo que o produto não tra
 
 Verificar: `axiom check examples/casos_de_uso/07_multiplicacao_limitada.ax --json` → esperado `PROVED`.
 
-O que a prova garante. 10000 x 10000 cabe folgado no Int64 e o provador confirma OUT <= 100000000 para toda a PRE.
+O que a prova garante. 10000 x 10000 cabe folgado no Int64 e o provador confirma OUT &lt;= 100000000 para toda a PRE.
 
 Pontos da linguagem: `MUL`, `orçamento de overflow`.
 
@@ -125,7 +125,7 @@ Problema real. Soma progressiva (saldo, estoque) em que cada passo nunca pode di
 
 Verificar: `axiom check examples/casos_de_uso/10_soma_acumuladora.ax --json` → esperado `PROVED`.
 
-O que a prova garante. A POST relacional OUT >= acc AND OUT <= acc + x é provada para todos os passos sob a PRE — o invariante vira contrato.
+O que a prova garante. A POST relacional OUT &gt;= acc AND OUT &lt;= acc + x é provada para todos os passos sob a PRE — o invariante vira contrato.
 
 Pontos da linguagem: `ADD acumulador`, `POST relacional`.
 
@@ -155,7 +155,7 @@ Problema real. Distinguir 'dividiu e deu 0' de 'não pôde dividir' sem exceçõ
 
 Verificar: `axiom check examples/casos_de_uso/11_divisao_com_sentinela.ax --json` → esperado `PROVED`.
 
-O que a prova garante. Com d == 0 o GUARD sai pelo canal de rejeição com val=-1 (não é um retorno comum); com d >= 1 o quociente é provado em [0,n]. O TEST só cobre o caminho normal — o caminho de rejeição aparece na execução/manual.
+O que a prova garante. Com d == 0 o GUARD sai pelo canal de rejeição com val=-1 (não é um retorno comum); com d &gt;= 1 o quociente é provado em [0,n]. O TEST só cobre o caminho normal — o caminho de rejeição aparece na execução/manual.
 
 Pontos da linguagem: `GUARD como rejeição`, `canal de erro tipado`.
 

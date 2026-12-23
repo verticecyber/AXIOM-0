@@ -22,7 +22,7 @@ VEREDITO FINAL: REPROVADA — `REJECTED_WITH_BLOCKERS`. Não recomendada `CLOSED
 
 - Fuzz próprio (semente 20261214, 5.000 vetores, metade `check`, metade `build` x86_64, ASan/UBSan): 0 falhas.
 
-## Bloqueio 1 — P0-01: INTERVAL_VERIFIED vácuo (zero obrigações)
+## Bloqueio 1 — P0-01: `INTERVAL_VERIFIED` vácuo (zero obrigações)
 
 Programa sem `SPEC:`, com `SPEC:` vazio, só com `PRE:` ou só com `TEST:` recebia `INTERVAL_VERIFIED` rc=0 sem nada decidido (o Python rejeita o mesmo programa). PoC do auditor:
 
@@ -54,15 +54,15 @@ A matriz normativa declara `@edge @stochastic @tensor @async @multitheory → rc
 | --- | --- | --- |
 | P0-01 | REPROVADA | Bloqueio 1; restante do grupo correto |
 | P0-02 | APROVADA | Truncamento em todos os 194 comprimentos limpo; header estrito; 8 vs 9 cláusulas exato; linha 4096/4097 exato |
-| P0-07 | APROVADA | Transcode >64KB dinâmico; 128 GUARDs falha limpa; multi-node rc=2 nos alvos single-node; cadeia de 16 nós builda (check rejeita POST via CALL, fail-closed) |
+| P0-07 | APROVADA | Transcode &gt;64KB dinâmico; 128 GUARDs falha limpa; multi-node rc=2 nos alvos single-node; cadeia de 16 nós builda (check rejeita POST via CALL, fail-closed) |
 | P1-03 | APROVADA | Fronteiras Int64 exatas ±1, hex idem, Decimal escalado na fronteira, nunca clamp |
-| P1-07 | APROVADA | NUL/overlong/surrogate/UTF-8 truncado/0xFE/0xFF rc=1; >256KiB rc=1 |
-| P1-08 | APROVADA | Nomes com }/"/;/espaço rc=1; ; em string é dado |
+| P1-07 | APROVADA | NUL/overlong/surrogate/UTF-8 truncado/0xFE/0xFF rc=1; &gt;256KiB rc=1 |
+| P1-08 | APROVADA | Nomes com `}`/`"`/`;`/espaço rc=1; `;` em string é dado |
 | P1-13 | APROVADA | Gate rc=2 em decls/caps/calls efetivos; Python C11 sem handler = 1007 |
-| P2-03 | APROVADA | -O1/-O2 -Werror limpos sem -Wno-* |
+| P2-03 | APROVADA | `-O1`/`-O2 -Werror` limpos sem `-Wno-*` |
 | P2-04 | APROVADA | Multi-node rc=2; overflow AArch64 inalcançável sob limites, declarado |
-| P2-07 | REPROVADA | Bloqueio 2 (profiles); demais itens do gate conferidos linha a linha (27 opcodes rc=2, tipos rc=2 — Map<…> sai rc=1 sintático, divergência menor registrada —, tier, params/args, opcode desconhecido rc=1) |
-| RT-03 | APROVADA | Saturação __int128 sem UB nos PoCs extremos |
+| P2-07 | REPROVADA | Bloqueio 2 (profiles); demais itens do gate conferidos linha a linha (27 opcodes rc=2, tipos rc=2 — `Map<…>` sai rc=1 sintático, divergência menor registrada —, tier, params/args, opcode desconhecido rc=1) |
+| RT-03 | APROVADA | Saturação `__int128` sem UB nos PoCs extremos |
 | RT-04 | APROVADA | Idem P2-03 |
 | RT-05 | APROVADA | Ciclo auto/mútuo rc=2; fuzz sem crash |
 

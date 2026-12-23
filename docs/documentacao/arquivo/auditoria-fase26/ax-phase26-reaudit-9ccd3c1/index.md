@@ -26,10 +26,10 @@ Reprodução, sem invocar solver:
 
 | Chamada | Resultado observado |
 | --- | --- |
-| formal_verdict(attest_smt_proof("fabricated", 1)) | PROVED |
-| formal_equiv_verdict(SmtEvidence("no-solver", 9)) | EQUIV_PROVED |
-| derived_formal_status(APPLIED_PROVED, VerdictStatus.PROVED) | APPLIED_PROVED |
-| derived_formal_status(APPLIED_PROVED, "PROVED") | APPLIED_PROVED |
+| `formal_verdict(attest_smt_proof("fabricated", 1))` | `PROVED` |
+| `formal_equiv_verdict(SmtEvidence("no-solver", 9))` | `EQUIV_PROVED` |
+| `derived_formal_status(APPLIED_PROVED, VerdictStatus.PROVED)` | `APPLIED_PROVED` |
+| `derived_formal_status(APPLIED_PROVED, "PROVED")` | `APPLIED_PROVED` |
 
 O teste `test_central_factory_gates_formal_births` confirma esse comportamento como sucesso: ele espera que `attest_smt_proof("z3", 1)` produza `PROVED`. Portanto, o teste não demonstra proveniência real de SMT.
 
@@ -52,7 +52,7 @@ A função executou e retornou `PROVED`; o coletor retornou `collector_sites []`
 
 Correção mínima: fazer o gate reconhecer posições de emissão de membros formais e reprovar novos callsites não autorizados, mantendo comparações legítimas permitidas. Travar a contraprova acima como teste.
 
-### BF26-R7-03 — caminho de graph retorna APPLIED_PROVED sem base
+### BF26-R7-03 — caminho de graph retorna `APPLIED_PROVED` sem base
 
 Em `axiomc/graph_workspace.py:386-391`, `AxiomGraphWorkspace._applied_status(None)` retorna diretamente `VerdictStatus.APPLIED_PROVED`. A chamada direta foi executada e produziu esse valor sem resultado de verificação. Isso contorna `derived_formal_status` e a alegada exigência de base formal.
 
@@ -76,13 +76,13 @@ Correção mínima: gerar a produção `tier` a partir de `DeclaredTier` e testa
 
 | Verificação executada | Resultado |
 | --- | --- |
-| Suíte F26: .venv/bin/python -m unittest tests.adversarial.test_phase26_tier_fidelity_suite | 33 testes, OK |
-| Suíte completa: .venv/bin/python -m unittest discover -s tests | 346 testes, OK; 1 skip |
-| F24 + F26 com -W error::ResourceWarning | 47 testes, OK; zero warnings |
-| Skip isolado: test_playground_detector_generic_and_executable | skip confirmado: node unavailable: detector validated statically |
-| C: cópias de axiom_native.c comparadas e compiladas com gcc -std=c11 -Wall -Wextra -Werror -c | cópias idênticas; compilação limpa |
+| Suíte F26: `.venv/bin/python -m unittest tests.adversarial.test_phase26_tier_fidelity_suite` | 33 testes, OK |
+| Suíte completa: `.venv/bin/python -m unittest discover -s tests` | 346 testes, OK; 1 skip |
+| F24 + F26 com `-W error::ResourceWarning` | 47 testes, OK; zero warnings |
+| Skip isolado: `test_playground_detector_generic_and_executable` | skip confirmado: `node unavailable: detector validated statically` |
+| C: cópias de `axiom_native.c` comparadas e compiladas com `gcc -std=c11 -Wall -Wextra -Werror -c` | cópias idênticas; compilação limpa |
 | Gate de docs/igualdade byte a byte incluído na suíte F26 | passou |
-| Estado do Git | main...origin/main, sem alterações |
+| Estado do Git | `main...origin/main`, sem alterações |
 
 O resultado verde das suítes não cobre as contraprovas acima: a própria suíte aceita evidência SMT fabricada, e o coletor não vê a emissão direta por enum.
 

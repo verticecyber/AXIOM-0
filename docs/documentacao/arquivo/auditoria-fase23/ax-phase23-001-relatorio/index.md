@@ -1,12 +1,12 @@
 ---
-title: Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — READY_FOR_REAUDIT
+title: Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — `READY_FOR_REAUDIT`
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase23/AX-PHASE23-001_RELATORIO.md
 html: documentacao/arquivo/auditoria-fase23/ax-phase23-001-relatorio/index.html
 ---
 
-# Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — READY_FOR_REAUDIT
+# Relatório Técnico — Fase 23 (AX-BACKEND-PARITY) — `READY_FOR_REAUDIT`
 
 Baseline: `2020de7` (Fase 22 `CLOSED_VERIFIED`), sobre `71eab72`. Status final: `READY_FOR_REAUDIT` — não promovido. Promoção somente após validação por outro modelo (`PROMPT_VALIDACAO_F23.md`). Design: `AX-PHASE23-000_DESIGN.md`. Ambiente: WSL/ext4, `.venv` do repo, z3 4.13.4, cryptography 44.0.0.
 
@@ -14,19 +14,19 @@ Baseline: `2020de7` (Fase 22 `CLOSED_VERIFIED`), sobre `71eab72`. Status final: 
 
 | ID | Correção | Evidência |
 | --- | --- | --- |
-| P0-18 | Guards de overflow Int64 em codegen_wasm (ADD/SUB/MUL de instrução e de expressão, DADD/DSUB): trap (1,1005) idêntico ao C11; DIV já guardava INT64_MIN/-1 | Matriz test_P0_18 verde; suíte F23 tabela de extremos |
-| P0-19 | AArch64: slots SP-relativos unsigned scale12 (sem wrap simm9, sem cap de frame 240), frame dimensionado aos slots, guardas >8 params/args | Matriz test_P0_19 verde (40 registradores sem STUR +248); suíte Fase 16 verde |
-| P0-20 | WGSL: tipos 64-bit (i64/u64/f64, nada de array<i32> p/ Int64), ax_fuel sempre declarado; CUDA idem no fuel | Matriz test_P0_20 verde; suíte Fase 16 GPU verde |
-| P1-16 | Aridade estrita: invoke_node/invoke_node_structured (cache) e WasmVM.invoke validam a contagem exata de escalares (Union/Enum = 2 slots) com ValueError antes de executar; x86_64 rejeita >6 params/args em qualquer nó; parse de argv com detecção de overflow → trap 1005 (nunca wrap) | Suíte F23 test_arity_contract_all_backends; suítes F6/F8 verdes após correção da fórmula Union |
-| P1-19 | DDIV/DMUL x86_64 exatos em 128 bits (mul/div unsigned em magnitudes + range-check); DMUL Wasm exato via mul128 em limbs + divisão pela escala | Suíte F23: DMUL fronteiras INT64_MAX×101→trap, INT64_MIN×100→valor, conferidos nas 3 vias executáveis |
-| P2-08 | AxiomWasmVM: DIV_U/REM_S/REM_U/SHR_S/comparações unsigned implementados; traps de divisão (1006/1005) e step budget (1013) convertidos em resultado tipado via WasmTrapError.err_code; branches x86 já eram rel32 | Suíte F23 (extremos nos dois sentidos de sinal/shift) + suíte Fase 14 verde |
-| Oráculo | axiomc/semantic_oracle.py novo: interpretador independente da Spec (só compartilha parser/AST), traps idênticos ao runtime, fuel por CALL + profundidade ≤64, LOOP com fuel | fuel_accumulator: 55 em n=10, trap 1013 em n=60 — igual aos backends |
+| P0-18 | Guards de overflow Int64 em `codegen_wasm` (ADD/SUB/MUL de instrução e de expressão, DADD/DSUB): trap `(1,1005)` idêntico ao C11; DIV já guardava `INT64_MIN/-1` | Matriz `test_P0_18` verde; suíte F23 tabela de extremos |
+| P0-19 | AArch64: slots SP-relativos unsigned scale12 (sem wrap simm9, sem cap de frame 240), frame dimensionado aos slots, guardas &gt;8 params/args | Matriz `test_P0_19` verde (40 registradores sem `STUR +248`); suíte Fase 16 verde |
+| P0-20 | WGSL: tipos 64-bit (`i64`/`u64`/`f64`, nada de `array<i32>` p/ Int64), `ax_fuel` sempre declarado; CUDA idem no fuel | Matriz `test_P0_20` verde; suíte Fase 16 GPU verde |
+| P1-16 | Aridade estrita: `invoke_node`/`invoke_node_structured` (cache) e `WasmVM.invoke` validam a contagem exata de escalares (Union/Enum = 2 slots) com `ValueError` antes de executar; x86_64 rejeita &gt;6 params/args em qualquer nó; parse de argv com detecção de overflow → trap 1005 (nunca wrap) | Suíte F23 `test_arity_contract_all_backends`; suítes F6/F8 verdes após correção da fórmula Union |
+| P1-19 | DDIV/DMUL x86_64 exatos em 128 bits (`mul`/`div` unsigned em magnitudes + range-check); DMUL Wasm exato via `mul128` em limbs + divisão pela escala | Suíte F23: DMUL fronteiras `INT64_MAX×101`→trap, `INT64_MIN×100`→valor, conferidos nas 3 vias executáveis |
+| P2-08 | `AxiomWasmVM`: `DIV_U`/`REM_S`/`REM_U`/`SHR_S`/comparações unsigned implementados; traps de divisão (1006/1005) e step budget (1013) convertidos em resultado tipado via `WasmTrapError.err_code`; branches x86 já eram rel32 | Suíte F23 (extremos nos dois sentidos de sinal/shift) + suíte Fase 14 verde |
+| Oráculo | `axiomc/semantic_oracle.py` novo: interpretador independente da Spec (só compartilha parser/AST), traps idênticos ao runtime, fuel por CALL + profundidade ≤64, LOOP com fuel | `fuel_accumulator`: 55 em n=10, trap 1013 em n=60 — igual aos backends |
 
 ## 2. Fuzz diferencial 4-vias
 
 `tests/adversarial/test_phase23_backend_parity_suite.py`:
 
-- Tabela de extremos:cross de pool de 12 valores fronteira (`0, ±1, ±2, ±100, ±2^31, 3037000499, INT64_MAX, INT64_MIN`) para ADD/SUB/MUL/DIV/EQ/LT/GT/BAND/BOR/BXOR/SHL/SHR (144 pares/op), BNOT unitário e DADD/DSUB/DMUL/DDIV em `Decimal<2>` (pool escalada) — >1.700 casos.
+- Tabela de extremos:cross de pool de 12 valores fronteira (`0, ±1, ±2, ±100, ±2^31, 3037000499, INT64_MAX, INT64_MIN`) para ADD/SUB/MUL/DIV/EQ/LT/GT/BAND/BOR/BXOR/SHL/SHR (144 pares/op), BNOT unitário e DADD/DSUB/DMUL/DDIV em `Decimal<2>` (pool escalada) — &gt;1.700 casos.
 
 - Gerados: 2.000 programas/nós com corpos de 1–5 instruções (aritmética + DIV guardado), PRE limitado p/ SMT, operandos de runtime sorteados entre pequenos e extremos.
 

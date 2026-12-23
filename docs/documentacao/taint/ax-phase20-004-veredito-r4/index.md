@@ -10,33 +10,33 @@ html: documentacao/taint/ax-phase20-004-veredito-r4/index.html
 
 Arquivado em 2026-12-13 a partir do veredito externo colado por JUAN (auditoria executada no clone público, na máquina dele). Este é o veredito que fecha a Fase 20: o executor não fecha a própria fase; o fechamento `CLOSED_VERIFIED` decorre desta re-auditoria externa sobre o commit `c89b6b7`. Relatório do executor: `AX-PHASE20-004_RELATORIO.md`. Prompt executado: `PROMPT_REAUDITORIA_F20_R4.md`.
 
-VEREDITO: APROVADA (elegível a CLOSED_VERIFIED; Fase 21 liberada, com ressalva operacional única de latência < 5.0ms em WSL /mnt/c no test_phase3_suite.test_03).
+VEREDITO: APROVADA (elegível a CLOSED_VERIFIED; Fase 21 liberada, com ressalva operacional única de latência &lt; 5.0ms em WSL /mnt/c no test_phase3_suite.test_03).
 
-Base auditada: commit c89b6b7 (HEAD -> main, origin/main) | z3 = 4.13.4 | cryptography = 44.0.0.
+Base auditada: commit c89b6b7 (HEAD -&gt; main, origin/main) | z3 = 4.13.4 | cryptography = 44.0.0.
 
 ## 1. Reexecução dos 3 Bypasses da Rodada 3 (Todos Fechados)
 
-- R3-01 (GATE Record com </>): REJEITADO (VIOLATED: GATE predicate 'amount > -9999999999999999 AND amount < 9999999999999999' declassifies an interval wider than policy max_declassify_width 1000000).
+- R3-01 (GATE Record com &lt;/&gt;): REJEITADO (VIOLATED: GATE predicate 'amount &gt; -9999999999999999 AND amount &lt; 9999999999999999' declassifies an interval wider than policy max_declassify_width 1000000).
 
-- R3-02 (GATE Record com limites simbólicos a..b): REJEITADO (VIOLATED: GATE predicate 'amount >= a AND amount <= b' declassifies an interval wider than policy max_declassify_width 1000000).
+- R3-02 (GATE Record com limites simbólicos a..b): REJEITADO (VIOLATED: GATE predicate 'amount &gt;= a AND amount &lt;= b' declassifies an interval wider than policy max_declassify_width 1000000).
 
-- R3-03 (MAP/PAR_MAP/FILTER/FOLD com callee Origin:Model, Conf>=0.99 + slice External, GATE sem Conf): REJEITADO nos 4 opcodes (VIOLATED: GATE on Origin:Model data requires a Conf>= atom).
+- R3-03 (MAP/PAR_MAP/FILTER/FOLD com callee Origin:Model, Conf&gt;=0.99 + slice External, GATE sem Conf): REJEITADO nos 4 opcodes (VIOLATED: GATE on Origin:Model data requires a Conf&gt;= atom).
 
 ## 2. Variantes e Ataques Além do Roteiro (0 Bypasses Encontrados)
 
 Record:
 
-- Limites invertidos (0 <= amount AND 10000000 >= amount): REJEITADO (max_declassify_width 1000000).
+- Limites invertidos (0 &lt;= amount AND 10000000 &gt;= amount): REJEITADO (max_declassify_width 1000000).
 
 - Um campo limitado + outro numérico tainted sem bound (b): REJEITADO (does not bound tainted field 'b').
 
 - Campo Str projetado para CALL após GATE numérico: REJEITADO (Unverified data '%1' (Origin:External(field:vendor)) flows directly into effectful CALL).
 
-- Campo Origin:Model atrás de campo External sem Conf: REJEITADO (requires a Conf>= atom).
+- Campo Origin:Model atrás de campo External sem Conf: REJEITADO (requires a Conf&gt;= atom).
 
-- Intervalo simbólico parcial (amount >= a AND amount <= 100): REJEITADO (wider than policy max_declassify_width 1000000).
+- Intervalo simbólico parcial (amount &gt;= a AND amount &lt;= 100): REJEITADO (wider than policy max_declassify_width 1000000).
 
-- Intervalo simbólico provado sob PRE: a >= 0 AND b <= 100: ACEITO (0 errs).
+- Intervalo simbólico provado sob PRE: a &gt;= 0 AND b &lt;= 100: ACEITO (0 errs).
 
 - Fronteira do default novo: 1_000_000 ACEITO (0 errs); 1_000_001 REJEITADO; 1_000_001 com policy explícita max_declassify_width: 2_000_000_000 ACEITO.
 
@@ -44,7 +44,7 @@ Record:
 
 Ordem superior:
 
-- Cadeia MAP -> FILTER -> FOLD com Conf >= 0.80 < 0.99: REJEITADO (below the required confidence floor 0.99).
+- Cadeia MAP -&gt; FILTER -&gt; FOLD com Conf &gt;= 0.80 &lt; 0.99: REJEITADO (below the required confidence floor 0.99).
 
 - Union via FOLD usado em ADD sem MATCH: REJEITADO (ABSTENTION_CHECK).
 

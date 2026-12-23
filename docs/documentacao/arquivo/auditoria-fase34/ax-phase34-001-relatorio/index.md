@@ -10,7 +10,7 @@ html: documentacao/arquivo/auditoria-fase34/ax-phase34-001-relatorio/index.html
 
 Base: Fases 26–33 `CLOSED_VERIFIED` (F33 aprovada na reauditoria peer R2 sobre `4c30ed3b29c379fe2e4a260eaf70d7a9e136939d`, promoção em `aad5386`) Estado: Fase 34 `CLOSED_VERIFIED` por reauditoria peer independente R1 do HEAD `5c2fda961913719a1f7f291a340bd925374d3794` (veredito: `AX-PHASE34-002_VEREDITO_PEER_R1.md`); Fase 35 PLANNED. Escopo: aberto por decisão do dono em 2026-12-20, fechando o limite declarado da Fase 33 (par TLS em threads na mesma máquina). Sem novos opcodes.
 
-## Escopo entregue (axiomc/negotiation_mp.py, CLI axiom negotiate)
+## Escopo entregue (`axiomc/negotiation_mp.py`, CLI `axiom negotiate`)
 
 - Dois processos separados: o arquiteto roda como servidor (`--role server`, anuncia a porta em linha JSON quando `--port 0`) e o worker como cliente (`--role client`), falando mTLS TCP real com PKI do operador (cert/key/CA por arquivo; certificado do peer pinado por arquivo). Cada ponta cunha o `MtlsBinding` via `verify_peer_binding` (fingerprint → DID esperado) antes de qualquer frame; pin divergente falha nas duas pontas.
 

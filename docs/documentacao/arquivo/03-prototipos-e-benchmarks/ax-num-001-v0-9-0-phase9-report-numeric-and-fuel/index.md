@@ -1,12 +1,12 @@
 ---
-title: AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounded Loops (BUDGET: [Steps<=N]) (AXIOM-0 v0.9.0)
+title: AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (`@systems`/`@tensor`/`@finance`) & Fuel-Bounded Loops (`BUDGET: [Steps<=N]`) (AXIOM-0 v0.9.0)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-NUM-001_v0.9.0_Phase9_Report_Numeric_and_Fuel.md
 html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-num-001-v0-9-0-phase9-report-numeric-and-fuel/index.html
 ---
 
-# AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (@systems/@tensor/@finance) & Fuel-Bounded Loops (BUDGET: [Steps<=N]) (AXIOM-0 v0.9.0)
+# AX-NUM-001: Phase 9 Completion Report — Multi-Theory Numeric Domains (`@systems`/`@tensor`/`@finance`) & Fuel-Bounded Loops (`BUDGET: [Steps<=N]`) (AXIOM-0 v0.9.0)
 
 Audit Metadata * Artifact ID: AX-NUM-001 * Version: v0.9.0 (Phase 9 Complete) * Date: 2026-12-11 * Status: VALIDATED — 60/60 Automated Tests Passing in 42.521s (0 Warnings, 0 ASan/UBSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.4), `AX-PLAN-001` (v2.3), `AX-FFI-001` (v0.8.0), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-NUM-001A_v0.9.0_AXIOM0_Monorepo.zip` (80 files, 178969 bytes) * Drive-as-Git Plaintext Snapshot: `AX-NUM-001B_v0.9.0_Source_Snapshot_Plaintext.md` (616801 bytes) * Validation Environment: Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm`), NumPy 1.26.3, SciPy 1.12.0, SymPy
 
@@ -14,12 +14,12 @@ Audit Metadata * Artifact ID: AX-NUM-001 * Version: v0.9.0 (Phase 9 Complete) * 
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
 | --- | --- | --- |
-| Strict Profile Isolation & Scoped GBNF | ast_nodes.py, lexer_parser.py, ir.py (0xE040..0xE050), static_analyzer.py, gbnf_gen.py | Keeps @core frozen and isolates @systems, @tensor, and @finance types/opcodes statically (PROFILE_ISOLATION_CHECK). Scoped GBNF exposes only active-profile opcodes and unlocks LOOP/self-recursion only when BUDGET: [Steps<=N] is declared. Lossless L0/L2 round-trip preserving exact Merkle hash. |
-| @systems (QF_BV Bit-Vectors & Bytes) | axiomc/multi_theory.py (_BVSystem, verify_systems_qfbv), runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py | Exact bit-blasted QF_BV solver over UInt8/UInt32/UInt64 + Bytes arena buffers (BAND, BOR, BXOR, BNOT, SHL, SHR), executable (set-logic QF_BV) export, static BITVECTOR_SHIFT_CHECK (0 <= k < bitwidth), and exact bit-level WITNESS on buggy bitmasks. |
-| @tensor (Directed-Rounding IEEE-754 Intervals) | axiomc/multi_theory.py (Interval, verify_tensor_intervals), codegen_c.py, codegen_wasm.py, wasm_vm.py | Directed-rounding (nextafter) interval arithmetic with 32-box branch-and-bound subdivision proving absence of NaN, Inf, and FDIV crossing 0.0; fail-closed on unbounded inputs; emits (set-logic QF_NRA) and native IEEE-754 double / Wasm 1.0 f64 (0x44, 0x61..0x66, 0x99..0xA5, 0xBD/0xBF) with runtime AX_ERR_FLOAT_NONFINITE (1014). |
-| @finance (Exact Fixed-Point Decimal<S>) | axiomc/multi_theory.py, smt_verifier.py, runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py | Exact scaled integer representation (Decimal default scale 4, Decimal<0..6>) with DADD/DSUB/DMUL/DDIV, Euclidean scaled-division axioms in QF_LIA, 128-bit overflow-checked C11 helpers (ax_dec_mul_i64/ax_dec_div_i64), zero penny drift (0.10 + 0.20 == 0.30 exact). |
-| Fuel-Bounded LOOP & Recursion (Steps<=N) | static_analyzer.py, smt_verifier.py, runtime/axiom_rt.h, codegen_c.py, codegen_wasm.py, wasm_vm.py, telemetry.py | LOOP [v: init] WHILE (cond) STEP [v: next] YIELD expr and self-recursion statically require BUDGET: [Steps<=N]. Verified via inductive INV: (base + step + exit) or exact bounded symbolic unrolling catching fuel exhaustion with WITNESS:. Runtime tracks steps=X/N in !AXIOM-TELEMETRY and traps deterministically with AX_ERR_FUEL_EXHAUSTED (1013). |
-| Alpha-Equiv Merkle Cache Hash Aliasing | codegen_c.py, merkle_cache.py | Added canonical hash-addressed C11 entrypoints (ax_invoke_ext_h_<hash12>) so alpha-equivalent capsules with distinct names share the same O(1) compiled .so binary cleanly. |
+| Strict Profile Isolation & Scoped GBNF | `ast_nodes.py`, `lexer_parser.py`, `ir.py` (`0xE040`..`0xE050`), `static_analyzer.py`, `gbnf_gen.py` | Keeps `@core` frozen and isolates `@systems`, `@tensor`, and `@finance` types/opcodes statically (`PROFILE_ISOLATION_CHECK`). Scoped GBNF exposes only active-profile opcodes and unlocks `LOOP`/self-recursion only when `BUDGET: [Steps<=N]` is declared. Lossless L0/L2 round-trip preserving exact Merkle hash. |
+| `@systems` (`QF_BV` Bit-Vectors & `Bytes`) | `axiomc/multi_theory.py` (`_BVSystem`, `verify_systems_qfbv`), `runtime/axiom_rt.h`, `codegen_c.py`, `codegen_wasm.py` | Exact bit-blasted `QF_BV` solver over `UInt8`/`UInt32`/`UInt64` + `Bytes` arena buffers (`BAND`, `BOR`, `BXOR`, `BNOT`, `SHL`, `SHR`), executable `(set-logic QF_BV)` export, static `BITVECTOR_SHIFT_CHECK` (`0 <= k < bitwidth`), and exact bit-level `WITNESS` on buggy bitmasks. |
+| `@tensor` (Directed-Rounding IEEE-754 Intervals) | `axiomc/multi_theory.py` (`Interval`, `verify_tensor_intervals`), `codegen_c.py`, `codegen_wasm.py`, `wasm_vm.py` | Directed-rounding (`nextafter`) interval arithmetic with 32-box branch-and-bound subdivision proving absence of `NaN`, `Inf`, and `FDIV` crossing `0.0`; fail-closed on unbounded inputs; emits `(set-logic QF_NRA)` and native IEEE-754 `double` / Wasm 1.0 `f64` (`0x44`, `0x61`..`0x66`, `0x99`..`0xA5`, `0xBD`/`0xBF`) with runtime `AX_ERR_FLOAT_NONFINITE` (1014). |
+| `@finance` (Exact Fixed-Point `Decimal<S>`) | `axiomc/multi_theory.py`, `smt_verifier.py`, `runtime/axiom_rt.h`, `codegen_c.py`, `codegen_wasm.py` | Exact scaled integer representation (`Decimal` default scale 4, `Decimal<0..6>`) with `DADD`/`DSUB`/`DMUL`/`DDIV`, Euclidean scaled-division axioms in `QF_LIA`, 128-bit overflow-checked C11 helpers (`ax_dec_mul_i64`/`ax_dec_div_i64`), zero penny drift (`0.10 + 0.20 == 0.30` exact). |
+| Fuel-Bounded `LOOP` & Recursion (`Steps<=N`) | `static_analyzer.py`, `smt_verifier.py`, `runtime/axiom_rt.h`, `codegen_c.py`, `codegen_wasm.py`, `wasm_vm.py`, `telemetry.py` | `LOOP [v: init] WHILE (cond) STEP [v: next] YIELD expr` and self-recursion statically require `BUDGET: [Steps<=N]`. Verified via inductive `INV:` (base + step + exit) or exact bounded symbolic unrolling catching fuel exhaustion with `WITNESS:`. Runtime tracks `steps=X/N` in `!AXIOM-TELEMETRY` and traps deterministically with `AX_ERR_FUEL_EXHAUSTED` (1013). |
+| Alpha-Equiv Merkle Cache Hash Aliasing | `codegen_c.py`, `merkle_cache.py` | Added canonical hash-addressed C11 entrypoints (`ax_invoke_ext_h_<hash12>`) so alpha-equivalent capsules with distinct names share the same O(1) compiled `.so` binary cleanly. |
 
 ## 2. Phase 9 Multi-Theory Showcase (Bit-for-Bit C11 Native === WebAssembly 1.0)
 
@@ -227,7 +227,7 @@ Ran 60 tests in 42.521s
 OK
 ```
 
-## 4. Complete v0.9.0 Monorepo Inventory (80 Files, 100% English)
+## 4. Complete `v0.9.0` Monorepo Inventory (80 Files, 100% English)
 
 - `.github/workflows/ci.yml`
 

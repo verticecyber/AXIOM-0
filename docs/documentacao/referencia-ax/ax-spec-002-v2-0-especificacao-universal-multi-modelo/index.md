@@ -32,9 +32,9 @@ Para ser universal sem sacrificar performance, a AXIOM-0 define três projeçõe
 
 | Camada | Nome | Formato Base | Quem Usa e Por Quê |
 | --- | --- | --- | --- |
-| L0 | Canonical Binary Graph (CBG) | Grafo binário determinístico (Merkle-DAG) | Runtimes, Verificadores Formais e Armazenamento. Gera os hashes semânticos universais (#h_...) idênticos em qualquer máquina ou agente. |
-| L1 | Universal Token Stream (UTS) | ASCII Puro Alinhado a BPE (LL(1) Flat Prefix) | Qualquer LLM / SLM existente hoje. Usa apenas sequências curtas de caracteres ASCII que já são tokens únicos universais em 99% dos tokenizadores BPE modernos (@, #, ?, %, =, [, ], palavras inglesas curtas em CAPS). Zero escape, zero indentação. |
-| L2 | Neural Latent / Native Token Binding | Vocabulário Estendido Opcional (<AX_CAP>, <AX_GUARD>) | Modelos AI-Native Futuros / Fine-Tuned. Mapeamento 1-para-1 direto dos opcodes de L1 para embeddings dedicados, comprimindo o stream em ~70% mantendo total compatibilidade retroativa com L1. |
+| L0 | Canonical Binary Graph (CBG) | Grafo binário determinístico (Merkle-DAG) | Runtimes, Verificadores Formais e Armazenamento. Gera os hashes semânticos universais (`#h_...`) idênticos em qualquer máquina ou agente. |
+| L1 | Universal Token Stream (UTS) | ASCII Puro Alinhado a BPE (`LL(1)` Flat Prefix) | Qualquer LLM / SLM existente hoje. Usa apenas sequências curtas de caracteres ASCII que já são tokens únicos universais em 99% dos tokenizadores BPE modernos (`@`, `#`, `?`, `%`, `=`, `[`, `]`, palavras inglesas curtas em CAPS). Zero escape, zero indentação. |
+| L2 | Neural Latent / Native Token Binding | Vocabulário Estendido Opcional (`<AX_CAP>`, `<AX_GUARD>`) | Modelos AI-Native Futuros / Fine-Tuned. Mapeamento 1-para-1 direto dos opcodes de L1 para embeddings dedicados, comprimindo o stream em ~70% mantendo total compatibilidade retroativa com L1. |
 
 ### Regra de Ouro da Tokenização Universal (Design BPE-Aligned em L1)
 
@@ -143,11 +143,11 @@ Por que essa gramática é universal? * Lookahead = 1 token: Basta ler a primeir
 
 ## 4. Novos Elementos para Operação Nativa Multi-Modelo
 
-### 4.1. Cabeçalho Zero-Shot Autoexplicativo (Self-Bootstrapping Primer)
+### 4.1. Cabeçalho Zero-Shot Autoexplicativo (`Self-Bootstrapping Primer`)
 
 Como garantir que um modelo que nunca viu AXIOM-0 no pré-treinamento consiga programá-la imediatamente com perfeição? * A linguagem inclui um Micro-Cabeçalho Canônico de 180 tokens (`!AXIOM-PRIMER`) que define toda a semântica operacional por axiomas diretos. Quando injetado no início de uma sessão com qualquer LLM desconhecido, ele funciona como um bootloader cognitivo completo, eliminando alucinações de sintaxe.
 
-### 4.2. Nós Cognitivos Agnósticos de Modelo (@infer)
+### 4.2. Nós Cognitivos Agnósticos de Modelo (`@infer`)
 
 Em uma linguagem verdadeiramente AI-Native, a própria inferência neural é uma instrução nativa de CPU/Runtime, mas nunca uma caixa-preta desgovernada: * Seletor Semântico de Modelo (`MODEL:`): Não amarra o código a um fornecedor específico (ex: não usa `"gpt-x"` ou `"gemini-y"` fixo). Declara requisitos de capacidade: `Tier(FastReasoning) & MaxCost($0.001) & Modality(Text,Vision)`.Qualquer modelo disponível no ambiente que cumpra o perfil pode assumir o nó. * Fronteira de Sanitização Automática (`@gate`): Nenhum dado vindo de `@infer` pode entrar em um `@node` determinístico financeiro, de segurança ou de escrita em banco sem passar pela instrução `GATE`, que valida invariantes determinísticas (`VERIFY`) e rebaixa/promove a tag epistêmica `Origin:Model -> Origin:Verified`. * Degradação Graciosa Obrigatória (`FALLBACK:`): Todo nó `@infer` é obrigado pela gramática a declarar o que acontece se o modelo estocástico falhar na verificação ou estourar latência (`Retry(max:2) -> DeterministicDefault(Err.LowConfidence)`).
 
@@ -163,7 +163,7 @@ Em uma linguagem verdadeiramente AI-Native, a própria inferência neural é uma
   FALLBACK: Retry(1, Temp:0.0) => Return(Err.NeedsHumanReview)
 ```
 
-### 4.3. Protocolo de Enxame Multi-Modelo (Swarm Handshake via ?hole)
+### 4.3. Protocolo de Enxame Multi-Modelo (`Swarm Handshake via ?hole`)
 
 A primitiva `?hole` deixa de ser apenas um rascunho interno e passa a ser o Protocolo Universal de Delegação entre Modelos Diferentes:
 
@@ -175,11 +175,11 @@ A primitiva `?hole` deixa de ser apenas um rascunho interno e passa a ser o Prot
 
 - Confiança Zero entre Modelos: O Modelo Arquiteto não precisa confiar no modelo menor que preencheu o `?hole`. Se o verificador aceitou o `@fill`, está provado que o modelo menor obedeceu às capacidades (`CAPS`), ao orçamento (`BUDGET`) e às invariantes (`SPEC`).
 
-### 4.4. Perfis de Capacidade Progressiva (Capability Profiles)
+### 4.4. Perfis de Capacidade Progressiva (`Capability Profiles`)
 
 Para que desde micro-modelos embarcados até supermodelos usem a linguagem sem sobrecarga, o cabeçalho declara um entre quatro perfis estritos: * `!AXIOM v0.2 @edge`: Subconjunto mínimo determinístico (sem verificador SMT complexo, apenas tipos finitos, vetores `TEST` diretos e SSA básico). Ideal para SLMs de 1B–3B parâmetros rodando localmente. * `!AXIOM v0.2 @core`: Padrão geral com contratos `PRE/POST`, cápsulas isoladas por capacidades e fluxo total sem exceções. * `!AXIOM v0.2 @stochastic`: Habilita nós híbridos `@infer`, linhagem epistêmica (`Origin`, `Conf`) e portões de verificação `GATE`. * `!AXIOM v0.2 @verified`: Exige prova formal completa de todas as cláusulas `INV` e `POST` via solver SMT integrado antes de permitir execução.
 
-## 5. Protocolo Universal de Diagnóstico e Autocorreção (DeltaFeedback v2)
+## 5. Protocolo Universal de Diagnóstico e Autocorreção (`DeltaFeedback v2`)
 
 Para que qualquer modelo corrija erros em 1 único turno sem desperdiçar janela de contexto interpretando logs humanos, todo compilador/runtime AXIOM-0 responde exclusivamente no formato canônico `!AXIOM-DELTA`:
 
@@ -267,9 +267,9 @@ Abaixo, um exemplo completo na sintaxe universal L1 (UTS) demonstrando múltiplo
 
 | Arquitetura de IA | Como Lê AXIOM-0 | Como Gera AXIOM-0 | Garantia de Segurança |
 | --- | --- | --- | --- |
-| LLMs Autoregressivos Atuais (Gemini, Claude, GPT, Llama, Qwen) | Lê L1 (UTS) direto + !AXIOM-PRIMER de 180 tokens em zero-shot | Emissão esquerda-direita top-down usando ?hole + decodificação guiada EBNF LL(1) | 100% livre de erro sintático; verificador SMT barra alucinação lógica |
-| SLMs Pequenos / Locais (1B a 8B parâmetros) | Recebe apenas ?hole isolado ou !AXIOM-DELTA (REPAIR_HOLE) de <100 tokens | Preenche apenas blocos @fill curtos no perfil @edge com máscara FSM rígida | Confinado pelas capacidades CAPS do buraco; impossível causar dano global |
-| Modelos de Difusão / Não-Autoregressivos (Diffusion-LMs) | Lê o grafo canônico L0/L1 em blocos paralelos fixos | Preenche múltiplos registros SSA (%1..%N) e múltiplos @fill simultaneamente | Estrutura SSA plana sem aninhamento elimina conflitos de fronteira de blocos |
+| LLMs Autoregressivos Atuais (Gemini, Claude, GPT, Llama, Qwen) | Lê L1 (UTS) direto + `!AXIOM-PRIMER` de 180 tokens em zero-shot | Emissão esquerda-direita top-down usando `?hole` + decodificação guiada EBNF LL(1) | 100% livre de erro sintático; verificador SMT barra alucinação lógica |
+| SLMs Pequenos / Locais (1B a 8B parâmetros) | Recebe apenas `?hole` isolado ou `!AXIOM-DELTA` (`REPAIR_HOLE`) de &lt;100 tokens | Preenche apenas blocos `@fill` curtos no perfil `@edge` com máscara FSM rígida | Confinado pelas capacidades `CAPS` do buraco; impossível causar dano global |
+| Modelos de Difusão / Não-Autoregressivos (Diffusion-LMs) | Lê o grafo canônico L0/L1 em blocos paralelos fixos | Preenche múltiplos registros SSA (`%1..%N`) e múltiplos `@fill` simultaneamente | Estrutura SSA plana sem aninhamento elimina conflitos de fronteira de blocos |
 | Modelos Futuros AI-Native (Treinados com L2) | Ingestão direta de opcodes binários L2 mapeados na tabela de embeddings | 1 token por instrução estrutural (~3x mais rápido, ~70% menos KV-Cache) | Isomorfismo exato com L0/L1 garante interoperabilidade total com modelos legados |
 
 ## 8. Roteiro para o Próximo Incremento (v3)

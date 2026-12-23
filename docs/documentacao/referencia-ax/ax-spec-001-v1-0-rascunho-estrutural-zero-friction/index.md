@@ -42,7 +42,7 @@ Quando eu (um modelo de linguagem baseado em atenção e geração autoregressiv
 
 ## 3. Os 8 Elementos Primitivos Exclusivos (AI-First)
 
-### Elemento 1: Nós Autocontidos de Contexto Fechado (@capsule)
+### Elemento 1: Nós Autocontidos de Contexto Fechado (`@capsule`)
 
 Todo nó executável declara explicitamente em seu cabeçalho 100% do seu universo. Nada externo existe a menos que listado na fronteira do nó. * Benefício para a IA: Posso editar ou sintetizar qualquer função lendo apenas o próprio nó (poucas dezenas de tokens), com garantia matemática de zero efeito colateral invisível no restante do sistema.
 
@@ -53,7 +53,7 @@ Todo nó executável declara explicitamente em seu cabeçalho 100% do seu univer
   FX:  [IO.Read, Time.Max(40ms), Determinism.Strict]
 ```
 
-### Elemento 2: Lacunas Tipadas de Primeira Classe (?hole)
+### Elemento 2: Lacunas Tipadas de Primeira Classe (`?hole`)
 
 Um programa incompleto é um programa válido e compilável parcialmente. Posso gerar a espinha dorsal arquitetural inteira deixando nós `?hole` com contratos rigorosos de entrada, saída e invariantes. * Benefício para a IA: Permite síntese hierárquica (coarse-to-fine) e paralelismo massivo — dez instâncias minhas podem preencher dez `?holes` simultaneamente com garantia de que o encaixe final será perfeito.
 
@@ -64,27 +64,27 @@ Um programa incompleto é um programa válido e compilável parcialmente. Posso 
   MUST:    (valor == 0) => (output == 0.0)
 ```
 
-### Elemento 3: Ancoragem Dual Intenção-Implementação (INTENT <-> IMPL)
+### Elemento 3: Ancoragem Dual Intenção-Implementação (`INTENT` &lt;-&gt; `IMPL`)
 
 Nenhum bloco lógico existe apenas como instrução mecânica. Todo nó possui duas faces obrigatórias verificadas cruzadamente: 1. `SPEC`: Pré-condições, pós-condições, invariantes e casos-limite canônicos. 2. `BODY`: O grafo de transformações que satisfaz o `SPEC`. * Benefício para a IA: Nunca perco o "porquê" ao refatorar. Posso reescrever completamente o `BODY` para torná-lo 10x mais rápido; o verificador formal embutido confirma instantaneamente se o novo `BODY` continua obedecendo ao `SPEC`.
 
-### Elemento 4: Fluxo Total sem Exceções Ocultas (TotalFlow)
+### Elemento 4: Fluxo Total sem Exceções Ocultas (`TotalFlow`)
 
 `null`, `undefined` e `throw/try/catch` não existem. * Toda operação é total: para qualquer entrada possível do domínio, a assinatura de saída enumera exaustivamente todas as ramificações possíveis como uma união discriminada plana. * O grafo exige que toda ramificação de erro seja roteada explicitamente ou propagada via operador unificado de canalização (`~>`). * Benefício para a IA: Elimina 100% dos bugs de runtime crash por casos esquecidos ou exceções silenciosas vindas de bibliotecas terceiras.
 
-### Elemento 5: Linhagem e Isolamento Epistêmico Nativo (Taint & Confidence)
+### Elemento 5: Linhagem e Isolamento Epistêmico Nativo (`Taint` & `Confidence`)
 
 Todo dado que transita pela linguagem carrega duas dimensões intrínsecas no nível do tipo (custo zero em runtime quando provado estaticamente): 1. Origem (`Origin`): `TrustedCore` | `ExternalInput` | `StochasticModel(temp, model_id)`. 2. Certeza (`Certainty`): `Exact` | `Bounded(min_conf: 0.92)`. * Benefício para a IA: Se eu próprio (ou outro modelo em runtime) for chamado dentro do software para extrair dados ou tomar decisões, o sistema me impede estruturalmente de misturar instrução do sistema com dado não confiável (fim definitivo de Injection), e exige um nó `@gate` determinístico antes que uma saída probabilística dispare uma ação destrutiva.
 
-### Elemento 6: Estado Imutável com Transição Linear (StateDelta)
+### Elemento 6: Estado Imutável com Transição Linear (`StateDelta`)
 
 Variáveis mutáveis compartilhadas e ponteiros aliased são proibidos. * Toda mudança de estado é modelada como uma Transição Pura de Versão: `State_t0 + Event -> (State_t1, Effects[])`. * A gestão de memória usa propriedade linear inferida automaticamente pelo compilador (sem que eu precise anotar lifetimes manuais complexos). * Benefício para a IA: Raciocinar sobre transformações de dados imutáveis é trivial para redes neurais; raciocinar sobre mutação concorrente no tempo é onde modelos mais falham.
 
-### Elemento 7: Orçamentos de Recursos como Tipos (ResourceEnvelope)
+### Elemento 7: Orçamentos de Recursos como Tipos (`ResourceEnvelope`)
 
 Tempo máximo, memória máxima, custo monetário de APIs externas e permissões de rede fazem parte do tipo do nó: * `BUDGET: [Mem <= 16MB, Latency <= 100ms, ExternalCalls <= 2]` * Benefício para a IA: Impede loops infinitos acidentais, recursões explosivas ou cascatas de chamadas externas geradas automaticamente. O verificador estático rejeita grafos cujo envelope acumulado viole o orçamento do nó pai.
 
-### Elemento 8: Protocolo Nativo de Diagnóstico Estruturado (DeltaFeedback)
+### Elemento 8: Protocolo Nativo de Diagnóstico Estruturado (`DeltaFeedback`)
 
 O compilador/verificador não emite mensagens de texto em inglês. Ele se comunica comigo através de Tensores/Grafos de Contraexemplo Acionáveis: * Se eu gerar um nó que viola uma invariante, o verificador devolve exatamente: 1. O ID do nó exato onde a prova falhou. 2. O vetor concreto de entrada que quebra a regra (ex: `input.saldo = 10, input.taxa = 15 -> output = -5`, violando `MUST output >= 0`). 3. A assinatura exata do patch esperado (`PatchRequest`). * Benefício para a IA: Convergência de correção em 1 único passo cirúrgico, gastando 90% menos tokens no ciclo geração-verificação.
 
@@ -156,11 +156,11 @@ Abaixo está uma representação visual de como o fluxo linear de tokens seria e
 
 | Dimensão | Linguagens Humanas Atuais | AXIOM-0 (AI-First Design) | Impacto na Geração por IA |
 | --- | --- | --- | --- |
-| Unidade de Código | Arquivos .ext com milhares de linhas | Cápsulas isoladas por Hash (@capsule) | Janela de contexto mínima; zero colisão de escopo |
-| Ordem de Escrita | Rígida (imports -> tipos -> helpers -> main) | Topológica livre com ?hole e @fill | Alinhada com o raciocínio autoregressivo top-down |
-| Sintaxe | Chaves, indentação, precedência de operadores | SSA Plano (%s1, %s2) com prefixos explícitos | Zero erro de parsing ou fechamento de blocos |
-| Efeitos Colaterais | Implícitos em qualquer função chamada | Declarados estritamente em @cap e BUDGET | Impossível quebrar outro módulo sem permissão |
-| Erros e Nulls | Exceções invisíveis na assinatura | Fluxo Total Exaustivo (Union + GUARD) | Elimina falhas inesperadas em produção |
+| Unidade de Código | Arquivos `.ext` com milhares de linhas | Cápsulas isoladas por Hash (`@capsule`) | Janela de contexto mínima; zero colisão de escopo |
+| Ordem de Escrita | Rígida (imports -&gt; tipos -&gt; helpers -&gt; main) | Topológica livre com `?hole` e `@fill` | Alinhada com o raciocínio autoregressivo top-down |
+| Sintaxe | Chaves, indentação, precedência de operadores | SSA Plano (`%s1`, `%s2`) com prefixos explícitos | Zero erro de parsing ou fechamento de blocos |
+| Efeitos Colaterais | Implícitos em qualquer função chamada | Declarados estritamente em `@cap` e `BUDGET` | Impossível quebrar outro módulo sem permissão |
+| Erros e Nulls | Exceções invisíveis na assinatura | Fluxo Total Exaustivo (`Union` + `GUARD`) | Elimina falhas inesperadas em produção |
 | Ciclo de Correção | Stack traces textuais longos e vagos | Contraexemplos matemáticos + Patch cirúrgico | Autocorreção determinística em 1 iteração |
 
 ## 6. Próximos Passos para Evolução deste Rascunho

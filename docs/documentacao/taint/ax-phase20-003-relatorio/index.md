@@ -44,7 +44,7 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 ### P0-08b — conf_floor / origem
 
-- `min(_floors)` → MAX: combinar infer 0.99+0.10 via EQ/ADD/DIV não rebaixa o piso; GATE Conf>=0.50 rejeitado.
+- `min(_floors)` → MAX: combinar infer 0.99+0.10 via EQ/ADD/DIV não rebaixa o piso; GATE Conf&gt;=0.50 rejeitado.
 
 - SEND/RECV carrega `conf_floor` no canal; RECV restaura.
 
@@ -56,7 +56,7 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 ### P0-10 — GBNF delega ao analisador
 
-- SPAWN #fetch(External)->AWAIT->CALL v.Pay: rejeitado. Helper de 2 saltos até PERSIST_LOAD: rejeitado. MAP/FOLD closure PERSIST_LOAD: rejeitado (summaries do analisador no `infer_scope`). `PERSIST_STORE [0, u]` tainted: rejeitado (antes `(True, "OK")` default). Opcode desconhecida: rejeitada.
+- SPAWN #fetch(External)-&gt;AWAIT-&gt;CALL v.Pay: rejeitado. Helper de 2 saltos até PERSIST_LOAD: rejeitado. MAP/FOLD closure PERSIST_LOAD: rejeitado (summaries do analisador no `infer_scope`). `PERSIST_STORE [0, u]` tainted: rejeitado (antes `(True, "OK")` default). Opcode desconhecida: rejeitada.
 
 ### P0-11 — fechado na r2, mantido (ressalva GBNF resolvida pela delegação).
 
@@ -74,7 +74,7 @@ Correção de sintoma a sintoma foi abandonada. As quatro causas-raiz foram atac
 
 ### P1-12 — infer sem backend abstém, mock opt-in marcado (mantido da r2).
 
-### P1-15 — HOLE na lista PC-taint: GUARD (u>0) ELSE RET Rejected(0) + HOLE #do_pay [x] com CAPS e fill executando CALL v.Pay = PC_TAINT_CHECK. Lista de ops com efeito auditada (CALL, HOLE, SPAWN, SEND, PERSIST_STORE, @extern).
+### P1-15 — HOLE na lista PC-taint: `GUARD (u>0) ELSE RET Rejected(0)` + `HOLE #do_pay [x]` com CAPS e fill executando CALL v.Pay = `PC_TAINT_CHECK`. Lista de ops com efeito auditada (CALL, HOLE, SPAWN, SEND, PERSIST_STORE, @extern).
 
 ### ADR-002.2 — abstention
 

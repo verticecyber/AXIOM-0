@@ -70,7 +70,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
 
 - Critério de promoção: recomende `CLOSED_VERIFIED` somente se todos os itens estiverem aprovados, sem bypass novo: qualquer caminho que emita `PROVED`/compostos sem SMT concluído, aceite/publicação de fuzz sem propriedade, agregado que esconda item recusado/inconclusivo, artefato em `proofs[]` sem obrigação codificada, ou `VERIFIED_*` runtime sem run avaliado ⇒ `REJECTED_WITH_BLOCKERS`. Nesse caso, anexe os textos exatos de atualização para `REMEDIATION_STATUS`/`AX-GOV-001`/`AX-PLAN-001` promovendo a Fase 26 (a Fase 27 continua PLANNED e herda guard/status/campos sem redefini-los).
 
-## Adendo — rodada corretiva 2 (re-auditorias sobre 9ef7ff5 REPROVADAS)
+## Adendo — rodada corretiva 2 (re-auditorias sobre `9ef7ff5` REPROVADAS)
 
 A correção publicada em `9ef7ff5` foi reprovada pelo peer Muse (B-R2-01, B-R2-02) e pela re-auditoria cruzada Luna (BF26-01 residual, BF26-02, R26-DOC-01, R26-HYG-01). Pareceres integrais em `docs/project/auditoria-fase26/AX-PHASE26-REAUDIT_9EF7FF5.md` e `..._C592887.md`. Antes dos grupos originais, reexecute:
 
@@ -82,7 +82,7 @@ A correção publicada em `9ef7ff5` foi reprovada pelo peer Muse (B-R2-01, B-R2-
 
 - Higiene/DOC: F26 sob `-W error::ResourceWarning` limpa; confira README/REMEDIATION/PLAN/GOV/site no estado factual (correção publicada em `9ef7ff5`; dupla reprovação; `READY_FOR_REAUDIT`; `CLOSED_VERIFIED` vedado; Fase 27 PLANNED) e recibo do swarm com `STATUS: CONVERGED` (sem `VERIFIED`) para arquiteto de tier fraco.
 
-## Adendo — rodada corretiva (re-auditoria c592887 REPROVADA)
+## Adendo — rodada corretiva (re-auditoria `c592887` REPROVADA)
 
 A re-auditoria cruzada sobre a entrega inicial reprovou a Fase 26 com bloqueadores BF26-01 (allowlist por par arquivo+literal não detecta nova emissão no mesmo arquivo autorizado), BF26-02 (recibo do swarm afirmava `PROVED_MODULAR_ASSUME_GUARANTEE` para arquiteto de tier fraco) e BF26-03 (upsert não-nó retornando `APPLIED_PROVED`/`formal` sem prova), além de três ramos não verificados (exporter vazio, `graph_commit` SMT-falso, equivalência fuzz sem propriedade) e da dívida de baseline Phase 5. A rodada corretiva (relatório `AX-PHASE26-002_RELATORIO_CORRETIVO.md`) endereça cada um; reexecute antes dos grupos acima:
 
@@ -96,7 +96,7 @@ A re-auditoria cruzada sobre a entrega inicial reprovou a Fase 26 com bloqueador
 
 - Phase 5: suíte completa no seu ambiente (com o staging `.docs-build` gerado pelo build de docs, se aplicável) — o teste de inglês deve passar; reporte skips com IDs e declare o ambiente (Node presente/ausente).
 
-## Adendo — rodada corretiva 3 (re-auditorias sobre 9db85df REPROVADAS)
+## Adendo — rodada corretiva 3 (re-auditorias sobre `9db85df` REPROVADAS)
 
 A correção R2 publicada em `9db85df` foi reprovada pelos dois validadores pelo mesmo bloqueador BF26-R2-01: emissor dinâmico de `PROVED` (concatenação/`join`/`chr`/`format`/f-string/`bytes` sobre constantes) escapava do inventário estático por literal. Pareceres integrais arquivados nesta pasta (`AX-PHASE26-REAUDIT_9DB85DF.md`, `VEREDITO_F26_PEER_R3.md`, além de R1/R2). Antes dos grupos originais, reexecute:
 
@@ -108,7 +108,7 @@ A correção R2 publicada em `9db85df` foi reprovada pelos dois validadores pelo
 
 - Ambiente: reporte Node presente/ausente e contagem de skips com IDs; F26 sob `-W error::ResourceWarning` sem warnings.
 
-## Adendo — rodada corretiva 4 (re-auditorias sobre 2f8b61b REPROVADAS)
+## Adendo — rodada corretiva 4 (re-auditorias sobre `2f8b61b` REPROVADAS)
 
 A correção R3 foi reprovada pelos dois validadores por emissores dinâmicos de `PROVED` fora do inventário (Muse BF26-R3-01: formas constantes Python novas; Luna BF26-R3-02: concatenação C e headers). Pareceres integrais em `AX-PHASE26-REAUDIT_2F8B61B.md` (Luna) e `VEREDITO_F26_PEER_R3.md` (Muse) nesta pasta. Antes dos grupos originais, reexecute:
 
@@ -120,7 +120,7 @@ A correção R3 foi reprovada pelos dois validadores por emissores dinâmicos de
 
 - Ambiente: reporte Node presente/ausente e skips com IDs; rode F26+F24 sob `-W error::ResourceWarning`.
 
-## Adendo — rodada corretiva 5 (re-auditorias sobre 7812593 REPROVADAS)
+## Adendo — rodada corretiva 5 (re-auditorias sobre `7812593` REPROVADAS)
 
 A correção R4 foi reprovada pelos dois validadores por emissores dinâmicos de `PROVED` fora do inventário (Muse BF26-R3-01: folding Python incompleto; Luna BF26-R3-02/R4-01: sweep C sem concatenação/ headers/continuação de linha; BF26-R4-02: docs gerada divergente do builder). Pareceres integrais em `AX-PHASE26-REAUDIT_7812593.md` e `VEREDITO_F26_PEER_R3.md` (mais R1/R2 arquivados). Antes dos grupos originais, reexecute:
 
@@ -134,7 +134,7 @@ A correção R4 foi reprovada pelos dois validadores por emissores dinâmicos de
 
 - Ambiente: reporte Node presente/ausente e skips com IDs; F26+F24 sob `-W error::ResourceWarning` sem warnings; confira que `test_sweep_dynamic_forms_detected` está definido uma única vez e cobre translate/macro/hex.
 
-## Adendo — rodada corretiva 6 (sobre 8d73bd7, pareceres R5 arquivados)
+## Adendo — rodada corretiva 6 (sobre `8d73bd7`, pareceres R5 arquivados)
 
 Os pareceres da reauditoria dupla sobre a R5 estão arquivados como `AX-PHASE26-REAUDIT_8D73BD7.md` (Luna) e `VEREDITO_F26_PEER_R5.md` (peer Muse). Ambos REPROVARAM. Antes dos grupos originais, reexecute:
 
@@ -152,7 +152,7 @@ Os pareceres da reauditoria dupla sobre a R5 estão arquivados como `AX-PHASE26-
 
 - Ambiente: reporte Node/mkdocs presentes ou ausentes e skips com IDs e contagens brutas; sem mkdocs o gate de docs deve falhar, não pular.
 
-## Adendo — rodada corretiva 7 (sobre 6fb8975, centralização tipada)
+## Adendo — rodada corretiva 7 (sobre `6fb8975`, centralização tipada)
 
 Os pareceres da reauditoria dupla sobre a R6 estão arquivados como `AX-PHASE26-REAUDIT_6FB8975.md` (Luna) e `VEREDITO_F26_PEER_R6.md` (peer Muse). Ambos REPROVARAM pela mesma razão estrutural: a proibição da opção (a) só cobria folhas fechadas em posição conhecida com nome reconhecido — qualquer indireção escapava. Não se pede mais uma forma no sweep; pede-se o centro. Antes dos grupos originais, reexecute:
 
@@ -168,7 +168,7 @@ Os pareceres da reauditoria dupla sobre a R6 estão arquivados como `AX-PHASE26-
 
 - Estado público: README/REMEDIATION/PLAN/GOV/site devem dizer correção R6 publicada em `6fb8975`, dupla reprovação (BF26-R6-LUNA-01/02/03, BF26-R6-PEER-01), rodada corretiva 7 (centralização tipada), `READY_FOR_REAUDIT`, `CLOSED_VERIFIED` vedado, Fase 27 PLANNED; confira a mensagem do commit R7 contra o diff.
 
-## Adendo — rodada corretiva 8 (sobre 9ccd3c1, proveniência)
+## Adendo — rodada corretiva 8 (sobre `9ccd3c1`, proveniência)
 
 Os pareceres da reauditoria dupla sobre a R7 estão arquivados como `AX-PHASE26-REAUDIT_9CCD3C1.md` (Luna) e `VEREDITO_F26_PEER_R7.md` (peer Muse). Ambos REPROVARAM: a centralização de vocabulário é real, a proveniência era fachada. Modelo de ameaça registrado — não reabra: Python in-process não tem fronteira contra código hostil no mesmo processo; forja deliberada in-process (pickle, `object.__new__` com acesso ao token, monkeypatch) é resíduo declarado. O que reprova é caminho público que emita formal sem solver. Antes dos grupos originais, reexecute:
 
@@ -198,7 +198,7 @@ O veredito peer R10 reprovou cb8f853 com BF26-R10-PEER-01/02; está arquivado em
 
 - Confira README, REMEDIATION_STATUS, STATUS_LINE e docs geradas contra o estado publicado. Execute test_phase26_status_claims_describe_published_state e confirme que nenhuma superfície afirma R10 local, uncommitted, unpushed ou pendente de publicação.
 
-- Reexecute a prova financeira Decimal128 e a contraprova de overflow. Confirme Z3_OBLIGATION_TIMEOUT_MS <= Z3_CAPSULE_TIMEOUT_MS (ambos 5000 ms neste HEAD), que UNKNOWN_TIMEOUT continua falhando fechado, e execute make test com Node disponível. Registre a versão real de Python, Node, gcc e Z3 e os números das duas descobertas; skip só vale com motivo observado no ambiente usado.
+- Reexecute a prova financeira Decimal128 e a contraprova de overflow. Confirme Z3_OBLIGATION_TIMEOUT_MS &lt;= Z3_CAPSULE_TIMEOUT_MS (ambos 5000 ms neste HEAD), que UNKNOWN_TIMEOUT continua falhando fechado, e execute make test com Node disponível. Registre a versão real de Python, Node, gcc e Z3 e os números das duas descobertas; skip só vale com motivo observado no ambiente usado.
 
 - Confira a mensagem do commit contra o diff. Estado obrigatório após esta rodada: Fase 26 READY_FOR_REAUDIT; CLOSED_VERIFIED vedado até este parecer independente; Fase 27 PLANNED. Os gates locais não substituem a reauditoria nem promovem a fase.
 
