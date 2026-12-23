@@ -8,7 +8,7 @@ html: documentacao/arquivo/auditoria-fase38/ax-phase38-001-relatorio/index.html
 
 # F38 — relatório de execução
 
-Estado do candidato: IN_PROGRESS. Os gates locais listados abaixo foram executados; agente frio, GitHub Actions remoto e Pages do candidato permanecem sem evidência externa. Não declarar READY_FOR_REAUDIT ou CLOSED_VERIFIED enquanto houver gate obrigatório pendente.
+Estado do candidato: IN_PROGRESS. Os gates locais listados abaixo foram executados; sonda fria real e execução remota de CI foram observadas no adendo abaixo (run 1 com falhas de ambiente corrigidas no workflow); Pages do candidato permanece pendente de decisão de publicação de Juan. Não declarar READY_FOR_REAUDIT ou CLOSED_VERIFIED enquanto houver gate obrigatório pendente.
 
 ## Origem e ambiente
 
@@ -59,3 +59,15 @@ O Pages da base 07f1678 foi relatado com 10/10 GET 200 e bytes iguais à base, e
 - G38-SITE: publicação ou prévia autorizada e readback das rotas e bytes do candidato. A publicação e promoção permanecem decisões de Juan.
 
 O ledger local registra F17–37 CLOSED_VERIFIED e F38 IN_PROGRESS; F39–44 permanecem PLANNED. Cortes pré-aprovados: social preview, topics, Discussions, rótulos administrativos, polimento visual e métricas extras não necessárias aos gates. Permanece o teto de três rodadas corretivas; testes e correções locais não representam parecer de revisão. A sessão de revisão independente e a promoção não foram executadas.
+
+## Adendo executivo (2026-12-23) — evidências externas observadas
+
+### Sonda fria real (G38-BASELINE)
+
+Sessão separada e nova (subagente general, contexto limpo) recebeu somente a URL inicial http://127.0.0.1:8765/llms.txt (prévia loopback dos bytes do candidato em 19e73a6d, não Pages implantado), o enunciado verbatim da tarefa (custo 4 por item + 2, quantidade 0 a 100, saída 2 a 402, entrada 7 → 30) e ferramentas de shell/web. Nenhum caminho interno ou solução foi entregue (ver f38_cold_probe contract). A sessão instalou pelo quickstart servido (clone novo, checkout pinado fc2d7e12, venv próprio, pip install -e ".[smt,dev]") e entregou a cápsula #custo_itens PROVED/SMT_PROVED em TTFP_s=66, run 7 → 30 rc=0. URLs consultadas constam no recibo (5, com 2×404 de descoberta em caminhos .ax do host de docs, registrados honestamente; http_404_count=2).
+
+O avaliador trocou somente a POST por um teto de saída 10 (POST: OUT &lt;= 10): o solver rejeitou com rc=1, testemunha q=5 (OUT=22), delta SMT_SPEC_CHECK. A mesma sessão fria reparou somente a POST (1 turno; PRE byte-idêntica), re-PROVED e run 7 → 30. O operador reexecutou independentemente no clone frio: sha256 da cápsula original e da reparada idênticos (85e5882b...f4584, diff vazio), PRE sha256 (representação: texto da cláusula sem newline) b08cdf1a...f41 em ambas, check/run rc=0 nas duas pontas. Recibo real em evidencias/f38-cold-baseline-receipt.json validado por scripts/f38_cold_probe.py validate (rc=0); log bruto em evidencias/f38-cold-baseline.log. Limites declarados: tokens unavailable (o adaptador não expõe contagens ao operador); node ausente do PATH da sessão fria (suíte quickstart não rodada por ela); bytes iniciais foram prévia loopback do candidato, não Pages implantado.
+
+### GitHub Actions remoto (G38-CI) — PR #1, run 51329850854 sobre 19e73a6d
+
+PR verticecyber/AXIOM-0#1 (f38/exec → main, aberto apenas para disparar o workflow; sem merge). Run 51329850854: smoke (3.11) success, smoke (3.12) success, full (3.12) failure — 510 testes, 4 falhas: (1) test_reference_baselines_actually_executed (rust_reference_executed False no runner para H01_affine_scale); (2) test_generated_docs_match_builder_output e (3) test_builder_twice_leaves_tree_clean (drift somente em sitemap.xml); (4) test_quickstart_pins_commit_venv_and_executed_primer_mcp (ancestralidade do pin). Causas: checkout raso padrão do actions/checkout omitia o histórico que deriva datas do sitemap e a ancestralidade do pin (2–4); rustc do runner presente mas falhando no probe de compilação/execução do baseline (1). Correção versionada neste candidato: checkout com fetch-depth: 0 nos dois jobs e passo no job full que sonda rustc com um programa mínimo e, se falhar, instala rustc via apt antes do full. A reexecução remota sobre o novo HEAD é a prova exigida; o run 1 permanece registrado como falha observada (não apagada). Pages do candidato continua pendente: exige merge/publicação, decisão de Juan.
