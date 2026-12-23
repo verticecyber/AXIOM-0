@@ -38,6 +38,8 @@ O comparador de fidelidade verifica hierarquia de títulos, itens, código inlin
 
 O teste F37 test_builder_twice_leaves_tree_clean executou dois builds strict e comparou caminhos e bytes dos tipos de arquivo observados, sem drift; F26 comparou o site gerado ao builder. A evidência final deve distinguir árvore gerada local de Pages remoto. Os espaços finais em HTML de navegação gerado foram apontados por git diff --check antes do commit; não foram removidos do código de exemplo ou mascarados no gate.
 
+Após o commit de site f1a5a5a39d87c5ff334ccb31a735472a093d0ee6, F26 detectou drift somente em sitemap.xml: as datas de llms.txt e docs/index.md passaram de 2026-12-22 a 2026-12-23 ao serem commitados. Falha reproduzida em evidencias/f26-apos-commit-site.log; o site é reconstruído sobre esse histórico antes da verificação final. A comparação integral de 588 caminhos e bytes dos dois builds sobre o commit de fontes está em evidencias/builds-byte-a-byte.log; os 42 testes F38/F36/F37/F26 após o commit de fontes estão em evidencias/gates-pos-commit-fontes.log.
+
 ## Evidência anterior, separada
 
 O Terra relatou duas cápsulas PROVED/SMT_PROVED com 9 e 4 obrigações, driver correto, instalações limpas 3.11.14 e 3.12.12 com CLI/MCP, 15 testes dirigidos F38+F20 em 3.11 e 33 testes herdados F36/F37 mais F26 em 3.12. Os logs brutos dessa sessão não foram localizados; são relato, não prova do HEAD final.

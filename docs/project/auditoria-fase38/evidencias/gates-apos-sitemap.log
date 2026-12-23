@@ -1,0 +1,16 @@
+test_generated_docs_match_builder_output (tests.adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_generated_docs_match_builder_output) ... ok
+test_ambiguous_outcome_rejected (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_ambiguous_outcome_rejected) ... ok
+test_fixture_rejected_before_any_subprocess (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_fixture_rejected_before_any_subprocess) ... {"status": "REJECTED", "error": "expected integer in [0, 1000000]"}
+ok
+test_pure_capsules_and_fixture (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_pure_capsules_and_fixture) ... ok
+test_cold_task_fixture_executes_proof_counterexample_and_repair (tests.adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_cold_task_fixture_executes_proof_counterexample_and_repair) ... ok
+test_fixture_and_negative_receipts (tests.adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_fixture_and_negative_receipts) ... ok
+test_contract_structural_mutations_fail (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_contract_structural_mutations_fail) ... ok
+test_false_pilot_posts_rejected_with_witness (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_false_pilot_posts_rejected_with_witness) ... ok
+test_pilots_are_discoverable_from_example_index (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_pilots_are_discoverable_from_example_index) ... ok
+test_router_missing_destination_fails (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_router_missing_destination_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 18.272s
+
+OK

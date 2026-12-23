@@ -1,0 +1,21 @@
+test_generated_docs_match_builder_output (tests.adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_generated_docs_match_builder_output) ... FAIL
+
+======================================================================
+FAIL: test_generated_docs_match_builder_output (tests.adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_generated_docs_match_builder_output)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/operator/work/AXIOM-0-f38/tests/adversarial/test_phase26_tier_fidelity_suite.py", line 3839, in test_generated_docs_match_builder_output
+    self.assertEqual(differing, [], f"generated docs drift (first 5): {differing[:5]}")
+AssertionError: Lists differ: ['sitemap.xml'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'sitemap.xml'
+
+- ['sitemap.xml']
++ [] : generated docs drift (first 5): ['sitemap.xml']
+
+----------------------------------------------------------------------
+Ran 1 test in 10.359s
+
+FAILED (failures=1)
