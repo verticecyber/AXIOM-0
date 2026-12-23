@@ -1,0 +1,11 @@
+test_ambiguous_outcome_rejected (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_ambiguous_outcome_rejected) ... ok
+test_fixture_rejected_before_any_subprocess (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_fixture_rejected_before_any_subprocess) ... {"status": "REJECTED", "error": "expected integer in [0, 1000000]"}
+ok
+test_pure_capsules_and_fixture (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_pure_capsules_and_fixture) ... ok
+test_cold_task_fixture_executes_proof_counterexample_and_repair (tests.adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_cold_task_fixture_executes_proof_counterexample_and_repair) ... ok
+test_fixture_and_negative_receipts (tests.adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_fixture_and_negative_receipts) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 7.517s
+
+OK

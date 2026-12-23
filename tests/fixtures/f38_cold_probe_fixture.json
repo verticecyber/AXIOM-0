@@ -1,0 +1,47 @@
+{
+  "kind": "fixture",
+  "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "published_head_or_preview": "fixture-only-loopback",
+  "timestamp": "2026-12-23T00:00:00Z",
+  "environment": "synthetic fixture, not a real agent session",
+  "model": "fixture",
+  "model_version": "fixture",
+  "adapter": "fixture",
+  "token_source": "unavailable: synthetic fixture",
+  "urls": [
+    {
+      "url": "http://localhost/llms.txt",
+      "status": 200,
+      "lang": "en"
+    }
+  ],
+  "target": "synthetic cost capsule",
+  "check_rc": 0,
+  "check_status": "PROVED",
+  "proof_tier": "SMT_PROVED",
+  "run_rc": 0,
+  "input": 7,
+  "output": 30,
+  "false_post_rc": 1,
+  "delta": "POST violated in synthetic fixture",
+  "witness": "synthetic fixture witness: quantity 3",
+  "capsule_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "repaired_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "pre_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "repaired_pre_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "repair_check_rc": 0,
+  "repair_check_status": "PROVED",
+  "ttfp_s": 1,
+  "ttfp_tokens": {
+    "input": "unavailable",
+    "output": "unavailable"
+  },
+  "repair_turns": 1,
+  "tool_calls": 3,
+  "discovery_failures": [],
+  "http_404_count": 0,
+  "limits": [
+    "synthetic fixture only"
+  ],
+  "final_reason": "fixture complete; no real baseline claimed"
+}

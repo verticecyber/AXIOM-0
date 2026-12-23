@@ -44,3 +44,21 @@ Leitura honesta: PROVED significa prova Z3 da POST sob a PRE para todos os valor
 | [28](./06-ferramentas-e-fluxos.md) | [Edição cirúrgica add_guard](./06-ferramentas-e-fluxos.md) | ferramentas | PROVED |
 | [29](./06-ferramentas-e-fluxos.md) | [Spec impossível negociada (anti-bluff)](./06-ferramentas-e-fluxos.md) | ferramentas | PARTIAL_REJECTED |
 | [30](./06-ferramentas-e-fluxos.md) | [Publicação endereçada por conteúdo (#h3_)](./06-ferramentas-e-fluxos.md) | ferramentas | PROVED |
+
+## Pilotos puros da Fase 38
+
+No checkout do candidato F38, ha duas capsulas adicionais em
+`examples/fubu_phase38/`: `reserve_budget.ax` propoe uma reserva a
+partir de um snapshot; `reconcile_delta.ax` calcula o delta de uma linha.
+Elas nao alteram saldo e nao executam efeitos. A soma das linhas e feita
+pelo driver Python e nao faz parte da prova de uma capsula.
+
+Para verificar e executar as fixtures locais:
+
+```bash
+python examples/fubu_phase38/run_demo.py --fixture examples/fubu_phase38/cases.json
+```
+
+O driver exige prova formal de cada capsula, usa o alvo C11 e compara
+os resultados com a fixture. Os pilotos sao adicionais aos 30 exemplos
+acima; nao alteram o manifesto deles.

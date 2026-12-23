@@ -5,3 +5,5 @@ A sessão real começa com URL raiz ou llms.txt, ferramentas liberadas e o enunc
 O recibo carrega os campos definidos em required do validador, incluindo HEAD, data, ambiente, modelo e adaptador, URLs e idiomas, sujeitos com hashes, resultados e testemunha, TTFP, tokens e fonte, turnos de reparo, chamadas, falhas e limites. Tokens indisponíveis são registrados como unavailable com justificativa. Cada URL é um objeto com url, status e lang.
 
 O campo kind diferencia fixture e real. O resultado da validação do schema não afirma que uma sessão existiu. O baseline de adoção só é atendido por sessão real com evidências brutas verificáveis.
+
+A prova inicial exige tier SMT_PROVED. O recibo registra repair_check_rc e repair_check_status apos o reparo, alem de pre_sha256 e repaired_pre_sha256 calculados sobre a mesma representacao da PRE; o validador rejeita divergencia. Isso verifica apenas a coerencia declarada: a revisao precisa conferir a representacao, os arquivos e os logs brutos.

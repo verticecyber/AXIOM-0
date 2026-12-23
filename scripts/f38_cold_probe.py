@@ -15,13 +15,15 @@ def validate(receipt):
         "check_rc", "check_status", "run_rc", "input", "output", "false_post_rc",
         "delta", "witness", "capsule_sha256", "repaired_sha256", "ttfp_s",
         "ttfp_tokens", "repair_turns", "tool_calls", "discovery_failures",
-        "http_404_count", "limits", "final_reason", "kind"
+        "http_404_count", "limits", "final_reason", "kind",
+        "proof_tier", "repair_check_rc", "repair_check_status",
+        "pre_sha256", "repaired_pre_sha256"
     }
     if not isinstance(receipt, dict) or not required.issubset(receipt):
         raise ValueError("missing required fields")
     if receipt["kind"] not in ("real", "fixture"):
         raise ValueError("invalid kind")
-    for field in ("head", "capsule_sha256", "repaired_sha256"):
+    for field in ("head", "capsule_sha256", "repaired_sha256", "pre_sha256", "repaired_pre_sha256"):
         if not isinstance(receipt[field], str) or not re.fullmatch(
                 r"[0-9a-f]{40}" if field == "head" else r"[0-9a-f]{64}", receipt[field]):
             raise ValueError("invalid " + field)
@@ -54,9 +56,17 @@ def validate(receipt):
         raise ValueError("missing token source reason")
     if not isinstance(receipt["discovery_failures"], list) or not isinstance(receipt["limits"], list):
         raise ValueError("invalid lists")
+    for field in ("check_rc", "run_rc", "input", "output", "false_post_rc", "repair_check_rc"):
+        if type(receipt[field]) is not int:
+            raise ValueError("invalid " + field)
     if (receipt["check_rc"], receipt["check_status"], receipt["run_rc"],
             receipt["input"], receipt["output"], receipt["false_post_rc"]) != (0, "PROVED", 0, 7, 30, 1):
         raise ValueError("task not completed")
+    if (receipt["proof_tier"], receipt["repair_check_rc"],
+            receipt["repair_check_status"]) != ("SMT_PROVED", 0, "PROVED"):
+        raise ValueError("missing successful formal repair")
+    if receipt["pre_sha256"] != receipt["repaired_pre_sha256"]:
+        raise ValueError("repair changed PRE")
     if "POST" not in receipt["delta"] or receipt["repair_turns"] < 1:
         raise ValueError("no POST repair evidence")
 
