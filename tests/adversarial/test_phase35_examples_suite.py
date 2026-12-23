@@ -204,7 +204,7 @@ class TestPhase35Examples(unittest.TestCase):
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("348685d2d677a27aefa08cad8809c21df12c159e", _text, _name)
             self.assertIn("casos_de_uso", _text, _name)
-        self.assertIn("Fase 38 IN_PROGRESS", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 39 IN_PROGRESS", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("manifest", _surfaces["REPORT"])
         _verdict = read("docs/project/auditoria-fase35/AX-PHASE35-002_VEREDITO_PEER_R2.md")

@@ -89,11 +89,14 @@ MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
     {"name": "axiom_graph_commit", "description": "Verify workspace contract tiers (assurance reported per node, never overstated) and atomically commit canonical .ax and .l0 artifacts.", "inputSchema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "out_ax_path": {"type": "string"}, "out_l0_path": {"type": "string"}}, "required": ["workspace_id"]}},
     {"name": "axiom_step_check", "description": "Run incremental step-by-step verification and early UNSAT dead-branch / budget / taint pruning on a partial capsule body.", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "candidate_line": {"type": "string"}, "node": {"type": "string"}, "include_next_gbnf": {"type": "boolean"}}, "required": ["source"]}},
     {"name": "axiom_build_aarch64", "description": "[EXPERIMENTAL PROTOTYPE — NOT EXECUTED ON ARM64 IN CI] Emit an experimental AArch64 ELF64 prototype (requires experimental_ack=true).", "inputSchema": {"type": "object", "properties": {"source": {"type": "string"}, "experimental_ack": {"type": "boolean"}}, "required": ["source"]}},
+    {"name": "axiom_oracle_check_v1", "description": "Phase 39 local oracle check (axiom.local-oracle.v1): verify pure @core Int64 source text in a disposable worker; returns domain payload with obligation receipt.", "inputSchema": {"type": "object", "properties": {"schema": {"type": "string"}, "operation": {"type": "string"}, "source": {"type": "string"}}, "required": ["schema", "operation", "source"]}},
+    {"name": "axiom_oracle_preview_v1", "description": "Phase 39 local oracle preview (axiom.local-oracle.v1): scope/revision-gated replace_body preview against operator task; never writes files.", "inputSchema": {"type": "object", "properties": {"schema": {"type": "string"}, "operation": {"type": "string"}, "source": {"type": "string"}, "task": {"type": "object"}, "proposal": {"type": "object"}}, "required": ["schema", "operation", "source", "task", "proposal"]}},
 ]
 
 MCP_RESOURCES_SPEC: List[Dict[str, Any]] = [
     {"uri": "axiom://primer", "name": "AXIOM-0 Zero-Shot Cognitive Bootloader", "mimeType": "text/plain"},
     {"uri": "axiom://grammar", "name": "AXIOM-0 Strict LL(1) GBNF Grammar", "mimeType": "text/plain"},
+    {"uri": "axiom://oracle/v1/descriptor", "name": "AXIOM-0 local oracle v1 descriptor (axiom.local-oracle.v1)", "mimeType": "application/json"},
 ]
 
 
@@ -475,6 +478,14 @@ class AxiomMCPServer:
                 "tokens_max": int(m.group(2)) if m else None,
                 "truncated": "TRUNCATED:" in pack}
 
+    def _tool_oracle_check_v1(self, args):
+        from .local_oracle import run_check as _oracle_run_check
+        return _oracle_run_check(args)
+
+    def _tool_oracle_preview_v1(self, args):
+        from .local_oracle import run_preview as _oracle_run_preview
+        return _oracle_run_preview(args)
+
     def _tool_edit_common(self, args, fn):
         from .edit_algebra import EditError
         try:
@@ -667,6 +678,10 @@ class AxiomMCPServer:
                     result = {"contents": [{"uri": uri, "mimeType": "text/plain", "text": get_primer_text()}]}
                 elif uri == "axiom://grammar":
                     result = {"contents": [{"uri": uri, "mimeType": "text/plain", "text": get_gbnf_grammar_text()}]}
+                elif uri == "axiom://oracle/v1/descriptor":
+                    from .local_oracle import describe as _oracle_describe
+                    result = {"contents": [{"uri": uri, "mimeType": "application/json",
+                                             "text": json.dumps(_oracle_describe(), sort_keys=True)}]}
                 else:
                     return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Unknown resource URI '{uri}'"}}
             elif method == "tools/call":
@@ -709,6 +724,8 @@ class AxiomMCPServer:
                     "axiom_graph_commit": self._tool_graph_commit,
                     "axiom_step_check": self._tool_step_check,
                     "axiom_build_aarch64": self._tool_build_aarch64,
+                    "axiom_oracle_check_v1": self._tool_oracle_check_v1,
+                    "axiom_oracle_preview_v1": self._tool_oracle_preview_v1,
                 }
                 if tname not in dispatch:
                     return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Unknown tool '{tname}'"}}
