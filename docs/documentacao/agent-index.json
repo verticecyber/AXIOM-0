@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 189,
-    "documentacao": 245,
+    "archive": 190,
+    "documentacao": 246,
     "example": 38,
     "examples": 30,
     "normative": 43,
     "reference": 18,
     "study": 13,
-    "total": 288
+    "total": 289
   },
   "documents": [
     {
@@ -3009,6 +3009,22 @@
       "title": "F38/F39 — relatório de execução (AX-LOCAL-ORACLE)"
     },
     {
+      "approx_tokens_md": 847,
+      "bytes_md": 3486,
+      "headings": [
+        "# AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2)"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-002-veredito-peer-r6/index.html",
+      "id": "arquivo-auditoria-fase39-ax-phase39-002-veredito-peer-r6-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-002-veredito-peer-r6/index.md",
+      "sha256_md": "59699c2061558b267fc385ca31c9b828dd5e79eb2124e1d5624c99bddee785e7",
+      "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-002_VEREDITO_PEER_R6.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2)"
+    },
+    {
       "approx_tokens_md": 2526,
       "bytes_md": 10433,
       "headings": [
@@ -3268,8 +3284,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9004,
-      "bytes_md": 36827,
+      "approx_tokens_md": 9044,
+      "bytes_md": 36990,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3277,7 +3293,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "73774ae8c21fb34a06312a8e1ecf888ee30f9c60ee604b11297c90dfce9e3ab8",
+      "sha256_md": "97b587feecdf47e4829f253f5074e12075a06a92a3c999bbb3fa118139c6881c",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -3941,7 +3957,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "a9137f95e8699cc871aab23083d51962f80766f162aa9e27459a7e943447a9c9",
+      "sha256_md": "be49beea714beb23e454ca268696aace080d456602bffc5a674f77ef5ea90348",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6124,7 +6140,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a0)"
     },
-    "counts_explained": "Two partitions of the same total (288): surfaces documentacao+study+examples=288; tiers normative+reference+archive+example=288. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (289): surfaces documentacao+study+examples=289; tiers normative+reference+archive+example=289. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {

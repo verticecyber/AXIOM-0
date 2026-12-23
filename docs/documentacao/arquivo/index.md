@@ -228,6 +228,7 @@ Status atual: Fases 17–38 CLOSED_VERIFIED · Fase 39 IN_PROGRESS (ledger compl
 | F38 — contrato da sonda fria v1 | evidência | `docs/project/auditoria-fase38/F38_COLD_PROBE_V1.md` |
 | F38/F39 — abertura da Fase 39 (AX-LOCAL-ORACLE) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-000_ABERTURA.md` |
 | F38/F39 — relatório de execução (AX-LOCAL-ORACLE) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-001_RELATORIO.md` |
+| AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-002_VEREDITO_PEER_R6.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |
