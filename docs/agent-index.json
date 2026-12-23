@@ -2986,8 +2986,8 @@
       "title": "F38/F39 — abertura da Fase 39 (AX-LOCAL-ORACLE)"
     },
     {
-      "approx_tokens_md": 1630,
-      "bytes_md": 6660,
+      "approx_tokens_md": 1883,
+      "bytes_md": 7699,
       "headings": [
         "# F38/F39 — relatório de execução (AX-LOCAL-ORACLE)",
         "## Base, autorização e ambiente",
@@ -2995,13 +2995,14 @@
         "## Matriz de gates",
         "## Fronteiras honestas",
         "## Comandos de reexecução",
-        "## Números brutos finais (ambiente desta execução)"
+        "## Números brutos finais (ambiente desta execução)",
+        "## Correção obrigatória do peer (R2) — validação parental do resultado"
       ],
       "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-001-relatorio/index.html",
       "id": "arquivo-auditoria-fase39-ax-phase39-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-001-relatorio/index.md",
-      "sha256_md": "c2eb142f742e79c0e47e8c011ef9dade902b6543ed0ed06b9dea5158a0a6d1d6",
+      "sha256_md": "77e907d3cdec76ea51b8eeb23b73b1c44f10f033b97fa08d3e6377f8a6217928",
       "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",

@@ -65,3 +65,7 @@ Prompt curto ao validador: reexecutar a suíte F39 e o replay do corpus; conferi
 - Replay do corpus: 6/6 match em duas execuções limpas independentes (geração do manifesto e replay).
 
 - Builder: duas passagens strict idênticas; árvore versionada reproduzida byte a byte após os commits (conferido no HEAD final do candidato).
+
+## Correção obrigatória do peer (R2) — validação parental do resultado
+
+O parecer R2 aprovou os gates locais sobre 3d2eeb4e e ratificou rlimit=1000000, com uma correção obrigatória na promoção: o pai aceitava o resultado do worker além do envelope. PoC do peer com worker forjado (sujeito 000...0, receipt vazio) cunhava VERIFIED/PROVED sem vínculo. Correção aplicada: run_check agora exige operation="check", subject_sha256 igual ao sujeito calculado, status no conjunto fechado de check e, para VERIFIED, verification_status PROVED com recibo ligado ao sujeito, obrigações não vazias bem-formadas (seq, digest SMT2 de 64 hex, resultado sat/unsat/unknown) e pre_satisfiable=True; divergência vira INFRA_ERROR/WORKER_BAD_RESULT sem veredito. Contraprovas travadas na suíte com dois workers forjados (sujeito zerado; sujeito correto com obrigações vazias), ambos rejeitados. A amostra fria live segue pendente declarada; F39 permanece IN_PROGRESS até promoção + evidência externa ou decisão registrada do dono.
