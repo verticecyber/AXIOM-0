@@ -2873,8 +2873,8 @@
       "title": "F38 — abertura"
     },
     {
-      "approx_tokens_md": 2786,
-      "bytes_md": 11393,
+      "approx_tokens_md": 2948,
+      "bytes_md": 12056,
       "headings": [
         "# F38 — relatório de execução",
         "## Origem e ambiente",
@@ -2888,7 +2888,7 @@
       "id": "arquivo-auditoria-fase38-ax-phase38-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase38/ax-phase38-001-relatorio/index.md",
-      "sha256_md": "0dfc4984f8d886ff00a712c92636b43ea1f0084ef0fc195572a1e5f4f81f5afa",
+      "sha256_md": "3a50cf67569ac3da57470a54945ebecd1157b2defa44a220874d11881099defb",
       "source_repo_path": "docs/project/auditoria-fase38/AX-PHASE38-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
