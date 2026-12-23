@@ -732,7 +732,7 @@ Limite de 3 rodadas. Cortáveis: social preview, topics, Discussions e embelezam
 
 ## Fase 39: Loop local do agente e proveniência mínima da prova
 
-Estado: `PLANNED`.
+Estado: `IN_PROGRESS` (abertura em `docs/project/auditoria-fase39/AX-PHASE39-000_ABERTURA.md`, base `f4e905a0`).
 
 Entregar. Unificar a experiência que já usa grammar/scoped GBNF, context pack, step-check, edit e LSP, mantendo entrada por CLI e MCP. Perfil de sampler explícito e serialização de gramática estável dentro da versão. Deltas JSON versionados com código, fase, origem e span quando conhecidos, subject, obrigação, motivo observado e exemplos de diagnóstico. Patches tipados com origem, revisão esperada e escopo. Classificação distinta para refutado, orçamento atingido, operação não suportada, erro de infraestrutura e diagnóstico inconclusivo. Nenhuma heurística de atribuição de causa vira fato.
 
