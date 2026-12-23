@@ -26,7 +26,7 @@ AGENTS.md com status stale: a linha 3 ainda diz "Phase 37 PLANNED", contra READM
 
 Suítes F37+F36+F35+F34+F33+F32+F31+F30+F29+F26+F27+F28: 177 OK. make test principal: 490 OK; adversarial: 357 OK; rc=0, zero skips. F24+F26+F37 sob -W error::ResourceWarning: 66 OK, 0 warnings. Builder strict rc=0: 230 páginas-fonte, 572 arquivos; idempotente (2 runs, árvore limpa).
 
-Índice docs/agent-index.json: 275 documentos (42 normative, 18 reference, 37 example, 178 archive), ids sem duplicata, sha256_md/bytes_md conferindo nos 275 espelhos, HTML correspondente existe, espelhos sem chrome (<div/<script ausentes). Cópia em docs/documentacao/ com 274, consistente. Bundle llms-normative.txt 296.918 bytes idêntico nas duas cópias; 67 DOCs todos tier normative/reference/example no índice (nenhum archive), 30 exemplos do manifesto presentes. llms.txt 11.466 bytes idêntico na raiz, docs/ e docs/documentacao/, status F37 READY_FOR_REAUDIT. Nenhum código de produção em axiomc/ no diff da correção; veredito R1 arquivado no repo.
+Índice docs/agent-index.json: 275 documentos (42 normative, 18 reference, 37 example, 178 archive), ids sem duplicata, sha256_md/bytes_md conferindo nos 275 espelhos, HTML correspondente existe, espelhos sem chrome (&lt;div/&lt;script ausentes). Cópia em docs/documentacao/ com 274, consistente. Bundle llms-normative.txt 296.918 bytes idêntico nas duas cópias; 67 DOCs todos tier normative/reference/example no índice (nenhum archive), 30 exemplos do manifesto presentes. llms.txt 11.466 bytes idêntico na raiz, docs/ e docs/documentacao/, status F37 READY_FOR_REAUDIT. Nenhum código de produção em axiomc/ no diff da correção; veredito R1 arquivado no repo.
 
 ## Limites
 

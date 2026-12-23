@@ -28,18 +28,18 @@ Executei 15 probes/superfícies, com Z3 4.13.4.0 em ambiente temporário sob `/t
 
 | Probe | Saída observada no HEAD atual | Julgamento |
 | --- | --- | --- |
-| MCP axiom_check, cápsula RUNTIME_CHECKED, sem POST | status=PROVED, tier=RUNTIME_CHECKED, obligations=0, tests_passed=0; proofs[0].smt2 tem declaração e check-sat, zero (assert | F-01 confirmado; artefato continua apresentado como prova sem obrigação. |
-| Fuzz sem POST/INV/regra de saída, API | FUZZ_BOUNDED_5K_OK, obligations_checked=5000, tests_passed=0 | F-02 confirmado: amostras sem propriedade continuam sucesso. |
-| Fuzz sem propriedade, MCP | status=PROVED; o registro diz tier FUZZ_BOUNDED; proofs[0].smt2 tem 4 linhas e zero (assert | F-01/F-02 confirmados juntos. |
-| Graph open, runtime com POST: OUT >= 100 e corpo identidade | OPEN_PROVED, verified_nodes=1, error=null | N-01 confirmado. |
-| Graph commit, mesmo runtime com POST falso | COMMITTED, um nó, L0 de 182 bytes | O commit continua aceito sem executar a propriedade; a garantia prevista precisa dizer exatamente o que foi verificado. |
-| Build Wasm, runtime com POST falso | BUILT; resposta sem tier, assurance_kind ou verification_status | N-01/F-01 confirmado: compilação e garantia não estão separadas na resposta atual. |
-| Equivalência por fuzz, API e MCP | EQUIV_PROVED, engine=FUZZ_BOUNDED_5K; sem quantidade de amostras na resposta | N-02 confirmado. |
-| Registry publish, fuzz sem propriedade | status=PUBLISHED | N-03/F-02 confirmado. |
-| LSP para runtime sem POST e fuzz sem propriedade | [] para ambos | N-04 confirmado. |
-| synthesize_program_cegis, sem holes, POST falso (OUT >= 100) | SYNTHESIZED_PROVED, bindings={}, cegis_rounds=0, recibo ALREADY_CONCRETE | Nova extensão A confirmada: não houve CEGIS nem prova. |
-| Timeout injetado no adaptador MCP | resposta REJECTED, stage=SMT_SPEC_CHECK; o delta interno conserva UNKNOWN_TIMEOUT | F-03 confirmado como teste sintético de mapeamento; não é prova de timeout real do solver. |
-| Primeiro comando do README: ./axiom check examples/numeric_fuel_domains/finance_settlement.ax | Permission denied; índice Git mostra axiom como 100644 | F-04 confirmado. |
+| MCP `axiom_check`, cápsula `RUNTIME_CHECKED`, sem POST | `status=PROVED`, `tier=RUNTIME_CHECKED`, `obligations=0`, `tests_passed=0`; `proofs[0].smt2` tem declaração e `check-sat`, zero `(assert` | F-01 confirmado; artefato continua apresentado como prova sem obrigação. |
+| Fuzz sem POST/INV/regra de saída, API | `FUZZ_BOUNDED_5K_OK`, `obligations_checked=5000`, `tests_passed=0` | F-02 confirmado: amostras sem propriedade continuam sucesso. |
+| Fuzz sem propriedade, MCP | `status=PROVED`; o registro diz tier `FUZZ_BOUNDED`; `proofs[0].smt2` tem 4 linhas e zero `(assert` | F-01/F-02 confirmados juntos. |
+| Graph open, runtime com `POST: OUT >= 100` e corpo identidade | `OPEN_PROVED`, `verified_nodes=1`, `error=null` | N-01 confirmado. |
+| Graph commit, mesmo runtime com POST falso | `COMMITTED`, um nó, L0 de 182 bytes | O commit continua aceito sem executar a propriedade; a garantia prevista precisa dizer exatamente o que foi verificado. |
+| Build Wasm, runtime com POST falso | `BUILT`; resposta sem `tier`, `assurance_kind` ou `verification_status` | N-01/F-01 confirmado: compilação e garantia não estão separadas na resposta atual. |
+| Equivalência por fuzz, API e MCP | `EQUIV_PROVED`, `engine=FUZZ_BOUNDED_5K`; sem quantidade de amostras na resposta | N-02 confirmado. |
+| Registry publish, fuzz sem propriedade | `status=PUBLISHED` | N-03/F-02 confirmado. |
+| LSP para runtime sem POST e fuzz sem propriedade | `[]` para ambos | N-04 confirmado. |
+| `synthesize_program_cegis`, sem holes, POST falso (`OUT >= 100`) | `SYNTHESIZED_PROVED`, `bindings={}`, `cegis_rounds=0`, recibo `ALREADY_CONCRETE` | Nova extensão A confirmada: não houve CEGIS nem prova. |
+| Timeout injetado no adaptador MCP | resposta `REJECTED`, `stage=SMT_SPEC_CHECK`; o delta interno conserva `UNKNOWN_TIMEOUT` | F-03 confirmado como teste sintético de mapeamento; não é prova de timeout real do solver. |
+| Primeiro comando do README: `./axiom check examples/numeric_fuel_domains/finance_settlement.ax` | `Permission denied`; índice Git mostra `axiom` como `100644` | F-04 confirmado. |
 
 Além dos probes executados, inspeção do caminho de `swarm.py` confirma que `is_accepted_verdict` aceita `RUNTIME_CHECKED_ONLY` e `FUZZ_BOUNDED_5K_OK`, enquanto o ramo de sucesso ainda grava `status="PROVED"` e `stage="ALL_GATES_PROVED"`. Não executei um swarm completo com worker nesta rodada; portanto classifico esse ponto como confirmação estática do caminho, não como reprodução fim a fim. O `net_swarm.py` tem o mesmo padrão de aceitação observado no caminho citado pelo inventário da emenda.
 
@@ -47,19 +47,19 @@ Além dos probes executados, inspeção do caminho de `swarm.py` confirma que `i
 
 | Achado | Fase / aceite proposto | Julgamento adversarial |
 | --- | --- | --- |
-| F-01 — MCP/agregado colapsa tiers | 26: tier e garantia por cápsula, agregado não SMT declarado | Coberto, mas bloqueado por B-02/B-03. “Qualquer resultado não todo-SMT = VERIFIED_MIXED_TIERS” classifica também um lote homogêneo runtime ou fuzz como misto; properties_checked no runtime não distingue instrumentação de execução. |
-| F-02 — fuzz sem propriedade | 27: NO_OUTPUT_PROPERTY, fora de ACCEPTED_VERDICTS, publicação recusada | Coberto na fase 27, mas com janela insegura (B-01). A fase 26 ainda permite representar e publicar fuzz vazio como PUBLISHED_FUZZ_BOUNDED; o bloqueio de CLOSED_VERIFIED não proíbe merge, uso ou publicação. |
-| F-03 — timeout perde identidade no adaptador | 26: preservar UNKNOWN_TIMEOUT e stage próprio | Coberto com limite declarado. O probe sintético atual ainda sai REJECTED/SMT_SPEC_CHECK. O aceite futuro deve exigir status=UNKNOWN_TIMEOUT, stage exato e ausência em ACCEPTED_VERDICTS; não alegar que isso valida o timeout real do solver. |
-| F-04 — quickstart falha por permissão | 28: axiom modo Git 100755 e primeiro comando em checkout limpo | Coberto e reproduzido. A alternativa “simulação fiel” não deve substituir a checagem do modo no índice mais a execução do comando exato. |
-| F-05 — recibo numérico perde tipo/medida | 28: valores decodificados e crus separados por tipo; fuel e LATENCY rotulados | Coberto. O aceite dá valores e perfis concretos; manter os asserts sobre recibos, não só snapshot de texto. |
-| F-06 — diagnóstico LSP sem span/código útil | 29: fixtures A/B/C com ranges e quatro ações nomeadas | Parcial; B-06. Códigos ainda são descritos por famílias com sufixo a fixar “no teste”; ações precisam ser aplicadas ao texto e revalidadas, não apenas aparecer em textDocument/codeAction. |
+| F-01 — MCP/agregado colapsa tiers | 26: tier e garantia por cápsula, agregado não SMT declarado | Coberto, mas bloqueado por B-02/B-03. “Qualquer resultado não todo-SMT = `VERIFIED_MIXED_TIERS`” classifica também um lote homogêneo runtime ou fuzz como misto; `properties_checked` no runtime não distingue instrumentação de execução. |
+| F-02 — fuzz sem propriedade | 27: `NO_OUTPUT_PROPERTY`, fora de `ACCEPTED_VERDICTS`, publicação recusada | Coberto na fase 27, mas com janela insegura (B-01). A fase 26 ainda permite representar e publicar fuzz vazio como `PUBLISHED_FUZZ_BOUNDED`; o bloqueio de `CLOSED_VERIFIED` não proíbe merge, uso ou publicação. |
+| F-03 — timeout perde identidade no adaptador | 26: preservar `UNKNOWN_TIMEOUT` e stage próprio | Coberto com limite declarado. O probe sintético atual ainda sai `REJECTED/SMT_SPEC_CHECK`. O aceite futuro deve exigir `status=UNKNOWN_TIMEOUT`, stage exato e ausência em `ACCEPTED_VERDICTS`; não alegar que isso valida o timeout real do solver. |
+| F-04 — quickstart falha por permissão | 28: `axiom` modo Git `100755` e primeiro comando em checkout limpo | Coberto e reproduzido. A alternativa “simulação fiel” não deve substituir a checagem do modo no índice mais a execução do comando exato. |
+| F-05 — recibo numérico perde tipo/medida | 28: valores decodificados e crus separados por tipo; `fuel` e `LATENCY` rotulados | Coberto. O aceite dá valores e perfis concretos; manter os asserts sobre recibos, não só snapshot de texto. |
+| F-06 — diagnóstico LSP sem span/código útil | 29: fixtures A/B/C com ranges e quatro ações nomeadas | Parcial; B-06. Códigos ainda são descritos por famílias com sufixo a fixar “no teste”; ações precisam ser aplicadas ao texto e revalidadas, não apenas aparecer em `textDocument/codeAction`. |
 | F-07 — exemplos ensinam registradores numéricos | 28: lista fechada dos 11 arquivos, allowlist vazia e scanner | Coberto. A lista e a regra são fechadas; o scanner precisa testar exatamente os arquivos listados, excluindo somente literais string conforme declarado. |
-| F-08 — mapa de versões ausente | 28: subseção nomeada, rótulos e links relativos | Coberto no README. docs/documentacao/ continua atrasada; a declaração tem dono/momento, mas a exposição pública da árvore gerada não foi comprovada segura. |
-| F-09 — edição semântica remonta texto | Backlog sem fase 26–29; relacionado à Fase 31 AX-EDIT-ALGEBRA, acionado por métricas futuras | Aceitável como backlog explícito. O PLAN associa edição/diff/shadow à 31 e não promete data; manter o gatilho de métricas registrado. Não está dissolvido nas fases corretivas. |
-| N-01 — graph/status e commit colapsam tier | 26: OPEN_*, APPLIED_*, commit com garantia e assurance por nó | Parcial; B-02/B-03. As condições deixam agregados homogêneos com rótulo “MIXED” e “tier mais fraco” sem ordem definida. Graph commit não executa as propriedades runtime que declara como runtime check. |
-| N-02 — equivalência fuzz chama-se EQUIV_PROVED | 26: EQUIV_FUZZ_BOUNDED, samples_checked, API e MCP | Coberto. A resposta atual reproduziu EQUIV_PROVED com motor fuzz; o aceite nomeia a API e a tool MCP. |
-| N-03 — Registry publica sem qualificar o ato | 26: publish_status aditivo, consumidores novo e legado; F-02 impede vazio na 27 | Parcial; B-01. Compatibilidade está descrita, mas o intervalo 26→27 deixa publicável uma cápsula fuzz com zero propriedades. O campo legado PUBLISHED continua deliberadamente ambíguo para leitores antigos. |
-| N-04 — LSP silencia tier fraco | 26: diagnóstico de tier, assurance_kind, properties_checked | Coberto no plano. O silêncio atual foi reproduzido. Aplicam-se B-02/B-03 à semântica do campo e dos agregados. |
+| F-08 — mapa de versões ausente | 28: subseção nomeada, rótulos e links relativos | Coberto no README. `docs/documentacao/` continua atrasada; a declaração tem dono/momento, mas a exposição pública da árvore gerada não foi comprovada segura. |
+| F-09 — edição semântica remonta texto | Backlog sem fase 26–29; relacionado à Fase 31 `AX-EDIT-ALGEBRA`, acionado por métricas futuras | Aceitável como backlog explícito. O PLAN associa edição/diff/shadow à 31 e não promete data; manter o gatilho de métricas registrado. Não está dissolvido nas fases corretivas. |
+| N-01 — graph/status e commit colapsam tier | 26: `OPEN_*`, `APPLIED_*`, commit com garantia e assurance por nó | Parcial; B-02/B-03. As condições deixam agregados homogêneos com rótulo “MIXED” e “tier mais fraco” sem ordem definida. Graph commit não executa as propriedades runtime que declara como runtime check. |
+| N-02 — equivalência fuzz chama-se `EQUIV_PROVED` | 26: `EQUIV_FUZZ_BOUNDED`, `samples_checked`, API e MCP | Coberto. A resposta atual reproduziu `EQUIV_PROVED` com motor fuzz; o aceite nomeia a API e a tool MCP. |
+| N-03 — Registry publica sem qualificar o ato | 26: `publish_status` aditivo, consumidores novo e legado; F-02 impede vazio na 27 | Parcial; B-01. Compatibilidade está descrita, mas o intervalo 26→27 deixa publicável uma cápsula fuzz com zero propriedades. O campo legado `PUBLISHED` continua deliberadamente ambíguo para leitores antigos. |
+| N-04 — LSP silencia tier fraco | 26: diagnóstico de tier, `assurance_kind`, `properties_checked` | Coberto no plano. O silêncio atual foi reproduzido. Aplicam-se B-02/B-03 à semântica do campo e dos agregados. |
 
 ## Bloqueadores
 
@@ -75,7 +75,7 @@ O PLAN diz que qualquer lote que não seja todo-SMT recebe `VERIFIED_MIXED_TIERS
 
 Correção mínima: fixar regras de status para conjuntos homogêneos e heterogêneos, por exemplo `VERIFIED_FUZZ_BOUNDED`, `VERIFIED_RUNTIME_CHECKED` e `VERIFIED_MIXED_TIERS` apenas quando houver mais de uma garantia distinta; fazer o equivalente para graph. Trocar “tier mais fraco” por um campo com o conjunto de tiers/assurances por nó e uma regra de agregação explícita, sem ordenar fuzz e runtime arbitrariamente.
 
-### B-03 — properties_checked mistura predicado compilado e predicado avaliado
+### B-03 — `properties_checked` mistura predicado compilado e predicado avaliado
 
 O aceite define `properties_checked` como cláusulas “efetivamente avaliadas”, mas depois diz que no runtime conta predicados “compilados como assertivas”. Compilação não é execução. No código atual, `verify_node_smt` retorna `RUNTIME_CHECKED_ONLY` depois da checagem de satisfatibilidade do PRE, com zero obrigações; graph open/commit não executam a cápsula. Portanto o critério não diz se `properties_checked` pode ser positivo antes de qualquer invocação real.
 

@@ -76,7 +76,7 @@ def _rs_ref(expr: str, n_inputs: int) -> str:
         "    std::io::stdin().read_to_string(&mut s).unwrap();\n"
         "    let vals: Vec<i64> = s.split_whitespace().map(|x| x.parse().unwrap()).collect();\n"
         f"{assigns}\n"
-        f"    println!(\"{expr}\");\n"
+        f"    println!(\"{{}}\", {expr});\n"
         "}\n"
     )
 

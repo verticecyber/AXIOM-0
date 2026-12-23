@@ -93,7 +93,7 @@ Efeito: especificação “provada” sob guardas impossíveis.
     RET %0
 ```
 
-As guardas exigem x >= 0 e x < 0 simultaneamente. verify_program_smt retornou PROVED com duas obrigações. eval_node_concrete retornou REJECTED para x=-1, 0 e 1. C11 rejeitou a mesma fonte: “empty interval for 'x' ([0, -1]) - PRE/GUARD unsatisfiable”.
+As guardas exigem x &gt;= 0 e x &lt; 0 simultaneamente. verify_program_smt retornou PROVED com duas obrigações. eval_node_concrete retornou REJECTED para x=-1, 0 e 1. C11 rejeitou a mesma fonte: “empty interval for 'x' ([0, -1]) - PRE/GUARD unsatisfiable”.
 
 Localização: axiomc/smt_verifier.py, _execute_qfbv_capsule ramo GUARD, aprox. linhas 668–681; retorno PROVED perto da 1255. Adiciona a condição verdadeira, mas não exige saída normal viável.
 
@@ -154,7 +154,7 @@ Correção: diagnosticar instabilidade, repetir com ambiente registrado e atuali
 
 ### AX-H-003 — P2 — playground detecta só uma forma de PRE impossível
 
-docs/study/site.js:40 tem regex para mesma variável comparada como > 0 e < 0. No Chrome, x > 0 AND x < 0 gerou aviso. x > 5 AND x < 3 mostrou “Shape is complete. This page does not prove it. Proof runs in axiom check, with Z3.”
+docs/study/site.js:40 tem regex para mesma variável comparada como &gt; 0 e &lt; 0. No Chrome, x &gt; 0 AND x &lt; 0 gerou aviso. x &gt; 5 AND x &lt; 3 mostrou “Shape is complete. This page does not prove it. Proof runs in axiom check, with Z3.”
 
 A página não declara PROVED e avisa que não faz prova, limitando risco; a promessa de detectar PRE impossível é mais ampla que a heurística.
 
@@ -170,7 +170,7 @@ Parecer A: falha de soundness. PROVED do caminho Python não é confiável até 
 
 ### B — capacidades, taint, helpers e coleções
 
-Quatro suítes Fase 20: 12, 12, 21 e 14 testes, 59 no total. Casos: tautologias GATE disfarçadas; Record < e >; limites simbólicos; teto de largura de declassificação; conf_floor por ADD/SEND/RECV; helpers de dois saltos e ordem superior; MAP, PAR_MAP, FILTER, FOLD; @cap concedida a si próprio; interseção ALLOW/DENY; Escalated e Union. Nenhuma divergência encontrada nas suítes.
+Quatro suítes Fase 20: 12, 12, 21 e 14 testes, 59 no total. Casos: tautologias GATE disfarçadas; Record &lt; e &gt;; limites simbólicos; teto de largura de declassificação; conf_floor por ADD/SEND/RECV; helpers de dois saltos e ordem superior; MAP, PAR_MAP, FILTER, FOLD; @cap concedida a si próprio; interseção ALLOW/DENY; Escalated e Union. Nenhuma divergência encontrada nas suítes.
 
 Comparação gramática/opcodes: parser 58, _KNOWN_OPS 57; somente GBNF: nenhum; somente parser: RET, sintaxe de retorno e não opcode SSA. Gerador delega à análise estática. Evidência limitada, não cobertura total.
 
@@ -290,7 +290,7 @@ As suítes por fase podem se sobrepor ao conjunto completo; não somar como test
 
 - Rede somente em loopback.
 
-- Publicação/importação sintética de três nós interrompida após >80 s; linker testado separado com fechamento L0v3 semeado.
+- Publicação/importação sintética de três nós interrompida após &gt;80 s; linker testado separado com fechamento L0v3 semeado.
 
 - Sem revisão cruzada por outra família de ferramenta.
 

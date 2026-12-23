@@ -1,12 +1,12 @@
 ---
-title: AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
+title: AXIOM-0 Normative Semantic Specification (`v0.9-draft` — Phase 17 Semantic Oracle)
 tier: reference
 lang: pt
 source: spec/SPEC_v0.9_Semantic_Draft.md
 html: documentacao/referencia/spec-v0-9-semantic-draft/index.html
 ---
 
-# AXIOM-0 Normative Semantic Specification (v0.9-draft — Phase 17 Semantic Oracle)
+# AXIOM-0 Normative Semantic Specification (`v0.9-draft` — Phase 17 Semantic Oracle)
 
 - Document ID: `SPEC-v0.9-DRAFT`
 
@@ -16,13 +16,13 @@ html: documentacao/referencia/spec-v0-9-semantic-draft/index.html
 
 - Status: `NORMATIVE_ORACLE_ACTIVE` (Frozen in Phase 25 as `spec/SPEC_v0.9.md`)
 
-## 1. Scope & Explicit Out-of-Scope Boundaries (0.9.x Series)
+## 1. Scope & Explicit Out-of-Scope Boundaries (`0.9.x` Series)
 
 ### 1.1 Intended Domain
 
 AXIOM-0 is an experimental domain-specific language (DSL) and intermediate representation (IR) for small, contract-checked Static Single Assignment (SSA) capsules enforcing machine-checkable preconditions/postconditions, static epistemic taint tracking, explicit capability bounds, and bounded linear-arena execution.
 
-### 1.2 Explicitly Out of Scope in 0.9.x
+### 1.2 Explicitly Out of Scope in `0.9.x`
 
 - Not a General-Purpose Replacement for Python, Rust, or C++: AXIOM-0 does not target general application development (CRUD services, general CLI apps, complex text parsers, web servers, or ETL pipelines).
 
@@ -36,7 +36,7 @@ AXIOM-0 is an experimental domain-specific language (DSL) and intermediate repre
 
 Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: either a single defined value in its target domain or a deterministic runtime/verification trap `(tag, err_code)`. Undefined Behavior (C signed overflow, unmasked shift UB, unguarded division by zero) is strictly forbidden across all verified backends.
 
-### 2.1 Int64 (Signed 64-Bit Two's-Complement Integer)
+### 2.1 `Int64` (Signed 64-Bit Two's-Complement Integer)
 
 - Domain: `[-2^63, 2^63 - 1] = [-9223372036854775808, 9223372036854775807]`.
 
@@ -60,7 +60,7 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 - Formal Proof Obligation (`TIER: SMT_PROVED`, Phase 19+): Modeled in `Z3 QF_BV` as `BitVec(64)`. A capsule is `PROVED` if and only if for all inputs satisfying `PRE:`, zero `1005` overflow traps and zero `1006` division-by-zero traps are reachable AND `POST:` holds on all exits.
 
-### 2.2 @systems Modular Bit-Vectors (UInt8, UInt32, UInt64) & Shifts
+### 2.2 `@systems` Modular Bit-Vectors (`UInt8`, `UInt32`, `UInt64`) & Shifts
 
 - Domains: `[0, 2^W - 1]` for `W in {8, 32, 64}`.
 
@@ -74,7 +74,7 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 - Otherwise `SHL` computes `(a * 2^k) mod 2^W`, and `SHR` computes logical unsigned right shift `floor((a mod 2^W) / 2^k)`.
 
-### 2.3 @finance Exact Scaled Fixed-Point (Decimal<S>, S in {0..6})
+### 2.3 `@finance` Exact Scaled Fixed-Point (`Decimal<S>`, `S in {0..6}`)
 
 - Representation: `Decimal` aliases `Decimal<4>`. A `Decimal<S>` value `v` is stored as an exact scaled integer `n` in `Int64` representing `v = n * 10^(-S)`. Scales `S` outside `{0..6}` are rejected statically.
 
@@ -88,7 +88,7 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 - `INT_TO_DEC [x, S]`: Checked `x * 10^S`; traps `(1, 1005)` if outside `Int64`.
 
-### 2.4 @tensor Finite IEEE-754 Floating-Point (Float32, Float64)
+### 2.4 `@tensor` Finite IEEE-754 Floating-Point (`Float32`, `Float64`)
 
 - Non-Finiteness Trap Invariant: Every input, literal, intermediate result (`FADD`, `FSUB`, `FMUL`, `FDIV`, `FCLAMP`, `FABS`), and `RET` value MUST satisfy `isfinite(x)` (`not isnan(x) and not isinf(x)`).
 
@@ -124,7 +124,7 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 - Compositional Assume-Guarantee Rule: A `TIER: SMT_PROVED` caller may only call `#callee` nodes that are themselves `PROVED` (`SMT_PROVED`) in an acyclic DAG, after proving `PRE_callee` (without argument evaluation overflow).
 
-## 4. Epistemic Taint Lattice, Policy-Governed GATE & Threat Model
+## 4. Epistemic Taint Lattice, Policy-Governed `GATE` & Threat Model
 
 ### 4.1 Two-Point Taint Lattice & Structural Sources
 
@@ -132,7 +132,7 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 - Mandatory `Tainted` sources: parameters annotated `<Origin:External>` or `<Origin:Model>` (including through `@type` aliases), `INFER` outputs, `CALL #extern` outputs, `PERSIST_LOAD` outputs, and calls to any `#node`/`?hole`/`SPAWN` returning tainted data.
 
-### 4.2 Policy-Governed Declassification (GATE) & Capability Authority (@cap)
+### 4.2 Policy-Governed Declassification (`GATE`) & Capability Authority (`@cap`)
 
 - Workers cannot self-grant `@cap` declarations or choose arbitrary `GATE` thresholds. Both are governed by an external Architect-signed policy (`policy.axpolicy.json`):
 
@@ -146,9 +146,9 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 - Out-of-Scope (Documented Boundary): Timing/cache side channels, fuel/memory trap termination channels, and top-level `(tag, err_code)` observation by the direct host caller.
 
-## 5. Normative Status Tags, Error Codes (1001..1021) & Resource Ceilings
+## 5. Normative Status Tags, Error Codes (`1001..1021`) & Resource Ceilings
 
-### 5.1 Outcome Envelope (tag, err_code, val)
+### 5.1 Outcome Envelope `(tag, err_code, val)`
 
 - `tag = 0` (`AX_TAG_OK`): Normal completion (`err_code = 0`); commits staged `@async` persistent shadow log.
 
@@ -162,34 +162,34 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 | Code | Symbolic Name | Tag | Normative Trigger |
 | --- | --- | --- | --- |
-| 0 | AX_ERR_NONE | 0 | Verified trap-free execution |
-| 1001 | AX_ERR_GUARD_FAILED | 2 | GUARD predicate evaluated to false or RET Rejected |
-| 1002 | AX_ERR_GATE_LOW_CONFIDENCE | 2 | @infer worst-token conf_bps below policy/gate threshold (or missing logprobs) |
-| 1003 | AX_ERR_GATE_VERIFY_FAILED | 2 | Value failed @infer VERIFY: or GATE REQUIRE domain predicate |
-| 1004 | AX_ERR_MEM_BUDGET_EXCEEDED | 1 | Linear Arena allocation exceeded BUDGET: [Mem<=N] or >128 staged TX writes |
-| 1005 | AX_ERR_ARITH_OVERFLOW | 1 | Int64 or Decimal<S> overflow (incl. INT64_MIN / -1 and -INT64_MIN) |
-| 1006 | AX_ERR_DIV_BY_ZERO | 1 | Zero divisor in DIV, DDIV, or FDIV |
-| 1007 | AX_ERR_CAP_DENIED | 1 | Missing host capability handler or denied capability operation |
-| 1008 | AX_ERR_INFER_FALLBACK | 2 | @infer timeout, missing bridge, or malformed neural output |
-| 1009 | AX_ERR_INVALID_SIZE | 1 | Invalid negative/oversized collection dimension |
-| 1010 | AX_ERR_POST_VIOLATED | 1 | Runtime POST: assertion failed under TIER: RUNTIME_CHECKED |
-| 1011 | AX_ERR_INVALID_UTF8 | 2 | Input Str failed strict RFC 3629 UTF-8 validation |
-| 1012 | AX_ERR_EXTERN_FAILED | 1 | @extern FFI bridge missing or returned non-zero error |
-| 1013 | AX_ERR_FUEL_EXHAUSTED | 1 | LOOP or self-recursion exhausted BUDGET: [Steps<=N] |
-| 1014 | AX_ERR_FLOAT_NONFINITE | 1 | @tensor operation produced NaN, +Inf, or -Inf |
-| 1015 | AX_ERR_SHIFT_OOB | 1 | SHL or SHR count k < 0 or k >= W |
-| 1016 | AX_ERR_BACKPRESSURE | 1 | SEND on full bounded Stream (count >= cap) |
-| 1017 | AX_ERR_STREAM_EMPTY | 1 | RECV on empty Stream (count == 0) |
-| 1018 | AX_ERR_TASK_BUDGET | 1 | SPAWN OS thread failure or Tasks<=N exceeded |
-| 1019 | AX_ERR_PERSIST_OOB | 1 | PERSIST_* slot index < 0 or >= Persist / 8 |
-| 1020 | AX_ERR_PARSE_SYNTAX | 0 | Returned inside PARSE_INT Union.Err(1020) on non-integer string |
-| 1021 | AX_ERR_KEY_NOT_FOUND | 0/1 | Reserved associative lookup miss diagnostic (FIND returns -1) |
+| `0` | `AX_ERR_NONE` | `0` | Verified trap-free execution |
+| `1001` | `AX_ERR_GUARD_FAILED` | `2` | `GUARD` predicate evaluated to false or `RET Rejected` |
+| `1002` | `AX_ERR_GATE_LOW_CONFIDENCE` | `2` | `@infer` worst-token `conf_bps` below policy/gate threshold (or missing logprobs) |
+| `1003` | `AX_ERR_GATE_VERIFY_FAILED` | `2` | Value failed `@infer VERIFY:` or `GATE REQUIRE` domain predicate |
+| `1004` | `AX_ERR_MEM_BUDGET_EXCEEDED` | `1` | Linear Arena allocation exceeded `BUDGET: [Mem<=N]` or `>128` staged TX writes |
+| `1005` | `AX_ERR_ARITH_OVERFLOW` | `1` | `Int64` or `Decimal<S>` overflow (incl. `INT64_MIN / -1` and `-INT64_MIN`) |
+| `1006` | `AX_ERR_DIV_BY_ZERO` | `1` | Zero divisor in `DIV`, `DDIV`, or `FDIV` |
+| `1007` | `AX_ERR_CAP_DENIED` | `1` | Missing host capability handler or denied capability operation |
+| `1008` | `AX_ERR_INFER_FALLBACK` | `2` | `@infer` timeout, missing bridge, or malformed neural output |
+| `1009` | `AX_ERR_INVALID_SIZE` | `1` | Invalid negative/oversized collection dimension |
+| `1010` | `AX_ERR_POST_VIOLATED` | `1` | Runtime `POST:` assertion failed under `TIER: RUNTIME_CHECKED` |
+| `1011` | `AX_ERR_INVALID_UTF8` | `2` | Input `Str` failed strict RFC 3629 UTF-8 validation |
+| `1012` | `AX_ERR_EXTERN_FAILED` | `1` | `@extern` FFI bridge missing or returned non-zero error |
+| `1013` | `AX_ERR_FUEL_EXHAUSTED` | `1` | `LOOP` or self-recursion exhausted `BUDGET: [Steps<=N]` |
+| `1014` | `AX_ERR_FLOAT_NONFINITE` | `1` | `@tensor` operation produced `NaN`, `+Inf`, or `-Inf` |
+| `1015` | `AX_ERR_SHIFT_OOB` | `1` | `SHL` or `SHR` count `k < 0` or `k >= W` |
+| `1016` | `AX_ERR_BACKPRESSURE` | `1` | `SEND` on full bounded `Stream` (`count >= cap`) |
+| `1017` | `AX_ERR_STREAM_EMPTY` | `1` | `RECV` on empty `Stream` (`count == 0`) |
+| `1018` | `AX_ERR_TASK_BUDGET` | `1` | `SPAWN` OS thread failure or `Tasks<=N` exceeded |
+| `1019` | `AX_ERR_PERSIST_OOB` | `1` | `PERSIST_*` slot index `< 0` or `>= Persist / 8` |
+| `1020` | `AX_ERR_PARSE_SYNTAX` | `0` | Returned inside `PARSE_INT` `Union.Err(1020)` on non-integer string |
+| `1021` | `AX_ERR_KEY_NOT_FOUND` | `0/1` | Reserved associative lookup miss diagnostic (`FIND` returns `-1`) |
 
 ### 5.3 Static Verifier & Parser Resource Ceilings (Enforced Phase 18+)
 
 - `MAX_SOURCE_BYTES = 262,144` (256 KB), `MAX_LINE_BYTES = 4,096`, `MAX_AST_DEPTH = 32`, `MAX_AST_NODES = 256`, `MAX_CONJUNCTS = 128`, `Z3_OBLIGATION_TIMEOUT_MS = 2,000`, `Z3_CAPSULE_TIMEOUT_MS = 5,000`.
 
-## 6. L0v3 Binary Identity, Cache & Signed Registry (Phase 21 AX-MERKLE-SEC)
+## 6. L0v3 Binary Identity, Cache & Signed Registry (Phase 21 `AX-MERKLE-SEC`)
 
 ### 6.1 Hash Layers
 
@@ -219,11 +219,11 @@ Every scalar operation in AXIOM-0 has a deterministic mathematical outcome: eith
 
 - Packages may be Ed25519-signed over SHA-256(blob) by a publisher/architect key. When an operator trust store (`trust_roots.json` + monotonic `revocations.json`, `axiomc/trust_store.py`) is configured for a registry, unsigned, unknown-signer, expired, wrong-role, revoked, or tampered packages are rejected fail-closed at publish and at fetch. Without a trust store, unsigned local-operator mode applies (the Phase 20 operator-channel semantics).
 
-## 7. Native Subset & Fail-Closed Verifier (Phase 22 AX-NATIVE-SAFE)
+## 7. Native Subset & Fail-Closed Verifier (Phase 22 `AX-NATIVE-SAFE`)
 
 Normative table: `docs/native-subset-matrix.md`. Summary:
 
-- `axiom-native check|build|run` apply a subset gate before any verdict or emission: constructs outside the published subset (declarations beyond `@node`, `@cap` authority and effectful calls, unsupported opcodes/types/profiles, >6 integer parameters or call arguments, cyclic call graphs) are rejected with exit code `2` and `UNSUPPORTED_IN_NATIVE_SUBSET: <reason>`. Nothing outside the subset is silently dropped, truncated, or approximated. `hash`/`transcode` emit no verdict and are not gated, but parser hardening applies to every command.
+- `axiom-native check|build|run` apply a subset gate before any verdict or emission: constructs outside the published subset (declarations beyond `@node`, `@cap` authority and effectful calls, unsupported opcodes/types/profiles, &gt;6 integer parameters or call arguments, cyclic call graphs) are rejected with exit code `2` and `UNSUPPORTED_IN_NATIVE_SUBSET: <reason>`. Nothing outside the subset is silently dropped, truncated, or approximated. `hash`/`transcode` emit no verdict and are not gated, but parser hardening applies to every command.
 
 - Parser hardening: header must be exactly `!AXIOM v0.1 @<known-profile>`; identifiers, registers, and call targets are charset-validated; every fixed-size field is length-checked (overflow is a syntax error, never a silent truncation — the 9th POST clause included); sources containing NUL bytes, invalid UTF-8, or exceeding 256 KiB are rejected before parsing. Integer literals outside `[−2^63, 2^63−1]` are rejected, never clamped (C11 side; the Python parser already enforces the same range).
 
@@ -231,17 +231,17 @@ Normative table: `docs/native-subset-matrix.md`. Summary:
 
 - Resource bounds are explicit and fail clean: call depth ≤ 64 in the evaluator, fuel spent on every call hop, dynamic `ax_buf_t` in the L0 encoder, bounded label/fixup tables in the x86 emitter, and a hard word budget in the AArch64 emitter (overflow ⇒ build failure, never a truncated binary). Single-node emitters (AArch64/Wasm/GPU) reject multi-node programs with rc=2.
 
-## 8. Backend Parity & Arity Contract (Phase 23 AX-BACKEND-PARITY)
+## 8. Backend Parity & Arity Contract (Phase 23 `AX-BACKEND-PARITY`)
 
 - Overflow parity: `ADD`/`SUB`/`MUL`/`DADD`/`DSUB` trap `(1, 1005)` on Int64 overflow on every backend (C11, Wasm, x86_64) — never wrap. `DMUL` is exact in 128 bits everywhere (Wasm via limb `mul128`, x86_64/C11 via hardware/`__int128`): the quotient traps `(1, 1005)` iff it leaves Int64. `DDIV` is likewise exact on C11/x86_64/oracle; on Wasm (no i128 division in MVP) a scaling-overflow pre-check traps `(1, 1005)` when the intermediate `a*10^S` leaves Int64 even if the final quotient would fit — a documented fail-closed restriction of the Wasm leg (see `docs/project/auditoria-fase23/AX-PHASE23-001_RELATORIO.md`). `@systems` unsigned arithmetic wraps modulo 2^W by definition and never traps on overflow. `SHR` is the logical shift of §2.2 on every backend; shift counts outside `[0, W)` trap `(1, 1015)`.
 
-- Arity contract: invoking a node requires exactly its scalar argument count (Union/Enum parameters consume two slots: tag + payload; `@cap`/`Str` parameters are not scalar). Python entry points (`AxiomMerkleCache.invoke_node`, structured invoke, `AxiomWasmVM.invoke`) raise `ValueError` on mismatch before executing — never out-of-bounds reads or silent zero-fill. Codegen backends reject over-wide signatures at emit time (x86_64: >6 scalar params or CALL args; AArch64: >8).
+- Arity contract: invoking a node requires exactly its scalar argument count (Union/Enum parameters consume two slots: tag + payload; `@cap`/`Str` parameters are not scalar). Python entry points (`AxiomMerkleCache.invoke_node`, structured invoke, `AxiomWasmVM.invoke`) raise `ValueError` on mismatch before executing — never out-of-bounds reads or silent zero-fill. Codegen backends reject over-wide signatures at emit time (x86_64: &gt;6 scalar params or CALL args; AArch64: &gt;8).
 
-- Differential oracle: `axiomc/semantic_oracle.py` evaluates nodes directly from the AST with exact integer semantics and the trap table above. The 4-way differential suite (`tests/adversarial/test_phase23_backend_parity_suite.py`) compares Oracle === C11 === Wasm === x86_64 ELF over >1,000 extreme cases and ≥2,000 generated programs; on traps it compares `(tag, err)` exactly and `val` only on success (trap-detail `val` conventions differ legitimately: x86_64 ELF traps carry `val=0`, C11/Wasm carry the guard instruction index).
+- Differential oracle: `axiomc/semantic_oracle.py` evaluates nodes directly from the AST with exact integer semantics and the trap table above. The 4-way differential suite (`tests/adversarial/test_phase23_backend_parity_suite.py`) compares Oracle === C11 === Wasm === x86_64 ELF over &gt;1,000 extreme cases and ≥2,000 generated programs; on traps it compares `(tag, err)` exactly and `val` only on success (trap-detail `val` conventions differ legitimately: x86_64 ELF traps carry `val=0`, C11/Wasm carry the guard instruction index).
 
 - Experimental backends (AArch64/WGSL/CUDA) remain blocked from parity claims without real execution (qemu/naga/nvcc): codegen defects found by inspection are fixed (SP-relative AArch64 slots, WGSL 64-bit types, always-declared fuel), but no execution parity is asserted for them.
 
-## 9. Authenticated Protocol, Capabilities & Tapes (Phase 24 AX-PROTO-ZERO-TRUST)
+## 9. Authenticated Protocol, Capabilities & Tapes (Phase 24 `AX-PROTO-ZERO-TRUST`)
 
 - Capability tokens (axucan2): Ed25519-signed delegation chains (`axucan2.<payload>.<signature>`), each attenuation step signed by the current audience's key over the previous signature. Verifiers hold only public keys (`trusted_pubkeys` by DID, or the documented seed-derived shim) and can never mint. Every token carries a unique `jti` (`token_id`); a successful verification consumes it in the verifier's replay guard (single-use; entries expire with the token). Payloads are schema-strict (exact field types, no bool-as-int, no unknown keys). Attenuation may only narrrow: caps/allow ⊆ parent, deny ⊇ parent, holes ⊆ parent, expiry ≤ parent, and budget keys must already exist in the parent with values ≤ parent. Fill enforcement counts all `CALL`s (local `#node` included) against `Calls`, and statically bounds total steps (LOOPs charged their declared Steps budget) and memory (register slots + literal text) against `Steps`/`Fuel`/`Mem` when present. Legacy `axucan1.` macaroons still verify for compatibility but minting always emits v2.
 

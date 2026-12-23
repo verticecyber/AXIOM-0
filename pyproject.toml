@@ -7,7 +7,7 @@ name = "axiom0"
 version = "0.9.0a0"
 description = "AXIOM-0 (0.9.0-alpha Research Preview): Experimental Contract-Checked SSA Capsule DSL & Zero-GC C11 Runtime"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "Apache-2.0 OR MIT"}
 authors = [{name = "AXIOM-0 Contributors"}]
 dependencies = ["z3-solver==4.13.4.0", "cryptography==44.0.0", "numpy>=1.22", "scipy>=1.9", "sympy>=1.11"]

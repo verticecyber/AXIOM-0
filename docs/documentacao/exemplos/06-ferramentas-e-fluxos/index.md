@@ -102,7 +102,7 @@ axiom check /tmp/div_guarded.ax --json
 
 ## 29 — Spec impossível negociada (anti-bluff)
 
-Problema real. O arquiteto propôs POST contraditórias (OUT >= 900000 e OUT <= 500): nenhum fill pode satisfazê-las.
+Problema real. O arquiteto propôs POST contraditórias (OUT &gt;= 900000 e OUT &lt;= 500): nenhum fill pode satisfazê-las.
 
 ```
 !AXIOM v0.1 @core

@@ -1,0 +1,10 @@
+test_generated_docs_match_builder_output (tests.adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_generated_docs_match_builder_output) ... ok
+test_both_agent_index_copies_identical_and_resolve_from_pages_root (tests.adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_both_agent_index_copies_identical_and_resolve_from_pages_root) ... ok
+test_builder_twice_leaves_tree_clean (tests.adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_builder_twice_leaves_tree_clean) ... ok
+test_manifest_schema_paths_hashes_and_counts (tests.adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_manifest_schema_paths_hashes_and_counts) ... ok
+test_agent_controls_are_progressive_and_javascript_copies_real_text (tests.adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_agent_controls_are_progressive_and_javascript_copies_real_text) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 42.218s
+
+OK

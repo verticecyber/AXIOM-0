@@ -1,12 +1,12 @@
 ---
-title: Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
+title: Veredito peer Muse R10 — Fase 26 (sobre `cb8f853`)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/VEREDITO_F26_PEER_R10.md
 html: documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r10/index.html
 ---
 
-# Veredito peer Muse R10 — Fase 26 (sobre cb8f853)
+# Veredito peer Muse R10 — Fase 26 (sobre `cb8f853`)
 
 Declaração de proveniência deste arquivo: o parecer integral do peer Muse sobre a rodada 10 não foi recebido como arquivo no checkout nem em `Downloads` até a execução da rodada 11. O texto abaixo é a transcrição fiel dos achados transmitidos ao executor no prompt da rodada corretiva 11 (decisão do dono, 2026-12-16), incluindo o ambiente e os números reportados pelo peer. Nenhuma frase foi inventada; o que o peer escreveu além disso não está arquivado aqui por não ter sido recebido. O parecer do Luna sobre a R10, se houver, também não foi recebido como arquivo até esta execução e entra como cross-family independente quando chegar.
 

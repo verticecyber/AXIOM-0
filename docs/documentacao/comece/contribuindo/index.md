@@ -1,12 +1,12 @@
 ---
-title: Contributing to AXIOM-0 (0.9.0-alpha)
+title: Contributing to AXIOM-0 (`0.9.0-alpha`)
 tier: normative
 lang: pt
 source: CONTRIBUTING.md
 html: documentacao/comece/contribuindo/index.html
 ---
 
-# Contributing to AXIOM-0 (0.9.0-alpha)
+# Contributing to AXIOM-0 (`0.9.0-alpha`)
 
 AXIOM-0 is a research preview under adversarial remediation, maintained by one person. This document is the whole protocol. It is short on purpose: every rule here exists because its absence costs the maintainer time or costs the project soundness.
 

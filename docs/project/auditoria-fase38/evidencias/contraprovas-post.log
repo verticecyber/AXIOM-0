@@ -1,0 +1,36 @@
+=== reserve_budget.ax ===
+ REJECTED ✓  #reserve_budget (#h3_91305a2c9fc04172574a984719173f33) [SMT_PROVED/Z3-QF_BV, 9 obligations, 0 TESTs]
+!AXIOM-DELTA v0.2
+STATUS:   REJECTED
+TARGET:   @node #reserve_budget (#h3_91305a2c9fc04172574a984719173f33)
+STAGE:    SMT_SPEC_CHECK (Z3-QF_BV)
+VIOLATED: POST[0] -> ((request <= limit - spent - reserved AND OUT == reserved + request AND spent + OUT <= limit AND OUT != 70) OR (request > limit - spent - reserved AND OUT == -1))
+WITNESS:  {'limit': 720960, 'spent': 196672, 'reserved': 6, 'request': 64}
+ACTUAL:   OUT = 70
+FAULT_SLICE: ['%remain1 = SUB [limit, spent]', '%remain = SUB [%remain1, reserved]', '%over = GT [request, %remain]', '%next = ADD [reserved, request]', '%mask = SUB [1, %over]', '%accepted = MUL [%next, %mask]', '%out = SUB [%accepted, %over]']
+PINNED_TEST: TEST: [720960, 196672, 6, 64] => <EXPECTED_OUT> /* observed failing OUT=70; replace with expected */
+REPAIR_HOLE:
+  ?hole #patch_reserve_budget_0
+    IN:   [limit: Int64, spent: Int64, reserved: Int64, request: Int64]
+    OUT:  Int64
+    MUST: (request <= limit - spent - reserved AND OUT == reserved + request AND spent + OUT <= limit AND OUT != 70) OR (request > limit - spent - reserved AND OUT == -1)
+ 
+rc= 1
+=== reconcile_delta.ax ===
+ REJECTED ✓  #reconcile_delta (#h3_fefb2595f7e521d6eef428f9f6d7bdce) [SMT_PROVED/Z3-QF_BV, 0 obligations, 0 TESTs]
+!AXIOM-DELTA v0.2
+STATUS:   REJECTED
+TARGET:   @node #reconcile_delta (#h3_fefb2595f7e521d6eef428f9f6d7bdce)
+STAGE:    SMT_SPEC_CHECK (Z3-QF_BV)
+VIOLATED: POST[0] -> (OUT == expected - observed AND OUT >= -1000000 AND OUT <= 1000000)
+WITNESS:  {'expected': 0, 'observed': 1}
+ACTUAL:   OUT = 1
+FAULT_SLICE: ['%delta = SUB [observed, expected]']
+PINNED_TEST: TEST: [0, 1] => <EXPECTED_OUT> /* observed failing OUT=1; replace with expected */
+REPAIR_HOLE:
+  ?hole #patch_reconcile_delta_0
+    IN:   [expected: Int64, observed: Int64]
+    OUT:  Int64
+    MUST: OUT == expected - observed AND OUT >= -1000000 AND OUT <= 1000000
+ 
+rc= 1

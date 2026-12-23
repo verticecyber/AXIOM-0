@@ -1,12 +1,12 @@
 ---
-title: Relatório corretivo — Fase 26 (re-auditoria Luna c592887 REPROVADA)
+title: Relatório corretivo — Fase 26 (re-auditoria Luna `c592887` REPROVADA)
 tier: archive
 lang: pt
 source: docs/project/auditoria-fase26/AX-PHASE26-002_RELATORIO_CORRETIVO.md
 html: documentacao/arquivo/auditoria-fase26/ax-phase26-002-relatorio-corretivo/index.html
 ---
 
-# Relatório corretivo — Fase 26 (re-auditoria Luna c592887 REPROVADA)
+# Relatório corretivo — Fase 26 (re-auditoria Luna `c592887` REPROVADA)
 
 Baseline: `c592887`. Pareceres: Luna (`AX-PHASE26-REAUDIT_C592887.md`, arquivado aqui) REPROVADO (BF26-01..03) e peer Muse aprovado (331 OK no ambiente dele, 31 PoCs; ressalvas menores tratadas abaixo). Status público honesto: Fase 26 — `READY_FOR_REAUDIT`. Reauditoria externa em `c592887`: REPROVADA, bloqueadores BF26-01, BF26-02 e BF26-03. `CLOSED_VERIFIED` vedado até correção e reexecução independente. Fase 27 PLANNED. (README, REMEDIATION, PLAN §9 e GOV atualizados neste commit.)
 
@@ -14,9 +14,9 @@ Baseline: `c592887`. Pareceres: Luna (`AX-PHASE26-REAUDIT_C592887.md`, arquivado
 
 | ID | Reprodução (pré-correção) | Correção | Teste que trava |
 | --- | --- | --- | --- |
-| BF26-01 | Sweep por par (arquivo, literal): nova emissão de SYNTHESIZED_PROVED numa função nova dentro de synth.py passava (contraprova do Luna em cópia) | Inventário por sítio estável (arquivo + contexto AST/função C + literal truncado), recursivo axiomc/** + backend C, classificação status/token/stage, allowlist por ocorrência justificada | test_proved_sweep_sites_exact (47 sítios) + test_sweep_counterproof_injected_emission_fails (literal permitido injetado em função nova sem gate falha; literal novo em arquivo não autorizado também falha) |
-| BF26-02 | format_swarm_receipt emitia PROVED_MODULAR_ASSUME_GUARANTEE incondicional; architect_proved=True hardcoded nos dois caminhos | Garantia real do arquiteto transportada: resultados por nó coletados nos dois executores, architect_status/architect_assurance no relatório, architect_proved só com agregado PROVED; recibo escreve o tier real em tier fraco | Loopback com arquiteto RUNTIME_CHECKED ⇒ recibo sem nenhum PROVED, RUNTIME_GUARDED; FUZZ_BOUNDED ⇒ VERIFIED_FUZZ_BOUNDED sem PROVED; SMT ⇒ rótulo mantido |
-| BF26-03 | Upsert @type não relacionado ⇒ APPLIED_PROVED + assurance_kind="formal", reverified=[] | Não-nó ⇒ APPLIED_VALIDATED neutro, assurance_kind="", sem prova; APPLIED_PROVED só com cone recém-verificado completo todo SMT-PROVED (senão o status do agregado) | Upserts @type sem dependente e com dependente runtime reverificado ⇒ APPLIED_VALIDATED; nó SMT ⇒ APPLIED_PROVED |
+| BF26-01 | Sweep por par (arquivo, literal): nova emissão de `SYNTHESIZED_PROVED` numa função nova dentro de `synth.py` passava (contraprova do Luna em cópia) | Inventário por sítio estável (arquivo + contexto AST/função C + literal truncado), recursivo `axiomc/**` + backend C, classificação status/token/stage, allowlist por ocorrência justificada | `test_proved_sweep_sites_exact` (47 sítios) + `test_sweep_counterproof_injected_emission_fails` (literal permitido injetado em função nova sem gate falha; literal novo em arquivo não autorizado também falha) |
+| BF26-02 | `format_swarm_receipt` emitia `PROVED_MODULAR_ASSUME_GUARANTEE` incondicional; `architect_proved=True` hardcoded nos dois caminhos | Garantia real do arquiteto transportada: resultados por nó coletados nos dois executores, `architect_status`/`architect_assurance` no relatório, `architect_proved` só com agregado `PROVED`; recibo escreve o tier real em tier fraco | Loopback com arquiteto `RUNTIME_CHECKED` ⇒ recibo sem nenhum `PROVED`, `RUNTIME_GUARDED`; `FUZZ_BOUNDED` ⇒ `VERIFIED_FUZZ_BOUNDED` sem `PROVED`; SMT ⇒ rótulo mantido |
+| BF26-03 | Upsert `@type` não relacionado ⇒ `APPLIED_PROVED` + `assurance_kind="formal"`, `reverified=[]` | Não-nó ⇒ `APPLIED_VALIDATED` neutro, `assurance_kind=""`, sem prova; `APPLIED_PROVED` só com cone recém-verificado completo todo SMT-`PROVED` (senão o status do agregado) | Upserts `@type` sem dependente e com dependente runtime reverificado ⇒ `APPLIED_VALIDATED`; nó SMT ⇒ `APPLIED_PROVED` |
 
 ## Ramos pendentes da matriz (executados nesta rodada)
 

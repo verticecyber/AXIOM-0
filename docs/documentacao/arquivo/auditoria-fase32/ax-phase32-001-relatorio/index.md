@@ -10,7 +10,7 @@ html: documentacao/arquivo/auditoria-fase32/ax-phase32-001-relatorio/index.html
 
 Base: Fases 26–31 `CLOSED_VERIFIED` (F31 em `6164fcd74b519910e2fab93360af87148f65d949`, promoção em `0fca30d`) Estado: Fase 32 `CLOSED_VERIFIED` por reauditoria peer independente R2 do HEAD `69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2` (veredito: `AX-PHASE32-002_VEREDITO_PEER_R2.md`); Fase 33 PLANNED.
 
-## Escopo entregue (axiomc/negotiation.py)
+## Escopo entregue (`axiomc/negotiation.py`)
 
 Máquina de estados de negociação formal `!AXIOM-MSG v0.3` in-process — canal autenticado modelado por flag (`authenticated_channel=True`), com delegação axucan2 da Fase 24; transporte mTLS real (handshake TLS/validação de certificado) fora do escopo da Fase 32 — estendendo o ciclo de vida do `?hole` com cinco frames tipados e assinados — `MSG_PROPOSE_SPEC`, `MSG_CHALLENGE_SPEC`, `MSG_COUNTER_BUDGET`, `MSG_ESCALATE_UNCERTAIN`, `MSG_ACCEPT_POLICY` (wire types `0x30`–`0x34` em `axiomc/net_swarm.py`, codificáveis via `encode_negotiation_frame`):
 

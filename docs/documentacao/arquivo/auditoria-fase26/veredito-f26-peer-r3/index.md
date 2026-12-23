@@ -10,7 +10,7 @@ html: documentacao/arquivo/auditoria-fase26/veredito-f26-peer-r3/index.html
 
 HEAD: `9db85dfe345d7ce7ce44fa6663d19fe6b3341a3c` (origin/main, fetch executado com autorização do dono após aviso de segurança) Ambiente: cópia limpa via `git archive`, venv zerado `--require-hashes -r requirements.lock`, Python 3.12.3, z3 4.13.4, gcc 13.3.0, Node v24.22.1 presente. MkDocs em venv separado (fora do lock), fluxo oficial.
 
-## Veredito: REPROVADA — REJECTED_WITH_BLOCKERS
+## Veredito: REPROVADA — `REJECTED_WITH_BLOCKERS`
 
 Um bloqueador, o mesmo do Luna (BF26-R2-01), reproduzido e ampliado. `CLOSED_VERIFIED` vedado, Fase 27 PLANNED.
 
@@ -18,11 +18,11 @@ Um bloqueador, o mesmo do Luna (BF26-R2-01), reproduzido e ampliado. `CLOSED_VER
 
 | Gate | Resultado |
 | --- | --- |
-| Suíte F26 sob -W error::ResourceWarning | 30 OK, 9,3 s, sem warnings |
-| F24 sob -W error::ResourceWarning | 14 OK, 5,3 s |
-| Matriz congelada test_p0_regression_matrix | 34 OK |
+| Suíte F26 sob `-W error::ResourceWarning` | 30 OK, 9,3 s, sem warnings |
+| F24 sob `-W error::ResourceWarning` | 14 OK, 5,3 s |
+| Matriz congelada `test_p0_regression_matrix` | 34 OK |
 | Suíte completa COM Node | 343 executados, 343 OK, 0 skipped, 0 failures, 436 s |
-| Harness JS isolado (B-R2-02) | test_playground_detector_generic_and_executable OK com Node |
+| Harness JS isolado (B-R2-02) | `test_playground_detector_generic_and_executable` OK com Node |
 | MkDocs strict (fluxo oficial) | OK, 162 páginas-fonte, 207 arquivos |
 
 O verde-com-Node que faltava está fechado: B-R2-02 resolvido, skip zero.
@@ -45,7 +45,7 @@ Correção mínima sugerida: coletor com constant-folding de expressões de stri
 
 ## Aprovado nesta rodada (PoCs próprios + suíte)
 
-- BF26-01 literal: same-function/same-literal vira sítio novo (ordinal 2) e reprova; função nova em arquivo autorizado reprova; literal novo em `experimental/` reprova; literais longos com prefixo comum >80 chars são sítios distintos (sem truncamento).
+- BF26-01 literal: same-function/same-literal vira sítio novo (ordinal 2) e reprova; função nova em arquivo autorizado reprova; literal novo em `experimental/` reprova; literais longos com prefixo comum &gt;80 chars são sítios distintos (sem truncamento).
 
 - BF26-02: marcador em `axiomc/.docs-build/` detectado; staging da raiz excluído sem reprovar (teste da suíte + completa verde).
 

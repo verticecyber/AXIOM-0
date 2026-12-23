@@ -38,7 +38,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
 
 - P1-16 aridade: chame `invoke_node`, `invoke_node_structured` (se aplicável) e `WasmVM.invoke` com contagens a menos e a mais (incl. nó com parâmetro Union de 2 slots e nó com param `Str`): deve sair `ValueError` de aridade antes de executar, nunca leitura fora do array, `IndexError` cru ou zero-fill silencioso. Gere ELF x86_64 para nó com 7 params e CALL com 7 args: deve rejeitar no codegen. Rode o ELF com argv gigante (`99999999999999999999`) e negativo extremo: sem wrap silencioso (trap de parse ou erro explícito).
 
-- P0-19 AArch64: gere ELF com 40, 100 registradores e confira por desmontagem/bytes que nenhum offset STUR/LDUR sai da faixa unsigned scale12 nem wrappa; >8 params/args rejeita no codegen. AArch64 não executável neste ambiente é OK — o que se cobra é o codegen não corromper o frame por construção.
+- P0-19 AArch64: gere ELF com 40, 100 registradores e confira por desmontagem/bytes que nenhum offset STUR/LDUR sai da faixa unsigned scale12 nem wrappa; &gt;8 params/args rejeita no codegen. AArch64 não executável neste ambiente é OK — o que se cobra é o codegen não corromper o frame por construção.
 
 - P0-20 GPU: emita WGSL/CUDA para nó `Int64`, `UInt64`, `Float64`, `Decimal<2>` e um `LOOP` sem `Steps<=`: nenhum `array<i32>` para tipos de 64 bits, `ax_fuel` declarado nos dois alvos. Nenhuma execução GPU é reivindicada — string crua com truncamento silencioso reprova.
 

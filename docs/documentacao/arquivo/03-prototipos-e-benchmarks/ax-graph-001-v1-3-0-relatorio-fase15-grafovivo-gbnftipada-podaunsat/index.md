@@ -48,7 +48,7 @@ A Fase 15 (release v1.3.0 — AX-GRAPH) fecha o Gap 22 sob a perspectiva AI-as-t
 
 ## 2.3. Poda Precoce UNSAT & Verificação Incremental Passo a Passo (axiomc/step_checker.py)
 
-- Motor check_partial_step(): Aceita um prefixo parcial de cápsula mais uma candidate_line (suportando arquivos multi-nó direcionados por --node) e aplica validação em 3 camadas: (1) conformidade estrita à GBNF tipada e taint-aware; (2) envelope cumulativo de orçamentos (Calls<=N, Tasks<=N, Queue<=K, Latency<=Mms); e (3) factibilidade incremental via SMT (PRE + @type RULE: + GUARDs anteriores).
+- Motor check_partial_step(): Aceita um prefixo parcial de cápsula mais uma candidate_line (suportando arquivos multi-nó direcionados por --node) e aplica validação em 3 camadas: (1) conformidade estrita à GBNF tipada e taint-aware; (2) envelope cumulativo de orçamentos (Calls&lt;=N, Tasks&lt;=N, Queue&lt;=K, Latency&lt;=Mms); e (3) factibilidade incremental via SMT (PRE + @type RULE: + GUARDs anteriores).
 
 - Recibo !AXIOM-STEP-PRUNE v0.1: Retorna STEP_OK (com testemunha concreta, orçamento restante e próxima GBNF escopada) ou poda imediatamente com PRUNE_UNSAT_DEAD_BRANCH, PRUNE_BUDGET_EXCEEDED, PRUNE_DIV_BY_ZERO, PRUNE_TAINT_OR_CAP ou PRUNE_SYNTAX.
 

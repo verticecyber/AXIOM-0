@@ -1,0 +1,18 @@
+!AXIOM v0.1 @core
+@node #reserve_budget
+  IN: [limit: Int64, spent: Int64, reserved: Int64, request: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=64]
+  SPEC:
+    PRE: limit >= 0 AND limit <= 1000000 AND spent >= 0 AND spent <= 1000000 AND reserved >= 0 AND reserved <= 1000000 AND request >= 1 AND request <= 1000000 AND spent + reserved <= limit
+    POST: (request <= limit - spent - reserved AND OUT == reserved + request AND spent + OUT <= limit) OR (request > limit - spent - reserved AND OUT == -1)
+  BODY:
+    %remain1 = SUB [limit, spent]
+    %remain = SUB [%remain1, reserved]
+    %over = GT [request, %remain]
+    %next = ADD [reserved, request]
+    %mask = SUB [1, %over]
+    %accepted = MUL [%next, %mask]
+    %out = SUB [%accepted, %over]
+    RET %out

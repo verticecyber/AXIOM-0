@@ -18,7 +18,7 @@ A Fase 27 herda o guard mínimo F-02 nascido na Fase 26 sem redefini-lo (status 
 
 - `obligations_checked` conta somente obrigações reais de propriedade (`len(post_clauses)`) em todos os ramos do tier fuzz (vacuoso, erro de execução, violação e amostragem insuficiente).
 
-- `properties_checked` conta cláusulas efetivamente avaliadas (conjunto rastreado durante a amostragem; 0 sob `NO_OUTPUT_PROPERTY`, > 0 nos casos aceitos) — semântica da Fase 26 preservada.
+- `properties_checked` conta cláusulas efetivamente avaliadas (conjunto rastreado durante a amostragem; 0 sob `NO_OUTPUT_PROPERTY`, &gt; 0 nos casos aceitos) — semântica da Fase 26 preservada.
 
 Aceite travado por `tests/adversarial/test_phase27_fuzz_property_suite.py` (12 testes): PoC F-02 via API, CLI `check --json` e MCP; fuzz com POST, INV e regra de tipo de saída aceito (`FUZZ_BOUNDED_5K_OK`, `properties_checked > 0`, `samples_checked >= 1000`); amostragem insuficiente `REJECTED`; violação de propriedade `REJECTED`; graph sem propriedade nunca `OPEN_PROVED`; registry recusa fuzz sem propriedade e publica com propriedade como `PUBLISHED_FUZZ_BOUNDED` (`bounded_sampling`). `FUZZ_100K` sem propriedade também é recusado com o mesmo status.
 

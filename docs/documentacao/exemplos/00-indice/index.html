@@ -828,6 +828,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Casos de uso reais
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -844,6 +862,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#pilotos-puros-da-fase-38" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pilotos puros da Fase 38
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -3383,6 +3431,12 @@
       
         
           
+        
+      
+        
+      
+        
+      
         
       
         
@@ -7610,6 +7664,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase38/ax-phase38-000-abertura/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F38 — abertura
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase38/ax-phase38-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F38 — relatório de execução
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase38/f38-cold-probe-v1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F38 — contrato da sonda fria v1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -7966,6 +8104,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#pilotos-puros-da-fase-38" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pilotos puros da Fase 38
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7990,7 +8147,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/04_Exemplos_e_Casos_de_Uso/00_indice.md" rel="noopener">Fonte: <code>…/00_indice.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–37 CLOSED_VERIFIED · Fase 38 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/04_Exemplos_e_Casos_de_Uso/00_indice.md" rel="noopener">Fonte: <code>…/00_indice.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <h1 id="casos-de-uso-reais">Casos de uso reais<a class="headerlink" href="#casos-de-uso-reais" title="Permanent link">&para;</a></h1>
 <p>Trinta exemplos práticos e executáveis, um por ponto da linguagem. Cada arquivo <code>.ax</code> está em <code>examples/casos_de_uso/</code> do repositório, é verificado pelo caminho completo da CLI (estático/policy/perfil + SMT) no teste da Fase 35 e aparece aqui com o código-fonte exato. O status exibido é o agregado que a CLI devolve em <code>axiom check --json</code>.</p>
@@ -8193,6 +8350,18 @@
 </tr>
 </tbody>
 </table>
+<h2 id="pilotos-puros-da-fase-38">Pilotos puros da Fase 38<a class="headerlink" href="#pilotos-puros-da-fase-38" title="Permanent link">&para;</a></h2>
+<p>No checkout do candidato F38, ha duas capsulas adicionais em
+<code>examples/fubu_phase38/</code>: <code>reserve_budget.ax</code> propoe uma reserva a
+partir de um snapshot; <code>reconcile_delta.ax</code> calcula o delta de uma linha.
+Elas nao alteram saldo e nao executam efeitos. A soma das linhas e feita
+pelo driver Python e nao faz parte da prova de uma capsula.</p>
+<p>Para verificar e executar as fixtures locais:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>examples/fubu_phase38/run_demo.py<span class="w"> </span>--fixture<span class="w"> </span>examples/fubu_phase38/cases.json
+</code></pre></div>
+<p>O driver exige prova formal de cada capsula, usa o alvo C11 e compara
+os resultados com a fixture. Os pilotos sao adicionais aos 30 exemplos
+acima; nao alteram o manifesto deles.</p>
 
 
 

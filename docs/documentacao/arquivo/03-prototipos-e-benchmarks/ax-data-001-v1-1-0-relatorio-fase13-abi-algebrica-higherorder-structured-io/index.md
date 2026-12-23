@@ -22,7 +22,7 @@ html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-data-001-v1-1-0-relator
 
 ## 1. Resumo Executivo
 
-A Fase 13 (release v1.1.0 — AX-DATA) inaugura o Ciclo Evolucionário v2.0 AI-First do AXIOM-0 removendo o teto escalar (int64_t) da ABI e das fronteiras cognitivas/externas. Cápsulas @node agora constroem, manipulam e retornam valores algébricos compostos na Arena Zero-GC (Record aninhados, Union, List, Map, Str e Bytes), executam transformações de ordem superior (MAP, PAR_MAP, FILTER, FOLD) parametrizadas por qualquer @node puro com prova composicional Assume-Guarantee e decodificam saídas neurais estruturadas (OUT: #Record=0.95>) mediante derivação automática de gramáticas .gbnf.
+A Fase 13 (release v1.1.0 — AX-DATA) inaugura o Ciclo Evolucionário v2.0 AI-First do AXIOM-0 removendo o teto escalar (int64_t) da ABI e das fronteiras cognitivas/externas. Cápsulas @node agora constroem, manipulam e retornam valores algébricos compostos na Arena Zero-GC (Record aninhados, Union, List, Map, Str e Bytes), executam transformações de ordem superior (MAP, PAR_MAP, FILTER, FOLD) parametrizadas por qualquer @node puro com prova composicional Assume-Guarantee e decodificam saídas neurais estruturadas (OUT: #Record=0.95&gt;) mediante derivação automática de gramáticas .gbnf.
 
 ## 2. Arquitetura Implementada (Fechamento dos Gaps 17 e 18)
 
@@ -48,7 +48,7 @@ A Fase 13 (release v1.1.0 — AX-DATA) inaugura o Ciclo Evolucionário v2.0 AI-F
 
 - BYTES_VIEW (0xE05F / ): projeção de janela segura de bytes (ax_bytes_t).
 
-- Round-Trip Sem Perdas: Todos os 6 novos opcodes preservam identidade criptográfica exata no round-trip L0 <-> L1 <-> L2 (ex.: #h_012086f2ca8e).
+- Round-Trip Sem Perdas: Todos os 6 novos opcodes preservam identidade criptográfica exata no round-trip L0 &lt;-&gt; L1 &lt;-&gt; L2 (ex.: #h_012086f2ca8e).
 
 ## 2.3. Coleções Determinísticas de Ordem Superior (#node como Operador, Gap 17C)
 
@@ -62,7 +62,7 @@ A Fase 13 (release v1.1.0 — AX-DATA) inaugura o Ciclo Evolucionário v2.0 AI-F
 
 - Compilador Automático de Schema para GBNF (axiomc/infer_bridge.py): generate_return_gbnf() converte automaticamente tipos #Record, #Union e #Enum declarados em OUT: de @infer em gramáticas .gbnf estritas para Constrained Decoding em llama.cpp/HTTP local.
 
-- Transporte Multi-Campo & GATE Estruturado (runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/codegen_c.py): ax_infer_res_t transporta até 8 campos escalares + buffer UTF-8 (str_buf) com calibração conservadora de certeza pelo menor exp(logprob) entre os tokens. O GATE valida múltiplos predicados sobre campos (Conf>=0.95 AND risk<=40 AND amount<=10000) antes de promover o Record para Origin:Verified.
+- Transporte Multi-Campo & GATE Estruturado (runtime/axiom_rt.h, axiomc/telemetry.py, axiomc/codegen_c.py): ax_infer_res_t transporta até 8 campos escalares + buffer UTF-8 (str_buf) com calibração conservadora de certeza pelo menor exp(logprob) entre os tokens. O GATE valida múltiplos predicados sobre campos (Conf&gt;=0.95 AND risk&lt;=40 AND amount&lt;=10000) antes de promover o Record para Origin:Verified.
 
 - CLI & MCP (15 Ferramentas): Novo subcomando axiom infer-gbnf e 15ª ferramenta MCP axiom_infer_gbnf no servidor persistente axiom mcp.
 
@@ -74,7 +74,7 @@ A Fase 13 (release v1.1.0 — AX-DATA) inaugura o Ciclo Evolucionário v2.0 AI-F
 | Novos Testes da Fase 13 (test_phase13_algebraic_data_suite.py) | 8 / 8 testes aprovados (ABI aninhada, Map, Strings/L2, HO-SMT, Segurança HO, HTTP @infer estruturado, ASan/UBSan, CLI+MCP 15 tools) |  |
 | Harness Anti-Slop (evals/run_evals.py) | AXIOM-0 = 100,0% vs Rust = 20,0% vs Python = 0,0% \| pass@2 = 100,0% \| C11 = 100,0% |  |
 | Showcase examples/structured_data_infer/run_phase13_showcase.py | Record aninhado [693, 77, 770] + tag='INV:ACME-BR' em 0,1744 ms, Arena 192 / 16.384 B (1,17%), 100,0% FBIP zero-copy |  |
-| Paridade C11 Nativo vs WebAssembly 1.0 (Map & Higher-Order) | Map lookups (100, 250, 500, -1) e pipeline PAR_MAP -> FILTER -> FOLD (75 e 390) bit-a-bit idênticos |  |
+| Paridade C11 Nativo vs WebAssembly 1.0 (Map & Higher-Order) | Map lookups (100, 250, 500, -1) e pipeline PAR_MAP -&gt; FILTER -&gt; FOLD (75 e 390) bit-a-bit idênticos |  |
 | Sanitizadores de Memória (500x carga contínua) | 0 erros e 0 leaks sob AddressSanitizer + UndefinedBehaviorSanitizer |  |
 | Auditoria Open-Source & Empacotamento | Wheel axiom0-1.1.0-py3-none-any.whl out-of-tree funcional \| 104 arquivos 100% em Inglês |  |
 

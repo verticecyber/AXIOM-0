@@ -401,7 +401,7 @@ class TestPhase32Negotiation(unittest.TestCase):
             self.assertIn("in-process", _text, _name)
             self.assertIn("authenticated_channel=True", _text, _name)
             self.assertTrue("out of scope" in _text or "fora do escopo" in _text, _name)
-        self.assertIn("Fase 38 PLANNED", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 38 IN_PROGRESS", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("MSG_CHALLENGE_SPEC", _surfaces["REPORT"])
         _verdict = read("docs/project/auditoria-fase32/AX-PHASE32-002_VEREDITO_PEER_R2.md")

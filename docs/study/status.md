@@ -14,30 +14,30 @@ An earlier internal baseline carried a GA label it had not earned. An external r
 
 | Phase | Scope | Audited commit | Closed | State |
 | --- | --- | --- | --- | --- |
-| 17 · AX-TRUTH | Quarantine and honest status | — | 2026-12-14* | Closed (Verified) |
-| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | — | 2026-12-14* | Closed (Verified) |
-| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | — | 2026-12-14* | Closed (Verified) |
-| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | c89b6b7 | 2026-12-13 | Closed (Verified), Round 4 |
-| 21 · AX-MERKLE-SEC | Content-addressed identity | 65d479f | 2026-12-14 | Closed (Verified) |
-| 22 · AX-NATIVE-SAFE | Native compiler memory safety | 71eab72 | 2026-12-14 | Closed (Verified), Round 2 |
-| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | 3d03410 | 2026-12-14 | Closed (Verified) |
-| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | 794aeed | 2026-12-14 | Closed (Verified), Round 2 |
-| 25 · AX-EVAL-REAL | Live models, real token accounting | 8103b9c | 2026-12-14 | Closed (Verified), Round 2 — live runs still pending external execution (fail-closed unavailable; does not reopen the phase) |
-| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP, graph, registry, LSP, equivalence | 72d9a296 | 2026-12-17 | Closed (Verified) |
-| 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | 24abd7e9 | 2026-12-17 | Closed (Verified) |
-| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts | 7338103d | 2026-12-17 | Closed (Verified) |
-| 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | c9be9b4f | 2026-12-19 | Closed (Verified) |
-| 30 · AX-CONTEXT-JOURNAL | Deterministic context briefing, signed journal, unified v1.0 header | 1ed7f85e | 2026-12-19 | Closed (Verified) |
-| 31 · AX-EDIT-ALGEBRA | Surgical edit algebra, semantic diff, shadow execution | 6164fcd7 | 2026-12-19 | Closed (Verified) |
-| 32 · AX-NEGOTIATE | Z3-assisted typed negotiation protocol | 69a8cb89 | 2026-12-20 | Closed (Verified) |
-| 33 · AX-TRANSPORT-REAL | Real mTLS transport and real MCP client | 4c30ed3b | 2026-12-20 | Closed (Verified) |
-| 34 · AX-NEGOTIATE-MP | Real multi-process negotiation over mTLS | 5c2fda96 | 2026-12-20 | Closed (Verified) |
-| 35 · AX-DOC-EXAMPLES | Complete documentation and thirty real use cases | 348685d2 | 2026-12-21 | Closed (Verified) |
-| 36 · AX-SITE-TRUTH-AND-AI-FIRST | Single truth on the live site, AI-only surface, post-F35 hardening | 87422bc9 | 2026-12-21 | Closed (Verified) |
-| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | 59123bd4 | 2026-12-22 | Closed (Verified) |
-| 38 | Planned | — | — | Planned |
+| 17 · AX-TRUTH | Quarantine and honest status | `—` | 2026-12-14* | Closed (Verified) |
+| 18 · AX-PARSE-SAFE | Parser safety, no silent truncation | `—` | 2026-12-14* | Closed (Verified) |
+| 19 · AX-SOUND-SMT | Bit-precise proof, no vacuous PRE | `—` | 2026-12-14* | Closed (Verified) |
+| 20 · AX-TAINT-CAP | Taint lattice, GATE, capability policy | `c89b6b7` | 2026-12-13 | Closed (Verified), Round 4 |
+| 21 · AX-MERKLE-SEC | Content-addressed identity | `65d479f` | 2026-12-14 | Closed (Verified) |
+| 22 · AX-NATIVE-SAFE | Native compiler memory safety | `71eab72` | 2026-12-14 | Closed (Verified), Round 2 |
+| 23 · AX-BACKEND-PARITY | C11, Wasm, x86_64 differentials | `3d03410` | 2026-12-14 | Closed (Verified) |
+| 24 · AX-PROTO-ZERO-TRUST | Authenticated inter-agent protocol | `794aeed` | 2026-12-14 | Closed (Verified), Round 2 |
+| 25 · AX-EVAL-REAL | Live models, real token accounting | `8103b9c` | 2026-12-14 | Closed (Verified), Round 2 — live runs still pending external execution (fail-closed unavailable; does not reopen the phase) |
+| 26 · AX-TIER-FIDELITY | Tier fidelity across MCP, graph, registry, LSP, equivalence | `72d9a296` | 2026-12-17 | Closed (Verified) |
+| 27 · AX-FUZZ-PROPERTY | Fuzz requires an output property | `24abd7e9` | 2026-12-17 | Closed (Verified) |
+| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts | `7338103d` | 2026-12-17 | Closed (Verified) |
+| 29 · AX-DIAGNOSTICS | Localized LSP diagnostics | `c9be9b4f` | 2026-12-19 | Closed (Verified) |
+| 30 · AX-CONTEXT-JOURNAL | Deterministic context briefing, signed journal, unified v1.0 header | `1ed7f85e` | 2026-12-19 | Closed (Verified) |
+| 31 · AX-EDIT-ALGEBRA | Surgical edit algebra, semantic diff, shadow execution | `6164fcd7` | 2026-12-19 | Closed (Verified) |
+| 32 · AX-NEGOTIATE | Z3-assisted typed negotiation protocol | `69a8cb89` | 2026-12-20 | Closed (Verified) |
+| 33 · AX-TRANSPORT-REAL | Real mTLS transport and real MCP client | `4c30ed3b` | 2026-12-20 | Closed (Verified) |
+| 34 · AX-NEGOTIATE-MP | Real multi-process negotiation over mTLS | `5c2fda96` | 2026-12-20 | Closed (Verified) |
+| 35 · AX-DOC-EXAMPLES | Complete documentation and thirty real use cases | `348685d2` | 2026-12-21 | Closed (Verified) |
+| 36 · AX-SITE-TRUTH-AND-AI-FIRST | Single truth on the live site, AI-only surface, post-F35 hardening | `87422bc9` | 2026-12-21 | Closed (Verified) |
+| 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | `59123bd4` | 2026-12-22 | Closed (Verified) |
+| 38 | Adoption and reproducible path | — | — | IN_PROGRESS |
 
-Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–37 are CLOSED_VERIFIED; Phase 38 is PLANNED. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–37 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
+Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–37 are CLOSED_VERIFIED; Phase 38 is IN_PROGRESS. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–37 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 
 ## How to read a claim
 

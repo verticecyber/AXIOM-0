@@ -62,11 +62,11 @@ Problema real. Calcular um resto (troco, saldo restante) garantindo que nunca se
 
 Verificar: `axiom check examples/casos_de_uso/02_subtracao_nao_negativa.ax --json` → esperado `PROVED`.
 
-O que a prova garante. A relação a >= b na PRE basta para provar OUT >= 0 para todos os valores, sem nenhum IF em tempo de execução. Nota: o SUB [a, b] só é livre de overflow dentro do domínio declarado na PRE (a <= 1000000); fora dele, extremos como Int64_MIN disparam a trap de overflow.
+O que a prova garante. A relação a &gt;= b na PRE basta para provar OUT &gt;= 0 para todos os valores, sem nenhum IF em tempo de execução. Nota: o SUB [a, b] só é livre de overflow dentro do domínio declarado na PRE (a &lt;= 1000000); fora dele, extremos como Int64_MIN disparam a trap de overflow.
 
 Pontos da linguagem: `SUB`, `PRE relacional (a >= b)`.
 
-Experimente. Remova a cláusula a >= b da PRE e veja a prova de OUT >= 0 falhar com um contraexemplo concreto.
+Experimente. Remova a cláusula a &gt;= b da PRE e veja a prova de OUT &gt;= 0 falhar com um contraexemplo concreto.
 
 ## 03 — Divisão inteira com guarda
 
@@ -126,7 +126,7 @@ Problema real. Escolher o maior entre dois preços/forças sem desvios condicion
 
 Verificar: `axiom check examples/casos_de_uso/04_maximo.ax --json` → esperado `PROVED`.
 
-O que a prova garante. OUT é provadamente >= a e >= b: a máscara GT vale 0 ou 1 e a fórmula b + (a-b)*gt reproduz o máximo em todos os casos.
+O que a prova garante. OUT é provadamente &gt;= a e &gt;= b: a máscara GT vale 0 ou 1 e a fórmula b + (a-b)*gt reproduz o máximo em todos os casos.
 
 Pontos da linguagem: `GT como máscara 0/1`, `seleção aritmética`, `SUB/MUL/ADD`.
 
@@ -167,7 +167,7 @@ O que a prova garante. Para x em ±10000, a saída fica provadamente em [0,100] 
 
 Pontos da linguagem: `LT/GT máscaras`, `clamp aritmético`.
 
-Experimente. Passe TEST: [-7] => 0 e [250] => 100 pela execução e confira os três caminhos.
+Experimente. Passe TEST: [-7] =&gt; 0 e [250] =&gt; 100 pela execução e confira os três caminhos.
 
 ## 06 — Média inteira de dois valores
 
@@ -197,4 +197,4 @@ O que a prova garante. Com entradas até 1000000 a soma cabe no Int64 e a média
 
 Pontos da linguagem: `ADD+DIV composição local`, `truncamento`.
 
-Experimente. Com entradas ímpares a média trunca para baixo: [10, 21] => 15. Confira a semântica de truncamento.
+Experimente. Com entradas ímpares a média trunca para baixo: [10, 21] =&gt; 15. Confira a semântica de truncamento.

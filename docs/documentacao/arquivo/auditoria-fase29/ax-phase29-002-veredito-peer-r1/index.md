@@ -16,7 +16,7 @@ APROVADA — Fase 29 elegível a CLOSED_VERIFIED, HEAD c9be9b4fdf2b80882329795c4
 
 BF29-PEER-01 (CONSTRUCT): fechado. PoC próprio CONSTRUCT #Inv [net: n, taxes: n] produz AX-LSP-STATIC-001 com range no token exato taxes (linha 11, character 33–38), data={field: taxes, record_type: Inv, missing_fields: [tax]} e ação Rename unknown Record field 'taxes' to 'tax'; aplicada por efeito, o texto vira [net: n, tax: n] e o diagnóstico estático some no re-diagnóstico. Missing-only ([net: n]) cai na instrução CONSTRUCT inteira (character 4–32), não na linha do @node. Extra-only ([net: n, tax: n, bonus: n]) aponta o token bonus (41–46) sem rename. Dois desconhecidos: rename do primeiro e re-diagnóstico apontando o segundo. Dois nós com o mesmo erro: diagnósticos e renames localizados por nó (linhas 11 e 23). PROJECT segue correto (regressão conferida).
 
-PINNED_TEST CRLF: fechado. Documento CRLF: newText começa \r\n TEST: [-10, -10] => -20, zero LF solitário no texto resultante, parseia com 1 teste pinado. Scaffold idem.
+PINNED_TEST CRLF: fechado. Documento CRLF: newText começa \r\n TEST: [-10, -10] =&gt; -20, zero LF solitário no texto resultante, parseia com 1 teste pinado. Scaffold idem.
 
 Span de delimitador: fechado. [x, y sem fechar cobre %r = ADD [x, y (primeiro caractere não-espaço ao fim), inclusive com indentação maior; nunca whitespace.
 

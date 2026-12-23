@@ -938,7 +938,11 @@ def analyze_node_static(
                 # whole-record taint only from declared field origins is
                 # tracked per-field above; do not over-taint clean fields.
             elif consumed_taint or consumed_field_taint:
-                tainted[ins.reg] = f"DerivedViaCONSTRUCT({(consumed_taint or [(t, f"Origin:{next(iter(f.values()))}(field)") for t, f in consumed_field_taint])[0][1]})"
+                taint_sources = consumed_taint or [
+                    (t, 'Origin:{}(field)'.format(next(iter(f.values()))))
+                    for t, f in consumed_field_taint
+                ]
+                tainted[ins.reg] = f"DerivedViaCONSTRUCT({taint_sources[0][1]})"
         elif ins.op == "PROJECT":
             parts = [p.strip() for p in ins.args.strip("[]").split(",")]
             if len(parts) == 2:
@@ -958,7 +962,11 @@ def analyze_node_static(
                     tainted[ins.reg] = f"Origin:{field_tainted[_proj_parts[0]][_proj_parts[1]]}(field:{_proj_parts[1]})"
                 # projecting a clean field of a partly-tainted record is clean
             elif consumed_taint or consumed_field_taint:
-                tainted[ins.reg] = f"DerivedViaPROJECT({(consumed_taint or [(t, f"Origin:{next(iter(f.values()))}(field)") for t, f in consumed_field_taint])[0][1]})"
+                taint_sources = consumed_taint or [
+                    (t, 'Origin:{}(field)'.format(next(iter(f.values()))))
+                    for t, f in consumed_field_taint
+                ]
+                tainted[ins.reg] = f"DerivedViaPROJECT({taint_sources[0][1]})"
         elif ins.op == "MATCH":
             tgt_r, arms = parse_match_arms(ins.args)
             tgt_t = reg_types.get(tgt_r, "")
@@ -977,7 +985,12 @@ def analyze_node_static(
             reg_types[ins.reg] = "Int64"
             if tgt_r in tainted or tgt_r in field_tainted:
                 pc_tainted = True
-            if consumed_taint or consumed_field_taint: tainted[ins.reg] = f"DerivedViaMATCH({(consumed_taint or [(t, f"Origin:{next(iter(f.values()))}(field)") for t, f in consumed_field_taint])[0][1]})"
+            if consumed_taint or consumed_field_taint:
+                taint_sources = consumed_taint or [
+                    (t, 'Origin:{}(field)'.format(next(iter(f.values()))))
+                    for t, f in consumed_field_taint
+                ]
+                tainted[ins.reg] = f"DerivedViaMATCH({taint_sources[0][1]})"
         elif ins.op == "HOLE":
             tgt = ins.args.split()[0] if ins.args.split() else ""
             if tgt not in hole_map:
@@ -996,7 +1009,7 @@ def analyze_node_static(
                 _hm = hole_meta.get(tgt) or _declared_meta(hd.out_type)
                 _hole_org = _join_origin(hole_taint.get(tgt), _hm.get("taint"),
                                          *[o for _, o in consumed_taint],
-                                         *[f"Origin:{next(iter(f.values()))}(field)" for _, f in consumed_field_taint])
+                                         *['Origin:{}(field)'.format(next(iter(f.values()))) for _, f in consumed_field_taint])
                 if _hole_org:
                     tainted[ins.reg] = f"TaintedViaHole({tgt}:{_hole_org})"
                 if _hm.get("conf_floor") is not None:
@@ -1042,7 +1055,7 @@ def analyze_node_static(
                     _cm2 = return_meta.get(tgt) or _declared_meta(callee.out_type)
                     _call_org = _join_origin(return_taint.get(tgt), _cm2.get("taint"),
                                              *[o for _, o in consumed_taint],
-                                             *[f"Origin:{next(iter(f.values()))}(field)" for _, f in consumed_field_taint])
+                                             *['Origin:{}(field)'.format(next(iter(f.values()))) for _, f in consumed_field_taint])
                     if _call_org:
                         tainted[ins.reg] = f"TaintedViaNode({tgt}:{_call_org})"
                     if _cm2.get("conf_floor") is not None:
@@ -1079,9 +1092,9 @@ def analyze_node_static(
                     errors.append(f"!AXIOM-DELTA v0.1\nSTATUS:   REJECTED\nTARGET:   {target_kind} {node.name} ({node_hash})\nSTAGE:    PC_TAINT_CHECK\nVIOLATED: UPDATE_LINEAR index must not depend on tainted data")
             if ins.op == "GUARD" and (consumed_taint or consumed_field_taint):
                 pc_tainted = True
-                tainted[ins.reg] = f"DerivedViaGUARD({(consumed_taint or [(t, f"Origin:{next(iter(f.values()))}(field)") for t, f in consumed_field_taint])[0][1]})"
+                tainted[ins.reg] = f"DerivedViaGUARD({(consumed_taint or [(t, 'Origin:{}(field)'.format(next(iter(f.values())))) for t, f in consumed_field_taint])[0][1]})"
             elif consumed_taint or consumed_field_taint:
-                tainted[ins.reg] = f"DerivedVia{ins.op}({(consumed_taint or [(t, f"Origin:{next(iter(f.values()))}(field)") for t, f in consumed_field_taint])[0][1]})"
+                tainted[ins.reg] = f"DerivedVia{ins.op}({(consumed_taint or [(t, 'Origin:{}(field)'.format(next(iter(f.values())))) for t, f in consumed_field_taint])[0][1]})"
 
         # Phase 20 r3: uniform metadata propagation for EVERY instruction.
         # conf_floor combines by MAX (the strictest floor among operands

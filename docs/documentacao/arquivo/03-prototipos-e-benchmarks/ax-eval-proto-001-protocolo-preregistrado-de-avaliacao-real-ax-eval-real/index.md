@@ -1,12 +1,12 @@
 ---
-title: AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 AX-EVAL-REAL)
+title: AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 `AX-EVAL-REAL`)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-EVAL-PROTO-001_Protocolo_PreRegistrado_de_Avaliacao_Real_(AX-EVAL-REAL).md
 html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-eval-proto-001-protocolo-preregistrado-de-avaliacao-real-ax-eval-real/index.html
 ---
 
-# AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 AX-EVAL-REAL)
+# AX-EVAL-PROTO-001 — Protocolo Pré-Registrado de Avaliação Real (Fase 25 `AX-EVAL-REAL`)
 
 Pré-registro: publicado em 2026-12-14 junto da entrega da Fase 25, antes de qualquer run live. Este documento é a fonte normativa do protocolo executado por `evals/heldout_eval.py`. Mudanças posteriores exigem emenda versionada neste arquivo (nunca edição silenciosa). Baseline de código: `daff1aa` (Fases 17–24 `CLOSED_VERIFIED`).
 
@@ -28,9 +28,9 @@ Conjunto `H01..H04` em `evals/heldout_eval.py` (`heldout_tasks()`), autorado na 
 
 | Braço | Prompt | Feedback por tentativa falha | Tentativas |
 | --- | --- | --- | --- |
-| axiom | primer gerado (get_primer_text()) + GBNF escopado da tarefa + instrução + rascunho | detalhe do verificador (estático/SMT/vetor), truncado a 500 chars | ≤ 2 |
-| python | instrução + contrato de I/O stdin→stdout | detalhe da execução (rc/stdout/stderr da ferramenta), truncado | ≤ 2 |
-| rust | instrução + contrato de I/O stdin→stdout | detalhe de compilação/execução, truncado | ≤ 2 |
+| `axiom` | primer gerado (`get_primer_text()`) + GBNF escopado da tarefa + instrução + rascunho | detalhe do verificador (estático/SMT/vetor), truncado a 500 chars | ≤ 2 |
+| `python` | instrução + contrato de I/O stdin→stdout | detalhe da execução (rc/stdout/stderr da ferramenta), truncado | ≤ 2 |
+| `rust` | instrução + contrato de I/O stdin→stdout | detalhe de compilação/execução, truncado | ≤ 2 |
 
 Esforço equivalente: mesmo número máximo de tentativas, mesmo orçamento de feedback, mesmos vetores de avaliação, mesmos seeds. Sem retry estruturado além do definido aqui; sem fallback silencioso para soluções de referência em caso de erro de transporte (tentativa marcada `fail` com o erro registrado).
 

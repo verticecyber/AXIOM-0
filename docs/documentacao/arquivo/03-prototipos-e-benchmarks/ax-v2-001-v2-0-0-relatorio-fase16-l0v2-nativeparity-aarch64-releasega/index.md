@@ -32,7 +32,7 @@ Os quatro avanços estruturais que selam a maturidade v2.0.0 GA são:
 
 - Grafo Binário Canônico Puro L0 v2 (AX0\x02 — Zero Texto L1 Embarcado): Codificação binária estruturada com opcodes L2 de 16 bits (0xE000..0xE063), tabelas tipadas de vetores TEST: em ponto flutuante/inteiro IEEE-754 e digests Merkle binários de 6 bytes por cápsula, reduzindo o grafo de 55 cápsulas de 10.981 B para 6.509 B (-40,7%) com interoperabilidade cruzada 100% exata entre C11 (axiom-native) e Python (axiomc).
 
-- Paridade Total no Compilador Autônomo axiom-native 2.0.0 (Zero-Python / Zero-GCC): Binário C11 puro autônomo de apenas 80.360 bytes (78,48 KB stripped — bem abaixo do teto de 150 KB) com cold startup de 1,784 ms (< 5 ms), agora equipado com normalização algébrica De Bruijn e ordenação comutativa gerando hashes #h_... bit-a-bit idênticos ao axiomc, verificador formal intervalar e de divisão por zero em C11 puro (capturando violações de POST: mesmo com 0 vetores TEST:), e geradores reais completos (zero stubs) para WGSL e CUDA.
+- Paridade Total no Compilador Autônomo axiom-native 2.0.0 (Zero-Python / Zero-GCC): Binário C11 puro autônomo de apenas 80.360 bytes (78,48 KB stripped — bem abaixo do teto de 150 KB) com cold startup de 1,784 ms (&lt; 5 ms), agora equipado com normalização algébrica De Bruijn e ordenação comutativa gerando hashes #h_... bit-a-bit idênticos ao axiomc, verificador formal intervalar e de divisão por zero em C11 puro (capturando violações de POST: mesmo com 0 vetores TEST:), e geradores reais completos (zero stubs) para WGSL e CUDA.
 
 - Backend Nativo Direto AArch64 (ARM64 Linux ELF64, EM_AARCH64 = 183): Novo gerador zero-toolchain tanto em Python (axiomc/codegen_aarch64.py) quanto no binário C11 (axiom-native build --target aarch64), emitindo instruções ARM64 de 32 bits com frames AAPCS64 (stp/ldp x29, x30), registrador de combustível em hardware (x19) e syscalls SVC #0 (SYS_exit = 93), validado estruturalmente via readelf -h e exposto na 22ª ferramenta MCP (axiom_build_aarch64).
 
@@ -40,7 +40,7 @@ Os quatro avanços estruturais que selam a maturidade v2.0.0 GA são:
 
 ## 2. Arquitetura Implementada (Fechamento do Gap 23 — ADR-001.7)
 
-## 2.1. Formato Binário Canônico L0 v2 (AX0\x02) e Interoperabilidade Cruzada C11 <-> Python
+## 2.1. Formato Binário Canônico L0 v2 (AX0\x02) e Interoperabilidade Cruzada C11 &lt;-&gt; Python
 
 - Eliminação Total de Texto L1: encode_l0_v2_binary() e decode_l0_v2_binary() em axiomc/ir.py, espelhados por ax_emit_l0_v2() em native/axiom_native.c (transcode --v2), serializam cabeçalho mágico AX0\x02 + comprimento uint32 + SHA-256 de 256 bits + seções varint compactas (perfis, domínios, tiers, parâmetros, contratos, vetores TEST: binários e instruções L2 uint16).
 
@@ -65,9 +65,9 @@ Os quatro avanços estruturais que selam a maturidade v2.0.0 GA são:
 | Dimensão Verificada | Resultado Medido Empiricamente | Critério DoD | Status |
 | --- | --- | --- | --- |
 | Suíte Completa Acumulada (Fases 2 a 16 + Red-Team) | 116 / 116 testes aprovados em 142,46s (0 warnings -Werror) | 115+ testes 100% verdes |  |
-| Compilador Autônomo axiom-native 2.0.0 | 80.360 bytes (78,48 KB) stripped \| startup 1,784 ms | < 150 KB e < 5 ms |  |
+| Compilador Autônomo axiom-native 2.0.0 | 80.360 bytes (78,48 KB) stripped \| startup 1,784 ms | &lt; 150 KB e &lt; 5 ms |  |
 | Paridade Merkle & L0 v2 (C11 === Python) | 100% idêntico (#h_d7252ae98d6d, #h_50134b5062af, #h_59eaed400dbb, #h_3b77f8a1e72c) | 100% bit-a-bit |  |
-| Compressão Binária L0 v2 (AX0\\x02) | Grafo 55 nós: 10.981 B -> 6.509 B (-40,7%), zero texto L1 | Zero texto L1 + Merkle ✓ |  |
+| Compressão Binária L0 v2 (AX0\\x02) | Grafo 55 nós: 10.981 B -&gt; 6.509 B (-40,7%), zero texto L1 | Zero texto L1 + Merkle ✓ |  |
 | Sanitizers de Memória (ASan + UBSan + LSan) | 0 erros e 0 vazamentos em C11 runtime, pthreads 1.000x e axiom-native | 0 erros / 0 leaks |  |
 | Backends Unificados (6 Alvos) | c11, wasm, x86_64, aarch64 (EM_AARCH64=183), wgsl, cuda | 6 backends verificados |  |
 | Benchmark Multi-Domínio 25 Tarefas (AX-EVAL-002) | Captura = 100,0% \| pass@2 = 100,0% \| L2 -70,1% vs Py e -76,5% vs Rust | Superioridade comprovada |  |

@@ -1,12 +1,12 @@
 ---
-title: Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5)
+title: Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre `946eee5`)
 tier: archive
 lang: pt
 source: docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md
 html: documentacao/arquivo/auditoria-pos-ciclo-2/ax-roadmap-f26-29-emenda2-relatorio/index.html
 ---
 
-# Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5)
+# Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre `946eee5`)
 
 HEAD de partida: `946eee52536e02dc3c255dc26a6f5e1908101881`. Natureza: emenda mínima cirúrgica, somente docs/governança — nenhum código de produção tocado, nenhuma fase renumerada de novo. Fases 26–29 seguem PLANNED; a Fase 26 abre somente após aprovação do dono desta emenda. Fontes (lidas inteiras): `PARECER_PEER_EMENDA_946EEE5_MUSE.md` (aprovado com ressalvas menores; nota posterior reconhecendo a régua mais dura do Luna) e `AX-ROADMAP-F26-29_VALIDACAO_EMENDA_946EEE5.md` (Luna: reprovado para abertura, B-01–B-06, 15 probes), arquivados nesta pasta. Régua adotada: a mais dura (Luna), por decisão do dono.
 
@@ -28,13 +28,13 @@ Probes ad-hoc sobre `946eee5` (resumo):
 
 ## Item a item (o que mudou, onde)
 
-### B-01 — Guard NO_OUTPUT_PROPERTY entra na Fase 26
+### B-01 — Guard `NO_OUTPUT_PROPERTY` entra na Fase 26
 
 PLAN §10 item 10 ganha o subitem (d2): antes de qualquer aceitação/publicação, `FUZZ_BOUNDED` sem propriedade de saída (POST+INV+regras do OUT vazios) é recusado com `NO_OUTPUT_PROPERTY` (stage `FUZZ_NO_OUTPUT_PROPERTY`, fora de `ACCEPTED_VERDICTS`) em API, CLI, MCP, graph e Registry; publish recusado; consumidor legado nunca lê sucesso. A Fase 27 herda guard/status/campos sem redefini-los e completa a semântica F-02 (item 11 reescrito nesse sentido). A antiga "barreira de promoção" foi substituída pela regra "sem janela insegura" (não há intervalo de aceitação/publicação a bloquear) — item 10 e linha 26 da §9 atualizados. Aceite da 26 inclui recusa nas cinco superfícies.
 
 ### B-02 — Agregados homogêneo/misto fechados
 
-Item 10 (e)/(g) reescritos: todas `formal` ⇒ `PROVED`; homogêneo `bounded_sampling` ⇒ `VERIFIED_FUZZ_BOUNDED`; homogêneo `runtime_check` ⇒ `VERIFIED_RUNTIME_CHECKED`; >1 garantia distinta ⇒ `VERIFIED_MIXED_TIERS`. Equivalente no graph (`OPEN_PROVED`/`OPEN_VERIFIED_FUZZ_BOUNDED`/ `OPEN_VERIFIED_RUNTIME_CHECKED`/`OPEN_VERIFIED_MIXED_TIERS`/ `OPEN_WITH_ERRORS`). "Tier mais fraco" eliminado: graph_commit carrega `assurances_present` (conjunto ordenado) + `aggregate_status` pela regra acima + instrumentação/checagem por nó; fuzz e runtime não são ordenados entre si.
+Item 10 (e)/(g) reescritos: todas `formal` ⇒ `PROVED`; homogêneo `bounded_sampling` ⇒ `VERIFIED_FUZZ_BOUNDED`; homogêneo `runtime_check` ⇒ `VERIFIED_RUNTIME_CHECKED`; &gt;1 garantia distinta ⇒ `VERIFIED_MIXED_TIERS`. Equivalente no graph (`OPEN_PROVED`/`OPEN_VERIFIED_FUZZ_BOUNDED`/ `OPEN_VERIFIED_RUNTIME_CHECKED`/`OPEN_VERIFIED_MIXED_TIERS`/ `OPEN_WITH_ERRORS`). "Tier mais fraco" eliminado: graph_commit carrega `assurances_present` (conjunto ordenado) + `aggregate_status` pela regra acima + instrumentação/checagem por nó; fuzz e runtime não são ordenados entre si.
 
 ### B-03 — Instrumentado ≠ avaliado
 

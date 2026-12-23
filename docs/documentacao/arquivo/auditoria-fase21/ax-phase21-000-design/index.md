@@ -14,18 +14,18 @@ Status: `READY_FOR_REAUDIT` ao final desta fase. Promoção para `CLOSED_VERIFIE
 
 | ID | Defeito (evidência) | Correção |
 | --- | --- | --- |
-| P0-13 | Hash do chamador não inclui o corpo do callee: trocar #a/#b mantém #c e a chave de cache | Hash de programa transitivo: cada nó liga os #h3_ dos callees (CALL/SPAWN/MAP/FILTER/FOLD/PAR_MAP); chave de cache usa esses hashes |
-| P0-14 | canon() apaga espaços dentro de literais string ("a b" = "ab") | Canonização por segmentos: literais viram Q<len>:<conteúdo> (length-prefixed, bytes UTF-8); substituição de registradores e remoção de espaços só fora de strings; split de operandos comutativos respeita quotes |
-| P0-15 | Cache executava .so pré-plantado | Já fechado na Rodada 3 da F20 (HMAC de manifesto). Na F21: cache migra para ~/.cache/axiom0/v3 (0700, O_NOFOLLOW, cópia privada verificada antes do dlopen) |
-| P0-16 | Cápsula publicada sem dependências; #helper do consumidor sequestra o import | Cápsula = fecho transitivo completo em L0v3; link_program renomeia nós importados com sufixo do hash (#nome__h3_<12hex>) e reescreve as referências internas e do consumidor |
-| P0-17 | Hash não inclui a definição do @cap (allow/deny) | Hash de programa inclui as definições dos @cap referenciados pelo nó |
-| P1-09 | Decoder L0v2 lava profile/tier/abi, aceita lixo, exceções não-ValueError, varint sem teto (DoS quadrático) | Decoder L0v3 endurecido: toda leitura limitada, profile/tier/domain/abi estritos, varint máx. 10 bytes, lixo final rejeitado, todo erro vira LegacyFormatUnsupportedError/ValueError |
-| P1-10 | Raiz do grafo cega a @cap/prompt/symbol; proof-cache mantém PROVED velho do chamador | Raiz inclui hashes de programa dos nós + fingerprint de todos os decls (incl. prompt/modelo/fallback de @infer); proof-cache chaveado pelo hash de programa transitivo |
-| P1-14 | Digest publicado de 48 bits ([:12]) | Identidade publicada #h3_<32hex> (128 bits) e pacote #pkg3_<32hex>; chave de cache ax3_<32hex> |
+| P0-13 | Hash do chamador não inclui o corpo do callee: trocar `#a`/`#b` mantém `#c` e a chave de cache | Hash de programa transitivo: cada nó liga os `#h3_` dos callees (CALL/SPAWN/MAP/FILTER/FOLD/PAR_MAP); chave de cache usa esses hashes |
+| P0-14 | `canon()` apaga espaços dentro de literais string (`"a b"` = `"ab"`) | Canonização por segmentos: literais viram `Q<len>:<conteúdo>` (length-prefixed, bytes UTF-8); substituição de registradores e remoção de espaços só fora de strings; split de operandos comutativos respeita quotes |
+| P0-15 | Cache executava `.so` pré-plantado | Já fechado na Rodada 3 da F20 (HMAC de manifesto). Na F21: cache migra para `~/.cache/axiom0/v3` (0700, `O_NOFOLLOW`, cópia privada verificada antes do `dlopen`) |
+| P0-16 | Cápsula publicada sem dependências; `#helper` do consumidor sequestra o import | Cápsula = fecho transitivo completo em L0v3; `link_program` renomeia nós importados com sufixo do hash (`#nome__h3_<12hex>`) e reescreve as referências internas e do consumidor |
+| P0-17 | Hash não inclui a definição do `@cap` (allow/deny) | Hash de programa inclui as definições dos `@cap` referenciados pelo nó |
+| P1-09 | Decoder L0v2 lava profile/tier/abi, aceita lixo, exceções não-`ValueError`, varint sem teto (DoS quadrático) | Decoder L0v3 endurecido: toda leitura limitada, profile/tier/domain/abi estritos, varint máx. 10 bytes, lixo final rejeitado, todo erro vira `LegacyFormatUnsupportedError`/`ValueError` |
+| P1-10 | Raiz do grafo cega a `@cap`/prompt/symbol; proof-cache mantém `PROVED` velho do chamador | Raiz inclui hashes de programa dos nós + fingerprint de todos os decls (incl. prompt/modelo/fallback de `@infer`); proof-cache chaveado pelo hash de programa transitivo |
+| P1-14 | Digest publicado de 48 bits (`[:12]`) | Identidade publicada `#h3_<32hex>` (128 bits) e pacote `#pkg3_<32hex>`; chave de cache `ax3_<32hex>` |
 
 Incrementos v5.3 do plano: (a) PoC `#a/#b` na matriz (já existe, P0-13); (b) `compute_fill_merkle_hash` amarrado ao contrato completo do hole (PRE/POST/INV/DECREASES/TEST + IN/OUT/CAPS/BUDGET sem `Latency`); (c) `Latency<=` fora do hash canônico e digest publicado ≥128 bits.
 
-## Formato L0v3 (AX0\x03)
+## Formato L0v3 (`AX0\x03`)
 
 - Magic `AX0\x03`, header `>I` len + SHA-256 do payload (mesmo framing v2).
 

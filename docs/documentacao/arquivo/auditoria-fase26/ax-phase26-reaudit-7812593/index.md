@@ -71,11 +71,11 @@ Esses resultados confirmam os limites escritos. O bloqueador BF26-R4-01 é difer
 
 | Item | Execução/evidência | Julgamento |
 | --- | --- | --- |
-| 13+ formas constantes Python | 18 emissores temporários executados; todos retornaram PROVED e geraram sítio no coletor. | Aprovado nas formas testadas |
-| translate, macro C, escapes hex/octal | Probes temporários; emissões compiladas PROVED; inventário incluiu sítios C/header. | Aprovado manualmente; não travado na suíte efetiva |
-| .c adjacente e .h literal R4 | Teste F26 e probes compilados detectam sítios. | Aprovado |
-| C com continuação \\\\ + newline | Probe compilado imprime PROVED; inventário vazio. | Reprovado — BF26-R4-01 |
-| Resíduos Python não constante, C ## e char array | Reproduzidos e não detectados, como declarado no relatório. | Risco declarado; não são achados novos |
+| 13+ formas constantes Python | 18 emissores temporários executados; todos retornaram `PROVED` e geraram sítio no coletor. | Aprovado nas formas testadas |
+| `translate`, macro C, escapes hex/octal | Probes temporários; emissões compiladas `PROVED`; inventário incluiu sítios C/header. | Aprovado manualmente; não travado na suíte efetiva |
+| `.c` adjacente e `.h` literal R4 | Teste F26 e probes compilados detectam sítios. | Aprovado |
+| C com continuação `\\` + newline | Probe compilado imprime `PROVED`; inventário vazio. | Reprovado — BF26-R4-01 |
+| Resíduos Python não constante, C `##` e char array | Reproduzidos e não detectados, como declarado no relatório. | Risco declarado; não são achados novos |
 | Estado/documentação R4 | Fontes principais marcam R4 em andamento; páginas HTML antigas e PLAN §11 contradizem; diff build/HTML em 166 caminhos. | Reprovado — BF26-R4-02 |
 | Fase 5 com staging presente | Teste nominal passou; auditou 5.103 arquivos e encontrou zero strings não inglesas. | Aprovado |
 

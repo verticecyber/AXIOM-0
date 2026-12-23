@@ -1,12 +1,12 @@
 ---
-title: Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
+title: Structured `@async` Concurrency, Streams & Transactional Persistence (`v0.10.0`)
 tier: reference
 lang: pt
 source: docs/async-streams-persist.md
 html: documentacao/runtime/async-streams-persist/index.html
 ---
 
-# Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0)
+# Structured `@async` Concurrency, Streams & Transactional Persistence (`v0.10.0`)
 
 AXIOM-0 `v0.10.0` closes Gaps 3 & 4 under the isolated `@async` profile without touching the frozen `@core`:
 

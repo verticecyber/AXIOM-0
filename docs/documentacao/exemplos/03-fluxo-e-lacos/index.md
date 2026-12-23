@@ -41,7 +41,7 @@ O que a prova garante. GT menos LT produz exatamente -1/0/1 para qualquer x da P
 
 Pontos da linguagem: `GT/LT máscaras`, `SUB de flags`.
 
-Experimente. Adicione TEST: [-1000000] => -1 e TEST: [1000000] => 1 (as fronteiras da PRE) ou relaxe a PRE para x <= 2000000 e veja a prova se manter.
+Experimente. Adicione TEST: [-1000000] =&gt; -1 e TEST: [1000000] =&gt; 1 (as fronteiras da PRE) ou relaxe a PRE para x &lt;= 2000000 e veja a prova se manter.
 
 ## 13 — Faixa etária por comparação somada
 
@@ -140,7 +140,7 @@ Problema real. Somar 1..n iterativamente (não recursivamente) com prova de que 
 
 Verificar: `axiom check examples/casos_de_uso/15_soma_ate_n.ax --json` → esperado `PROVED`.
 
-O que a prova garante. INV mantém acc e i dentro das cotas a cada volta e DECREASES (n - i) prova terminação sob Steps<=50; TEST [10] => 55 confere. (Fortalecer a POST para OUT <= n*50 foi tentado na F36 e não fechou limpo no Z3 dentro do budget — a POST provada acima é a declarada, sem inflação.)
+O que a prova garante. INV mantém acc e i dentro das cotas a cada volta e DECREASES (n - i) prova terminação sob Steps&lt;=50; TEST [10] =&gt; 55 confere. (Fortalecer a POST para OUT &lt;= n*50 foi tentado na F36 e não fechou limpo no Z3 dentro do budget — a POST provada acima é a declarada, sem inflação.)
 
 Pontos da linguagem: `LOOP`, `INV`, `DECREASES`, `BUDGET Steps`.
 
@@ -171,7 +171,7 @@ Problema real. Contar voltas de um processo limitado (retries, pacotes) sabendo 
 
 Verificar: `axiom check examples/casos_de_uso/16_contagem_passos.ax --json` → esperado `PROVED`.
 
-O que a prova garante. A invariante acc <= i prova OUT <= n ao sair do laço, com terminação por DECREASES.
+O que a prova garante. A invariante acc &lt;= i prova OUT &lt;= n ao sair do laço, com terminação por DECREASES.
 
 Pontos da linguagem: `LOOP`, `INV acc <= i`, `DECREASES`.
 

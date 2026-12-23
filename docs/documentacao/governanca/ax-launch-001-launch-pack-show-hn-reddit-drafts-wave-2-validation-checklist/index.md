@@ -21,7 +21,7 @@ QUARANTINED PRE-RELEASE — REMEDIATION NOTICE (AX-GOV-001 v5.7 / AX-PLAN-001 v5
 | Drive Folder | 00_Governanca_e_Auditoria |
 | Principle | Zero hype, reproducible evidence only. All [TBD — Wave 2] placeholders must be populated with real local & third-party LLM outputs generated via Section 4 before publishing. |
 | Predecessor Artifacts | AX-GOV-001 (v5.0), AX-PAPER-001 (v1.0), AX-MAN-001-EN (v1.0), AX-DOC-004 (v2.0.0), AX-V2-001A (v2.0.0 GA Monorepo) |
-| Changelog (v1.0) | Added AX-GOV-001 audit header, aligned technical metrics in all community drafts with v2.0.0 GA (80,360 B axiom-native 2.0.0, 116/116 tests, 22 MCP tools, L0 v2 AX0\\x02), and updated Section 4 commands to match the exact Makefile, unittest, and evals/run_live_llm_evals.py (--endpoint, --json > ...) CLI interface. |
+| Changelog (v1.0) | Added AX-GOV-001 audit header, aligned technical metrics in all community drafts with v2.0.0 GA (80,360 B axiom-native 2.0.0, 116/116 tests, 22 MCP tools, L0 v2 AX0\\x02), and updated Section 4 commands to match the exact Makefile, unittest, and evals/run_live_llm_evals.py (--endpoint, --json &gt; ...) CLI interface. |
 
 ## 1. Hacker News — Show HN Draft
 
@@ -81,7 +81,7 @@ axiom --version
 
 ### Step 2: Compile Standalone axiom-native 2.0.0 & Run ASan/UBSan/LSan Gate
 
-# Build stripped production autonomous C11 compiler (< 150 KB ceiling; ~80.4 KB on Linux x86_64) make native-compiler ls -lh ./axiom-native ./axiom-native --version
+# Build stripped production autonomous C11 compiler (&lt; 150 KB ceiling; ~80.4 KB on Linux x86_64) make native-compiler ls -lh ./axiom-native ./axiom-native --version
 
 ## Build & execute sanitizer-instrumented binary (0 warnings -Werror, 0 leaks/UB)
 
@@ -105,19 +105,19 @@ make wheel ls -lh dist/axiom0-2.0.0-py3-none-any.whl
 
 ### Step 4: Execute Real Wave 2 Multi-Provider Live LLM Benchmarks (AX-EVAL-002 — Non-Simulated)
 
-Run evals/run_live_llm_evals.py against real local and external inference endpoints using --json > .json: # 4A. Local llama.cpp Server with Native GBNF Constrained Decoding
+Run evals/run_live_llm_evals.py against real local and external inference endpoints using --json &gt; .json: # 4A. Local llama.cpp Server with Native GBNF Constrained Decoding
 
 ## (Start server first: ./llama-server -m --host 127.0.0.1 --port 8080 -c 4096 --temp 0.0)
 
-PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend llamacpp \ --endpoint http://127.0.0.1:8080/completion \ --model qwen2.5-coder-7b-instruct-q4_k_m \ --json > wave2_llamacpp_qwen25_7b.json
+PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend llamacpp \ --endpoint http://127.0.0.1:8080/completion \ --model qwen2.5-coder-7b-instruct-q4_k_m \ --json &gt; wave2_llamacpp_qwen25_7b.json
 
 ## 4B. Local Ollama Runner (record exact digest with: ollama show qwen2.5-coder:14b)
 
-PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend ollama \ --endpoint http://127.0.0.1:11434/api/generate \ --model qwen2.5-coder:14b \ --json > wave2_ollama_qwen25_14b.json
+PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend ollama \ --endpoint http://127.0.0.1:11434/api/generate \ --model qwen2.5-coder:14b \ --json &gt; wave2_ollama_qwen25_14b.json
 
 ## 4C. External OpenAI-Compatible Frontier API Endpoint
 
-export OPENAI_API_KEY="sk-..." PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend openai \ --endpoint https://api.openai.com/v1/chat/completions \ --model gpt-4o-2024-11-20 \ --json > wave2_openai_gpt4o.json
+export OPENAI_API_KEY="sk-..." PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend openai \ --endpoint https://api.openai.com/v1/chat/completions \ --model gpt-4o-2024-11-20 \ --json &gt; wave2_openai_gpt4o.json
 
 ### Step 5: Close the Scientific Loop (AX-DOC-004 Section 3.3 Provenance Rules)
 

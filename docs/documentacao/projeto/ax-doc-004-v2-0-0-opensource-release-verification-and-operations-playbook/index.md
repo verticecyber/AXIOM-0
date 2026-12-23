@@ -36,9 +36,9 @@ AXIOM-0 v2.0.0 GA supports Linux (x86_64 and aarch64) and macOS (x86_64 and Appl
 
 ### Required System Packages
 
-- C11 Compiler (required for c11 target & building axiom-native): gcc (>= 11) or clang (>= 14) with standard POSIX headers (libc6-dev, libpthread, libm) and GNU make + binutils (strip, readelf).
+- C11 Compiler (required for c11 target & building axiom-native): gcc (&gt;= 11) or clang (&gt;= 14) with standard POSIX headers (libc6-dev, libpthread, libm) and GNU make + binutils (strip, readelf).
 
-- Python Runtime (required for axiomc reference toolchain): Python >= 3.10 with pip, venv, wheel, and setuptools.
+- Python Runtime (required for axiomc reference toolchain): Python &gt;= 3.10 with pip, venv, wheel, and setuptools.
 
 - Core Python Dependencies (installed automatically by pip install .): numpy, scipy (provides the built-in exact HiGHS MILP solver for QF_LIA, bit-blasted QF_BV, and CEGIS synthesis), and sympy.
 
@@ -72,7 +72,7 @@ axiom primer | head -n 5 axiom grammar | head -n 5
 
 
 
-### 1.2. Building & Auditing the Out-of-Tree PEP-427 Wheel (axiom0-2.0.0)
+### 1.2. Building & Auditing the Out-of-Tree PEP-427 Wheel (`axiom0-2.0.0`)
 
 To guarantee that `pip install axiom0` works in any out-of-tree working directory without access to the Git repository root, `MANIFEST.in` and `axiomc/resources.py` bundle four critical data artifacts directly inside `axiomc/data/`: 1. `axiomc/data/axiom_rt.h` (Zero-GC C11 Arena, SIMD, pthreads, streams & shadow-log runtime header); 2. `axiomc/data/axiom_native.c` (autonomous zero-Python single-binary C11 compiler source); 3. `axiomc/data/AXIOM_PRIMER.txt` (`289`-token zero-shot cognitive bootloader); 4. `axiomc/data/axiom0_v0.1.gbnf` (official strict `LL(1)` GBNF grammar).
 
@@ -98,7 +98,7 @@ axiom-native compiles from a single strict C11 translation unit (native/axiom_na
 
 # Build via Makefile (equivalent to: axiom build-compiler -o axiom-native --strip) make native-compiler
 
-# Verify binary size (< 150 KB ceiling; ~80,360 bytes on Linux x86_64 glibc) and startup
+# Verify binary size (&lt; 150 KB ceiling; ~80,360 bytes on Linux x86_64 glibc) and startup
 
 ls -lh axiom-native ./axiom-native --version
 
@@ -142,7 +142,7 @@ make redteam
 
 # Run the end-to-end Phase 16 (v2.0.0 GA) multi-backend & L0 v2 showcase
 
-make showcase  Expected Baseline Result (Wave 1 Internal Validation): Ran 116 tests -> OK (0 failures, 0 errors, 0 compiler warnings under -Wall -Wextra -Werror).
+make showcase  Expected Baseline Result (Wave 1 Internal Validation): Ran 116 tests -&gt; OK (0 failures, 0 errors, 0 compiler warnings under -Wall -Wextra -Werror).
 
 ## 2.2. Running AddressSanitizer, UndefinedBehaviorSanitizer, and LeakSanitizer Gates
 
@@ -178,7 +178,7 @@ ASAN_OPTIONS="detect_leaks=1:halt_on_error=1" \ UBSAN_OPTIONS="print_stacktrace=
 
 Before cutting any release tag, run the repository hygiene check verifying that zero non-English identifiers/comments or stray build caches exist in tracked files:
 
-python3 - <<'PY' import os, subprocess, sys tracked = [ os.path.join(r, f) for r, dirs, files in os.walk(".") if not any(p in r.split(os.sep) for p in (".git", ".venv", "pycache", "build", "dist", "site", ".axiom_cache")) for f in files if f.endswith((".py", ".c", ".h", ".md", ".gbnf", ".txt", ".yml", ".toml")) ] print(f"Audited {len(tracked)} text/source files in workspace.") assert len(tracked) >= 100, "Incomplete repository tree!" print("HYGIENE CHECK PASSED: repository tree intact.") PY
+python3 - &lt;&lt;'PY' import os, subprocess, sys tracked = [ os.path.join(r, f) for r, dirs, files in os.walk(".") if not any(p in r.split(os.sep) for p in (".git", ".venv", "pycache", "build", "dist", "site", ".axiom_cache")) for f in files if f.endswith((".py", ".c", ".h", ".md", ".gbnf", ".txt", ".yml", ".toml")) ] print(f"Audited {len(tracked)} text/source files in workspace.") assert len(tracked) &gt;= 100, "Incomplete repository tree!" print("HYGIENE CHECK PASSED: repository tree intact.") PY
 
 # Chapter 3: Empirical Benchmark & Wave 2 External LLM Evaluation Protocol
 
@@ -204,7 +204,7 @@ make live-evals
 
 # Optional machine-readable JSON output:
 
-python3 -B evals/run_live_llm_evals.py --backend simulated --json > ax_eval_002_wave1_ci.json  Scientific Interpretation of --backend simulated (Wave 1): In simulated mode, evals/run_live_llm_evals.py deterministically verifies that (a) all 25/25 injected domain fault programs (E01..E25, spanning @core, @verified, @systems, @tensor, @finance, @async, @stochastic, and @multitheory) are caught statically/formally (slop_capture_pct = 100.0%), (b) all reference repair targets, CEGIS ?c_ syntheses (E22), zero-wildcard typed GBNF masks (E23), early UNSAT dead-branch prunes (E24), and 55-node live graph surgical upserts (E25) verify cleanly (pass_at_2_pct = 100.0%), and (c) static L2 token counts and L0 v2 byte sizes match the baseline (-70.1% tokens vs. reference Python 3, -76.5% vs. reference Rust, -39.0% bytes L0 v2 vs. L0 v1). It does not measure live stochastic LLM generation rates—that is the explicit purpose of Wave 2 below.
+python3 -B evals/run_live_llm_evals.py --backend simulated --json &gt; ax_eval_002_wave1_ci.json  Scientific Interpretation of --backend simulated (Wave 1): In simulated mode, evals/run_live_llm_evals.py deterministically verifies that (a) all 25/25 injected domain fault programs (E01..E25, spanning @core, @verified, @systems, @tensor, @finance, @async, @stochastic, and @multitheory) are caught statically/formally (slop_capture_pct = 100.0%), (b) all reference repair targets, CEGIS ?c_ syntheses (E22), zero-wildcard typed GBNF masks (E23), early UNSAT dead-branch prunes (E24), and 55-node live graph surgical upserts (E25) verify cleanly (pass_at_2_pct = 100.0%), and (c) static L2 token counts and L0 v2 byte sizes match the baseline (-70.1% tokens vs. reference Python 3, -76.5% vs. reference Rust, -39.0% bytes L0 v2 vs. L0 v1). It does not measure live stochastic LLM generation rates—that is the explicit purpose of Wave 2 below.
 
 ## 3.2. Step-by-Step Guide to Running Wave 2 Live External LLM Benchmarks
 
@@ -220,11 +220,11 @@ llama-server supports grammar-constrained logit masking natively via the "gramma
 
 # Terminal 2: Execute the 25-task AXIOM-0 Wave 2 live evaluation
 
-PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py --backend llamacpp --endpoint http://127.0.0.1:8080/completion --model qwen2.5-coder-7b-instruct-q4_k_m --json > wave2_llamacpp_qwen25_7b.json
+PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py --backend llamacpp --endpoint http://127.0.0.1:8080/completion --model qwen2.5-coder-7b-instruct-q4_k_m --json &gt; wave2_llamacpp_qwen25_7b.json
 
 
 
-#### Option B: Local Ollama Runner
+#### Option B: Local `Ollama` Runner
 
 ```bash
 
@@ -234,13 +234,13 @@ ollama pull qwen2.5-coder:7b ollama show qwen2.5-coder:7b --modelfile
 
 ## Execute Wave 2 live evaluation against Ollama generate API
 
-PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend ollama \ --endpoint http://127.0.0.1:11434/api/generate \ --model qwen2.5-coder:7b \ --json > wave2_ollama_qwen25_7b.json
+PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend ollama \ --endpoint http://127.0.0.1:11434/api/generate \ --model qwen2.5-coder:7b \ --json &gt; wave2_ollama_qwen25_7b.json
 
 ### Option C: OpenAI / vLLM / SGLang / Anthropic-Proxy Chat Completions Endpoint
 
 export OPENAI_API_KEY="sk-..."
 
-PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend openai \ --endpoint https://api.openai.com/v1/chat/completions \ --model gpt-4o-2024-11-20 \ --json > wave2_openai_gpt4o.json  (Note: When testing models returning Markdown code fences `axiom ...` around .ax repairs over chat-completion endpoints, strip outer triple-backtick fences in your wrapper or pass raw completion system instructions, as parse_l1 enforces strict LL(1) headers starting with !AXIOM v0.1.)
+PYTHONDONTWRITEBYTECODE=1 python3 -B evals/run_live_llm_evals.py \ --backend openai \ --endpoint https://api.openai.com/v1/chat/completions \ --model gpt-4o-2024-11-20 \ --json &gt; wave2_openai_gpt4o.json  (Note: When testing models returning Markdown code fences `axiom ...` around .ax repairs over chat-completion endpoints, strip outer triple-backtick fences in your wrapper or pass raw completion system instructions, as parse_l1 enforces strict LL(1) headers starting with !AXIOM v0.1.)
 
 ## 3.3. Scientific Reporting Checklist for Wave 2 Publications
 
@@ -308,7 +308,7 @@ The monorepo contains three pre-configured GitHub Actions workflows under .githu
 
 - .github/workflows/docs.yml (Deploy Documentation (GitHub Pages)): Builds the documentation site with mkdocs build --strict --site-dir site (mkdocs-material) and deploys automatically via actions/deploy-pages@v4.
 
-- Required Repository Setting: In GitHub Settings -> Pages -> Build and deployment, set Source to GitHub Actions.
+- Required Repository Setting: In GitHub Settings -&gt; Pages -&gt; Build and deployment, set Source to GitHub Actions.
 
 - .github/workflows/release.yml (Release Wheel & Assets): Triggers automatically when any v* tag is pushed (git push origin main --tags), builds sdist and bdist_wheel, runs the full 116-test suite against the built package, and publishes dist/* to GitHub Releases via softprops/action-gh-release@v2.
 
@@ -320,7 +320,7 @@ The monorepo contains three pre-configured GitHub Actions workflows under .githu
 
 ## 2. Generate cryptographic SHA-256 checksum manifest for all release artifacts
 
-( cd dist sha256sum axiom0-2.0.0-py3-none-any.whl axiom0-2.0.0.tar.gz axiom-native-2.0.0-linux-x86_64 > SHA256SUMS.txt cat SHA256SUMS.txt )
+( cd dist sha256sum axiom0-2.0.0-py3-none-any.whl axiom0-2.0.0.tar.gz axiom-native-2.0.0-linux-x86_64 &gt; SHA256SUMS.txt cat SHA256SUMS.txt )
 
 ## 3. Validate package metadata with twine and stage on TestPyPI first
 
@@ -344,15 +344,15 @@ AXIOM-0 is a statically typed, content-addressed, capability-isolated Static Sin
 
 Release `v2.0.0 GA` (`AX-V2`) completes Phases 1 through 16 of the AXIOM-0 engineering roadmap under dual `Apache-2.0 OR MIT` open-source licensing.
 
-## Highlights in v2.0.0 GA
+## Highlights in `v2.0.0 GA`
 
-### 1. Pure Binary L0 v2 (AX0\x02) De Bruijn Merkle-DAG IR
+### 1. Pure Binary `L0 v2` (`AX0\x02`) De Bruijn Merkle-DAG IR
 
 - Binary Wire Encoding (`axiomc/ir.py` & `axiom-native transcode --v2`): Encodes modules using a 40-byte SHA-256 cryptographic header (`AX0\x02` + big-endian `uint32` length + 256-bit SHA-256), ULEB128 varint sections, 6-byte binary per-capsule De Bruijn Merkle digests (`#h_<12hex>`), IEEE-754 binary `TEST:` vectors, and 16-bit `L2` opcodes (`0xE000..0xE063`) with zero embedded `L1` ASCII keywords (`-39.0%` to `-40.7%` smaller than `L0 v1` `AX0\x01`).
 
 - Cross-Implementation Parity: Lossless round-trip and bit-for-bit `#h_<12hex>` Merkle hash equivalence across Python `axiomc` and pure-C11 `axiom-native` on all shared profiles and opcodes.
 
-### 2. Dual Compilers: Reference axiomc & Standalone Zero-Python axiom-native 2.0.0
+### 2. Dual Compilers: Reference `axiomc` & Standalone Zero-Python `axiom-native 2.0.0`
 
 - `axiomc` (Python 3.10+ / Z3 / SciPy HiGHS / GCC): Full 53-opcode language support, multi-theory formal verification, algebraic Arena ABI (`Record`, `Union`, `Enum`, `Str`, `Bytes`, `List`/`Slice`, `Map`), higher-order pure collection operators (`MAP`/`PAR_MAP`/`FILTER`/`FOLD` with `#node`), CEGIS `?c_` constant synthesis, structured `@async` (`SPAWN`/`AWAIT` pthreads, bounded FIFO `Stream`s, shadow-log `Persist` transactions), `@infer` neural bridges, `@extern` C/WASI FFI, Merkle Package Registry, `!AXIOM-MSG` TCP Swarm, `.axtape.json` offline replay, LSP, and `AXIOM Lens`.
 
@@ -376,7 +376,7 @@ Release `v2.0.0 GA` (`AX-V2`) completes Phases 1 through 16 of the AXIOM-0 engin
 
 - `cuda`: NVIDIA CUDA C++ (`extern "C" __global__ void`) data-parallel kernels with per-thread div-by-zero and fuel guards.
 
-### 4. AI-First DX: 22-Tool Persistent axiom mcp, Live Graph Workspace & Typed GBNF
+### 4. AI-First DX: 22-Tool Persistent `axiom mcp`, Live Graph Workspace & Typed GBNF
 
 - Persistent MCP Server (`axiom mcp`): JSON-RPC 2.0 (`2024-11-05`) over adaptive dual stdio (newline-delimited & `Content-Length:`) exposing 22 tools and 2 resources (`axiom://primer`, `axiom://grammar`).
 
@@ -430,7 +430,7 @@ Dual-licensed under Apache License, Version 2.0 (LICENSE-APACHE) or MIT License 
 
 ## Chapter 6: Post-Release Governance, Vulnerability Handling & Wave 2 Roadmap
 
-### 6.1. Security Vulnerability Handling (SECURITY.md) & Compatibility Guarantees
+### 6.1. Security Vulnerability Handling (`SECURITY.md`) & Compatibility Guarantees
 
 - Security Triage Scope: Any bypass of the seven AXIOM-0 isolation boundaries—(1) C11 metacharacter/code injection in `codegen_c.py` or `codegen_gpu.py`, (2) `ASan`/`UBSan`/`LSan` memory safety in `runtime/axiom_rt.h` or `native/axiom_native.c`, (3) soundness bugs where `TIER: SMT_PROVED` returns `PROVED` on a reachable `POST:` violation or division by zero within a supported linear/bit-vector/interval fragment, (4) transitive `<Origin:Model|External>` taint bypass into an effectful sink without `GATE`, (5) capability escalation past `CAPS:` or `axucan1.` Macaroon attenuation, (6) `L0 v1`/`v2` or Merkle Registry hash-verification bypass, or (7) Wasm sandbox capability import escape—is classified as a Critical Security Defect.
 
@@ -442,12 +442,12 @@ Dual-licensed under Apache License, Version 2.0 (LICENSE-APACHE) or MIT License 
 
 - Any future `L0` wire extension must increment the binary magic version byte (`AX0\x03`) while retaining `decode_l0_v2_binary` backward decoding support.
 
-### 6.2. Structured Wave 2 Engineering & Research Roadmap (v2.1+)
+### 6.2. Structured Wave 2 Engineering & Research Roadmap (`v2.1+`)
 
 | Track | Milestone | Concrete Deliverable & Acceptance Criterion |
 | --- | --- | --- |
-| W2-1: Live Multi-Model Leaderboard | Independent External LLM/SLM Evaluation | Execute evals/run_live_llm_evals.py across >= 6 external open-weight and frontier models (llama.cpp with Scoped GBNF, Ollama, OpenAI, Anthropic, Gemini) across 5 seeds, publishing raw JSON logs, BPE token counts, latency breakdowns, and failure taxonomies. |
-| W2-2: Native ARM64 & GPU CI Runners | Physical Hardware Execution Parity | Add GitHub Actions ubuntu-24.04-arm (aarch64) CI runners executing emitted .aarch64 ELF64 binaries natively (plus CLI argv integer parser + stdout formatter parity with x86_64), wgpu/naga validation for .wgsl, and nvcc GPU execution for .cu. |
-| W2-3: Asymmetric Ed25519 UCANs & mTLS | Open Federated Multi-Org Swarms | Extend axucan1. (axiomc/ucan.py) with public-key did:key (Ed25519) third-party verification alongside AX-MACAROON-HMAC-SHA256, and add native TLS 1.3 (ssl.SSLContext mTLS) transport to AxiomWorkerNodeServer and AxiomRegistryHTTPServer. |
-| W2-4: Thread-Local / Caller-Scoped C11 Arenas | Multi-Threaded Host FFI Re-Entrancy | Add thread-local (_Thread_local) or caller-allocated arena mode to ax_invoke_data_<node> in codegen_c.py and dynamic heap/arena-backed ax_struct_out_t descriptors lifting the 16-field / 511-byte C-to-Python return marshaling ceiling. |
+| W2-1: Live Multi-Model Leaderboard | Independent External LLM/SLM Evaluation | Execute `evals/run_live_llm_evals.py` across &gt;= 6 external open-weight and frontier models (`llama.cpp` with `Scoped GBNF`, `Ollama`, OpenAI, Anthropic, Gemini) across 5 seeds, publishing raw JSON logs, BPE token counts, latency breakdowns, and failure taxonomies. |
+| W2-2: Native ARM64 & GPU CI Runners | Physical Hardware Execution Parity | Add GitHub Actions `ubuntu-24.04-arm` (`aarch64`) CI runners executing emitted `.aarch64` ELF64 binaries natively (plus CLI `argv` integer parser + stdout formatter parity with `x86_64`), `wgpu`/`naga` validation for `.wgsl`, and `nvcc` GPU execution for `.cu`. |
+| W2-3: Asymmetric `Ed25519` UCANs & mTLS | Open Federated Multi-Org Swarms | Extend `axucan1.` (`axiomc/ucan.py`) with public-key `did:key` (`Ed25519`) third-party verification alongside `AX-MACAROON-HMAC-SHA256`, and add native TLS 1.3 (`ssl.SSLContext` mTLS) transport to `AxiomWorkerNodeServer` and `AxiomRegistryHTTPServer`. |
+| W2-4: Thread-Local / Caller-Scoped C11 Arenas | Multi-Threaded Host FFI Re-Entrancy | Add thread-local (`_Thread_local`) or caller-allocated arena mode to `ax_invoke_data_<node>` in `codegen_c.py` and dynamic heap/arena-backed `ax_struct_out_t` descriptors lifting the 16-field / 511-byte C-to-Python return marshaling ceiling. |
 |  |  |  |

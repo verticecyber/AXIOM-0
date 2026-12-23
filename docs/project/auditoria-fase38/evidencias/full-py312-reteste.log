@@ -1,0 +1,1336 @@
+Requirement already satisfied: babel==2.19.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 3)) (2.19.0)
+Requirement already satisfied: backrefs==8.3.3 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 7)) (8.3.3)
+Requirement already satisfied: certifi==2026.11.20 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 16)) (2026.11.20)
+Requirement already satisfied: cffi==2.1.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 20)) (2.1.1)
+Requirement already satisfied: charset-normalizer==3.5.3 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 122)) (3.5.3)
+Requirement already satisfied: click==8.5.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 296)) (8.5.1)
+Requirement already satisfied: colorama==0.4.6 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 300)) (0.4.6)
+Requirement already satisfied: cryptography==44.0.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 304)) (44.0.0)
+Requirement already satisfied: ghp-import==2.1.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 333)) (2.1.0)
+Requirement already satisfied: idna==3.22 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 337)) (3.22)
+Requirement already satisfied: iniconfig==2.3.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 341)) (2.3.1)
+Requirement already satisfied: jinja2==3.1.6 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 345)) (3.1.6)
+Requirement already satisfied: markdown==3.11.4 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 351)) (3.11.4)
+Requirement already satisfied: markupsafe==3.0.4 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 358)) (3.0.4)
+Requirement already satisfied: mergedeep==1.3.4 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 513)) (1.3.4)
+Requirement already satisfied: mkdocs==1.6.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 519)) (1.6.1)
+Requirement already satisfied: mkdocs-get-deps==0.2.2 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 523)) (0.2.2)
+Requirement already satisfied: mkdocs-material==9.8.2 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 527)) (9.8.2)
+Requirement already satisfied: mkdocs-material-extensions==1.3.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 531)) (1.3.1)
+Requirement already satisfied: mpmath==1.3.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 535)) (1.3.0)
+Requirement already satisfied: numpy==2.5.5 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 539)) (2.5.5)
+Requirement already satisfied: packaging==26.4 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 609)) (26.4)
+Requirement already satisfied: paginate==0.5.7 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 616)) (0.5.7)
+Requirement already satisfied: pathspec==1.1.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 620)) (1.1.1)
+Requirement already satisfied: platformdirs==4.16.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 624)) (4.16.0)
+Requirement already satisfied: pluggy==1.7.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 628)) (1.7.0)
+Requirement already satisfied: pycparser==3.12 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 632)) (3.12)
+Requirement already satisfied: pygments==2.21.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 636)) (2.21.1)
+Requirement already satisfied: pymdown-extensions==14.0.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 642)) (14.0.1)
+Requirement already satisfied: pytest==9.2.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 646)) (9.2.0)
+Requirement already satisfied: python-dateutil==4.0.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 650)) (4.0.0)
+Requirement already satisfied: pyyaml==6.0.5 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 654)) (6.0.5)
+Requirement already satisfied: pyyaml-env-tag==1.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 735)) (1.1)
+Requirement already satisfied: requests==2.34.2 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 739)) (2.34.2)
+Requirement already satisfied: scipy==1.18.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 743)) (1.18.1)
+Requirement already satisfied: setuptools==84.2.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 806)) (84.2.1)
+Requirement already satisfied: sympy==1.14.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 810)) (1.14.0)
+Requirement already satisfied: tzdata==2026.6 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 814)) (2026.6)
+Requirement already satisfied: urllib3==2.8.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 818)) (2.8.1)
+Requirement already satisfied: watchdog==7.1.1 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 822)) (7.1.1)
+Requirement already satisfied: wheel==0.48.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 868)) (0.48.0)
+Requirement already satisfied: z3-solver==4.13.4.0 in /home/operator/work/ax-f38-venv-3.12.12/lib/python3.12/site-packages (from -r requirements-f38-linux-x86_64-py312.lock (line 872)) (4.13.4.0)
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+Obtaining file:///home/operator/work/AXIOM-0-f38
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: axiom0
+  Building editable for axiom0 (pyproject.toml): started
+  Building editable for axiom0 (pyproject.toml): finished with status 'done'
+  Created wheel for axiom0: filename=axiom0-0.9.0a0-0.editable-py3-none-any.whl size=16626 sha256=ccc6cf56ae601298a3196b2747f6bf10837ce53b0213a26b50b589ac2b354855
+  Stored in directory: /tmp/pip-ephem-wheel-cache-df2tte1k/wheels/76/a6/1b/fd76243041cc6fc6b2c1ac333a500e3bf73c3833b21d397b98
+Successfully built axiom0
+Installing collected packages: axiom0
+  Attempting uninstall: axiom0
+    Found existing installation: axiom0 0.9.0a0
+    Uninstalling axiom0-0.9.0a0:
+      Successfully uninstalled axiom0-0.9.0a0
+Successfully installed axiom0-0.9.0a0
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+No broken requirements found.
+{
+  "status": "PROVED",
+  "verification_status": "PROVED",
+  "assurance_kind": "formal",
+  "capsules": [
+    {
+      "target": "#soma_limitada",
+      "hash": "#h3_deeef012a7c114a003a5ecca2f64c2a1",
+      "engine": "Z3-QF_BV",
+      "tier": "SMT_PROVED",
+      "obligations": 4,
+      "tests_passed": 1,
+      "status": "PROVED",
+      "assurance_kind": "formal",
+      "properties_checked": 1,
+      "properties_instrumented": 1,
+      "samples_checked": 0
+    }
+  ],
+  "declassify_audit": []
+}
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}}}
+{"documents": 42, "study": 13, "cases": 2338, "ignored": ["navigation", "buttons", "scripts", "style", "status bar", "heading permalinks", "landing playground controls"], "failures": []}
+test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables (tests.adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+OK
+test_ambiguous_outcome_rejected (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_ambiguous_outcome_rejected) ... ok
+test_fixture_rejected_before_any_subprocess (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_fixture_rejected_before_any_subprocess) ... {"status": "REJECTED", "error": "expected integer in [0, 1000000]"}
+ok
+test_pure_capsules_and_fixture (tests.adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_pure_capsules_and_fixture) ... ok
+test_cold_task_fixture_executes_proof_counterexample_and_repair (tests.adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_cold_task_fixture_executes_proof_counterexample_and_repair) ... ok
+test_fixture_and_negative_receipts (tests.adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_fixture_and_negative_receipts) ... ok
+test_contract_structural_mutations_fail (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_contract_structural_mutations_fail) ... ok
+test_false_pilot_posts_rejected_with_witness (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_false_pilot_posts_rejected_with_witness) ... ok
+test_pilots_are_discoverable_from_example_index (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_pilots_are_discoverable_from_example_index) ... ok
+test_router_missing_destination_fails (tests.adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_router_missing_destination_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 9.816s
+
+OK
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 PYTHONDONTWRITEBYTECODE=1 /home/operator/work/ax-f38-venv-3.12.12/bin/python -B -m unittest discover -s tests -p "test_*.py" -v
+test_P0_01_native_verifier_rejects_unbounded_false_post_and_unchecked_inv (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_01_native_verifier_rejects_unbounded_false_post_and_unchecked_inv)
+P0-01: `axiom-native check` must REJECT `POST: OUT >= 100` when `PRE:` is omitted (`VAL x`). ... ok
+test_P0_02_native_parser_rejects_unknown_header_and_9th_post_truncation (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_02_native_parser_rejects_unknown_header_and_9th_post_truncation)
+P0-02: `axiom-native check` must REJECT `!AXIOM v9.9 @bogus` and never drop the 9th POST clause. ... ok
+test_P0_03_weak_tiers_never_emit_PROVED_and_zero_sample_fuzz_rejected (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_03_weak_tiers_never_emit_PROVED_and_zero_sample_fuzz_rejected)
+P0-03: RUNTIME_CHECKED must not return status=='PROVED'; 0-sample FUZZ_100K must reject. ... ok
+test_P0_04_vacuous_pre_and_empty_program_rejected (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_04_vacuous_pre_and_empty_program_rejected)
+P0-04: Contradictory PRE (x > 0 AND x < 0) and empty programs must be REJECTED. ... ok
+test_P0_05_int64_overflow_rejected_by_bit_precise_smt (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_05_int64_overflow_rejected_by_bit_precise_smt)
+P0-05: Unbounded `ADD [x, 1]` with `POST: OUT > x` must be REJECTED due to INT64_MAX overflow. ... ok
+test_P0_06_emit_c_and_emit_wat_reject_unverified_program (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_06_emit_c_and_emit_wat_reject_unverified_program)
+P0-06: CLI `emit-c` and `emit-wat` must fail-closed on a capsule with false POST. ... ok
+test_P0_07_RT_05_native_check_survives_deep_and_mutual_recursion_without_asan_crash (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_07_RT_05_native_check_survives_deep_and_mutual_recursion_without_asan_crash)
+P0-07 / RT-05: `axiom-native check` must reject or fuel-trap recursion cleanly (never ASan stack-overflow rc=-6). ... ok
+test_P0_08_tautological_and_zero_conf_gate_rejected (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_08_tautological_and_zero_conf_gate_rejected)
+P0-08: `GATE x REQUIRE (1 == 1)` and `Conf>=0.0` below @infer threshold must be REJECTED. ... ok
+test_P0_09_helper_node_return_taint_laundering_blocked (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_09_helper_node_return_taint_laundering_blocked)
+P0-09: Returning un-gated `@extern` `<Origin:External>` from helper `@node` (`OUT: Int64`) into `v.Pay` must be REJECTED. ... ok
+test_P0_10_channel_send_recv_and_persist_load_taint_laundering_blocked (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_10_channel_send_recv_and_persist_load_taint_laundering_blocked)
+P0-10: Laundering tainted input through `SEND`/`RECV` into `@cap` must be REJECTED. ... ok
+test_P0_11_type_alias_and_case_variant_origin_taint_preserved (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_11_type_alias_and_case_variant_origin_taint_preserved)
+P0-11: `@type #Ext BASE: Int64<Origin:External>` must propagate taint into `@cap` check. ... ok
+test_P0_12_duplicate_cap_override_and_self_granted_cap_rejected (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_12_duplicate_cap_override_and_self_granted_cap_rejected)
+P0-12: Duplicate `@cap #Vault` overriding DENY with ALLOW must be REJECTED. ... ok
+test_P0_13_merkle_hash_changes_when_callee_or_cap_changes (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_13_merkle_hash_changes_when_callee_or_cap_changes)
+P0-13: Swapping helper bodies `#rate_a` <-> `#rate_b` must change caller hash & program cache key. ... ok
+test_P0_14_string_literal_whitespace_collision_prevented (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_14_string_literal_whitespace_collision_prevented)
+P0-14: `CONST "a b"` and `CONST "ab"` must NEVER produce the same Merkle hash. ... ok
+test_P0_15_cache_never_loads_preplanted_so_before_formal_verification (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_15_cache_never_loads_preplanted_so_before_formal_verification)
+P0-15: Cache must reject invalid/unverified program even if `.so` + `.json` already exist on disk. ... ok
+test_P0_16_registry_capsule_bundles_transitive_helper_dependencies (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_16_registry_capsule_bundles_transitive_helper_dependencies)
+P0-16: Importing `#main_pub` must not allow consumer's `#helper` to hijack `#main_pub`'s behavior. ... ok
+test_P0_17_registry_first_writer_wins_cap_squatting_blocked (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_17_registry_first_writer_wins_cap_squatting_blocked)
+P0-17: Publishing same `#h_` body with different `@cap` ALLOW/DENY must produce distinct hashes. ... ok
+test_P0_18_wasm_traps_on_int64_overflow_matching_c11 (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_18_wasm_traps_on_int64_overflow_matching_c11)
+P0-18: `ADD [INT64_MAX, 1]` on WebAssembly must trap with `(tag=1, err_code=1005)` identically to C11. ... ok
+test_P0_19_aarch64_prototype_handles_40_ssa_registers_without_9bit_offset_wrap (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_19_aarch64_prototype_handles_40_ssa_registers_without_9bit_offset_wrap)
+P0-19: `generate_aarch64_elf` with 40 SSA registers must not wrap signed 9-bit STUR simm9 (+248 == 0xF80F83A0) onto caller frame. ... ok
+test_P0_20_gpu_prototypes_preserve_64bit_and_declare_fuel_safely (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_20_gpu_prototypes_preserve_64bit_and_declare_fuel_safely)
+P0-20: WGSL emitter must not silently truncate `Int64` to `i32` without rejecting or 64-bit lowering. ... ok
+test_P0_21_net_swarm_worker_rejects_unauthenticated_garbage_token_dispatch (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_21_net_swarm_worker_rejects_unauthenticated_garbage_token_dispatch)
+P0-21: `AxiomWorkerNodeServer` must reject `MSG_DISPATCH_HOLE` carrying a garbage/unauthenticated token. ... ok
+test_P0_22_ucan_blocks_token_replay_and_verifier_cannot_mint_root_tokens (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_22_ucan_blocks_token_replay_and_verifier_cannot_mint_root_tokens)
+P0-22: Verifying the same single-use UCAN token twice must fail anti-replay check. ... ok
+test_P0_23_replay_rejects_empty_or_unknown_targets_and_unsigned_forged_tape (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_23_replay_rejects_empty_or_unknown_targets_and_unsigned_forged_tape)
+P0-23: `replay_execution` with `targets=('bogus',)` or `()` must raise `ReplayError`, never `VERIFIED_DETERMINISTIC`. ... ok
+test_P0_24_mcp_blocks_arbitrary_path_write_and_non_dict_stdio_crash (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_24_mcp_blocks_arbitrary_path_write_and_non_dict_stdio_crash)
+P0-24: `axiom_graph_commit` must reject writes outside sandboxed workspace_root, and `serve_stdio` must handle `[]` JSON. ... ok
+test_P0_25_worker_cannot_weaken_spec_or_strip_tests_as_body_only_change (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_25_worker_cannot_weaken_spec_or_strip_tests_as_body_only_change)
+P0-25: Deleting `TEST:` vectors must NEVER be classified as `BODY_ONLY_CHANGE`, and workers cannot weaken `POST:`. ... ok
+test_P0_26_eval_harness_refuses_pass_at_2_claim_without_live_llm (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_26_eval_harness_refuses_pass_at_2_claim_without_live_llm)
+P0-26: `run_live_llm_evals.py` must not emit `pass_at_2_pct` in simulated no-LLM mode. ... ok
+test_P0_27_illusory_ascii_l2_surface_removed (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_27_illusory_ascii_l2_surface_removed)
+P0-27: Illusory `<AX_NODE>` ASCII L2 format must be retired in Phase 18. ... ok
+test_P0_28_honest_redteam_and_ci_sanitizer_claims (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_28_honest_redteam_and_ci_sanitizer_claims)
+P0-28: False '130+ fuzz vectors' / '116/116' claims removed; CI passes real -fsanitize=address,undefined. ... ok
+test_P0_29_primer_matches_actual_opcode_and_profile_tables (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_29_primer_matches_actual_opcode_and_profile_tables)
+P0-29: `AXIOM_PRIMER.txt` must accurately reflect all profiles and `@import` support (auto-generated from compiler tables). ... ok
+test_P0_30_quarantine_notice_and_experimental_target_gate (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_30_quarantine_notice_and_experimental_target_gate)
+P0-30 / Phase 17: Pre-release quarantine documented; experimental targets blocked without flag. ... ok
+test_RT_01_P2_01_sympify_arbitrary_code_execution_blocked (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_01_P2_01_sympify_arbitrary_code_execution_blocked)
+RT-01 / P2-01 (P0): PRE:/POST: expression must NEVER execute Python builtins via sympify. ... ok
+test_RT_02_unclosed_operand_bracket_rejected_by_parser (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_02_unclosed_operand_bracket_rejected_by_parser)
+RT-02: `%0 = ADD [n, 1` (missing closing `]`) must raise SyntaxErrorAxiom. ... ok
+test_RT_03_native_interval_propagation_has_zero_ubsan_signed_overflow (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_03_native_interval_propagation_has_zero_ubsan_signed_overflow)
+RT-03: `axiom-native check` must not trigger UBSan signed integer overflow on INT64_MAX intervals. ... ok
+test_RT_04_native_compiles_cleanly_at_O1_with_strict_Werror (adversarial.test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_04_native_compiles_cleanly_at_O1_with_strict_Werror)
+RT-04: `native/axiom_native.c` must compile with `-O1 -Wall -Wextra -Werror` (0 format-truncation errors). ... ok
+test_01_zero_sympify_or_eval_calls_anywhere_in_axiomc_codebase (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_01_zero_sympify_or_eval_calls_anywhere_in_axiomc_codebase)
+RT-01 / P2-01: Static AST + text audit verifying `sympify` and `eval(`/`exec(` calls do not exist in `axiomc/`. ... ok
+test_02_semantic_named_ssa_registers_end_to_end_and_alpha_merkle_parity (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_02_semantic_named_ssa_registers_end_to_end_and_alpha_merkle_parity)
+ADR-002.1: Named SSA registers (`%gross_after_fee`, `%net_payout`) work across C11/Wasm/x86_64/L0v2 and hash identically to `%0`, `%1`. ... ok
+test_03_unbalanced_delimiters_and_bad_opcode_arity_rejected (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_03_unbalanced_delimiters_and_bad_opcode_arity_rejected)
+RT-02: Unclosed brackets, parens, extra commas, and wrong operand counts fail at parse_l1. ... ok
+test_04_out_of_range_integer_literals_rejected_in_python_frontend (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_04_out_of_range_integer_literals_rejected_in_python_frontend)
+P1-03 (Python): 26-digit and > INT64_MAX literals rejected immediately at parse time. ... ok
+test_05_undeclared_identifiers_unknown_types_and_duplicate_decls_rejected (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_05_undeclared_identifiers_unknown_types_and_duplicate_decls_rejected)
+P1-04: Undeclared variables, unknown types, garbage OUT:, and duplicate @nodes fail closed. ... ok
+test_06_anti_dos_verifier_ceilings_fast_rejection_under_250ms (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_06_anti_dos_verifier_ceilings_fast_rejection_under_250ms)
+P1-06: Giant source, deep nested parens (3000), `10**10**7`, and 200 conjuncts reject cleanly in < 250ms. ... ok
+test_07_step_checker_blocks_newline_injection_and_fails_closed_on_unknown (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_07_step_checker_blocks_newline_injection_and_fails_closed_on_unknown)
+P2-05: `step_checker` rejects multi-line `candidate_line` and returns `STEP_UNKNOWN_FAIL_CLOSED` on nonlinear GUARD. ... ok
+test_08_l0v3_binary_decoder_enforces_lexer_hygiene_and_symbol_table (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_08_l0v3_binary_decoder_enforces_lexer_hygiene_and_symbol_table)
+P2-06: Crafted `AX0\x02` binary containing C injection or undeclared variable is rejected by `decode_l0_v3_binary`. ... ok
+test_09_cli_and_mcp_reject_retired_l2_format (adversarial.test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_09_cli_and_mcp_reject_retired_l2_format)
+P0-27: CLI `transcode --to l2` exits non-zero and MCP `axiom_transcode(to='l2')` rejects. ... ok
+test_01_mandatory_z3_lockfile_and_zero_milp_fallback (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_01_mandatory_z3_lockfile_and_zero_milp_fallback) ... ok
+test_02_bit_precise_int64_overflow_and_div_min_neg1_rejected (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_02_bit_precise_int64_overflow_and_div_min_neg1_rejected) ... ok
+test_03_finance_bitvec128_exact_dmul_ddiv (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_03_finance_bitvec128_exact_dmul_ddiv) ... ok
+test_04_full_boolean_logic_and_non_vacuity_and_completeness (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_04_full_boolean_logic_and_non_vacuity_and_completeness) ... ok
+test_05_honest_disjoint_verdicts_and_x86_64_runtime_post_trap_1010 (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_05_honest_disjoint_verdicts_and_x86_64_runtime_post_trap_1010) ... ok
+test_06_decreases_termination_for_inductive_loop_and_self_recursion_and_l0v2_roundtrip (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_06_decreases_termination_for_inductive_loop_and_self_recursion_and_l0v2_roundtrip) ... ok
+test_07_assume_guarantee_rejects_smt_proved_calling_runtime_checked_callee (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_07_assume_guarantee_rejects_smt_proved_calling_runtime_checked_callee) ... ok
+test_08_emit_gates_block_unverified_program_across_all_emitters (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_08_emit_gates_block_unverified_program_across_all_emitters) ... ok
+test_09_timeout_returns_unknown_timeout_fail_closed (adversarial.test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_09_timeout_returns_unknown_timeout_fail_closed) ... ok
+test_adr_abstention_cannot_evade_post_or_cap (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_adr_abstention_cannot_evade_post_or_cap) ... ok
+test_p0_08_disguised_tautologies_rejected (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_08_disguised_tautologies_rejected) ... ok
+test_p0_08_gate_var_aliasing_against_policy_bounds (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_08_gate_var_aliasing_against_policy_bounds) ... ok
+test_p0_08b_conf_floor_propagates_through_derived_ops (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_08b_conf_floor_propagates_through_derived_ops) ... ok
+test_p0_09_implicit_flow_interprocedural_summary (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_09_implicit_flow_interprocedural_summary) ... ok
+test_p0_10_11_gbnf_persist_and_alias_taint (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_10_11_gbnf_persist_and_alias_taint) ... ok
+test_p0_11_unclosed_origin_is_syntax_error (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_11_unclosed_origin_is_syntax_error) ... ok
+test_p0_12_policy_mandatory_and_allow_deny_overlap (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_12_policy_mandatory_and_allow_deny_overlap) ... ok
+test_p0_12_self_signed_and_stripped_policy_rejected (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p0_12_self_signed_and_stripped_policy_rejected) ... ok
+test_p1_11_no_handler_denies_by_default (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p1_11_no_handler_denies_by_default) ... ok
+test_p1_12_mock_backend_opt_in_only (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p1_12_mock_backend_opt_in_only) ... ok
+test_p1_15_slice_and_bytes_view_size_taint (adversarial.test_phase20_round2_suite.TestPhase20Round2.test_p1_15_slice_and_bytes_view_size_taint) ... ok
+test_adr002_guard_escalated_scalar_out_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_adr002_guard_escalated_scalar_out_rejected) ... ok
+test_adr002_union_propagates_val_add_send_recv_extern (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_adr002_union_propagates_val_add_send_recv_extern) ... ok
+test_cache_hit_skips_reanalysis_and_binds_policy (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_cache_hit_skips_reanalysis_and_binds_policy) ... ok
+test_p0_08_degenerate_and_symbolic_intervals_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08_degenerate_and_symbolic_intervals_rejected) ... ok
+test_p0_08_max_declassify_width_policy (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08_max_declassify_width_policy) ... ok
+test_p0_08_model_conf_plus_neq_not_enough (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08_model_conf_plus_neq_not_enough) ... ok
+test_p0_08_one_sided_required_bounds_insufficient (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08_one_sided_required_bounds_insufficient) ... ok
+test_p0_08_pre_masking_fail_closed (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08_pre_masking_fail_closed) ... ok
+test_p0_08b_call_and_hole_join_model_origin (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08b_call_and_hole_join_model_origin) ... ok
+test_p0_08b_conf_floor_combines_by_max (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08b_conf_floor_combines_by_max) ... ok
+test_p0_08b_send_recv_preserves_conf_floor (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_08b_send_recv_preserves_conf_floor) ... ok
+test_p0_09_standalone_pc_taint_ret_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_09_standalone_pc_taint_ret_rejected) ... ok
+test_p0_10_gbnf_default_reject_and_persist_store (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_10_gbnf_default_reject_and_persist_store) ... ok
+test_p0_10_gbnf_spawn_await_call_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_10_gbnf_spawn_await_call_rejected) ... ok
+test_p0_10_gbnf_two_hop_and_map_fold_closure_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_10_gbnf_two_hop_and_map_fold_closure_rejected) ... ok
+test_p0_12_analyze_without_policy_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_12_analyze_without_policy_rejected) ... ok
+test_p0_12_cli_emit_c_policy_flags (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_12_cli_emit_c_policy_flags) ... ok
+test_p0_12_graph_and_registry_without_policy_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_12_graph_and_registry_without_policy_rejected) ... ok
+test_p0_12_mcp_authority_args_rejected_and_no_cache_poison (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_12_mcp_authority_args_rejected_and_no_cache_poison) ... ok
+test_p0_12_mcp_operator_policy_from_server_config (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p0_12_mcp_operator_policy_from_server_config) ... ok
+test_p1_15_hole_under_pc_taint_rejected (adversarial.test_phase20_round3_suite.TestPhase20Round3.test_p1_15_hole_under_pc_taint_rejected) ... ok
+test_default_max_declassify_width_is_one_million (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_default_max_declassify_width_is_one_million) ... ok
+test_ho_clean_input_model_callee_still_gated (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_ho_clean_input_model_callee_still_gated) ... ok
+test_ho_fold_preserves_model_origin_and_conf (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_ho_fold_preserves_model_origin_and_conf) ... ok
+test_ho_map_preserves_model_origin_and_conf (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_ho_map_preserves_model_origin_and_conf) ... ok
+test_mcp_scoped_gbnf_forwards_operator_policy (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_mcp_scoped_gbnf_forwards_operator_policy) ... ok
+test_record_gate_narrow_all_fields_accepted (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_narrow_all_fields_accepted) ... ok
+test_record_gate_retained_str_field_stays_tainted (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_retained_str_field_stays_tainted) ... ok
+test_record_gate_reversed_bounds_width_checked (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_reversed_bounds_width_checked) ... ok
+test_record_gate_strict_ops_wide_interval_rejected (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_strict_ops_wide_interval_rejected) ... ok
+test_record_gate_symbolic_bounds_rejected (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_symbolic_bounds_rejected) ... ok
+test_record_gate_symbolic_partial_bound_rejected (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_symbolic_partial_bound_rejected) ... ok
+test_record_gate_symbolic_proved_under_pre_accepted (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_symbolic_proved_under_pre_accepted) ... ok
+test_record_gate_unbounded_tainted_field_rejected (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_record_gate_unbounded_tainted_field_rejected) ... ok
+test_scoped_gbnf_requires_operator_policy (adversarial.test_phase20_round4_suite.TestPhase20Round4.test_scoped_gbnf_requires_operator_policy) ... ok
+test_abstention_escalated_and_union_uncertain (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_abstention_escalated_and_union_uncertain) ... ok
+test_cap_handler_strict_mode_denies_1007 (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_cap_handler_strict_mode_denies_1007) ... ok
+test_cli_require_policy_boundary (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_cli_require_policy_boundary) ... ok
+test_gate_tautology_unsat_and_else_branch_rejected (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_gate_tautology_unsat_and_else_branch_rejected) ... ok
+test_infer_no_logprobs_zero_conf_and_nonce_envelope (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_infer_no_logprobs_zero_conf_and_nonce_envelope) ... ok
+test_malformed_origin_spelling_is_syntax_error (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_malformed_origin_spelling_is_syntax_error) ... ok
+test_p0_08b_conf_below_infer_floor_rejected_and_good_gate_passes (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_p0_08b_conf_below_infer_floor_rejected_and_good_gate_passes) ... ok
+test_pc_taint_guard_match_and_sizes (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_pc_taint_guard_match_and_sizes) ... ok
+test_persist_load_born_external_and_slot_taint (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_persist_load_born_external_and_slot_taint) ... ok
+test_policy_governs_cap_and_gate_bounds_with_audit_log (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_policy_governs_cap_and_gate_bounds_with_audit_log) ... ok
+test_record_field_taint_granular (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_record_field_taint_granular) ... ok
+test_spawn_await_map_hole_return_taint (adversarial.test_phase20_taint_cap_suite.TestPhase20TaintCap.test_spawn_await_map_hole_return_taint) ... ok
+test_cache_default_dir_private_v3_and_symlink_secret_rejected (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_cache_default_dir_private_v3_and_symlink_secret_rejected) ... ok
+test_decoder_rejects_legacy_ax0x01_and_ax0x02_artifacts (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_rejects_legacy_ax0x01_and_ax0x02_artifacts) ... ok
+test_decoder_rejects_trailing_garbage_truncation_and_unknown_opcode (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_rejects_trailing_garbage_truncation_and_unknown_opcode) ... ok
+test_decoder_rejects_unknown_profile_tier_domain_and_abi_ids (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_rejects_unknown_profile_tier_domain_and_abi_ids) ... ok
+test_decoder_varint_continuation_fails_fast_bounded (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_varint_continuation_fails_fast_bounded) ... ok
+test_fill_hash_binds_full_hole_contract (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_fill_hash_binds_full_hole_contract) ... ok
+test_golden_l0v3_vector_byte_identical (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_golden_l0v3_vector_byte_identical) ... ok
+test_graph_proof_cache_invalidated_by_callee_body_change (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_graph_proof_cache_invalidated_by_callee_body_change) ... ok
+test_graph_root_binds_cap_extern_symbol_and_infer_prompt (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_graph_root_binds_cap_extern_symbol_and_infer_prompt) ... ok
+test_latency_budget_never_enters_hashes (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_latency_budget_never_enters_hashes) ... ok
+test_program_hash_binds_cap_definition_and_transitive_callees (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_program_hash_binds_cap_definition_and_transitive_callees) ... ok
+test_published_digest_formats_are_128bit_and_distinct (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_published_digest_formats_are_128bit_and_distinct) ... ok
+test_registry_ingest_rejects_legacy_blob (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_registry_ingest_rejects_legacy_blob) ... ok
+test_registry_signed_package_verify_tamper_and_revocation (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_registry_signed_package_verify_tamper_and_revocation) ... ok
+test_registry_unsigned_or_unknown_signer_rejected_when_trust_configured (adversarial.test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_registry_unsigned_or_unknown_signer_rejected_when_trust_configured) ... ok
+test_arity_contract_all_backends (adversarial.test_phase23_backend_parity_suite.TestPhase23BackendParity.test_arity_contract_all_backends) ... ok
+test_extreme_table_binary_ops (adversarial.test_phase23_backend_parity_suite.TestPhase23BackendParity.test_extreme_table_binary_ops) ... ok
+test_extreme_table_decimal_ops (adversarial.test_phase23_backend_parity_suite.TestPhase23BackendParity.test_extreme_table_decimal_ops) ... ok
+test_generated_corpus_differential (adversarial.test_phase23_backend_parity_suite.TestPhase23BackendParity.test_generated_corpus_differential) ... ok
+test_loop_and_call_parity (adversarial.test_phase23_backend_parity_suite.TestPhase23BackendParity.test_loop_and_call_parity) ... ok
+test_oracle_semantics_spot_checks (adversarial.test_phase23_backend_parity_suite.TestPhase23BackendParity.test_oracle_semantics_spot_checks) ... ok
+test_axucan2_asymmetric_chain_and_replay (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_axucan2_asymmetric_chain_and_replay) ... ok
+test_client_validates_response_echo (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_client_validates_response_echo) ... ok
+test_dispatch_requires_valid_ucan_before_execution (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_dispatch_requires_valid_ucan_before_execution) ... ok
+test_framing_malformed_payload_gets_error_response (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_framing_malformed_payload_gets_error_response) ... ok
+test_mcp_architect_role_fail_closed_without_configured_dids (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_architect_role_fail_closed_without_configured_dids) ... ok
+test_mcp_sandbox_roles_and_proof_artifact (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_sandbox_roles_and_proof_artifact) ... ok
+test_mcp_unconfigured_issuer_token_rejected (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_unconfigured_issuer_token_rejected) ... ok
+test_mcp_worker_self_promotion_rejected_both_paths (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_worker_self_promotion_rejected_both_paths) ... ok
+test_mtls_required_when_configured (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mtls_required_when_configured) ... ok
+test_rate_limit_and_slowloris_timeout (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_rate_limit_and_slowloris_timeout) ... ok
+test_registry_ops_require_token_when_verifier_configured (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_registry_ops_require_token_when_verifier_configured) ... ok
+test_replay_signed_tape_and_forgery_rejected (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_replay_signed_tape_and_forgery_rejected) ... ok
+test_replay_smt_gate_rejects_false_post_program (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_replay_smt_gate_rejects_false_post_program) ... ok
+test_ucan_strict_schema_and_enforcement_budgets (adversarial.test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_ucan_strict_schema_and_enforcement_budgets) ... ok
+test_bpe_counter_modes_are_explicit (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_bpe_counter_modes_are_explicit) ... ok
+test_garbage_only_endpoint_emits_no_pass_at (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_garbage_only_endpoint_emits_no_pass_at) ... ok
+test_heldout_axiom_retry_uses_second_attempt (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_heldout_axiom_retry_uses_second_attempt) ... ok
+test_heldout_requires_five_seeds_for_any_run (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_heldout_requires_five_seeds_for_any_run) ... ok
+test_heldout_runner_injected_mechanics_jsonl_and_gates (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_heldout_runner_injected_mechanics_jsonl_and_gates) ... ok
+test_live_http_fake_server_claim_denominator_excludes_specials (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_http_fake_server_claim_denominator_excludes_specials) ... ok
+test_live_injected_transport_mechanics_and_prompt_contents (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_injected_transport_mechanics_and_prompt_contents) ... ok
+test_live_transport_error_never_falls_back_to_repair (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_transport_error_never_falls_back_to_repair) ... ok
+test_live_without_endpoint_fail_closed_all_backends (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_without_endpoint_fail_closed_all_backends) ... ok
+test_paper_has_no_tbd_or_ga_claims (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_paper_has_no_tbd_or_ga_claims) ... ok
+test_primer_drift_guard_raises (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_primer_drift_guard_raises) ... ok
+test_primer_generated_from_compiler_tables (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_primer_generated_from_compiler_tables) ... ok
+test_protocol_doc_pre_registered (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_protocol_doc_pre_registered) ... ok
+test_python_baseline_executes_for_real (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_python_baseline_executes_for_real) ... ok
+test_reference_baselines_actually_executed (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_reference_baselines_actually_executed) ... ok
+test_simulated_mode_emits_no_pass_at_claim (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_simulated_mode_emits_no_pass_at_claim) ... ok
+test_spec_v09_frozen_matches_draft (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_spec_v09_frozen_matches_draft) ... ok
+test_unreachable_endpoint_emits_no_empirical_claim (adversarial.test_phase25_eval_real_suite.TestPhase25EvalReal.test_unreachable_endpoint_emits_no_empirical_claim) ... ok
+test_applied_status_none_is_neutral (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_applied_status_none_is_neutral) ... ok
+test_batch_smt_plus_fuzz_noprop_is_partial_rejected (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_batch_smt_plus_fuzz_noprop_is_partial_rejected) ... ok
+test_batch_smt_plus_unknown_timeout_is_inconclusive (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_batch_smt_plus_unknown_timeout_is_inconclusive) ... ok
+test_build_wasm_declares_verification_separately (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_build_wasm_declares_verification_separately) ... ok
+test_builder_sitemap_lastmod_is_reproducible (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_builder_sitemap_lastmod_is_reproducible) ... ok
+test_central_factory_gates_formal_births (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_central_factory_gates_formal_births) ... ok
+test_cli_check_aggregate_runtime_guarded (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_cli_check_aggregate_runtime_guarded) ... ok
+test_equiv_fuzz_no_property_refused_api_and_mcp (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_equiv_fuzz_no_property_refused_api_and_mcp) ... ok
+test_equiv_fuzz_renamed_and_smt_kept (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_equiv_fuzz_renamed_and_smt_kept) ... ok
+test_equiv_runtime_nodes_smt_proved_documented (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_equiv_runtime_nodes_smt_proved_documented) ... ok
+test_exporter_empty_creates_no_false_proof (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_exporter_empty_creates_no_false_proof) ... ok
+test_gbnf_tier_rule_matches_center (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_gbnf_tier_rule_matches_center) ... ok
+test_generated_docs_match_builder_output (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_generated_docs_match_builder_output) ... ok
+test_graph_commit_runtime_false_explicit_assurance (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_commit_runtime_false_explicit_assurance) ... ok
+test_graph_commit_smt_false_refused_no_file (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_commit_smt_false_refused_no_file) ... ok
+test_graph_upsert_non_node_neutral_status (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_upsert_non_node_neutral_status) ... ok
+test_graph_upsert_non_node_reverifying_dependent_not_proved (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_upsert_non_node_reverifying_dependent_not_proved) ... ok
+test_guard_no_property_api_and_cli (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_guard_no_property_api_and_cli) ... ok
+test_guard_no_property_mcp_graph_registry (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_guard_no_property_mcp_graph_registry) ... ok
+test_homogeneous_and_mixed_aggregates (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_homogeneous_and_mixed_aggregates) ... ok
+test_lens_formal_badge_requires_solver_evidence (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_lens_formal_badge_requires_solver_evidence) ... ok
+test_lsp_informs_weak_tier (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_lsp_informs_weak_tier) ... ok
+test_phase26_status_claims_describe_published_state (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_phase26_status_claims_describe_published_state) ... ok
+test_phase5_nested_docs_build_not_excluded (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_phase5_nested_docs_build_not_excluded) ... ok
+test_proofs_encode_obligation_and_reexecute (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_proofs_encode_obligation_and_reexecute) ... ok
+test_proofs_exclude_non_smt_tiers (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_proofs_exclude_non_smt_tiers) ... ok
+test_properties_counted_set_declared (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_properties_counted_set_declared) ... ok
+test_proved_sweep_sites_exact (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_proved_sweep_sites_exact) ... ok
+test_registry_publish_status_and_legacy_field (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_registry_publish_status_and_legacy_field) ... ok
+test_runtime_run_observed_upgrades_to_verified (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_runtime_run_observed_upgrades_to_verified) ... ok
+test_swarm_attempt_record_preserves_weak_tier (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_attempt_record_preserves_weak_tier) ... ok
+test_swarm_receipt_fuzz_architect_no_proved (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_receipt_fuzz_architect_no_proved) ... ok
+test_swarm_receipt_runtime_architect_no_proved (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_receipt_runtime_architect_no_proved) ... ok
+test_swarm_receipt_smt_architect_keeps_proved_label (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_receipt_smt_architect_keeps_proved_label) ... ok
+test_sweep_additional_binding_forms_detected (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_additional_binding_forms_detected) ... ok
+test_sweep_counterproof_injected_emissions_fail (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_counterproof_injected_emissions_fail) ... ok
+test_sweep_dynamic_forms_detected (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_dynamic_forms_detected) ... ok
+test_sweep_reflective_formal_accesses_detected (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_reflective_formal_accesses_detected) ... ok
+test_synth_cegis_with_holes_still_proved (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_synth_cegis_with_holes_still_proved) ... ok
+test_synth_static_only_without_smt_proof (adversarial.test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_synth_static_only_without_smt_proof) ... ok
+test_f02_cli_json (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_cli_json) ... ok
+test_f02_mcp_check (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_mcp_check) ... ok
+test_f02_no_property_precedes_vacuous_pre (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_no_property_precedes_vacuous_pre) ... ok
+test_f02_no_property_refused_at_source (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_no_property_refused_at_source) ... ok
+test_fuzz_100k_no_property_also_refused (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_fuzz_100k_no_property_also_refused) ... ok
+test_fuzz_with_each_property_form_accepted (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_fuzz_with_each_property_form_accepted) ... ok
+test_graph_no_property_not_open_proved (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_graph_no_property_not_open_proved) ... ok
+test_insufficient_samples_rejected (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_insufficient_samples_rejected) ... ok
+test_mcp_with_property_aggregate (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_mcp_with_property_aggregate) ... ok
+test_phase27_status_claims_describe_published_state (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_phase27_status_claims_describe_published_state) ... ok
+test_property_violated_rejected (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_property_violated_rejected) ... ok
+test_registry_publishes_fuzz_with_property (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_registry_publishes_fuzz_with_property) ... ok
+test_registry_refuses_property_less_fuzz (adversarial.test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_registry_refuses_property_less_fuzz) ... ok
+test_axiom_executable_mode_in_git_index (adversarial.test_phase28_first_contact_suite.TestPhase28FirstContact.test_axiom_executable_mode_in_git_index) ... ok
+test_axiom_first_command_in_clean_copy (adversarial.test_phase28_first_contact_suite.TestPhase28FirstContact.test_axiom_first_command_in_clean_copy) ... ok
+test_domain_examples_closed_list_semantic_ssa (adversarial.test_phase28_first_contact_suite.TestPhase28FirstContact.test_domain_examples_closed_list_semantic_ssa) ... ok
+test_format_typed_value_unit (adversarial.test_phase28_first_contact_suite.TestPhase28FirstContact.test_format_typed_value_unit) ... ok
+test_phase28_status_claims_describe_delivered_state (adversarial.test_phase28_first_contact_suite.TestPhase28FirstContact.test_phase28_status_claims_describe_delivered_state) ... ok
+test_receipts_typed_by_profile (adversarial.test_phase28_first_contact_suite.TestPhase28FirstContact.test_receipts_typed_by_profile) ... ok
+test_versions_at_a_glance_map (adversarial.test_phase28_first_contact_suite.TestPhase28FirstContact.test_versions_at_a_glance_map) ... ok
+test_fixture_a_unknown_opcode_range_code_and_replace_action (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_a_unknown_opcode_range_code_and_replace_action) ... ok
+test_fixture_b_unknown_record_field_range_code_and_rename_action (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_b_unknown_record_field_range_code_and_rename_action) ... ok
+test_fixture_c_false_post_range_witness_and_pinned_action (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_c_false_post_range_witness_and_pinned_action) ... ok
+test_fixture_d_vacuous_pre_smt002_range (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_d_vacuous_pre_smt002_range) ... ok
+test_fixture_e_construct_unknown_field_token_and_rename (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_e_construct_unknown_field_token_and_rename) ... ok
+test_fixture_f_construct_missing_only_instruction_range_no_rename (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_f_construct_missing_only_instruction_range_no_rename) ... ok
+test_fixture_g_construct_extra_only_token_range_no_rename (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_g_construct_extra_only_token_range_no_rename) ... ok
+test_lsp_columns_use_utf16_code_units (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_lsp_columns_use_utf16_code_units) ... ok
+test_phase29_status_claims_describe_delivered_state (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_phase29_status_claims_describe_delivered_state) ... ok
+test_pinned_test_crlf_newline_matches_document (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_pinned_test_crlf_newline_matches_document) ... ok
+test_syntax_error_range_within_line (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_syntax_error_range_within_line) ... ok
+test_syntax_unclosed_delimiter_range_is_instruction_not_whitespace (adversarial.test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_syntax_unclosed_delimiter_range_is_instruction_not_whitespace) ... ok
+test_cli_context_and_migrate (adversarial.test_phase30_context_journal_suite.TestPhase30ContextPack.test_cli_context_and_migrate) ... ok
+test_mcp_context_pack_tool (adversarial.test_phase30_context_journal_suite.TestPhase30ContextPack.test_mcp_context_pack_tool) ... ok
+test_pack_deterministic (adversarial.test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_deterministic) ... ok
+test_pack_header_and_layers (adversarial.test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_header_and_layers) ... ok
+test_pack_p0_over_budget_fails_closed (adversarial.test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_p0_over_budget_fails_closed) ... ok
+test_pack_truncation_is_explicit_never_silent (adversarial.test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_truncation_is_explicit_never_silent) ... ok
+test_registry_journal_sidecar_and_merkle_orthogonality (adversarial.test_phase30_context_journal_suite.TestPhase30Journal.test_registry_journal_sidecar_and_merkle_orthogonality) ... ok
+test_revoked_signer_rejected_by_trust_store (adversarial.test_phase30_context_journal_suite.TestPhase30Journal.test_revoked_signer_rejected_by_trust_store) ... ok
+test_sign_verify_and_tamper (adversarial.test_phase30_context_journal_suite.TestPhase30Journal.test_sign_verify_and_tamper) ... ok
+test_corpus_migration_lossless (adversarial.test_phase30_context_journal_suite.TestPhase30UnifyHeader.test_corpus_migration_lossless) ... ok
+test_phase30_status_claims_describe_delivered_state (adversarial.test_phase30_context_journal_suite.TestPhase30UnifyHeader.test_phase30_status_claims_describe_delivered_state) ... ok
+test_v1_header_parse_and_theory_roundtrip (adversarial.test_phase30_context_journal_suite.TestPhase30UnifyHeader.test_v1_header_parse_and_theory_roundtrip) ... ok
+test_add_guard_fixes_divzero_with_semantic_diff (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_add_guard_fixes_divzero_with_semantic_diff) ... ok
+test_divzero_delta_suggests_add_guard (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_divzero_delta_suggests_add_guard) ... ok
+test_replace_body_freezes_contract (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_replace_body_freezes_contract) ... ok
+test_replace_instr_divergent_output_detected (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_replace_instr_divergent_output_detected) ... ok
+test_replace_instr_invalid_opcode_rejected (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_replace_instr_invalid_opcode_rejected) ... ok
+test_swap_callee_by_name_and_hash_and_arity_reject (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_swap_callee_by_name_and_hash_and_arity_reject) ... ok
+test_tighten_post_worker_strictness (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_tighten_post_worker_strictness) ... ok
+test_weaken_pre_requires_architect_token_and_rechecks_cone (adversarial.test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_weaken_pre_requires_architect_token_and_rechecks_cone) ... ok
+test_phase31_status_claims_describe_delivered_state (adversarial.test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_phase31_status_claims_describe_delivered_state) ... ok
+test_shadow_calls_ceiling (adversarial.test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_calls_ceiling) ... ok
+test_shadow_clearance_rejects_unknown_envelope_keys (adversarial.test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_clearance_rejects_unknown_envelope_keys) ... ok
+test_shadow_effects_and_signed_clearance (adversarial.test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_effects_and_signed_clearance) ... ok
+test_shadow_order_invariant (adversarial.test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_order_invariant) ... ok
+test_shadow_unverified_never_executes (adversarial.test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_unverified_never_executes) ... ok
+test_architect_z3_timeout_fails_closed_with_strike (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_architect_z3_timeout_fails_closed_with_strike) ... ok
+test_budget_lower_bound_challenge (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_budget_lower_bound_challenge) ... ok
+test_budget_lower_bound_subtrahend_recomputed (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_budget_lower_bound_subtrahend_recomputed) ... ok
+test_budget_witness_pre_adherence_and_wrap_fail_closed (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_budget_witness_pre_adherence_and_wrap_fail_closed) ... ok
+test_challenge_contradiction_accepted_and_journalised (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_challenge_contradiction_accepted_and_journalised) ... ok
+test_challenge_type_validation_strikes_clean (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_challenge_type_validation_strikes_clean) ... ok
+test_counter_budget_requires_proved_fill (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_counter_budget_requires_proved_fill) ... ok
+test_escalate_and_answer (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_escalate_and_answer) ... ok
+test_invalid_challenge_costs_quota_and_blocks (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_invalid_challenge_costs_quota_and_blocks) ... ok
+test_negotiation_evals_benchmark (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_negotiation_evals_benchmark) ... ok
+test_overflow_challenge_requires_out_of_range_bound (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_overflow_challenge_requires_out_of_range_bound) ... ok
+test_phase32_status_claims_describe_delivered_state (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_phase32_status_claims_describe_delivered_state) ... ok
+test_propose_and_frame_wire_roundtrip (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_propose_and_frame_wire_roundtrip) ... ok
+test_reject_closes_session (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_reject_closes_session) ... ok
+test_requires_authenticated_channel (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_requires_authenticated_channel) ... ok
+test_smt2_bluff_artifacts_rejected_with_strike (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_smt2_bluff_artifacts_rejected_with_strike) ... ok
+test_smt2_garbage_never_persisted_in_accepted_record (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_smt2_garbage_never_persisted_in_accepted_record) ... ok
+test_unknown_challenge_kind_consumes_quota (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_unknown_challenge_kind_consumes_quota) ... ok
+test_verify_frame_rejects_unknown_payload_keys (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_verify_frame_rejects_unknown_payload_keys) ... ok
+test_wrong_actor_signature_rejected (adversarial.test_phase32_negotiation_suite.TestPhase32Negotiation.test_wrong_actor_signature_rejected) ... ok
+test_accept_policy_wire_types_strict_no_partial_mutation (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_accept_policy_wire_types_strict_no_partial_mutation) ... ok
+test_counter_received_over_wire_requires_proved_fill (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_counter_received_over_wire_requires_proved_fill) ... ok
+test_escalation_types_shared_local_and_wire (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_escalation_types_shared_local_and_wire) ... ok
+test_fingerprint_mismatch_fails_closed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_fingerprint_mismatch_fails_closed) ... ok
+test_local_type_guards_and_empty_clauses_typed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_local_type_guards_and_empty_clauses_typed) ... ok
+test_mcp_client_request_timeout_typed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_mcp_client_request_timeout_typed) ... ok
+test_mcp_client_timeout_validation_typed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_mcp_client_timeout_validation_typed) ... ok
+test_mtls_binding_immutable_after_minting (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_mtls_binding_immutable_after_minting) ... ok
+test_mtls_binding_no_subclass_or_new_forgery (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_mtls_binding_no_subclass_or_new_forgery) ... ok
+test_negotiation_bilateral_over_real_tls (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_negotiation_bilateral_over_real_tls) ... ok
+test_phase33_status_claims_describe_delivered_state (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_phase33_status_claims_describe_delivered_state) ... ok
+test_plain_socket_handshake_fails_closed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_plain_socket_handshake_fails_closed) ... ok
+test_propose_context_type_guards_before_hash (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_propose_context_type_guards_before_hash) ... ok
+test_real_mcp_client_subprocess (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_real_mcp_client_subprocess) ... ok
+test_real_mtls_handshake_and_fingerprint_binding (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_real_mtls_handshake_and_fingerprint_binding) ... ok
+test_receive_rejects_unknown_payload_keys_all_kinds (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_receive_rejects_unknown_payload_keys_all_kinds) ... ok
+test_receive_rejects_wrong_sender_forgery_and_bluff (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_receive_rejects_wrong_sender_forgery_and_bluff) ... ok
+test_receive_target_binding_and_context_hash (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_receive_target_binding_and_context_hash) ... ok
+test_session_requires_channel_and_valid_binding_shape (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_session_requires_channel_and_valid_binding_shape) ... ok
+test_tls_binding_must_be_socket_minted (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_tls_binding_must_be_socket_minted) ... ok
+test_tls_context_creation_typed_errors (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_tls_context_creation_typed_errors) ... ok
+test_tls_context_path_types_typed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_tls_context_path_types_typed) ... ok
+test_wire_counter_failures_consume_quota_until_blocked (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_wire_counter_failures_consume_quota_until_blocked) ... ok
+test_wire_surrogates_fail_typed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_wire_surrogates_fail_typed) ... ok
+test_wrong_ca_certificate_fails_closed (adversarial.test_phase33_transport_suite.TestPhase33Transport.test_wrong_ca_certificate_fails_closed) ... ok
+test_challenge_between_separate_processes (adversarial.test_phase34_multiproc_suite.TestPhase34Multiproc.test_challenge_between_separate_processes) ... ok
+test_counter_between_separate_processes (adversarial.test_phase34_multiproc_suite.TestPhase34Multiproc.test_counter_between_separate_processes) ... ok
+test_divergent_sources_fail_at_propose_all_actions (adversarial.test_phase34_multiproc_suite.TestPhase34Multiproc.test_divergent_sources_fail_at_propose_all_actions) ... ok
+test_escalate_between_separate_processes (adversarial.test_phase34_multiproc_suite.TestPhase34Multiproc.test_escalate_between_separate_processes) ... ok
+test_journal_out_preflight_both_roles (adversarial.test_phase34_multiproc_suite.TestPhase34Multiproc.test_journal_out_preflight_both_roles) ... ok
+test_phase34_status_claims_describe_delivered_state (adversarial.test_phase34_multiproc_suite.TestPhase34Multiproc.test_phase34_status_claims_describe_delivered_state) ... ok
+test_wrong_peer_pin_fails_typed_both_sides_no_journal (adversarial.test_phase34_multiproc_suite.TestPhase34Multiproc.test_wrong_peer_pin_fails_typed_both_sides_no_journal) ... ok
+test_axiom_run_unproved_module_typed_error_no_traceback (adversarial.test_phase35_examples_suite.TestPhase35Examples.test_axiom_run_unproved_module_typed_error_no_traceback) ... ok
+test_case27_context_flows_execute_as_documented (adversarial.test_phase35_examples_suite.TestPhase35Examples.test_case27_context_flows_execute_as_documented) ... ok
+test_docs_pages_carry_exact_sources (adversarial.test_phase35_examples_suite.TestPhase35Examples.test_docs_pages_carry_exact_sources) ... ok
+test_every_example_verifies_with_declared_status (adversarial.test_phase35_examples_suite.TestPhase35Examples.test_every_example_verifies_with_declared_status) ... ok
+test_manifest_covers_dozens_of_cases (adversarial.test_phase35_examples_suite.TestPhase35Examples.test_manifest_covers_dozens_of_cases) ... ok
+test_phase35_status_claims_describe_delivered_state (adversarial.test_phase35_examples_suite.TestPhase35Examples.test_phase35_status_claims_describe_delivered_state) ... ok
+test_ax_blocks_highlighted_with_exact_text_parity (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_ax_blocks_highlighted_with_exact_text_parity) ... ok
+test_badges_and_exactly_one_h1 (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_badges_and_exactly_one_h1) ... ok
+test_compact_status_bar_everywhere_and_small (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_compact_status_bar_everywhere_and_small) ... ok
+test_every_internal_href_resolves_against_filesystem (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_every_internal_href_resolves_against_filesystem) ... ok
+test_llms_txt_generated_with_all_cases (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_llms_txt_generated_with_all_cases) ... ok
+test_no_broken_master_links_or_github_api_fetch (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_no_broken_master_links_or_github_api_fetch) ... ok
+test_phase36_status_claims_describe_delivered_state (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_phase36_status_claims_describe_delivered_state) ... ok
+test_search_index_small_and_tokenized (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_search_index_small_and_tokenized) ... ok
+test_study_and_llms_surfaces_synced (adversarial.test_phase36_site_truth_suite.TestPhase36SiteTruth.test_study_and_llms_surfaces_synced) ... ok
+test_agent_controls_are_progressive_and_javascript_copies_real_text (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_agent_controls_are_progressive_and_javascript_copies_real_text) ... ok
+test_agent_mode_page_instruction_visible_and_surfaces_declared (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_agent_mode_page_instruction_visible_and_surfaces_declared) ... ok
+test_both_agent_index_copies_identical_and_resolve_from_pages_root (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_both_agent_index_copies_identical_and_resolve_from_pages_root) ... ok
+test_builder_twice_leaves_tree_clean (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_builder_twice_leaves_tree_clean) ... ok
+test_canonical_endpoints_declared_and_mirrors_byte_identical (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_canonical_endpoints_declared_and_mirrors_byte_identical) ... ok
+test_canonical_status_ledger_agrees_across_locked_surfaces (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_canonical_status_ledger_agrees_across_locked_surfaces) ... ok
+test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables) ... ok
+test_every_announced_link_resolves_and_mutation_fails_gate (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_every_announced_link_resolves_and_mutation_fails_gate) ... ok
+test_every_content_page_has_a_resolving_markdown_alternate (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_every_content_page_has_a_resolving_markdown_alternate) ... ok
+test_example_markdown_mirrors_have_no_sidebar_chrome (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_example_markdown_mirrors_have_no_sidebar_chrome) ... ok
+test_examples_match_source_byte_for_byte_in_each_markdown (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_examples_match_source_byte_for_byte_in_each_markdown) ... ok
+test_generated_text_has_no_html_chrome (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_generated_text_has_no_html_chrome) ... ok
+test_generator_is_deterministic_in_two_clean_project_trees (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_generator_is_deterministic_in_two_clean_project_trees) ... ok
+test_index_metadata_names_token_estimator_and_counts_partition (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_index_metadata_names_token_estimator_and_counts_partition) ... ok
+test_manifest_and_markdown_internal_links_resolve (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_manifest_and_markdown_internal_links_resolve) ... ok
+test_manifest_schema_paths_hashes_and_counts (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_manifest_schema_paths_hashes_and_counts) ... ok
+test_markdown_mirrors_meet_minimum_quality_gate (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_markdown_mirrors_meet_minimum_quality_gate) ... ok
+test_normative_bundle_contains_study_and_all_examples_without_archive (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_normative_bundle_contains_study_and_all_examples_without_archive) ... ok
+test_phase37_status_is_synchronized_across_live_surfaces (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_phase37_status_is_synchronized_across_live_surfaces) ... ok
+test_quickstart_expected_outputs_match_executed_reality (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_quickstart_expected_outputs_match_executed_reality) ... ok
+test_quickstart_pins_commit_venv_and_executed_primer_mcp (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_quickstart_pins_commit_venv_and_executed_primer_mcp) ... ok
+test_router_copies_identical_and_all_pages_urls_exist (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_router_copies_identical_and_all_pages_urls_exist) ... ok
+test_study_pages_carry_exactly_one_agent_injection (adversarial.test_phase37_agent_mode_suite.TestPhase37AgentMode.test_study_pages_carry_exactly_one_agent_injection) ... ok
+test_ambiguous_outcome_rejected (adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_ambiguous_outcome_rejected) ... ok
+test_fixture_rejected_before_any_subprocess (adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_fixture_rejected_before_any_subprocess) ... {"status": "REJECTED", "error": "expected integer in [0, 1000000]"}
+ok
+test_pure_capsules_and_fixture (adversarial.test_phase38_adoption_suite.TestPhase38Adoption.test_pure_capsules_and_fixture) ... ok
+test_cold_task_fixture_executes_proof_counterexample_and_repair (adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_cold_task_fixture_executes_proof_counterexample_and_repair) ... ok
+test_fixture_and_negative_receipts (adversarial.test_phase38_adoption_suite.TestPhase38ColdProbe.test_fixture_and_negative_receipts) ... ok
+test_contract_structural_mutations_fail (adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_contract_structural_mutations_fail) ... ok
+test_false_pilot_posts_rejected_with_witness (adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_false_pilot_posts_rejected_with_witness) ... ok
+test_pilots_are_discoverable_from_example_index (adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_pilots_are_discoverable_from_example_index) ... ok
+test_router_missing_destination_fails (adversarial.test_phase38_adoption_suite.TestPhase38Fidelity.test_router_missing_destination_fails) ... ok
+test_c11_all_prefixes_only_complete_accepted (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_c11_all_prefixes_only_complete_accepted) ... ok
+test_c11_full_source_builds_and_runs (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_c11_full_source_builds_and_runs) ... ok
+test_c11_truncated_post_prefixes_rejected (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_c11_truncated_post_prefixes_rejected) ... ok
+test_cache_manifest_and_c_symlinks_not_followed (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_cache_manifest_and_c_symlinks_not_followed) ... ok
+test_contradictory_guards_never_proved (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_contradictory_guards_never_proved) ... ok
+test_feasible_guard_reaches_proved (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_feasible_guard_reaches_proved) ... ok
+test_malformed_post_never_proved (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_malformed_post_never_proved) ... ok
+test_missing_post_rejected_in_systems_tensor_finance (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_missing_post_rejected_in_systems_tensor_finance) ... ok
+test_nonlinear_mul_rejected_fast (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_nonlinear_mul_rejected_fast) ... ok
+test_playground_detector_generic_and_executable (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_playground_detector_generic_and_executable) ... ok
+test_proved_requires_real_post (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_proved_requires_real_post) ... ok
+test_registry_publish_rejects_missing_post (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_registry_publish_rejects_missing_post) ... ok
+test_site_status_matches_repository (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_site_status_matches_repository) ... ok
+test_systems_contradictory_guards_rejected (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_systems_contradictory_guards_rejected) ... ok
+test_tensor_contradictory_guards_rejected (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_tensor_contradictory_guards_rejected) ... ok
+test_unsatisfiable_pre_rejected (adversarial.test_postcycle_audit_regression_suite.TestPostCycleAudit.test_unsatisfiable_pre_rejected) ... ok
+test_01_c11_injection_blocked (test_adversarial_redteam.TestAxiomAdversarialRedTeam.test_01_c11_injection_blocked) ... ok
+test_02_asan_ubsan_memory_and_arith_traps (test_adversarial_redteam.TestAxiomAdversarialRedTeam.test_02_asan_ubsan_memory_and_arith_traps) ... ok
+test_03_taint_launder_smt_fail_closed_and_l0_bitflip (test_adversarial_redteam.TestAxiomAdversarialRedTeam.test_03_taint_launder_smt_fail_closed_and_l0_bitflip) ... ok
+test_build_multinode_aarch64_rejected_single_node_emitters (test_native_subset_matrix.TestNativeSubsetMatrix.test_build_multinode_aarch64_rejected_single_node_emitters) ... ok
+test_check_interval_verified_and_json_status (test_native_subset_matrix.TestNativeSubsetMatrix.test_check_interval_verified_and_json_status) ... ok
+test_check_rejects_undecided_post_inv_and_runtime_tier_build_ok (test_native_subset_matrix.TestNativeSubsetMatrix.test_check_rejects_undecided_post_inv_and_runtime_tier_build_ok) ... ok
+test_check_rejects_unsatisfiable_pre_empty_interval (test_native_subset_matrix.TestNativeSubsetMatrix.test_check_rejects_unsatisfiable_pre_empty_interval) ... ok
+test_check_rejects_vacuous_no_post_obligation (test_native_subset_matrix.TestNativeSubsetMatrix.test_check_rejects_vacuous_no_post_obligation) ... ok
+test_fuzz_5000_mutated_vectors_no_sanitizer_crash (test_native_subset_matrix.TestNativeSubsetMatrix.test_fuzz_5000_mutated_vectors_no_sanitizer_crash) ... ok
+test_gate_rejects_declarations_outside_subset (test_native_subset_matrix.TestNativeSubsetMatrix.test_gate_rejects_declarations_outside_subset) ... ok
+test_gate_rejects_effectful_call_caps_and_unsupported_opcodes (test_native_subset_matrix.TestNativeSubsetMatrix.test_gate_rejects_effectful_call_caps_and_unsupported_opcodes) ... ok
+test_gate_rejects_prohibited_profiles_on_verdict_commands (test_native_subset_matrix.TestNativeSubsetMatrix.test_gate_rejects_prohibited_profiles_on_verdict_commands) ... ok
+test_gate_rejects_types_params_args_tier_and_cycles (test_native_subset_matrix.TestNativeSubsetMatrix.test_gate_rejects_types_params_args_tier_and_cycles) ... ok
+test_hash_and_transcode_stay_ungated (test_native_subset_matrix.TestNativeSubsetMatrix.test_hash_and_transcode_stay_ungated) ... ok
+test_literals_out_of_int64_range_rejected_never_clamped (test_native_subset_matrix.TestNativeSubsetMatrix.test_literals_out_of_int64_range_rejected_never_clamped) ... ok
+test_many_guards_build_never_crashes (test_native_subset_matrix.TestNativeSubsetMatrix.test_many_guards_build_never_crashes) ... ok
+test_parser_never_silently_truncates_clauses_or_params (test_native_subset_matrix.TestNativeSubsetMatrix.test_parser_never_silently_truncates_clauses_or_params) ... ok
+test_parser_rejects_injection_idents_and_bad_headers (test_native_subset_matrix.TestNativeSubsetMatrix.test_parser_rejects_injection_idents_and_bad_headers) ... ok
+test_parser_rejects_nul_invalid_utf8_and_oversize (test_native_subset_matrix.TestNativeSubsetMatrix.test_parser_rejects_nul_invalid_utf8_and_oversize) ... ok
+test_transcode_large_program_uses_dynamic_buffer (test_native_subset_matrix.TestNativeSubsetMatrix.test_transcode_large_program_uses_dynamic_buffer) ... ok
+test_01_profile_isolation_scoped_gbnf_and_l0_l2_roundtrip (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_01_profile_isolation_scoped_gbnf_and_l0_l2_roundtrip) ... ok
+test_02_structured_concurrency_blocks_orphans_double_await_task_budget_and_cap_escalation (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_02_structured_concurrency_blocks_orphans_double_await_task_budget_and_cap_escalation) ... ok
+test_03_stream_backpressure_static_smt_and_runtime_trap_c11_wasm (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_03_stream_backpressure_static_smt_and_runtime_trap_c11_wasm) ... ok
+test_04_smt_assume_guarantee_spawn_await_and_fifo_stream_proof (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_04_smt_assume_guarantee_spawn_await_and_fifo_stream_proof) ... ok
+test_05_transactional_persist_commit_and_atomic_rollback_parity_c11_wasm (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_05_transactional_persist_commit_and_atomic_rollback_parity_c11_wasm) ... ok
+test_06_early_return_structured_task_join_cleanup_under_asan_ubsan (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_06_early_return_structured_task_join_cleanup_under_asan_ubsan) ... ok
+test_07_long_running_1000_iterations_continuous_load_asan_zero_leaks (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_07_long_running_1000_iterations_continuous_load_asan_zero_leaks) ... ok
+test_08_phase10_showcase_bit_for_bit_parity_and_cli_e2e (test_phase10_async_streams_persist_suite.TestAxiomPhase10AsyncStreamsPersist.test_08_phase10_showcase_bit_for_bit_parity_and_cli_e2e) ... ok
+test_01_merkle_import_hygiene_proof_before_publish_and_linking (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_01_merkle_import_hygiene_proof_before_publish_and_linking) ... ok
+test_02_registry_http_sync_and_1bit_tamper_detection (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_02_registry_http_sync_and_1bit_tamper_detection) ... ok
+test_03_ucan_macaroon_keyless_attenuation_and_escalation_blocks (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_03_ucan_macaroon_keyless_attenuation_and_escalation_blocks) ... ok
+test_04_axiom_msg_wire_protocol_and_distributed_tcp_swarm_convergence (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_04_axiom_msg_wire_protocol_and_distributed_tcp_swarm_convergence) ... ok
+test_05_p2p_capsule_sync_and_network_ucan_tamper_rejection (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_05_p2p_capsule_sync_and_network_ucan_tamper_rejection) ... ok
+test_06_deterministic_record_and_offline_replay_c11_wasm_and_tamper_check (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_06_deterministic_record_and_offline_replay_c11_wasm_and_tamper_check) ... ok
+test_07_cli_pkg_record_replay_and_mcp_12_tools_e2e (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_07_cli_pkg_record_replay_and_mcp_12_tools_e2e) ... ok
+test_08_phase11_showcase_and_asan_ubsan_linked_binary (test_phase11_registry_net_replay_suite.TestAxiomPhase11RegistryNetReplay.test_08_phase11_showcase_and_asan_ubsan_linked_binary) ... ok
+test_01_direct_x86_64_elf64_zero_toolchain_readelf_and_traps (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_01_direct_x86_64_elf64_zero_toolchain_readelf_and_traps) ... ok
+test_02_four_way_silicon_parity_x86_64_c11_wasm_and_autonomous (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_02_four_way_silicon_parity_x86_64_c11_wasm_and_autonomous) ... ok
+test_03_autonomous_native_compiler_dod_size_under_20mb_and_startup_under_10ms (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_03_autonomous_native_compiler_dod_size_under_20mb_and_startup_under_10ms) ... ok
+test_04_autonomous_compiler_zero_python_multi_backend_wasm_l0_wgsl_cuda (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_04_autonomous_compiler_zero_python_multi_backend_wasm_l0_wgsl_cuda) ... ok
+test_05_gpu_kernels_wgsl_and_cuda_tensor_systems_fuel_and_host_cuda_compile (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_05_gpu_kernels_wgsl_and_cuda_tensor_systems_fuel_and_host_cuda_compile) ... ok
+test_06_asan_ubsan_clean_autonomous_compiler_execution (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_06_asan_ubsan_clean_autonomous_compiler_execution) ... ok
+test_07_cli_multibackend_build_compiler_and_mcp_14_tools_e2e (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_07_cli_multibackend_build_compiler_and_mcp_14_tools_e2e) ... ok
+test_08_phase12_showcase_and_v1_0_0_release_readiness (test_phase12_autonomous_v1_suite.TestAxiomPhase12AutonomousV1.test_08_phase12_showcase_and_v1_0_0_release_readiness) ... ok
+test_01_polymorphic_arena_abi_nested_record_list_and_map_parity (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_01_polymorphic_arena_abi_nested_record_list_and_map_parity) ... ok
+test_02_total_string_bytes_opcodes_parse_int_and_l0_l2_roundtrip (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_02_total_string_bytes_opcodes_parse_int_and_l0_l2_roundtrip) ... ok
+test_03_higher_order_pure_collections_assume_guarantee_smt_and_c11_wasm_parity (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_03_higher_order_pure_collections_assume_guarantee_smt_and_c11_wasm_parity) ... ok
+test_04_higher_order_security_blocks_effectful_node_bad_arity_and_pre_violation (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_04_higher_order_security_blocks_effectful_node_bad_arity_and_pre_violation) ... ok
+test_05_structured_infer_type_derived_gbnf_multi_field_gate_and_live_http (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_05_structured_infer_type_derived_gbnf_multi_field_gate_and_live_http) ... ok
+test_06_asan_ubsan_clean_nested_records_strings_maps_and_higher_order (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_06_asan_ubsan_clean_nested_records_strings_maps_and_higher_order) ... ok
+test_07_cli_infer_gbnf_and_mcp_15_tools_e2e (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_07_cli_infer_gbnf_and_mcp_15_tools_e2e) ... ok
+test_08_phase13_showcase_and_v1_1_0_release_readiness (test_phase13_algebraic_data_suite.TestAxiomPhase13AlgebraicData.test_08_phase13_showcase_and_v1_1_0_release_readiness) ... ok
+test_01_multitheory_per_capsule_composition_systems_finance_async_c11_wasm_parity (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_01_multitheory_per_capsule_composition_systems_finance_async_c11_wasm_parity) ... ok
+test_02_multitheory_domain_isolation_still_blocks_cross_contamination_inside_capsule (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_02_multitheory_domain_isolation_still_blocks_cross_contamination_inside_capsule) ... ok
+test_03_cegis_synthesizes_exact_constants_for_qconst_holes_under_100ms (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_03_cegis_synthesizes_exact_constants_for_qconst_holes_under_100ms) ... ok
+test_04_cegis_iterative_refinement_and_unsat_rejection (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_04_cegis_iterative_refinement_and_unsat_rejection) ... ok
+test_05_axiom_delta_v02_causal_fault_slice_and_auto_pinned_test (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_05_axiom_delta_v02_causal_fault_slice_and_auto_pinned_test) ... ok
+test_06_zero_overhead_trap_trace_c11_wasm_parity_and_asan_clean (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_06_zero_overhead_trap_trace_c11_wasm_parity_and_asan_clean) ... ok
+test_07_cli_synth_and_mcp_16_tools_e2e (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_07_cli_synth_and_mcp_16_tools_e2e) ... REJECTED: Architect policy required (--policy policy.axpolicy.json): program declares @cap/GATE declassification
+PROVED ✓  #g (#h3_340b3501e02f5977a4f3479659e3d2be) [SMT_PROVED/Z3-QF_BV, 3 obligations, 0 TESTs]
+  [100% ENGLISH] Audited 1 repository files — 0 non-English strings found ✓
+=== AXIOM-0 PHASE 10 SHOWCASE: Structured @async, Streams & Transactional Persistence ===
+
+1. Stream Pipeline Tx1 (commit) -> C11=90 | Wasm=90 (tasks=2/2, stream=2/2)
+2. Stream Pipeline Tx2 (rollback) -> C11=REJECTED(rollbacks=1) | Wasm=REJECTED(rollbacks=1)
+3. Stream Pipeline Tx3 (commit) -> C11=120 | Wasm=120 (exact post-rollback persistence)
+
+4. Long-Running LRU Service (200 calls across 4 slots) -> final slot value C11=250 | Wasm=250 (50 hits * 5 = 250)
+
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #ingest_batch (#h3_5f6af973c4173feda02756b59c732cbd)
+CACHE:      HIT_O1
+OUTCOME:    OK(value=120, raw=120, err=NONE)
+LATENCY:    231100 ns (0.2311 ms, wall-clock invoke)
+ARENA_MEM:  128 / 8192 B (1.56% used, allocs=2, traps=0)
+FBIP_REUSE: inplace=0, cow=0 (100.0% zero-copy)
+BOUNDARIES: guards=0/1, gates=0/1, infer=0, caps=0, extern=0, tasks=2/2, stream=2/2, tx=1c/0r
+
+!AXIOM-TELEMETRY v0.1 [WASM_VM]
+TARGET:      @node #ingest_batch (WebAssembly 1.0)
+OUTCOME:     OK(value=120, raw=120, err=NONE)
+LATENCY:     412600 ns (0.4126 ms, wasm_ops=795, wall-clock invoke)
+ARENA_MEM:   64 / 8192 B (linear_pages=1)
+BOUNDARIES:  guards=0/1, gates=0/1, extern=0, tasks=2/2, stream=2/2, tx=1c/0r
+
+  [P11 REGISTRY] Proof-Before-Publish + Transitive @import (#h3_5168b1d07e6b9443ece4fbac59a3f45a -> #pkg3_41b1d934e06bc00212ae559a745dda97) C11===Wasm=3850 ✓
+  [P11 HTTP+INT] HTTP Registry publish/pull + 1-bit L0 corruption blocked fail-closed ✓
+  [P11 UCAN] Keyless Macaroon HMAC chain verified; replay, strip, TTL, cap & budget escalations blocked ✓
+  [P11 !AXIOM-MSG] 2 TCP Worker Nodes converged (frames=13tx/8rx, 2 attacks/bugs repaired, exec=9900) ✓
+  [P11 P2P+TAMPER] P2P L0 capsule replication + forged UCAN token rejected over TCP & recovered ✓
+  [P11 REPLAY] Offline SQLite FFI replay (approved=37500 & GATE-rejected=-777) C11===Wasm + tamper blocked ✓
+  [P11 CLI+MCP] `axiom pkg/record/replay` + `--registry` & MCP 12 tools (`axiom_pkg_publish`, `axiom_replay_verify`) ✓
+=== AXIOM-0 PHASE 11 SHOWCASE: Merkle Registry, !AXIOM-MSG Network Swarm & Offline Replay ===
+
+1. Merkle Registry P2P Sync            : #pkg3_13934ec3436eeebbd0e4f553b9d47de0 -> capsule #h3_ffc4117afdd514ad86fcd4115719c4b3 replicated NodeA -> NodeB
+2. Distributed !AXIOM-MSG              : frames_tx=10, frames_rx=6, UCAN_blocks=1, repairs=2
+3. Escrow Payout (10000 - 100 + 150)   : Replay C11===Wasm = 10050 (2 boundary events)
+4. Offline SQLite FFI Replay (DB closed): Replay C11===Wasm = 42500 (2 EXTERN events)
+
+!AXIOM-SWARM-RECEIPT v0.1
+STATUS: CONVERGED_VERIFIED
+ARCHITECT_SPEC: PROVED_MODULAR_ASSUME_GUARANTEE ✓
+HOLES_RESOLVED: 2 / 2
+ZERO_TRUST_BLOCKS: 2 unsafe/buggy @fills blocked
+AUTO_REPAIRS: 2 converged via !AXIOM-DELTA
+TOTAL_SWARM_TIME: 546.51 ms
+FUSED_BINARY: ax3_c384fe4f83bc6719e1887d195822dd2a_38f092150a1c (cache_hit=False, /tmp/axiom_p11_show__899oh4f/cache/ax3_c384fe4f83bc6719e1887d195822dd2a_38f092150a1c.so)
+HOLE_LEDGER:
+  #calc_vip_rebate         | #h3_c146639250b348d18d638b08bc54e5fe | BY Agent[Remote-NodeA-7B]   | #1:REJECTED[UCAN_CAPABILITY_ATTENUATION_CHECK] -> #2:PROVED[ALL_GATES_PASSED]
+  #net_escrow_settlement   | #h3_700e8a345e06c2fc0e2279d66e1c5dcf | BY Agent[Remote-NodeB-7B]   | #1:REJECTED[SMT_SPEC_CHECK] -> #2:PROVED[ALL_GATES_PASSED]
+
+!AXIOM-REPLAY-RECEIPT v0.1
+STATUS:      VERIFIED_DETERMINISTIC ✓
+TARGET:      @node #release_distributed_escrow (#h3_1f875d70a0ee9384a36cd50f133c9356)
+TAPE_ROOT:   0a63e02deb20df66be5b5fd5d49be24115f384fbff8c224fc3deebb7f45a7a8c
+BOUNDARIES:  2 recorded event(s) replayed offline (0 DB / 0 LLM / 0 Net)
+BACKENDS:    c11, wasm (bit-for-bit parity)
+OUTCOME:     OK(val=10050, err=NONE)
+
+!AXIOM-REPLAY-RECEIPT v0.1
+STATUS:      VERIFIED_DETERMINISTIC ✓
+TARGET:      @node #safe_withdraw (#h3_09d19aa6c4bf1d5d916a53837c5f91e0)
+TAPE_ROOT:   c8122231d23e03ed7df65c3c1a126598147b73f14c2afa39c9a165341bb61a3f
+BOUNDARIES:  2 recorded event(s) replayed offline (0 DB / 0 LLM / 0 Net)
+BACKENDS:    c11, wasm (bit-for-bit parity)
+OUTCOME:     OK(val=42500, err=NONE)
+  [P11 SHOW+ASAN] Full Phase 11 showcase + ASan/UBSan linked ELF (val=9900, 0 sanitizer errors) ✓
+
+  [P12 X86-64] Direct ELF64 (1318 B, zero-gcc/zero-ld) readelf OK, val=-42 & guard trap 1001 ✓
+  [P12 PARITY] 4-Way Silicon Parity: x86-64(nat) === x86-64(py) === C11 === Wasm (20, 11500, 55) ✓
+  [P12 AUTON-DOD] Single binary=106.2 KB (<<20MB ✓), startup=0.70 ms (<10ms ✓), fail-closed gate OK ✓
+  [P12 NAT-MULTI] Autonomous C11 binary emitted verified Wasm 1.0, L0 SHA-256, WGSL & CUDA ✓
+  [P12 GPU WGSL/CU] WGSL & CUDA kernels verified; GPU thread fuel simulation -> (15,0 | 55,0 | 0,1013) ✓
+  [P12 ASAN/UBSAN] Autonomous compiler (`axiom_native.c`) 0 ASan/UBSan/LSan errors across all domains ✓
+  [P12 CLI+MCP] `build --target x86_64`, `build-compiler`, `emit-wgsl/cuda` & MCP 14 tools verified ✓
+=== AXIOM-0 v1.0.0 PHASE 12 SHOWCASE: Autonomous Compiler & Multi-Backend Silicon ===
+
+1. Autonomous Binary (`axiom-native`) : 108752 bytes (106.2 KB << 20 MB) | startup=0.73 ms (<< 10 ms)
+2. Zero-Toolchain x86-64 ELF64 Size   : 1338 bytes (autonomous) | 1388 bytes (codegen_x86_64)
+3. 4-Way Silicon Parity (`#sum_to_n`) : x86_64_nat='OK(val=55, err=0)' | x86_64_py='OK(val=55, err=0)' | C11=55 | Wasm=55
+4. Hardware Fuel Trap (`n=60 > 50`)   : x86_64_nat='ERR(val=0, err=1013)'
+5. GPU Compute Kernels (`@tensor`)    : WGSL `ax_wgsl_safe_l1_norm` (1117 B) | CUDA `ax_cuda_safe_l1_norm` (981 B)
+  [P12 V1.0.0 GA] Showcase 4-way parity & v1.0.0 release readiness verified ✓
+
+  [P13 ABI+MAP] Nested Record+Str Zero-GC return ([2250,250,2500], 'PIX-OK') & Map C11===Wasm parity ✓
+  [P13 STR+L2] LEN/SLICE/CONCAT/FIND/PARSE_INT/BYTES_VIEW verified (4250, -1, -1) & L0/L2 (#h3_e77cd7f644fcda53e8f24b003e8b384c) ✓
+  [P13 HIGHER-ORDER] PAR_MAP->FILTER->FOLD with pure #nodes PROVED via SMT + FBIP + C11===Wasm (390) ✓
+  [P13 HO-SECURITY] Blocked effectful PAR_MAP, wrong FOLD arity & SMT element PRE breach with WITNESS ✓
+  [P13 STRUCT @infer] Type-derived Record GBNF, live HTTP decode, multi-field GATE & min-logprob block ✓
+  [P13 ASAN/UBSAN] 500x Zero-GC String/Slice/ParseInt/Map/Record under ASan/UBSan: 0 leaks, 0 errors ✓
+  [P13 CLI+MCP] `axiom infer-gbnf` & persistent MCP 15 tools (`axiom_infer_gbnf`) verified ✓
+=== AXIOM-0 v1.1.0 PHASE 13 SHOWCASE: Algebraic ABI, Higher-Order #node & Structured @infer ===
+
+1. Auto-Derived @infer Record GBNF   : root ::= "{" ws ""amount":" ws field-0 "," ws ""risk":" ws field-1 "," ws ""vendor":" ws field-2 ws "}"
+2. Nested Record Return (Zero-GC)    : fields=[693, 77, 770] (net=693, tax=77, total=770) | tag='INV:ACME-BR'
+3. Higher-Order #node Parity         : C11=75 === Wasm=75 (PAR_MAP->FILTER->FOLD)
+
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #process_invoice_batch (#h3_39237be63b8ee3ae08909d08a01ec402)
+CACHE:      COLD_BUILD
+OUTCOME:    OK(value=693, raw=693, err=NONE)
+LATENCY:    57800 ns (0.0578 ms, wall-clock invoke)
+ARENA_MEM:  192 / 16384 B (1.17% used, allocs=3, traps=0)
+FBIP_REUSE: inplace=1, cow=0 (100.0% zero-copy)
+BOUNDARIES: guards=0/0, gates=0/1, infer=1, caps=1, extern=0
+  [P13 V1.1.0 AX-DATA] Showcase nested Record+Str, higher-order parity & v1.1.0 readiness verified ✓
+
+  [P14 MULTITHEORY] @systems+@finance+@async DAG PROVED, C11===Wasm (28160) & L0/L2 (#h3_4f9aa35b88186a7a07f4b66fc1ccddc9) ✓
+  [P14 ISOLATION] Per-capsule DOMAIN isolation blocked @systems opcode inside @finance capsule ✓
+  [P14 CEGIS] Synthesized {'?c_rate': 4, '?c_base': 25} in 1 round(s), 28.49 ms -> C11(50)=225 ✓
+  [P14 CEGIS-REFINE] Counterexample loop converged to ?c_shift=10 in 3 rounds; UNSAT rejected ✓
+  [P14 DELTA v0.2] Causal FAULT_SLICE isolated %1 (excluding dead %0) + emitted PINNED_TEST ✓
+  [P14 TRAP-TRACE] Zero-overhead OK path + C11===Wasm DIV(100,0) & GUARD trace + ASan/UBSan clean ✓
+  [P14 CLI+MCP] `axiom synth` & persistent MCP 16 tools (`axiom_synth`) verified ✓ok
+test_08_phase14_showcase_and_v1_2_0_release_readiness (test_phase14_multitheory_synth_suite.TestAxiomPhase14MultiTheorySynth.test_08_phase14_showcase_and_v1_2_0_release_readiness) ... ok
+test_01_live_55_capsule_graph_incremental_upsert_under_5ms_and_reverse_cone (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_01_live_55_capsule_graph_incremental_upsert_under_5ms_and_reverse_cone) ... ok
+test_02_transactional_atomic_rollback_on_breaking_contract_or_smt_failure (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_02_transactional_atomic_rollback_on_breaking_contract_or_smt_failure) ... ok
+test_03_zero_wildcard_operand_typed_gbnf_rejects_type_and_arity_errors (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_03_zero_wildcard_operand_typed_gbnf_rejects_type_and_arity_errors) ... ok
+test_04_taint_aware_gbnf_blocks_ungated_model_and_external_regs_in_call (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_04_taint_aware_gbnf_blocks_ungated_model_and_external_regs_in_call) ... ok
+test_05_step_checker_prunes_unsat_dead_branch_and_accepts_feasible_guard (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_05_step_checker_prunes_unsat_dead_branch_and_accepts_feasible_guard) ... ok
+test_06_step_checker_prunes_mid_body_budget_overflow_and_div_by_zero (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_06_step_checker_prunes_mid_body_budget_overflow_and_div_by_zero) ... ok
+test_07_mcp_21_tools_live_graph_session_and_cli_step_check_e2e (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_07_mcp_21_tools_live_graph_session_and_cli_step_check_e2e) ... ok
+test_08_phase15_showcase_and_v1_3_0_release_readiness (test_phase15_graph_gbnf_prune_suite.TestAxiomPhase15GraphGBNFPrune.test_08_phase15_showcase_and_v1_3_0_release_readiness) ... ok
+test_01_pure_binary_l0_v2_zero_l1_text_compression_and_tamper_detection (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_01_pure_binary_l0_v2_zero_l1_text_compression_and_tamper_detection) ... ok
+test_02_autonomous_native_v2_bit_for_bit_merkle_hash_and_l0v2_cross_interop (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_02_autonomous_native_v2_bit_for_bit_merkle_hash_and_l0v2_cross_interop) ... ok
+test_03_autonomous_native_c11_formal_interval_and_div0_verifier_zero_tests (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_03_autonomous_native_c11_formal_interval_and_div0_verifier_zero_tests) ... ok
+test_04_autonomous_native_real_gpu_wgsl_and_executable_cuda_kernels (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_04_autonomous_native_real_gpu_wgsl_and_executable_cuda_kernels) ... ok
+test_05_direct_aarch64_arm64_elf64_emitter_python_and_native_readelf_verified (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_05_direct_aarch64_arm64_elf64_emitter_python_and_native_readelf_verified) ... ok
+test_06_multi_domain_25_task_eval_harness_ax_eval_002 (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_06_multi_domain_25_task_eval_harness_ax_eval_002) ... ok
+test_07_cli_aarch64_l0v2_and_mcp_30_tools_e2e (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_07_cli_aarch64_l0v2_and_mcp_30_tools_e2e) ... ok
+test_08_v2_0_0_ga_showcase_checklist_and_release_readiness (test_phase16_v2_ga_suite.TestAxiomPhase16V2GA.test_08_v2_0_0_ga_showcase_checklist_and_release_readiness) ... ok
+test_01_ll1_parser_valid_and_invalid (test_phase2_suite.TestAxiomPhase2.test_01_ll1_parser_valid_and_invalid) ... ok
+test_02_trilayer_isomorphic_roundtrip_and_l2 (test_phase2_suite.TestAxiomPhase2.test_02_trilayer_isomorphic_roundtrip_and_l2) ... ok
+test_03_alpha_equivalence_merkle_hash (test_phase2_suite.TestAxiomPhase2.test_03_alpha_equivalence_merkle_hash) ... ok
+test_04_smt_proves_valid_settlement_over_Z (test_phase2_suite.TestAxiomPhase2.test_04_smt_proves_valid_settlement_over_Z) ... ok
+test_05_smt_catches_negative_payout_bug_and_emits_witness (test_phase2_suite.TestAxiomPhase2.test_05_smt_catches_negative_payout_bug_and_emits_witness) ... ok
+test_06_smt_total_div_safety_check (test_phase2_suite.TestAxiomPhase2.test_06_smt_total_div_safety_check) ... ok
+test_07_static_capability_budget_and_epistemic_guards (test_phase2_suite.TestAxiomPhase2.test_07_static_capability_budget_and_epistemic_guards) ... ok
+test_01_native_c11_hybrid_execution_and_telemetry (test_phase3_suite.TestAxiomPhase3.test_01_native_c11_hybrid_execution_and_telemetry) ... ok
+test_02_epistemic_gate_blocks_low_confidence_and_prompt_injection (test_phase3_suite.TestAxiomPhase3.test_02_epistemic_gate_blocks_low_confidence_and_prompt_injection) ... ok
+test_03_merkle_cache_o1_hit_and_cross_model_alpha_equivalence (test_phase3_suite.TestAxiomPhase3.test_03_merkle_cache_o1_hit_and_cross_model_alpha_equivalence) ... ok
+test_04_fbip_static_liveness_cow_vs_inplace_and_simd_ops (test_phase3_suite.TestAxiomPhase3.test_04_fbip_static_liveness_cow_vs_inplace_and_simd_ops) ... ok
+test_05_arena_budget_overflow_traps_cleanly_without_segfault (test_phase3_suite.TestAxiomPhase3.test_05_arena_budget_overflow_traps_cleanly_without_segfault) ... ok
+test_06_swarm_hole_inlining_and_int64_overflow_protection (test_phase3_suite.TestAxiomPhase3.test_06_swarm_hole_inlining_and_int64_overflow_protection) ... ok
+test_07_llamacpp_and_ollama_http_connectors_with_gbnf_and_verify (test_phase3_suite.TestAxiomPhase3.test_07_llamacpp_and_ollama_http_connectors_with_gbnf_and_verify) ... ok
+test_08_cli_build_and_run_telemetry_e2e (test_phase3_suite.TestAxiomPhase3.test_08_cli_build_and_run_telemetry_e2e) ... ok
+test_01_compositional_architect_proof_before_any_worker_fills (test_phase4_suite.TestAxiomPhase4.test_01_compositional_architect_proof_before_any_worker_fills) ... ok
+test_02_zero_trust_swarm_blocks_attack_and_math_bug_then_converges (test_phase4_suite.TestAxiomPhase4.test_02_zero_trust_swarm_blocks_attack_and_math_bug_then_converges) ... ok
+test_03_axiom_lens_contract_only_and_dessa_fbip_heatmap (test_phase4_suite.TestAxiomPhase4.test_03_axiom_lens_contract_only_and_dessa_fbip_heatmap) ... ok
+test_04_bidirectional_lens_human_spec_edit_invalidates_stale_body (test_phase4_suite.TestAxiomPhase4.test_04_bidirectional_lens_human_spec_edit_invalidates_stale_body) ... ok
+test_05_unified_cli_standalone_native_elf_binary_and_lens (test_phase4_suite.TestAxiomPhase4.test_05_unified_cli_standalone_native_elf_binary_and_lens) ... ok
+test_01_build_wheel_and_verify_bundled_runtime_and_grammar (test_phase5_packaging_suite.TestAxiomPhase5Packaging.test_01_build_wheel_and_verify_bundled_runtime_and_grammar) ... ok
+test_02_out_of_tree_wheel_install_and_cli_execution (test_phase5_packaging_suite.TestAxiomPhase5Packaging.test_02_out_of_tree_wheel_install_and_cli_execution) ... ok
+test_03_oss_governance_and_100pct_english_audit (test_phase5_packaging_suite.TestAxiomPhase5Packaging.test_03_oss_governance_and_100pct_english_audit) ... ok
+test_01_algebraic_record_struct_and_project_asan (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_01_algebraic_record_struct_and_project_asan) ... ok
+test_02_algebraic_union_and_exhaustive_match (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_02_algebraic_union_and_exhaustive_match) ... ok
+test_03_safe_utf8_ax_str_t_boundary (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_03_safe_utf8_ax_str_t_boundary) ... ok
+test_04_type_rule_auto_injected_into_smt (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_04_type_rule_auto_injected_into_smt) ... ok
+test_05_compositional_node_to_node_calls_and_cycle_rejection (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_05_compositional_node_to_node_calls_and_cycle_rejection) ... ok
+test_06_executable_smtlib2_export_and_z3_wiring (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_06_executable_smtlib2_export_and_z3_wiring) ... ok
+test_07_canonical_normal_form_l0_eliminates_val_duality (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_07_canonical_normal_form_l0_eliminates_val_duality) ... ok
+test_08_spec_test_vectors_block_lazy_const0_reward_hacking (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_08_spec_test_vectors_block_lazy_const0_reward_hacking) ... ok
+test_09_explicit_proof_tiers_fuzz_100k_and_runtime_checked (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_09_explicit_proof_tiers_fuzz_100k_and_runtime_checked) ... ok
+test_10_differential_refactoring_proof_equiv (test_phase6_core_fubu_suite.TestAxiomPhase6CoreFUBU.test_10_differential_refactoring_proof_equiv) ... ok
+test_01_bidirectional_l2_roundtrip_and_tamper_detection (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_01_bidirectional_l2_roundtrip_and_tamper_detection) ... ok
+test_02_type_directed_scoped_gbnf_locks_regs_and_caps (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_02_type_directed_scoped_gbnf_locks_regs_and_caps) ... ok
+test_03_semantic_merkle_query_index_dedup_and_cards (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_03_semantic_merkle_query_index_dedup_and_cards) ... ok
+test_04_mcp_server_hot_check_and_run_under_5ms_no_leakage (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_04_mcp_server_hot_check_and_run_under_5ms_no_leakage) ... ok
+test_05_mcp_dual_stdio_transport_newline_and_content_length (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_05_mcp_dual_stdio_transport_newline_and_content_length) ... ok
+test_06_lsp_server_live_diagnostics_hover_codeaction_and_clear (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_06_lsp_server_live_diagnostics_hover_codeaction_and_clear) ... ok
+test_07_anti_slop_empirical_evals_10_tasks (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_07_anti_slop_empirical_evals_10_tasks) ... ok
+test_08_public_launch_v010_alpha_readiness (test_phase7_dx_evals_suite.TestAxiomPhase7DXEvals.test_08_public_launch_v010_alpha_readiness) ... ok
+test_01_extern_parser_mandatory_origin_l0_roundtrip_and_scoped_gbnf (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_01_extern_parser_mandatory_origin_l0_roundtrip_and_scoped_gbnf) ... ok
+test_02_extern_capability_and_transitive_taint_isolation (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_02_extern_capability_and_transitive_taint_isolation) ... ok
+test_03_smt_proves_gated_extern_and_rejects_ungated_bounds (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_03_smt_proves_gated_extern_and_rejects_ungated_bounds) ... ok
+test_04_real_sqlite3_capability_ffi_c11_native_and_asan (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_04_real_sqlite3_capability_ffi_c11_native_and_asan) ... ok
+test_05_wasm_binary_encoder_validator_wat_and_wasi_wit (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_05_wasm_binary_encoder_validator_wat_and_wasi_wit) ... ok
+test_06_bit_for_bit_parity_c11_native_vs_wasm_all_core_ops (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_06_bit_for_bit_parity_c11_native_vs_wasm_all_core_ops) ... ok
+test_07_wasm_sqlite_ffi_capability_isolation_and_arena_trap (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_07_wasm_sqlite_ffi_capability_isolation_and_arena_trap) ... ok
+test_08_cli_wasm_targets_and_mcp_wasm_tools_e2e (test_phase8_ffi_wasm_suite.TestAxiomPhase8FFIWasm.test_08_cli_wasm_targets_and_mcp_wasm_tools_e2e) ... ok
+test_01_profile_isolation_scoped_gbnf_and_l0_l2_roundtrip (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_01_profile_isolation_scoped_gbnf_and_l0_l2_roundtrip) ... ok
+test_02_systems_qfbv_proof_witness_shift_oob_and_bytes_arena (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_02_systems_qfbv_proof_witness_shift_oob_and_bytes_arena) ... ok
+test_03_tensor_interval_proof_divzero_nan_rejection_and_smt2 (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_03_tensor_interval_proof_divzero_nan_rejection_and_smt2) ... ok
+test_04_finance_exact_decimal_no_penny_drift_and_smt_proof (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_04_finance_exact_decimal_no_penny_drift_and_smt_proof) ... ok
+test_05_fuel_bounded_loop_inductive_inv_unroll_exhaustion_and_trap (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_05_fuel_bounded_loop_inductive_inv_unroll_exhaustion_and_trap) ... ok
+test_06_fuel_bounded_self_recursion_and_unbounded_cycle_rejection (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_06_fuel_bounded_self_recursion_and_unbounded_cycle_rejection) ... ok
+test_07_bit_for_bit_parity_c11_native_vs_wasm_all_phase9_domains (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_07_bit_for_bit_parity_c11_native_vs_wasm_all_phase9_domains) ... 
+=== AXIOM-0 v1.2.0 PHASE 14 SHOWCASE: Multi-Theory DAG, CEGIS Synthesis & Trap-Trace ===
+
+1. Hybrid @systems+@finance+@async   : C11=28160 === Wasm=28160 (0x5100 -> 256 -> 281.60)
+2. CEGIS Constant Synthesis          : {'?c_scale': 3, '?c_bias': 15} in 1 round(s), 35.80 ms
+3. Zero-Overhead Trap-Trace Parity   : DIV(500, 0) -> err=1006 in C11 & Wasm
+
+!AXIOM-SYNTH-RECEIPT v0.1
+STATUS:     SYNTHESIZED_PROVED ✓
+TARGET:     @node #linear_tariff (#h3_3bc94f6e1c6a88964d1ecaf1ccb9d475)
+BINDINGS:   [?c_scale=3, ?c_bias=15]
+CEGIS_LOOP: 1 round(s), 35.802 ms
+ENGINE:     Z3-QF_BV
+
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #guarded_ratio (#h3_117ee4d3854397287dd740807f29b76d)
+CACHE:      COLD_BUILD
+OUTCOME:    ERR(value=0, raw=0, err=DIV_BY_ZERO)
+LATENCY:    100 ns (0.0001 ms, wall-clock invoke)
+ARENA_MEM:  0 / 4096 B (0.00% used, allocs=0, traps=0)
+FBIP_REUSE: inplace=0, cow=0 (100.0% zero-copy)
+BOUNDARIES: guards=0/0, gates=0/0, infer=0, caps=0, extern=0
+!AXIOM-TRAP-TRACE v0.1 [C11]
+TARGET:     @node #guarded_ratio (#h3_117ee4d3854397287dd740807f29b76d)
+TRAP_STAGE: DIV_BY_ZERO (1006)
+AT_REG:     %0 = DIV
+OPERANDS:   op0=500, op1=0
+DETAIL:     0
+  [P14 V1.2.0 AX-SYNTH] Showcase hybrid DAG, CEGIS & Trap-Trace parity verified ✓
+
+  [P15 LIVE GRAPH] 55-node DAG: BODY_ONLY=1/55 (59.30ms), CONTRACT=2/55 (90.24ms), 53 untouched ✓
+  [P15 TX ROLLBACK] Caller breach rolled back atomically (root preserved #g_f880602a4104348f); L0 commit verified ✓
+  [P15 TYPED GBNF] Zero wildcard `[^\n;]+`; 100% rejection of Str-in-ADD, Int-in-CONCAT & wrong arity ✓
+  [P15 TAINT GBNF] Logit-mask blocked direct (%0) & transitive (%1) tainted CALL; allowed post-GATE (%2) ✓
+  [P15 UNSAT PRUNE] Feasible GUARD witness={'x': 256}; contradictory GUARD pruned (4.05ms) ✓
+  [P15 BUDGET+DIV] Mid-body Calls<=1 overflow & unguarded DIV(d=0) pruned immediately ✓
+  [P15 MCP+CLI] Persistent MCP 21 tools (graph_open/upsert/impact/commit + step_check) & CLI E2E ✓
+=== AXIOM-0 v1.3.0 PHASE 15 SHOWCASE: Live 55-Node Graph, Typed GBNF & UNSAT Pruning ===
+
+1. Live 55-Node Graph (BODY_ONLY) : reverified=1/55 (67.028 ms), skipped=54
+2. Live 55-Node Graph (CONTRACT)  : reverified=['#base_fee', '#checkout_total'] (101.656 ms), skipped=53
+3. Atomic Commit (.ax + .l0)      : root=#g_55a2e224ab25ad9f | L0=7058 B
+4. Zero-Wildcard Typed GBNF       : tainted CALL blocked (Epistemic Taint violation in GBNF mask: tainted register '%0' forbidden in CALL 'l.Commit' before GATE); Str-in-ADD blocked (Type mismatch for 'ADD': operand 'note' has type 'str', expected int)
+5. Incremental Early Pruning      : PRUNE_UNSAT_DEAD_BRANCH in 4.455 ms
+
+!AXIOM-STEP-PRUNE v0.1
+STATUS: PRUNE_UNSAT_DEAD_BRANCH
+TARGET: @node #branch_demo
+STEP: 2
+AT: %1 = GUARD (x <= 50) ELSE RET Rejected(0)
+REASON: Path constraints became UNSAT (unreachable dead branch) after `%1 = GUARD (x <= 50) ELSE RET Rejected(0)`
+  [P15 V1.3.0 AX-GRAPH] Showcase 55-node live graph, zero-wildcard GBNF & UNSAT pruning verified ✓
+
+  [P16 L0 v2] Pure binary AX0\x02: 55 nodes 10941B -> 7059B (-35.5%), 0 L1 text, tamper rejected ✓
+  [P16 NATIVE MERKLE+L0v2] Stripped 106KB; C11===Python Merkle & AX0\x02 interop (#h3_54401026d5f8302fc1e274f9341ed1ee) ✓
+  [P16 NATIVE FORMAL] Pure-C11 interval verifier blocked POST breach & DIV/0 with 0 TESTs (ASan clean) ✓
+  [P16 NATIVE GPU] Non-stub WGSL & CUDA emitted by axiom-native -> host CUDA exec: (15, 55, fuel_trap=1013) ✓
+  [P16 AARCH64 ELF64] Python (360B, 60 insns) & Native C11 EM_AARCH64=183 verified via readelf ✓
+  [P16 AX-EVAL-002] 25/25 tasks: FixtureCapture=100%, FixtureRepair=100%, L0v2=-34.2% ✓ (simulated_internal; no pass@k claim)
+  [P16 CLI+MCP] `build --target aarch64`, `transcode --to l0v2` & persistent MCP 30 tools verified ✓
+=== AXIOM-0 v0.9.0a0 GA (PHASE 16 — AX-V2) GRAND FINALE SHOWCASE ===
+
+1. Pure Binary L0 v2 (AX0\x02)    : 55-node graph 10941 B -> 7059 B (-35.5%, zero L1 text, Merkle ✓)
+2. Autonomous Compiler v2.0.0     : 106.2 KB stripped (<150 KB ✓) | startup=0.75 ms | Merkle C11===Py (#h3_59e7467b0a47fe552bfe8a4b286fdf1d)
+3. Direct AArch64 (ARM64) ELF64   : 364 B (61 ARM64 insns, EM_AARCH64=183, zero-gcc)
+4. Multi-Domain Evals (25 Tasks)  : FixtureCapture=100.0% | FixtureRepair=100.0% | L0v2=-34.2% (internal fixture check; no pass@k claim)
+  [P16 V2.0.0 GA] Showcase, checklist, L0v2, ARM64, native <150KB & 25-task evals verified ✓
+
+  [WHEEL BUILD] Built axiom0-0.9.0a0-py3-none-any.whl with bundled C11 runtime + Primer + GBNF ✓
+  [OUT-OF-TREE] Installed 0.9.0a0 `.whl` outside repo -> `check --json` & C11 `run` (value=420) ✓
+  [100% ENGLISH] Audited 173 repository files — 0 non-English strings found ✓
+
+  [P7 L0v2 BIDIR] Lossless L1 -> L0v2 -> AST round-trip (#h3_735a73aeae1c197df82c78801ff7a674 == #h3_735a73aeae1c197df82c78801ff7a674) + tamper check ✓
+  [P7 SCOPED GBNF] Locked regs (%0|%1), granted CAPS only, DENY excluded, pure ?hole CALL disabled ✓
+  [P7 QUERY IDX] Deduplicated alpha-equiv capsules across 3 files -> compact card: #h3_a5455f47641bc1aa13a29e085520a779 | @node #fee_a | IN:[Int64] -> Int64 | CAPS:[none] | TIER:SMT_PROVED | PRE:x >= 0 POST:OUT >= 0 ✓
+  [P7 MCP HOT] >=8 tools + 2 resources | Warm check=0.051ms, Warm C11 run=1.176ms (< 5ms DoD ✓), 0 state leakage ✓
+  [P7 MCP STDIO] Dual transport (newline JSON-RPC + Content-Length framing) verified ✓
+  [P7 LSP LIVE] publishDiagnostics (!AXIOM-DELTA), hover (#h_... card), codeAction (REPAIR_HOLE) & live clear ✓
+  [P7 EVALS] 10/10 Fixture Capture: AXIOM-0=100.0% (annotations: Rust=20.0% Python=0.0%) | fixture-repair=100.0% | C11=100.0% ✓
+  [P7 LAUNCH] Verified v0.1.0-alpha checklist, MkDocs DX/Evals pages & CI workflow gates ✓
+
+  [P8 FFI PARSER] @extern LL(1), mandatory <Origin:External>, symbol hygiene, L0 round-trip & scoped GBNF ✓
+  [P8 FFI TAINT]  Blocked DENY op, missing CAPS, and transitive <Origin:External> smuggling into @extern ✓
+  [P8 FFI SMT]    Gated @extern mathematically PROVED; loose GATE bound caught with exact SMT WITNESS ✓
+  [P8 C11 SQLITE] Real SQLite 3 FFI (50000->45800), corrupted row (-500) gated, ASan/UBSan clean ✓
+  [P8 WASM/WIT]   Valid W3C Wasm 1.0 (866 B), 2 cap imports, WAT & WASI Component Model .wit ✓
+  [P8 PARITY]     Bit-for-bit C11 Native === WebAssembly 1.0 parity (Record/Call=2750, Union=(75,90,0), Slice/SIMD=385) ✓
+  [P8 WASM SANDBOX] Wasm+SQLite (50000->42500), missing import denied, corrupted row gated & 128B Arena trapped ✓
+  [P8 CLI + MCP]  `build/run --target wasm`, `emit-wat`/`emit-wit` & MCP 10 tools (`axiom_build/run_wasm`) ✓
+
+  [P9 ISOLATION] Profile isolation, scoped GBNF & L0/L2 round-trip (#h3_ee3958ce80613532f832ee24d28bc3a4) ✓
+  [P9 QF_BV] @systems bit-blasted QF_BV PROVED, buggy mask WITNESS caught, shift OOB blocked, Bytes XOR=255 ✓
+  [P9 INTERVAL] @tensor directed-rounding PROVED, FDIV-crossing-0.0, unbounded Inf & POST breach rejected ✓
+  [P9 FINANCE] @finance Decimal<2> PROVED (0.10+0.20==0.30 exact, invoice_split=28.75 C11===Wasm) ✓
+  [P9 FUEL LOOP] Unbounded LOOP blocked, under-fuel WITNESS caught, inductive INV PROVED, runtime trap 1013 ✓
+  [P9 RECURSION] Unbounded cycle rejected; Steps<=15 self-recursion C11===Wasm (21) + fuel trap 1013 ✓
+=== AXIOM-0 PHASE 9 SHOWCASE: Multi-Theory Numeric Domains & Fuel-Bounded Loops ===
+
+1. @systems #parse_ipv4_ihl_bytes(0x4500) -> C11=20 B | Wasm=20 B | Engine=Z3-QF_BV-Systems
+2. @tensor #safe_l1_norm(-2.5, 5.0) -> C11=0.5 | Wasm=0.5 (bits=4602678819172646912) | Engine=Z3-QF_LRA-Interval-IEEE754
+3. @finance #settle_vat_invoice(100.00) -> C11=115.00 | Wasm=115.00 (0 penny drift) | Engine=Z3-QF_BV-Decimal128
+4. Fuel LOOP #sum_to_n(10) -> C11=55 | Wasm=55 (fuel=10/50)
+   Fuel Trap #sum_to_n(60) -> C11=ERR(1013) | Wasm=ERR(1013)
+
+!AXIOM-TELEMETRY v0.1
+TARGET:     @node #sum_to_n (#h3_9b44d0de1e38c7df9d74f6ec91fdff12)
+CACHE:      HIT_O1
+OUTCOME:    OK(value=55, raw=55, err=NONE)
+LATENCY:    100 ns (0.0001 ms, wall-clock invoke)
+ARENA_MEM:  0 / 4096 B (0.00% used, allocs=0, traps=0)
+FBIP_REUSE: inplace=0, cow=0 (100.0% zero-copy)
+BOUNDARIES: guards=0/0, gates=0/0, infer=0, caps=0, extern=0, fuel=10/50
+
+!AXIOM-TELEMETRY v0.1 [WASM_VM]
+TARGET:      @node #sum_to_n (WebAssembly 1.0)
+OUTCOME:     OK(value=55, raw=55, err=NONE)
+LATENCY:     885800 ns (0.8858 ms, wasm_ops=1355, wall-clock invoke)
+ARENA_MEM:   0 / 4096 B (linear_pages=1)
+BOUNDARIES:  guards=0/0, gates=0/0, extern=0, fuel=10/50ok
+test_08_asan_ubsan_clean_and_cli_e2e (test_phase9_numeric_fuel_suite.TestAxiomPhase9NumericFuel.test_08_asan_ubsan_clean_and_cli_e2e) ... ok
+
+----------------------------------------------------------------------
+Ran 510 tests in 399.676s
+
+OK
+
+  [P9 PARITY] Bit-for-bit C11 Native === WebAssembly 1.0 parity across @systems/@tensor/@finance/LOOP ✓
+  [P9 ASAN+CLI] ASan/UBSan -Werror 0 errors across @systems/@finance/LOOP + CLI Wasm Float64 E2E ✓
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 PYTHONDONTWRITEBYTECODE=1 /home/operator/work/ax-f38-venv-3.12.12/bin/python -B -m unittest discover -s tests/adversarial -p "test_*.py" -v
+test_P0_01_native_verifier_rejects_unbounded_false_post_and_unchecked_inv (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_01_native_verifier_rejects_unbounded_false_post_and_unchecked_inv)
+P0-01: `axiom-native check` must REJECT `POST: OUT >= 100` when `PRE:` is omitted (`VAL x`). ... ok
+test_P0_02_native_parser_rejects_unknown_header_and_9th_post_truncation (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_02_native_parser_rejects_unknown_header_and_9th_post_truncation)
+P0-02: `axiom-native check` must REJECT `!AXIOM v9.9 @bogus` and never drop the 9th POST clause. ... ok
+test_P0_03_weak_tiers_never_emit_PROVED_and_zero_sample_fuzz_rejected (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_03_weak_tiers_never_emit_PROVED_and_zero_sample_fuzz_rejected)
+P0-03: RUNTIME_CHECKED must not return status=='PROVED'; 0-sample FUZZ_100K must reject. ... ok
+test_P0_04_vacuous_pre_and_empty_program_rejected (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_04_vacuous_pre_and_empty_program_rejected)
+P0-04: Contradictory PRE (x > 0 AND x < 0) and empty programs must be REJECTED. ... ok
+test_P0_05_int64_overflow_rejected_by_bit_precise_smt (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_05_int64_overflow_rejected_by_bit_precise_smt)
+P0-05: Unbounded `ADD [x, 1]` with `POST: OUT > x` must be REJECTED due to INT64_MAX overflow. ... ok
+test_P0_06_emit_c_and_emit_wat_reject_unverified_program (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_06_emit_c_and_emit_wat_reject_unverified_program)
+P0-06: CLI `emit-c` and `emit-wat` must fail-closed on a capsule with false POST. ... ok
+test_P0_07_RT_05_native_check_survives_deep_and_mutual_recursion_without_asan_crash (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_07_RT_05_native_check_survives_deep_and_mutual_recursion_without_asan_crash)
+P0-07 / RT-05: `axiom-native check` must reject or fuel-trap recursion cleanly (never ASan stack-overflow rc=-6). ... ok
+test_P0_08_tautological_and_zero_conf_gate_rejected (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_08_tautological_and_zero_conf_gate_rejected)
+P0-08: `GATE x REQUIRE (1 == 1)` and `Conf>=0.0` below @infer threshold must be REJECTED. ... ok
+test_P0_09_helper_node_return_taint_laundering_blocked (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_09_helper_node_return_taint_laundering_blocked)
+P0-09: Returning un-gated `@extern` `<Origin:External>` from helper `@node` (`OUT: Int64`) into `v.Pay` must be REJECTED. ... ok
+test_P0_10_channel_send_recv_and_persist_load_taint_laundering_blocked (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_10_channel_send_recv_and_persist_load_taint_laundering_blocked)
+P0-10: Laundering tainted input through `SEND`/`RECV` into `@cap` must be REJECTED. ... ok
+test_P0_11_type_alias_and_case_variant_origin_taint_preserved (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_11_type_alias_and_case_variant_origin_taint_preserved)
+P0-11: `@type #Ext BASE: Int64<Origin:External>` must propagate taint into `@cap` check. ... ok
+test_P0_12_duplicate_cap_override_and_self_granted_cap_rejected (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_12_duplicate_cap_override_and_self_granted_cap_rejected)
+P0-12: Duplicate `@cap #Vault` overriding DENY with ALLOW must be REJECTED. ... ok
+test_P0_13_merkle_hash_changes_when_callee_or_cap_changes (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_13_merkle_hash_changes_when_callee_or_cap_changes)
+P0-13: Swapping helper bodies `#rate_a` <-> `#rate_b` must change caller hash & program cache key. ... ok
+test_P0_14_string_literal_whitespace_collision_prevented (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_14_string_literal_whitespace_collision_prevented)
+P0-14: `CONST "a b"` and `CONST "ab"` must NEVER produce the same Merkle hash. ... ok
+test_P0_15_cache_never_loads_preplanted_so_before_formal_verification (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_15_cache_never_loads_preplanted_so_before_formal_verification)
+P0-15: Cache must reject invalid/unverified program even if `.so` + `.json` already exist on disk. ... ok
+test_P0_16_registry_capsule_bundles_transitive_helper_dependencies (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_16_registry_capsule_bundles_transitive_helper_dependencies)
+P0-16: Importing `#main_pub` must not allow consumer's `#helper` to hijack `#main_pub`'s behavior. ... ok
+test_P0_17_registry_first_writer_wins_cap_squatting_blocked (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_17_registry_first_writer_wins_cap_squatting_blocked)
+P0-17: Publishing same `#h_` body with different `@cap` ALLOW/DENY must produce distinct hashes. ... ok
+test_P0_18_wasm_traps_on_int64_overflow_matching_c11 (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_18_wasm_traps_on_int64_overflow_matching_c11)
+P0-18: `ADD [INT64_MAX, 1]` on WebAssembly must trap with `(tag=1, err_code=1005)` identically to C11. ... ok
+test_P0_19_aarch64_prototype_handles_40_ssa_registers_without_9bit_offset_wrap (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_19_aarch64_prototype_handles_40_ssa_registers_without_9bit_offset_wrap)
+P0-19: `generate_aarch64_elf` with 40 SSA registers must not wrap signed 9-bit STUR simm9 (+248 == 0xF80F83A0) onto caller frame. ... ok
+test_P0_20_gpu_prototypes_preserve_64bit_and_declare_fuel_safely (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_20_gpu_prototypes_preserve_64bit_and_declare_fuel_safely)
+P0-20: WGSL emitter must not silently truncate `Int64` to `i32` without rejecting or 64-bit lowering. ... ok
+test_P0_21_net_swarm_worker_rejects_unauthenticated_garbage_token_dispatch (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_21_net_swarm_worker_rejects_unauthenticated_garbage_token_dispatch)
+P0-21: `AxiomWorkerNodeServer` must reject `MSG_DISPATCH_HOLE` carrying a garbage/unauthenticated token. ... ok
+test_P0_22_ucan_blocks_token_replay_and_verifier_cannot_mint_root_tokens (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_22_ucan_blocks_token_replay_and_verifier_cannot_mint_root_tokens)
+P0-22: Verifying the same single-use UCAN token twice must fail anti-replay check. ... ok
+test_P0_23_replay_rejects_empty_or_unknown_targets_and_unsigned_forged_tape (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_23_replay_rejects_empty_or_unknown_targets_and_unsigned_forged_tape)
+P0-23: `replay_execution` with `targets=('bogus',)` or `()` must raise `ReplayError`, never `VERIFIED_DETERMINISTIC`. ... ok
+test_P0_24_mcp_blocks_arbitrary_path_write_and_non_dict_stdio_crash (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_24_mcp_blocks_arbitrary_path_write_and_non_dict_stdio_crash)
+P0-24: `axiom_graph_commit` must reject writes outside sandboxed workspace_root, and `serve_stdio` must handle `[]` JSON. ... ok
+test_P0_25_worker_cannot_weaken_spec_or_strip_tests_as_body_only_change (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_25_worker_cannot_weaken_spec_or_strip_tests_as_body_only_change)
+P0-25: Deleting `TEST:` vectors must NEVER be classified as `BODY_ONLY_CHANGE`, and workers cannot weaken `POST:`. ... ok
+test_P0_26_eval_harness_refuses_pass_at_2_claim_without_live_llm (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_26_eval_harness_refuses_pass_at_2_claim_without_live_llm)
+P0-26: `run_live_llm_evals.py` must not emit `pass_at_2_pct` in simulated no-LLM mode. ... ok
+test_P0_27_illusory_ascii_l2_surface_removed (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_27_illusory_ascii_l2_surface_removed)
+P0-27: Illusory `<AX_NODE>` ASCII L2 format must be retired in Phase 18. ... ok
+test_P0_28_honest_redteam_and_ci_sanitizer_claims (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_28_honest_redteam_and_ci_sanitizer_claims)
+P0-28: False '130+ fuzz vectors' / '116/116' claims removed; CI passes real -fsanitize=address,undefined. ... ok
+test_P0_29_primer_matches_actual_opcode_and_profile_tables (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_29_primer_matches_actual_opcode_and_profile_tables)
+P0-29: `AXIOM_PRIMER.txt` must accurately reflect all profiles and `@import` support (auto-generated from compiler tables). ... ok
+test_P0_30_quarantine_notice_and_experimental_target_gate (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_P0_30_quarantine_notice_and_experimental_target_gate)
+P0-30 / Phase 17: Pre-release quarantine documented; experimental targets blocked without flag. ... ok
+test_RT_01_P2_01_sympify_arbitrary_code_execution_blocked (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_01_P2_01_sympify_arbitrary_code_execution_blocked)
+RT-01 / P2-01 (P0): PRE:/POST: expression must NEVER execute Python builtins via sympify. ... ok
+test_RT_02_unclosed_operand_bracket_rejected_by_parser (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_02_unclosed_operand_bracket_rejected_by_parser)
+RT-02: `%0 = ADD [n, 1` (missing closing `]`) must raise SyntaxErrorAxiom. ... ok
+test_RT_03_native_interval_propagation_has_zero_ubsan_signed_overflow (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_03_native_interval_propagation_has_zero_ubsan_signed_overflow)
+RT-03: `axiom-native check` must not trigger UBSan signed integer overflow on INT64_MAX intervals. ... ok
+test_RT_04_native_compiles_cleanly_at_O1_with_strict_Werror (test_p0_regression_matrix.TestFrozenP0AdversarialMatrix.test_RT_04_native_compiles_cleanly_at_O1_with_strict_Werror)
+RT-04: `native/axiom_native.c` must compile with `-O1 -Wall -Wextra -Werror` (0 format-truncation errors). ... ok
+test_01_zero_sympify_or_eval_calls_anywhere_in_axiomc_codebase (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_01_zero_sympify_or_eval_calls_anywhere_in_axiomc_codebase)
+RT-01 / P2-01: Static AST + text audit verifying `sympify` and `eval(`/`exec(` calls do not exist in `axiomc/`. ... ok
+test_02_semantic_named_ssa_registers_end_to_end_and_alpha_merkle_parity (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_02_semantic_named_ssa_registers_end_to_end_and_alpha_merkle_parity)
+ADR-002.1: Named SSA registers (`%gross_after_fee`, `%net_payout`) work across C11/Wasm/x86_64/L0v2 and hash identically to `%0`, `%1`. ... ok
+test_03_unbalanced_delimiters_and_bad_opcode_arity_rejected (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_03_unbalanced_delimiters_and_bad_opcode_arity_rejected)
+RT-02: Unclosed brackets, parens, extra commas, and wrong operand counts fail at parse_l1. ... ok
+test_04_out_of_range_integer_literals_rejected_in_python_frontend (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_04_out_of_range_integer_literals_rejected_in_python_frontend)
+P1-03 (Python): 26-digit and > INT64_MAX literals rejected immediately at parse time. ... ok
+test_05_undeclared_identifiers_unknown_types_and_duplicate_decls_rejected (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_05_undeclared_identifiers_unknown_types_and_duplicate_decls_rejected)
+P1-04: Undeclared variables, unknown types, garbage OUT:, and duplicate @nodes fail closed. ... ok
+test_06_anti_dos_verifier_ceilings_fast_rejection_under_250ms (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_06_anti_dos_verifier_ceilings_fast_rejection_under_250ms)
+P1-06: Giant source, deep nested parens (3000), `10**10**7`, and 200 conjuncts reject cleanly in < 250ms. ... ok
+test_07_step_checker_blocks_newline_injection_and_fails_closed_on_unknown (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_07_step_checker_blocks_newline_injection_and_fails_closed_on_unknown)
+P2-05: `step_checker` rejects multi-line `candidate_line` and returns `STEP_UNKNOWN_FAIL_CLOSED` on nonlinear GUARD. ... ok
+test_08_l0v3_binary_decoder_enforces_lexer_hygiene_and_symbol_table (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_08_l0v3_binary_decoder_enforces_lexer_hygiene_and_symbol_table)
+P2-06: Crafted `AX0\x02` binary containing C injection or undeclared variable is rejected by `decode_l0_v3_binary`. ... ok
+test_09_cli_and_mcp_reject_retired_l2_format (test_phase18_parse_safe_suite.TestPhase18ParseSafeSuite.test_09_cli_and_mcp_reject_retired_l2_format)
+P0-27: CLI `transcode --to l2` exits non-zero and MCP `axiom_transcode(to='l2')` rejects. ... ok
+test_01_mandatory_z3_lockfile_and_zero_milp_fallback (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_01_mandatory_z3_lockfile_and_zero_milp_fallback) ... ok
+test_02_bit_precise_int64_overflow_and_div_min_neg1_rejected (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_02_bit_precise_int64_overflow_and_div_min_neg1_rejected) ... ok
+test_03_finance_bitvec128_exact_dmul_ddiv (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_03_finance_bitvec128_exact_dmul_ddiv) ... ok
+test_04_full_boolean_logic_and_non_vacuity_and_completeness (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_04_full_boolean_logic_and_non_vacuity_and_completeness) ... ok
+test_05_honest_disjoint_verdicts_and_x86_64_runtime_post_trap_1010 (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_05_honest_disjoint_verdicts_and_x86_64_runtime_post_trap_1010) ... ok
+test_06_decreases_termination_for_inductive_loop_and_self_recursion_and_l0v2_roundtrip (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_06_decreases_termination_for_inductive_loop_and_self_recursion_and_l0v2_roundtrip) ... ok
+test_07_assume_guarantee_rejects_smt_proved_calling_runtime_checked_callee (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_07_assume_guarantee_rejects_smt_proved_calling_runtime_checked_callee) ... ok
+test_08_emit_gates_block_unverified_program_across_all_emitters (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_08_emit_gates_block_unverified_program_across_all_emitters) ... ok
+test_09_timeout_returns_unknown_timeout_fail_closed (test_phase19_sound_smt_suite.TestPhase19SoundSMTSuite.test_09_timeout_returns_unknown_timeout_fail_closed) ... ok
+test_adr_abstention_cannot_evade_post_or_cap (test_phase20_round2_suite.TestPhase20Round2.test_adr_abstention_cannot_evade_post_or_cap) ... ok
+test_p0_08_disguised_tautologies_rejected (test_phase20_round2_suite.TestPhase20Round2.test_p0_08_disguised_tautologies_rejected) ... ok
+test_p0_08_gate_var_aliasing_against_policy_bounds (test_phase20_round2_suite.TestPhase20Round2.test_p0_08_gate_var_aliasing_against_policy_bounds) ... ok
+test_p0_08b_conf_floor_propagates_through_derived_ops (test_phase20_round2_suite.TestPhase20Round2.test_p0_08b_conf_floor_propagates_through_derived_ops) ... ok
+test_p0_09_implicit_flow_interprocedural_summary (test_phase20_round2_suite.TestPhase20Round2.test_p0_09_implicit_flow_interprocedural_summary) ... ok
+test_p0_10_11_gbnf_persist_and_alias_taint (test_phase20_round2_suite.TestPhase20Round2.test_p0_10_11_gbnf_persist_and_alias_taint) ... ok
+test_p0_11_unclosed_origin_is_syntax_error (test_phase20_round2_suite.TestPhase20Round2.test_p0_11_unclosed_origin_is_syntax_error) ... ok
+test_p0_12_policy_mandatory_and_allow_deny_overlap (test_phase20_round2_suite.TestPhase20Round2.test_p0_12_policy_mandatory_and_allow_deny_overlap) ... ok
+test_p0_12_self_signed_and_stripped_policy_rejected (test_phase20_round2_suite.TestPhase20Round2.test_p0_12_self_signed_and_stripped_policy_rejected) ... ok
+test_p1_11_no_handler_denies_by_default (test_phase20_round2_suite.TestPhase20Round2.test_p1_11_no_handler_denies_by_default) ... ok
+test_p1_12_mock_backend_opt_in_only (test_phase20_round2_suite.TestPhase20Round2.test_p1_12_mock_backend_opt_in_only) ... ok
+test_p1_15_slice_and_bytes_view_size_taint (test_phase20_round2_suite.TestPhase20Round2.test_p1_15_slice_and_bytes_view_size_taint) ... ok
+test_adr002_guard_escalated_scalar_out_rejected (test_phase20_round3_suite.TestPhase20Round3.test_adr002_guard_escalated_scalar_out_rejected) ... ok
+test_adr002_union_propagates_val_add_send_recv_extern (test_phase20_round3_suite.TestPhase20Round3.test_adr002_union_propagates_val_add_send_recv_extern) ... ok
+test_cache_hit_skips_reanalysis_and_binds_policy (test_phase20_round3_suite.TestPhase20Round3.test_cache_hit_skips_reanalysis_and_binds_policy) ... ok
+test_p0_08_degenerate_and_symbolic_intervals_rejected (test_phase20_round3_suite.TestPhase20Round3.test_p0_08_degenerate_and_symbolic_intervals_rejected) ... ok
+test_p0_08_max_declassify_width_policy (test_phase20_round3_suite.TestPhase20Round3.test_p0_08_max_declassify_width_policy) ... ok
+test_p0_08_model_conf_plus_neq_not_enough (test_phase20_round3_suite.TestPhase20Round3.test_p0_08_model_conf_plus_neq_not_enough) ... ok
+test_p0_08_one_sided_required_bounds_insufficient (test_phase20_round3_suite.TestPhase20Round3.test_p0_08_one_sided_required_bounds_insufficient) ... ok
+test_p0_08_pre_masking_fail_closed (test_phase20_round3_suite.TestPhase20Round3.test_p0_08_pre_masking_fail_closed) ... ok
+test_p0_08b_call_and_hole_join_model_origin (test_phase20_round3_suite.TestPhase20Round3.test_p0_08b_call_and_hole_join_model_origin) ... ok
+test_p0_08b_conf_floor_combines_by_max (test_phase20_round3_suite.TestPhase20Round3.test_p0_08b_conf_floor_combines_by_max) ... ok
+test_p0_08b_send_recv_preserves_conf_floor (test_phase20_round3_suite.TestPhase20Round3.test_p0_08b_send_recv_preserves_conf_floor) ... ok
+test_p0_09_standalone_pc_taint_ret_rejected (test_phase20_round3_suite.TestPhase20Round3.test_p0_09_standalone_pc_taint_ret_rejected) ... ok
+test_p0_10_gbnf_default_reject_and_persist_store (test_phase20_round3_suite.TestPhase20Round3.test_p0_10_gbnf_default_reject_and_persist_store) ... ok
+test_p0_10_gbnf_spawn_await_call_rejected (test_phase20_round3_suite.TestPhase20Round3.test_p0_10_gbnf_spawn_await_call_rejected) ... ok
+test_p0_10_gbnf_two_hop_and_map_fold_closure_rejected (test_phase20_round3_suite.TestPhase20Round3.test_p0_10_gbnf_two_hop_and_map_fold_closure_rejected) ... ok
+test_p0_12_analyze_without_policy_rejected (test_phase20_round3_suite.TestPhase20Round3.test_p0_12_analyze_without_policy_rejected) ... ok
+test_p0_12_cli_emit_c_policy_flags (test_phase20_round3_suite.TestPhase20Round3.test_p0_12_cli_emit_c_policy_flags) ... ok
+test_p0_12_graph_and_registry_without_policy_rejected (test_phase20_round3_suite.TestPhase20Round3.test_p0_12_graph_and_registry_without_policy_rejected) ... ok
+test_p0_12_mcp_authority_args_rejected_and_no_cache_poison (test_phase20_round3_suite.TestPhase20Round3.test_p0_12_mcp_authority_args_rejected_and_no_cache_poison) ... ok
+test_p0_12_mcp_operator_policy_from_server_config (test_phase20_round3_suite.TestPhase20Round3.test_p0_12_mcp_operator_policy_from_server_config) ... ok
+test_p1_15_hole_under_pc_taint_rejected (test_phase20_round3_suite.TestPhase20Round3.test_p1_15_hole_under_pc_taint_rejected) ... ok
+test_default_max_declassify_width_is_one_million (test_phase20_round4_suite.TestPhase20Round4.test_default_max_declassify_width_is_one_million) ... ok
+test_ho_clean_input_model_callee_still_gated (test_phase20_round4_suite.TestPhase20Round4.test_ho_clean_input_model_callee_still_gated) ... ok
+test_ho_fold_preserves_model_origin_and_conf (test_phase20_round4_suite.TestPhase20Round4.test_ho_fold_preserves_model_origin_and_conf) ... ok
+test_ho_map_preserves_model_origin_and_conf (test_phase20_round4_suite.TestPhase20Round4.test_ho_map_preserves_model_origin_and_conf) ... ok
+test_mcp_scoped_gbnf_forwards_operator_policy (test_phase20_round4_suite.TestPhase20Round4.test_mcp_scoped_gbnf_forwards_operator_policy) ... ok
+test_record_gate_narrow_all_fields_accepted (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_narrow_all_fields_accepted) ... ok
+test_record_gate_retained_str_field_stays_tainted (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_retained_str_field_stays_tainted) ... ok
+test_record_gate_reversed_bounds_width_checked (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_reversed_bounds_width_checked) ... ok
+test_record_gate_strict_ops_wide_interval_rejected (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_strict_ops_wide_interval_rejected) ... ok
+test_record_gate_symbolic_bounds_rejected (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_symbolic_bounds_rejected) ... ok
+test_record_gate_symbolic_partial_bound_rejected (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_symbolic_partial_bound_rejected) ... ok
+test_record_gate_symbolic_proved_under_pre_accepted (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_symbolic_proved_under_pre_accepted) ... ok
+test_record_gate_unbounded_tainted_field_rejected (test_phase20_round4_suite.TestPhase20Round4.test_record_gate_unbounded_tainted_field_rejected) ... ok
+test_scoped_gbnf_requires_operator_policy (test_phase20_round4_suite.TestPhase20Round4.test_scoped_gbnf_requires_operator_policy) ... ok
+test_abstention_escalated_and_union_uncertain (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_abstention_escalated_and_union_uncertain) ... ok
+test_cap_handler_strict_mode_denies_1007 (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_cap_handler_strict_mode_denies_1007) ... ok
+test_cli_require_policy_boundary (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_cli_require_policy_boundary) ... ok
+test_gate_tautology_unsat_and_else_branch_rejected (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_gate_tautology_unsat_and_else_branch_rejected) ... ok
+test_infer_no_logprobs_zero_conf_and_nonce_envelope (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_infer_no_logprobs_zero_conf_and_nonce_envelope) ... ok
+test_malformed_origin_spelling_is_syntax_error (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_malformed_origin_spelling_is_syntax_error) ... ok
+test_p0_08b_conf_below_infer_floor_rejected_and_good_gate_passes (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_p0_08b_conf_below_infer_floor_rejected_and_good_gate_passes) ... ok
+test_pc_taint_guard_match_and_sizes (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_pc_taint_guard_match_and_sizes) ... ok
+test_persist_load_born_external_and_slot_taint (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_persist_load_born_external_and_slot_taint) ... ok
+test_policy_governs_cap_and_gate_bounds_with_audit_log (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_policy_governs_cap_and_gate_bounds_with_audit_log) ... ok
+test_record_field_taint_granular (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_record_field_taint_granular) ... ok
+test_spawn_await_map_hole_return_taint (test_phase20_taint_cap_suite.TestPhase20TaintCap.test_spawn_await_map_hole_return_taint) ... ok
+test_cache_default_dir_private_v3_and_symlink_secret_rejected (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_cache_default_dir_private_v3_and_symlink_secret_rejected) ... ok
+test_decoder_rejects_legacy_ax0x01_and_ax0x02_artifacts (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_rejects_legacy_ax0x01_and_ax0x02_artifacts) ... ok
+test_decoder_rejects_trailing_garbage_truncation_and_unknown_opcode (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_rejects_trailing_garbage_truncation_and_unknown_opcode) ... ok
+test_decoder_rejects_unknown_profile_tier_domain_and_abi_ids (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_rejects_unknown_profile_tier_domain_and_abi_ids) ... ok
+test_decoder_varint_continuation_fails_fast_bounded (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_decoder_varint_continuation_fails_fast_bounded) ... ok
+test_fill_hash_binds_full_hole_contract (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_fill_hash_binds_full_hole_contract) ... ok
+test_golden_l0v3_vector_byte_identical (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_golden_l0v3_vector_byte_identical) ... ok
+test_graph_proof_cache_invalidated_by_callee_body_change (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_graph_proof_cache_invalidated_by_callee_body_change) ... ok
+test_graph_root_binds_cap_extern_symbol_and_infer_prompt (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_graph_root_binds_cap_extern_symbol_and_infer_prompt) ... ok
+test_latency_budget_never_enters_hashes (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_latency_budget_never_enters_hashes) ... ok
+test_program_hash_binds_cap_definition_and_transitive_callees (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_program_hash_binds_cap_definition_and_transitive_callees) ... ok
+test_published_digest_formats_are_128bit_and_distinct (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_published_digest_formats_are_128bit_and_distinct) ... ok
+test_registry_ingest_rejects_legacy_blob (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_registry_ingest_rejects_legacy_blob) ... ok
+test_registry_signed_package_verify_tamper_and_revocation (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_registry_signed_package_verify_tamper_and_revocation) ... ok
+test_registry_unsigned_or_unknown_signer_rejected_when_trust_configured (test_phase21_merkle_sec_suite.TestPhase21MerkleSec.test_registry_unsigned_or_unknown_signer_rejected_when_trust_configured) ... ok
+test_arity_contract_all_backends (test_phase23_backend_parity_suite.TestPhase23BackendParity.test_arity_contract_all_backends) ... ok
+test_extreme_table_binary_ops (test_phase23_backend_parity_suite.TestPhase23BackendParity.test_extreme_table_binary_ops) ... ok
+test_extreme_table_decimal_ops (test_phase23_backend_parity_suite.TestPhase23BackendParity.test_extreme_table_decimal_ops) ... ok
+test_generated_corpus_differential (test_phase23_backend_parity_suite.TestPhase23BackendParity.test_generated_corpus_differential) ... ok
+test_loop_and_call_parity (test_phase23_backend_parity_suite.TestPhase23BackendParity.test_loop_and_call_parity) ... ok
+test_oracle_semantics_spot_checks (test_phase23_backend_parity_suite.TestPhase23BackendParity.test_oracle_semantics_spot_checks) ... ok
+test_axucan2_asymmetric_chain_and_replay (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_axucan2_asymmetric_chain_and_replay) ... ok
+test_client_validates_response_echo (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_client_validates_response_echo) ... ok
+test_dispatch_requires_valid_ucan_before_execution (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_dispatch_requires_valid_ucan_before_execution) ... ok
+test_framing_malformed_payload_gets_error_response (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_framing_malformed_payload_gets_error_response) ... ok
+test_mcp_architect_role_fail_closed_without_configured_dids (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_architect_role_fail_closed_without_configured_dids) ... ok
+test_mcp_sandbox_roles_and_proof_artifact (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_sandbox_roles_and_proof_artifact) ... ok
+test_mcp_unconfigured_issuer_token_rejected (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_unconfigured_issuer_token_rejected) ... ok
+test_mcp_worker_self_promotion_rejected_both_paths (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mcp_worker_self_promotion_rejected_both_paths) ... ok
+test_mtls_required_when_configured (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_mtls_required_when_configured) ... ok
+test_rate_limit_and_slowloris_timeout (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_rate_limit_and_slowloris_timeout) ... ok
+test_registry_ops_require_token_when_verifier_configured (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_registry_ops_require_token_when_verifier_configured) ... ok
+test_replay_signed_tape_and_forgery_rejected (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_replay_signed_tape_and_forgery_rejected) ... ok
+test_replay_smt_gate_rejects_false_post_program (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_replay_smt_gate_rejects_false_post_program) ... ok
+test_ucan_strict_schema_and_enforcement_budgets (test_phase24_zero_trust_suite.TestPhase24ZeroTrust.test_ucan_strict_schema_and_enforcement_budgets) ... ok
+test_bpe_counter_modes_are_explicit (test_phase25_eval_real_suite.TestPhase25EvalReal.test_bpe_counter_modes_are_explicit) ... ok
+test_garbage_only_endpoint_emits_no_pass_at (test_phase25_eval_real_suite.TestPhase25EvalReal.test_garbage_only_endpoint_emits_no_pass_at) ... ok
+test_heldout_axiom_retry_uses_second_attempt (test_phase25_eval_real_suite.TestPhase25EvalReal.test_heldout_axiom_retry_uses_second_attempt) ... ok
+test_heldout_requires_five_seeds_for_any_run (test_phase25_eval_real_suite.TestPhase25EvalReal.test_heldout_requires_five_seeds_for_any_run) ... ok
+test_heldout_runner_injected_mechanics_jsonl_and_gates (test_phase25_eval_real_suite.TestPhase25EvalReal.test_heldout_runner_injected_mechanics_jsonl_and_gates) ... ok
+test_live_http_fake_server_claim_denominator_excludes_specials (test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_http_fake_server_claim_denominator_excludes_specials) ... ok
+test_live_injected_transport_mechanics_and_prompt_contents (test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_injected_transport_mechanics_and_prompt_contents) ... ok
+test_live_transport_error_never_falls_back_to_repair (test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_transport_error_never_falls_back_to_repair) ... ok
+test_live_without_endpoint_fail_closed_all_backends (test_phase25_eval_real_suite.TestPhase25EvalReal.test_live_without_endpoint_fail_closed_all_backends) ... ok
+test_paper_has_no_tbd_or_ga_claims (test_phase25_eval_real_suite.TestPhase25EvalReal.test_paper_has_no_tbd_or_ga_claims) ... ok
+test_primer_drift_guard_raises (test_phase25_eval_real_suite.TestPhase25EvalReal.test_primer_drift_guard_raises) ... ok
+test_primer_generated_from_compiler_tables (test_phase25_eval_real_suite.TestPhase25EvalReal.test_primer_generated_from_compiler_tables) ... ok
+test_protocol_doc_pre_registered (test_phase25_eval_real_suite.TestPhase25EvalReal.test_protocol_doc_pre_registered) ... ok
+test_python_baseline_executes_for_real (test_phase25_eval_real_suite.TestPhase25EvalReal.test_python_baseline_executes_for_real) ... ok
+test_reference_baselines_actually_executed (test_phase25_eval_real_suite.TestPhase25EvalReal.test_reference_baselines_actually_executed) ... ok
+test_simulated_mode_emits_no_pass_at_claim (test_phase25_eval_real_suite.TestPhase25EvalReal.test_simulated_mode_emits_no_pass_at_claim) ... ok
+test_spec_v09_frozen_matches_draft (test_phase25_eval_real_suite.TestPhase25EvalReal.test_spec_v09_frozen_matches_draft) ... ok
+test_unreachable_endpoint_emits_no_empirical_claim (test_phase25_eval_real_suite.TestPhase25EvalReal.test_unreachable_endpoint_emits_no_empirical_claim) ... ok
+test_applied_status_none_is_neutral (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_applied_status_none_is_neutral) ... ok
+test_batch_smt_plus_fuzz_noprop_is_partial_rejected (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_batch_smt_plus_fuzz_noprop_is_partial_rejected) ... ok
+test_batch_smt_plus_unknown_timeout_is_inconclusive (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_batch_smt_plus_unknown_timeout_is_inconclusive) ... ok
+test_build_wasm_declares_verification_separately (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_build_wasm_declares_verification_separately) ... ok
+test_builder_sitemap_lastmod_is_reproducible (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_builder_sitemap_lastmod_is_reproducible) ... ok
+test_central_factory_gates_formal_births (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_central_factory_gates_formal_births) ... ok
+test_cli_check_aggregate_runtime_guarded (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_cli_check_aggregate_runtime_guarded) ... ok
+test_equiv_fuzz_no_property_refused_api_and_mcp (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_equiv_fuzz_no_property_refused_api_and_mcp) ... ok
+test_equiv_fuzz_renamed_and_smt_kept (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_equiv_fuzz_renamed_and_smt_kept) ... ok
+test_equiv_runtime_nodes_smt_proved_documented (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_equiv_runtime_nodes_smt_proved_documented) ... ok
+test_exporter_empty_creates_no_false_proof (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_exporter_empty_creates_no_false_proof) ... ok
+test_gbnf_tier_rule_matches_center (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_gbnf_tier_rule_matches_center) ... ok
+test_generated_docs_match_builder_output (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_generated_docs_match_builder_output) ... ok
+test_graph_commit_runtime_false_explicit_assurance (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_commit_runtime_false_explicit_assurance) ... ok
+test_graph_commit_smt_false_refused_no_file (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_commit_smt_false_refused_no_file) ... ok
+test_graph_upsert_non_node_neutral_status (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_upsert_non_node_neutral_status) ... ok
+test_graph_upsert_non_node_reverifying_dependent_not_proved (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_graph_upsert_non_node_reverifying_dependent_not_proved) ... ok
+test_guard_no_property_api_and_cli (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_guard_no_property_api_and_cli) ... ok
+test_guard_no_property_mcp_graph_registry (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_guard_no_property_mcp_graph_registry) ... ok
+test_homogeneous_and_mixed_aggregates (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_homogeneous_and_mixed_aggregates) ... ok
+test_lens_formal_badge_requires_solver_evidence (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_lens_formal_badge_requires_solver_evidence) ... ok
+test_lsp_informs_weak_tier (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_lsp_informs_weak_tier) ... ok
+test_phase26_status_claims_describe_published_state (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_phase26_status_claims_describe_published_state) ... ok
+test_phase5_nested_docs_build_not_excluded (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_phase5_nested_docs_build_not_excluded) ... ok
+test_proofs_encode_obligation_and_reexecute (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_proofs_encode_obligation_and_reexecute) ... ok
+test_proofs_exclude_non_smt_tiers (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_proofs_exclude_non_smt_tiers) ... ok
+test_properties_counted_set_declared (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_properties_counted_set_declared) ... ok
+test_proved_sweep_sites_exact (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_proved_sweep_sites_exact) ... ok
+test_registry_publish_status_and_legacy_field (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_registry_publish_status_and_legacy_field) ... ok
+test_runtime_run_observed_upgrades_to_verified (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_runtime_run_observed_upgrades_to_verified) ... ok
+test_swarm_attempt_record_preserves_weak_tier (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_attempt_record_preserves_weak_tier) ... ok
+test_swarm_receipt_fuzz_architect_no_proved (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_receipt_fuzz_architect_no_proved) ... ok
+test_swarm_receipt_runtime_architect_no_proved (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_receipt_runtime_architect_no_proved) ... ok
+test_swarm_receipt_smt_architect_keeps_proved_label (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_swarm_receipt_smt_architect_keeps_proved_label) ... ok
+test_sweep_additional_binding_forms_detected (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_additional_binding_forms_detected) ... ok
+test_sweep_counterproof_injected_emissions_fail (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_counterproof_injected_emissions_fail) ... ok
+test_sweep_dynamic_forms_detected (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_dynamic_forms_detected) ... ok
+test_sweep_reflective_formal_accesses_detected (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_sweep_reflective_formal_accesses_detected) ... ok
+test_synth_cegis_with_holes_still_proved (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_synth_cegis_with_holes_still_proved) ... ok
+test_synth_static_only_without_smt_proof (test_phase26_tier_fidelity_suite.TestPhase26TierFidelity.test_synth_static_only_without_smt_proof) ... ok
+test_f02_cli_json (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_cli_json) ... ok
+test_f02_mcp_check (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_mcp_check) ... ok
+test_f02_no_property_precedes_vacuous_pre (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_no_property_precedes_vacuous_pre) ... ok
+test_f02_no_property_refused_at_source (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_f02_no_property_refused_at_source) ... ok
+test_fuzz_100k_no_property_also_refused (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_fuzz_100k_no_property_also_refused) ... ok
+test_fuzz_with_each_property_form_accepted (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_fuzz_with_each_property_form_accepted) ... ok
+test_graph_no_property_not_open_proved (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_graph_no_property_not_open_proved) ... ok
+test_insufficient_samples_rejected (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_insufficient_samples_rejected) ... ok
+test_mcp_with_property_aggregate (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_mcp_with_property_aggregate) ... ok
+test_phase27_status_claims_describe_published_state (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_phase27_status_claims_describe_published_state) ... ok
+test_property_violated_rejected (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_property_violated_rejected) ... ok
+test_registry_publishes_fuzz_with_property (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_registry_publishes_fuzz_with_property) ... ok
+test_registry_refuses_property_less_fuzz (test_phase27_fuzz_property_suite.TestPhase27FuzzProperty.test_registry_refuses_property_less_fuzz) ... ok
+test_axiom_executable_mode_in_git_index (test_phase28_first_contact_suite.TestPhase28FirstContact.test_axiom_executable_mode_in_git_index) ... ok
+test_axiom_first_command_in_clean_copy (test_phase28_first_contact_suite.TestPhase28FirstContact.test_axiom_first_command_in_clean_copy) ... ok
+test_domain_examples_closed_list_semantic_ssa (test_phase28_first_contact_suite.TestPhase28FirstContact.test_domain_examples_closed_list_semantic_ssa) ... ok
+test_format_typed_value_unit (test_phase28_first_contact_suite.TestPhase28FirstContact.test_format_typed_value_unit) ... ok
+test_phase28_status_claims_describe_delivered_state (test_phase28_first_contact_suite.TestPhase28FirstContact.test_phase28_status_claims_describe_delivered_state) ... ok
+test_receipts_typed_by_profile (test_phase28_first_contact_suite.TestPhase28FirstContact.test_receipts_typed_by_profile) ... ok
+test_versions_at_a_glance_map (test_phase28_first_contact_suite.TestPhase28FirstContact.test_versions_at_a_glance_map) ... ok
+test_fixture_a_unknown_opcode_range_code_and_replace_action (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_a_unknown_opcode_range_code_and_replace_action) ... ok
+test_fixture_b_unknown_record_field_range_code_and_rename_action (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_b_unknown_record_field_range_code_and_rename_action) ... ok
+test_fixture_c_false_post_range_witness_and_pinned_action (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_c_false_post_range_witness_and_pinned_action) ... ok
+test_fixture_d_vacuous_pre_smt002_range (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_d_vacuous_pre_smt002_range) ... ok
+test_fixture_e_construct_unknown_field_token_and_rename (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_e_construct_unknown_field_token_and_rename) ... ok
+test_fixture_f_construct_missing_only_instruction_range_no_rename (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_f_construct_missing_only_instruction_range_no_rename) ... ok
+test_fixture_g_construct_extra_only_token_range_no_rename (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_fixture_g_construct_extra_only_token_range_no_rename) ... ok
+test_lsp_columns_use_utf16_code_units (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_lsp_columns_use_utf16_code_units) ... ok
+test_phase29_status_claims_describe_delivered_state (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_phase29_status_claims_describe_delivered_state) ... ok
+test_pinned_test_crlf_newline_matches_document (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_pinned_test_crlf_newline_matches_document) ... ok
+test_syntax_error_range_within_line (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_syntax_error_range_within_line) ... ok
+test_syntax_unclosed_delimiter_range_is_instruction_not_whitespace (test_phase29_lsp_diagnostics_suite.TestPhase29LspDiagnostics.test_syntax_unclosed_delimiter_range_is_instruction_not_whitespace) ... ok
+test_cli_context_and_migrate (test_phase30_context_journal_suite.TestPhase30ContextPack.test_cli_context_and_migrate) ... ok
+test_mcp_context_pack_tool (test_phase30_context_journal_suite.TestPhase30ContextPack.test_mcp_context_pack_tool) ... ok
+test_pack_deterministic (test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_deterministic) ... ok
+test_pack_header_and_layers (test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_header_and_layers) ... ok
+test_pack_p0_over_budget_fails_closed (test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_p0_over_budget_fails_closed) ... ok
+test_pack_truncation_is_explicit_never_silent (test_phase30_context_journal_suite.TestPhase30ContextPack.test_pack_truncation_is_explicit_never_silent) ... ok
+test_registry_journal_sidecar_and_merkle_orthogonality (test_phase30_context_journal_suite.TestPhase30Journal.test_registry_journal_sidecar_and_merkle_orthogonality) ... ok
+test_revoked_signer_rejected_by_trust_store (test_phase30_context_journal_suite.TestPhase30Journal.test_revoked_signer_rejected_by_trust_store) ... ok
+test_sign_verify_and_tamper (test_phase30_context_journal_suite.TestPhase30Journal.test_sign_verify_and_tamper) ... ok
+test_corpus_migration_lossless (test_phase30_context_journal_suite.TestPhase30UnifyHeader.test_corpus_migration_lossless) ... ok
+test_phase30_status_claims_describe_delivered_state (test_phase30_context_journal_suite.TestPhase30UnifyHeader.test_phase30_status_claims_describe_delivered_state) ... ok
+test_v1_header_parse_and_theory_roundtrip (test_phase30_context_journal_suite.TestPhase30UnifyHeader.test_v1_header_parse_and_theory_roundtrip) ... ok
+test_add_guard_fixes_divzero_with_semantic_diff (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_add_guard_fixes_divzero_with_semantic_diff) ... ok
+test_divzero_delta_suggests_add_guard (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_divzero_delta_suggests_add_guard) ... ok
+test_replace_body_freezes_contract (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_replace_body_freezes_contract) ... ok
+test_replace_instr_divergent_output_detected (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_replace_instr_divergent_output_detected) ... ok
+test_replace_instr_invalid_opcode_rejected (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_replace_instr_invalid_opcode_rejected) ... ok
+test_swap_callee_by_name_and_hash_and_arity_reject (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_swap_callee_by_name_and_hash_and_arity_reject) ... ok
+test_tighten_post_worker_strictness (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_tighten_post_worker_strictness) ... ok
+test_weaken_pre_requires_architect_token_and_rechecks_cone (test_phase31_edit_algebra_suite.TestPhase31EditAlgebra.test_weaken_pre_requires_architect_token_and_rechecks_cone) ... ok
+test_phase31_status_claims_describe_delivered_state (test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_phase31_status_claims_describe_delivered_state) ... ok
+test_shadow_calls_ceiling (test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_calls_ceiling) ... ok
+test_shadow_clearance_rejects_unknown_envelope_keys (test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_clearance_rejects_unknown_envelope_keys) ... ok
+test_shadow_effects_and_signed_clearance (test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_effects_and_signed_clearance) ... ok
+test_shadow_order_invariant (test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_order_invariant) ... ok
+test_shadow_unverified_never_executes (test_phase31_edit_algebra_suite.TestPhase31ShadowSim.test_shadow_unverified_never_executes) ... ok
+test_architect_z3_timeout_fails_closed_with_strike (test_phase32_negotiation_suite.TestPhase32Negotiation.test_architect_z3_timeout_fails_closed_with_strike) ... ok
+test_budget_lower_bound_challenge (test_phase32_negotiation_suite.TestPhase32Negotiation.test_budget_lower_bound_challenge) ... ok
+test_budget_lower_bound_subtrahend_recomputed (test_phase32_negotiation_suite.TestPhase32Negotiation.test_budget_lower_bound_subtrahend_recomputed) ... ok
+test_budget_witness_pre_adherence_and_wrap_fail_closed (test_phase32_negotiation_suite.TestPhase32Negotiation.test_budget_witness_pre_adherence_and_wrap_fail_closed) ... ok
+test_challenge_contradiction_accepted_and_journalised (test_phase32_negotiation_suite.TestPhase32Negotiation.test_challenge_contradiction_accepted_and_journalised) ... ok
+test_challenge_type_validation_strikes_clean (test_phase32_negotiation_suite.TestPhase32Negotiation.test_challenge_type_validation_strikes_clean) ... ok
+test_counter_budget_requires_proved_fill (test_phase32_negotiation_suite.TestPhase32Negotiation.test_counter_budget_requires_proved_fill) ... ok
+test_escalate_and_answer (test_phase32_negotiation_suite.TestPhase32Negotiation.test_escalate_and_answer) ... ok
+test_invalid_challenge_costs_quota_and_blocks (test_phase32_negotiation_suite.TestPhase32Negotiation.test_invalid_challenge_costs_quota_and_blocks) ... ok
+test_negotiation_evals_benchmark (test_phase32_negotiation_suite.TestPhase32Negotiation.test_negotiation_evals_benchmark) ... ok
+test_overflow_challenge_requires_out_of_range_bound (test_phase32_negotiation_suite.TestPhase32Negotiation.test_overflow_challenge_requires_out_of_range_bound) ... ok
+test_phase32_status_claims_describe_delivered_state (test_phase32_negotiation_suite.TestPhase32Negotiation.test_phase32_status_claims_describe_delivered_state) ... ok
+test_propose_and_frame_wire_roundtrip (test_phase32_negotiation_suite.TestPhase32Negotiation.test_propose_and_frame_wire_roundtrip) ... ok
+test_reject_closes_session (test_phase32_negotiation_suite.TestPhase32Negotiation.test_reject_closes_session) ... ok
+test_requires_authenticated_channel (test_phase32_negotiation_suite.TestPhase32Negotiation.test_requires_authenticated_channel) ... ok
+test_smt2_bluff_artifacts_rejected_with_strike (test_phase32_negotiation_suite.TestPhase32Negotiation.test_smt2_bluff_artifacts_rejected_with_strike) ... ok
+test_smt2_garbage_never_persisted_in_accepted_record (test_phase32_negotiation_suite.TestPhase32Negotiation.test_smt2_garbage_never_persisted_in_accepted_record) ... ok
+test_unknown_challenge_kind_consumes_quota (test_phase32_negotiation_suite.TestPhase32Negotiation.test_unknown_challenge_kind_consumes_quota) ... ok
+test_verify_frame_rejects_unknown_payload_keys (test_phase32_negotiation_suite.TestPhase32Negotiation.test_verify_frame_rejects_unknown_payload_keys) ... ok
+test_wrong_actor_signature_rejected (test_phase32_negotiation_suite.TestPhase32Negotiation.test_wrong_actor_signature_rejected) ... ok
+test_accept_policy_wire_types_strict_no_partial_mutation (test_phase33_transport_suite.TestPhase33Transport.test_accept_policy_wire_types_strict_no_partial_mutation) ... ok
+test_counter_received_over_wire_requires_proved_fill (test_phase33_transport_suite.TestPhase33Transport.test_counter_received_over_wire_requires_proved_fill) ... ok
+test_escalation_types_shared_local_and_wire (test_phase33_transport_suite.TestPhase33Transport.test_escalation_types_shared_local_and_wire) ... ok
+test_fingerprint_mismatch_fails_closed (test_phase33_transport_suite.TestPhase33Transport.test_fingerprint_mismatch_fails_closed) ... ok
+test_local_type_guards_and_empty_clauses_typed (test_phase33_transport_suite.TestPhase33Transport.test_local_type_guards_and_empty_clauses_typed) ... ok
+test_mcp_client_request_timeout_typed (test_phase33_transport_suite.TestPhase33Transport.test_mcp_client_request_timeout_typed) ... ok
+test_mcp_client_timeout_validation_typed (test_phase33_transport_suite.TestPhase33Transport.test_mcp_client_timeout_validation_typed) ... ok
+test_mtls_binding_immutable_after_minting (test_phase33_transport_suite.TestPhase33Transport.test_mtls_binding_immutable_after_minting) ... ok
+test_mtls_binding_no_subclass_or_new_forgery (test_phase33_transport_suite.TestPhase33Transport.test_mtls_binding_no_subclass_or_new_forgery) ... ok
+test_negotiation_bilateral_over_real_tls (test_phase33_transport_suite.TestPhase33Transport.test_negotiation_bilateral_over_real_tls) ... ok
+test_phase33_status_claims_describe_delivered_state (test_phase33_transport_suite.TestPhase33Transport.test_phase33_status_claims_describe_delivered_state) ... ok
+test_plain_socket_handshake_fails_closed (test_phase33_transport_suite.TestPhase33Transport.test_plain_socket_handshake_fails_closed) ... ok
+test_propose_context_type_guards_before_hash (test_phase33_transport_suite.TestPhase33Transport.test_propose_context_type_guards_before_hash) ... ok
+test_real_mcp_client_subprocess (test_phase33_transport_suite.TestPhase33Transport.test_real_mcp_client_subprocess) ... ok
+test_real_mtls_handshake_and_fingerprint_binding (test_phase33_transport_suite.TestPhase33Transport.test_real_mtls_handshake_and_fingerprint_binding) ... ok
+test_receive_rejects_unknown_payload_keys_all_kinds (test_phase33_transport_suite.TestPhase33Transport.test_receive_rejects_unknown_payload_keys_all_kinds) ... ok
+test_receive_rejects_wrong_sender_forgery_and_bluff (test_phase33_transport_suite.TestPhase33Transport.test_receive_rejects_wrong_sender_forgery_and_bluff) ... ok
+test_receive_target_binding_and_context_hash (test_phase33_transport_suite.TestPhase33Transport.test_receive_target_binding_and_context_hash) ... ok
+test_session_requires_channel_and_valid_binding_shape (test_phase33_transport_suite.TestPhase33Transport.test_session_requires_channel_and_valid_binding_shape) ... ok
+test_tls_binding_must_be_socket_minted (test_phase33_transport_suite.TestPhase33Transport.test_tls_binding_must_be_socket_minted) ... ok
+test_tls_context_creation_typed_errors (test_phase33_transport_suite.TestPhase33Transport.test_tls_context_creation_typed_errors) ... ok
+test_tls_context_path_types_typed (test_phase33_transport_suite.TestPhase33Transport.test_tls_context_path_types_typed) ... ok
+test_wire_counter_failures_consume_quota_until_blocked (test_phase33_transport_suite.TestPhase33Transport.test_wire_counter_failures_consume_quota_until_blocked) ... ok
+test_wire_surrogates_fail_typed (test_phase33_transport_suite.TestPhase33Transport.test_wire_surrogates_fail_typed) ... ok
+test_wrong_ca_certificate_fails_closed (test_phase33_transport_suite.TestPhase33Transport.test_wrong_ca_certificate_fails_closed) ... ok
+test_challenge_between_separate_processes (test_phase34_multiproc_suite.TestPhase34Multiproc.test_challenge_between_separate_processes) ... ok
+test_counter_between_separate_processes (test_phase34_multiproc_suite.TestPhase34Multiproc.test_counter_between_separate_processes) ... ok
+test_divergent_sources_fail_at_propose_all_actions (test_phase34_multiproc_suite.TestPhase34Multiproc.test_divergent_sources_fail_at_propose_all_actions) ... ok
+test_escalate_between_separate_processes (test_phase34_multiproc_suite.TestPhase34Multiproc.test_escalate_between_separate_processes) ... ok
+test_journal_out_preflight_both_roles (test_phase34_multiproc_suite.TestPhase34Multiproc.test_journal_out_preflight_both_roles) ... ok
+test_phase34_status_claims_describe_delivered_state (test_phase34_multiproc_suite.TestPhase34Multiproc.test_phase34_status_claims_describe_delivered_state) ... ok
+test_wrong_peer_pin_fails_typed_both_sides_no_journal (test_phase34_multiproc_suite.TestPhase34Multiproc.test_wrong_peer_pin_fails_typed_both_sides_no_journal) ... ok
+test_axiom_run_unproved_module_typed_error_no_traceback (test_phase35_examples_suite.TestPhase35Examples.test_axiom_run_unproved_module_typed_error_no_traceback) ... ok
+test_case27_context_flows_execute_as_documented (test_phase35_examples_suite.TestPhase35Examples.test_case27_context_flows_execute_as_documented) ... ok
+test_docs_pages_carry_exact_sources (test_phase35_examples_suite.TestPhase35Examples.test_docs_pages_carry_exact_sources) ... ok
+test_every_example_verifies_with_declared_status (test_phase35_examples_suite.TestPhase35Examples.test_every_example_verifies_with_declared_status) ... ok
+test_manifest_covers_dozens_of_cases (test_phase35_examples_suite.TestPhase35Examples.test_manifest_covers_dozens_of_cases) ... ok
+test_phase35_status_claims_describe_delivered_state (test_phase35_examples_suite.TestPhase35Examples.test_phase35_status_claims_describe_delivered_state) ... ok
+test_ax_blocks_highlighted_with_exact_text_parity (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_ax_blocks_highlighted_with_exact_text_parity) ... ok
+test_badges_and_exactly_one_h1 (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_badges_and_exactly_one_h1) ... ok
+test_compact_status_bar_everywhere_and_small (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_compact_status_bar_everywhere_and_small) ... ok
+test_every_internal_href_resolves_against_filesystem (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_every_internal_href_resolves_against_filesystem) ... ok
+test_llms_txt_generated_with_all_cases (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_llms_txt_generated_with_all_cases) ... ok
+test_no_broken_master_links_or_github_api_fetch (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_no_broken_master_links_or_github_api_fetch) ... ok
+test_phase36_status_claims_describe_delivered_state (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_phase36_status_claims_describe_delivered_state) ... ok
+test_search_index_small_and_tokenized (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_search_index_small_and_tokenized) ... ok
+test_study_and_llms_surfaces_synced (test_phase36_site_truth_suite.TestPhase36SiteTruth.test_study_and_llms_surfaces_synced) ... ok
+test_agent_controls_are_progressive_and_javascript_copies_real_text (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_agent_controls_are_progressive_and_javascript_copies_real_text) ... ok
+test_agent_mode_page_instruction_visible_and_surfaces_declared (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_agent_mode_page_instruction_visible_and_surfaces_declared) ... ok
+test_both_agent_index_copies_identical_and_resolve_from_pages_root (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_both_agent_index_copies_identical_and_resolve_from_pages_root) ... ok
+test_builder_twice_leaves_tree_clean (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_builder_twice_leaves_tree_clean) ... ok
+test_canonical_endpoints_declared_and_mirrors_byte_identical (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_canonical_endpoints_declared_and_mirrors_byte_identical) ... ok
+test_canonical_status_ledger_agrees_across_locked_surfaces (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_canonical_status_ledger_agrees_across_locked_surfaces) ... ok
+test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables) ... ok
+test_every_announced_link_resolves_and_mutation_fails_gate (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_every_announced_link_resolves_and_mutation_fails_gate) ... ok
+test_every_content_page_has_a_resolving_markdown_alternate (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_every_content_page_has_a_resolving_markdown_alternate) ... ok
+test_example_markdown_mirrors_have_no_sidebar_chrome (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_example_markdown_mirrors_have_no_sidebar_chrome) ... ok
+test_examples_match_source_byte_for_byte_in_each_markdown (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_examples_match_source_byte_for_byte_in_each_markdown) ... ok
+test_generated_text_has_no_html_chrome (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_generated_text_has_no_html_chrome) ... ok
+test_generator_is_deterministic_in_two_clean_project_trees (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_generator_is_deterministic_in_two_clean_project_trees) ... ok
+test_index_metadata_names_token_estimator_and_counts_partition (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_index_metadata_names_token_estimator_and_counts_partition) ... ok
+test_manifest_and_markdown_internal_links_resolve (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_manifest_and_markdown_internal_links_resolve) ... ok
+test_manifest_schema_paths_hashes_and_counts (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_manifest_schema_paths_hashes_and_counts) ... ok
+test_markdown_mirrors_meet_minimum_quality_gate (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_markdown_mirrors_meet_minimum_quality_gate) ... ok
+test_normative_bundle_contains_study_and_all_examples_without_archive (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_normative_bundle_contains_study_and_all_examples_without_archive) ... ok
+test_phase37_status_is_synchronized_across_live_surfaces (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_phase37_status_is_synchronized_across_live_surfaces) ... ok
+test_quickstart_expected_outputs_match_executed_reality (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_quickstart_expected_outputs_match_executed_reality) ... ok
+test_quickstart_pins_commit_venv_and_executed_primer_mcp (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_quickstart_pins_commit_venv_and_executed_primer_mcp) ... ok
+test_router_copies_identical_and_all_pages_urls_exist (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_router_copies_identical_and_all_pages_urls_exist) ... ok
+test_study_pages_carry_exactly_one_agent_injection (test_phase37_agent_mode_suite.TestPhase37AgentMode.test_study_pages_carry_exactly_one_agent_injection) ... ok
+test_ambiguous_outcome_rejected (test_phase38_adoption_suite.TestPhase38Adoption.test_ambiguous_outcome_rejected) ... ok
+test_fixture_rejected_before_any_subprocess (test_phase38_adoption_suite.TestPhase38Adoption.test_fixture_rejected_before_any_subprocess) ... {"status": "REJECTED", "error": "expected integer in [0, 1000000]"}
+ok
+test_pure_capsules_and_fixture (test_phase38_adoption_suite.TestPhase38Adoption.test_pure_capsules_and_fixture) ... ok
+test_cold_task_fixture_executes_proof_counterexample_and_repair (test_phase38_adoption_suite.TestPhase38ColdProbe.test_cold_task_fixture_executes_proof_counterexample_and_repair) ... ok
+test_fixture_and_negative_receipts (test_phase38_adoption_suite.TestPhase38ColdProbe.test_fixture_and_negative_receipts) ... ok
+test_contract_structural_mutations_fail (test_phase38_adoption_suite.TestPhase38Fidelity.test_contract_structural_mutations_fail) ... ok
+test_false_pilot_posts_rejected_with_witness (test_phase38_adoption_suite.TestPhase38Fidelity.test_false_pilot_posts_rejected_with_witness) ... ok
+test_pilots_are_discoverable_from_example_index (test_phase38_adoption_suite.TestPhase38Fidelity.test_pilots_are_discoverable_from_example_index) ... ok
+test_router_missing_destination_fails (test_phase38_adoption_suite.TestPhase38Fidelity.test_router_missing_destination_fails) ... ok
+test_c11_all_prefixes_only_complete_accepted (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_c11_all_prefixes_only_complete_accepted) ... ok
+test_c11_full_source_builds_and_runs (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_c11_full_source_builds_and_runs) ... ok
+test_c11_truncated_post_prefixes_rejected (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_c11_truncated_post_prefixes_rejected) ... ok
+test_cache_manifest_and_c_symlinks_not_followed (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_cache_manifest_and_c_symlinks_not_followed) ... ok
+test_contradictory_guards_never_proved (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_contradictory_guards_never_proved) ... ok
+test_feasible_guard_reaches_proved (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_feasible_guard_reaches_proved) ... ok
+test_malformed_post_never_proved (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_malformed_post_never_proved) ... ok
+test_missing_post_rejected_in_systems_tensor_finance (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_missing_post_rejected_in_systems_tensor_finance) ... ok
+test_nonlinear_mul_rejected_fast (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_nonlinear_mul_rejected_fast) ... ok
+test_playground_detector_generic_and_executable (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_playground_detector_generic_and_executable) ... ok
+test_proved_requires_real_post (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_proved_requires_real_post) ... ok
+test_registry_publish_rejects_missing_post (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_registry_publish_rejects_missing_post) ... ok
+test_site_status_matches_repository (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_site_status_matches_repository) ... ok
+test_systems_contradictory_guards_rejected (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_systems_contradictory_guards_rejected) ... ok
+test_tensor_contradictory_guards_rejected (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_tensor_contradictory_guards_rejected) ... ok
+test_unsatisfiable_pre_rejected (test_postcycle_audit_regression_suite.TestPostCycleAudit.test_unsatisfiable_pre_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 377 tests in 258.180s
+
+OK
+REJECTED: Architect policy required (--policy policy.axpolicy.json): program declares @cap/GATE declassification
+PROVED ✓  #g (#h3_340b3501e02f5977a4f3479659e3d2be) [SMT_PROVED/Z3-QF_BV, 3 obligations, 0 TESTs]
+  [100% ENGLISH] Audited 1 repository files — 0 non-English strings found ✓

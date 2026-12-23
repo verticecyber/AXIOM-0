@@ -22,9 +22,9 @@ Três fatos, todos reexecutados aqui, bastam para derrubar a frase central:
 
 | O que o papel / manual afirma | O que o binário fez nesta sessão |
 | --- | --- |
-| SMT_PROVED cobre o fragmento decidível com som | PRE: x > 0 AND x < 0 + POST: OUT >= 999999 + CONST 0 → PROVED / SMT_PROVED / HiGHS-QF_LIA-Exact |
-| TIER mais fraco não mente com o mesmo carimbo | TIER: RUNTIME_CHECKED com POST: OUT >= 100 e corpo VAL x → ('#rt_lie', 'PROVED', 'RUNTIME_CHECKED', …, 0 obrigações) |
-| axiom-native tem verificador formal nativo em paridade | axiom-native check em @node #lie sem PRE, POST: OUT >= 100, corpo VAL x → PROVED ✓ #lie (#h_478e67a83465) rc=0 |
+| `SMT_PROVED` cobre o fragmento decidível com som | `PRE: x > 0 AND x < 0` + `POST: OUT >= 999999` + `CONST 0` → `PROVED` / `SMT_PROVED` / `HiGHS-QF_LIA-Exact` |
+| `TIER` mais fraco não mente com o mesmo carimbo | `TIER: RUNTIME_CHECKED` com `POST: OUT >= 100` e corpo `VAL x` → `('#rt_lie', 'PROVED', 'RUNTIME_CHECKED', …, 0 obrigações)` |
+| `axiom-native` tem verificador formal nativo em paridade | `axiom-native check` em `@node #lie` sem `PRE`, `POST: OUT >= 100`, corpo `VAL x` → `PROVED ✓ #lie (#h_478e67a83465)` rc=0 |
 
 O inventário mestre já sabe disso. `AX-GOV-001` v5.5 reclassifica `AX-V2-001A`, `AX-PAPER-001` e `AX-LAUNCH-001` como QUARANTINED PRE-RELEASE e registra a auditoria conjunta (P0-01..P0-30, RT-01..RT-06, incluindo RCE via `sympy.sympify`). Os quatro documentos normativos que um leitor externo abriria primeiro não foram atualizados: continuam `FROZEN (BASELINE v2.0.0 GA)`, citam `116/116`, `0` ASan e "130+ fuzz vectors". Publicar o paper ou o Show HN nesse estado é vender um selo que o próprio governo do projeto já retirou.
 
@@ -34,7 +34,7 @@ A Fase 18 (`AX-PARSE-SAFE`) fechou três buracos reais (RCE, colchete aberto, L2
 
 Há três impressoras do mesmo verbo e nenhuma delas é um verificador de `Int64`.
 
-### 2.1 axiomc/smt_verifier.py — três atalhos para o carimbo
+### 2.1 `axiomc/smt_verifier.py` — três atalhos para o carimbo
 
 `TIER: RUNTIME_CHECKED` não verifica nada. Devolve sucesso com zero obrigações:
 
@@ -54,7 +54,7 @@ Vacuidade: o solver procura um modelo de `PRE ∧ ¬POST`. `PRE` contraditório 
 
 `emit-c` / `emit-wat` não chamam o verificador. `axiomc/cli.py` imprime `generate_c11_module(parse_l1(src))` direto. O programa com `POST: OUT >= 99999` e `CONST 0` gerou 2438 bytes de C com `ax_invoke`. O MCP (`axiom_build_*`) afirma que checa antes; a CLI de emissão não.
 
-### 2.2 native/axiom_native.c — outro "PROVED", mais fraco, e com UB
+### 2.2 `native/axiom_native.c` — outro "PROVED", mais fraco, e com UB
 
 O verificador nativo propaga intervalos dentro de `[-10^12, 10^12]`, não em `int64`, e só olha `POST` quando o intervalo de saída já foi estreitado (`out_lo > IV_MIN || out_hi < IV_MAX`, por volta da linha 1132). `VAL x` sem `PRE` deixa o intervalo no universo inteiro, o laço de `POST` é pulado, e o programa imprime `PROVED`. Foi o que `axiom-native check` fez com `#lie`.
 
@@ -77,7 +77,7 @@ O estreitamento de `ADD` faz a soma no ramo "seguro" com `int64_t` cru:
 
 Capacidade do nativo, segundo o próprio `AX-DOC-002` §1.3: 22 opcodes, `MAX_NODES=16`, `MAX_INSTRS=128`, sem `@async`, sem `@infer`, sem SMT. Chamar isso de "paridade formal" com `axiomc` é o P1-20 que a Fase 17 já mandou parar de escrever. O binário continua carimbando `PROVED`.
 
-### 2.3 Cache: prova é opcional se o .so já está no disco
+### 2.3 Cache: prova é opcional se o `.so` já está no disco
 
 `AxiomMerkleCache.build_verified` calcula a chave, e se `{chave}.so` e `{chave}.json` existem, faz `ctypes.CDLL` e retorna antes de `analyze_program_static` e `verify_program_smt` (`axiomc/merkle_cache.py` linhas 59–65). O JSON nem é parseado. Um `.so` plantado com o nome da chave de um programa falso é executado como hit. Não replantei o `.so` neste turno; o desvio está no fonte e é o P0-15, ainda `expectedFailure` até a Fase 21.
 
@@ -89,32 +89,32 @@ Severidade aqui é operacional: P0 = eu consigo fazer o toolchain dizer `PROVED`
 
 | ID | Sev. | Onde | O que eu faço | Baseline v2.0.0 (executado) | Fase 18 |
 | --- | --- | --- | --- | --- | --- |
-| RT-01 | P0 | smt_verifier.py _sym_parse → sympy.sympify | PRE com __builtins__ escreve arquivo no host durante a verificação. O resultado ainda veio REJECTED; o arquivo já existia com PWN | marker criado | bloqueado no parser (Forbidden native/host symbol); marker não criado |
-| RT-02 | P0 | parser .strip("[]") | %0 = ADD [n, 1 sem ] | aceito | rejeitado |
-| P0-03 | P0 | tiers | RUNTIME_CHECKED ou FUZZ com PRE fora da caixa de amostra | ambos PROVED | RUNTIME_CHECKED ainda PROVED |
-| P0-04 | P0 | solver | PRE contraditório, POST absurdo | PROVED (HiGHS) | ainda PROVED |
-| P0-05 | P0 | QF_LIA vs int64 | ADD [x, 1] / POST: OUT > x | PROVED | não é escopo da Fase 18 (Fase 19) |
-| P0-06 | P0 | cli.py emit-c | emitir C de um POST falso | 2438 B de C, sem verify | Fase 19 |
-| P0-08 | P0 | static_analyzer.py GATE | GATE u REQUIRE (1 == 1) e depois v.Pay | 0 erros | 0 erros |
-| P0-08b | P0 | mesmo, substring | input Origin:Model + Conf>=0.0 no texto do REQUIRE | 0 erros | mesmo código de GATE |
-| P0-09 | P0 | retorno de @node | helper faz CALL #ext_r e devolve OUT: Int64; caller passa isso a v.Pay | 0 erros | Fase 20 |
-| P0-12 | P0 | @cap duplicado | primeiro #Vault DENY Transfer, segundo ALLOW Transfer; o CALL passa | 0 erros; as duas decls coexistem | Fase 20 |
-| P0-13 | P0 | Merkle do programa | trocar o corpo de #a com o de #b mantendo CALL #a | hash de #c idêntico #h_f05db743b22b; chave ax_9a23722ea4bb0a66 idêntica | Fase 21 |
-| P0-14 | P0 | canon() apaga espaço | CONST "a b" e CONST "ab" | mesmo #h_a110217355d3 | Fase 21 |
-| P0-01 | P0 | nativo | POST sem PRE | PROVED rc=0 | Fase 22; o .c da Fase 17 só mudou a string de versão |
-| P0-02 | P0 | nativo | header lixo + 9º POST | PROVED rc=0 | Fase 22 |
-| P0-07 | P0 | nativo | CALL recursivo | SIGSEGV rc=139 | Fase 22 |
-| P0-15 | P0 | cache .so | plantar objeto antes da prova | lido no fonte, não replantado | Fase 21 |
-| P0-17 | P0 | hash não inclui política do @cap | mesmo corpo, ALLOW diferente, mesmo #h_ | afirmado pela matriz congelada; não reexecutei o registry | Fase 21 |
-| P0-18 | P0 | Wasm | ADD de INT64_MAX não trap 1005 como o C | não reexecutei a VM | Fase 23 |
-| P0-20 | P1 | codegen_gpu.py:98 | Int64 vira i32 ("i32" no emitter WGSL) | lido no fonte | experimental na Fase 17, não corrigido |
-| P0-21 | P0 | net_swarm | MSG_DISPATCH_HOLE com token lixo | não reabri o socket; o teste congelado descreve o worker executando | Fase 24 |
-| P0-22 | P0 | ucan.py | o mesmo macaroon HMAC verifica duas vezes; não há nonce gasto | lido: verify_ucan_chain não tem store de replay | Fase 24 |
-| P0-24 | P0 | MCP | axiom_graph_commit escreve out_ax_path arbitrário; stdio [] derruba o servidor | não reexecutei | Fase 24 |
-| P0-25 | P0 | grafo | apagar TEST: classificado como mudança só de corpo | não reexecutei | Fase 24 |
-| P0-26 | P1 | evals | pass_at_2 em backend simulated | não reexecutei; o paper ainda cita o harness simulado como evidência de LLM | Fase 25 |
-| P0-27 | P1 | L2 0xE0xx | "um token por opcode" era ASCII <AX_NODE> | existia na v2 | removido |
-| P0-30 | P0 processo | docs vs GOV | paper/DOC ainda FROZEN GA | lido | GOV v5.5 e Fase 17 rebaixam o código; os manuais não |
+| RT-01 | P0 | `smt_verifier.py` `_sym_parse` → `sympy.sympify` | `PRE` com `__builtins__` escreve arquivo no host durante a verificação. O resultado ainda veio `REJECTED`; o arquivo já existia com `PWN` | marker criado | bloqueado no parser (`Forbidden native/host symbol`); marker não criado |
+| RT-02 | P0 | parser `.strip("[]")` | `%0 = ADD [n, 1` sem `]` | aceito | rejeitado |
+| P0-03 | P0 | tiers | `RUNTIME_CHECKED` ou `FUZZ` com `PRE` fora da caixa de amostra | ambos `PROVED` | `RUNTIME_CHECKED` ainda `PROVED` |
+| P0-04 | P0 | solver | `PRE` contraditório, `POST` absurdo | `PROVED` (HiGHS) | ainda `PROVED` |
+| P0-05 | P0 | QF_LIA vs int64 | `ADD [x, 1]` / `POST: OUT > x` | `PROVED` | não é escopo da Fase 18 (Fase 19) |
+| P0-06 | P0 | `cli.py emit-c` | emitir C de um `POST` falso | 2438 B de C, sem verify | Fase 19 |
+| P0-08 | P0 | `static_analyzer.py` GATE | `GATE u REQUIRE (1 == 1)` e depois `v.Pay` | 0 erros | 0 erros |
+| P0-08b | P0 | mesmo, substring | input `Origin:Model` + `Conf>=0.0` no texto do `REQUIRE` | 0 erros | mesmo código de GATE |
+| P0-09 | P0 | retorno de `@node` | helper faz `CALL #ext_r` e devolve `OUT: Int64`; caller passa isso a `v.Pay` | 0 erros | Fase 20 |
+| P0-12 | P0 | `@cap` duplicado | primeiro `#Vault DENY Transfer`, segundo `ALLOW Transfer`; o `CALL` passa | 0 erros; as duas decls coexistem | Fase 20 |
+| P0-13 | P0 | Merkle do programa | trocar o corpo de `#a` com o de `#b` mantendo `CALL #a` | hash de `#c` idêntico `#h_f05db743b22b`; chave `ax_9a23722ea4bb0a66` idêntica | Fase 21 |
+| P0-14 | P0 | `canon()` apaga espaço | `CONST "a b"` e `CONST "ab"` | mesmo `#h_a110217355d3` | Fase 21 |
+| P0-01 | P0 | nativo | `POST` sem `PRE` | `PROVED` rc=0 | Fase 22; o `.c` da Fase 17 só mudou a string de versão |
+| P0-02 | P0 | nativo | header lixo + 9º `POST` | `PROVED` rc=0 | Fase 22 |
+| P0-07 | P0 | nativo | `CALL` recursivo | SIGSEGV rc=139 | Fase 22 |
+| P0-15 | P0 | cache `.so` | plantar objeto antes da prova | lido no fonte, não replantado | Fase 21 |
+| P0-17 | P0 | hash não inclui política do `@cap` | mesmo corpo, `ALLOW` diferente, mesmo `#h_` | afirmado pela matriz congelada; não reexecutei o registry | Fase 21 |
+| P0-18 | P0 | Wasm | `ADD` de `INT64_MAX` não trap 1005 como o C | não reexecutei a VM | Fase 23 |
+| P0-20 | P1 | `codegen_gpu.py:98` | `Int64` vira `i32` (`"i32"` no emitter WGSL) | lido no fonte | experimental na Fase 17, não corrigido |
+| P0-21 | P0 | `net_swarm` | `MSG_DISPATCH_HOLE` com token lixo | não reabri o socket; o teste congelado descreve o worker executando | Fase 24 |
+| P0-22 | P0 | `ucan.py` | o mesmo macaroon HMAC verifica duas vezes; não há nonce gasto | lido: `verify_ucan_chain` não tem store de replay | Fase 24 |
+| P0-24 | P0 | MCP | `axiom_graph_commit` escreve `out_ax_path` arbitrário; stdio `[]` derruba o servidor | não reexecutei | Fase 24 |
+| P0-25 | P0 | grafo | apagar `TEST:` classificado como mudança só de corpo | não reexecutei | Fase 24 |
+| P0-26 | P1 | `evals` | `pass_at_2` em backend `simulated` | não reexecutei; o paper ainda cita o harness simulado como evidência de LLM | Fase 25 |
+| P0-27 | P1 | L2 `0xE0xx` | "um token por opcode" era ASCII `<AX_NODE>` | existia na v2 | removido |
+| P0-30 | P0 processo | docs vs GOV | paper/DOC ainda `FROZEN GA` | lido | GOV v5.5 e Fase 17 rebaixam o código; os manuais não |
 
 ### 3.2 Vetores, do jeito que eu os emitiria
 
@@ -320,14 +320,14 @@ O que de fato reduz o meu erro, comparado a escrever Python ou Rust, é pouco e 
 
 | Mecanismo | Por que me atrapalha |
 | --- | --- |
-| %0..%k como forma que o primer ensina | Eu não tenho um mapa estável de "quem é o %7" fora da janela imediata. É pior que um nome local em Python. ADR-002.1 acertou; o material público não acompanhou. |
-| L2 0xE000..0xE063 / <AX_*> | Meu tokenizador não tem esses opcodes como um token. PUA vira lixo ou vários subwords. A conta "−70,1% tokens vs Python" do paper é contagem estática de opcodes num harness --backend simulated, não BPE cobrado. A Fase 18 apagou encode_l2_stream. Os manuais ainda especificam o codec. Eu nunca emitiria L2. |
-| Nove DOMAIN / @multitheory | Escolher a teoria errada muda o significado da prova (@core prova ℤ; @systems deveria provar bitvector; @tensor prova intervalo). Eu erro essa escolha. Um default único, Int64 com overflow como erro, elimina a decisão. Perfis extras são um segundo idioma para memorizar e um lugar para o taint vazar (@async é o P0-10). |
-| BUDGET: [Latency<=5ms] | Nada no verificador mede parede de tempo. É uma string que entra no hash. Eu não consigo cumpri-la e o compilador não consegue checá-la. Steps<=N é a única chave que chega a ser consultada, e no nativo a recursão ignora o espírito dela e estoura a pilha. |
-| ProofTier com três palavras que todas podem imprimir PROVED | Eu vou escolher FUZZ_100K ou RUNTIME_CHECKED no instante em que o SMT reclamar, porque o objetivo local (entregar a cápsula) fica satisfeito. O tier é um botão de mentira. |
-| Cartão Merkle de ~20 tokens / patch de ~60 tokens | Para não quebrar PRE eu preciso do contrato e do corpo do callee na janela. Um cartão que esconde o corpo me faz editar no escuro. O argumento "não reemita o arquivo" ignora que o meu erro caro é semântico, não sintático. Diff da cápsula L1 inteira é mais barato do que um patch cujo hash não fecha com o callee. |
-| GBNF escopada até o operando | Útil somente se o sampler do host aplicar a gramática (llama.cpp, Outlines). Claude, Gemini e eu, nesta conversa, não estamos sob essa máscara. Sem o host, GBNF é um arquivo .gbnf que ninguém consulta. O primer de 289 tokens não cabe o ISA de 53 opcodes mais 9 perfis; quem segue o primer gera o subconjunto errado e acha que gerou a linguagem. |
-| @equiv, CEGIS ?c_, Lens, swarm, replay, registry | Cada um é um produto. Nenhum conserta o fato de que a prova de Int64 é falsa. Síntese em cima de um oráculo vacuamente verdadeiro sintetiza lixo com recibo SYNTHESIZED_PROVED. |
+| `%0..%k` como forma que o primer ensina | Eu não tenho um mapa estável de "quem é o %7" fora da janela imediata. É pior que um nome local em Python. ADR-002.1 acertou; o material público não acompanhou. |
+| L2 `0xE000..0xE063` / `<AX_*>` | Meu tokenizador não tem esses opcodes como um token. PUA vira lixo ou vários subwords. A conta "−70,1% tokens vs Python" do paper é contagem estática de opcodes num harness `--backend simulated`, não BPE cobrado. A Fase 18 apagou `encode_l2_stream`. Os manuais ainda especificam o codec. Eu nunca emitiria L2. |
+| Nove `DOMAIN` / `@multitheory` | Escolher a teoria errada muda o significado da prova (`@core` prova ℤ; `@systems` deveria provar bitvector; `@tensor` prova intervalo). Eu erro essa escolha. Um default único, `Int64` com overflow como erro, elimina a decisão. Perfis extras são um segundo idioma para memorizar e um lugar para o taint vazar (`@async` é o P0-10). |
+| `BUDGET: [Latency<=5ms]` | Nada no verificador mede parede de tempo. É uma string que entra no hash. Eu não consigo cumpri-la e o compilador não consegue checá-la. `Steps<=N` é a única chave que chega a ser consultada, e no nativo a recursão ignora o espírito dela e estoura a pilha. |
+| `ProofTier` com três palavras que todas podem imprimir `PROVED` | Eu vou escolher `FUZZ_100K` ou `RUNTIME_CHECKED` no instante em que o SMT reclamar, porque o objetivo local (entregar a cápsula) fica satisfeito. O tier é um botão de mentira. |
+| Cartão Merkle de ~20 tokens / patch de ~60 tokens | Para não quebrar `PRE` eu preciso do contrato e do corpo do callee na janela. Um cartão que esconde o corpo me faz editar no escuro. O argumento "não reemita o arquivo" ignora que o meu erro caro é semântico, não sintático. Diff da cápsula L1 inteira é mais barato do que um patch cujo hash não fecha com o callee. |
+| GBNF escopada até o operando | Útil somente se o sampler do host aplicar a gramática (llama.cpp, Outlines). Claude, Gemini e eu, nesta conversa, não estamos sob essa máscara. Sem o host, GBNF é um arquivo `.gbnf` que ninguém consulta. O primer de 289 tokens não cabe o ISA de 53 opcodes mais 9 perfis; quem segue o primer gera o subconjunto errado e acha que gerou a linguagem. |
+| `@equiv`, CEGIS `?c_`, Lens, swarm, replay, registry | Cada um é um produto. Nenhum conserta o fato de que a prova de `Int64` é falsa. Síntese em cima de um oráculo vacuamente verdadeiro sintetiza lixo com recibo `SYNTHESIZED_PROVED`. |
 
 Comparado a Python, hoje, para uma cápsula de verdade: eu escrevo mais linhas de cabeçalho do que de conta, e o verificador me aplaude nos casos em que eu deveria ser parado. Comparado a Rust, eu perco o borrow checker e o overflow de debug, e ganho um comentário formal que não é formal. O atrito sintático cai. O atrito de não saber se o não-falhar significa alguma coisa sobe, e esse é o atrito que importa.
 
@@ -359,13 +359,13 @@ Não "deixar para a fase 28". Tirar do binário que um estranho consegue rodar e
 
 | Cortar | Por quê |
 | --- | --- |
-| A palavra PROVED para FUZZ_100K e RUNTIME_CHECKED | É o botão que eu aperto para passar. O status desses tiers, se existirem, é CHECKED_AT_RUNTIME ou FUZZED_N com N real, nunca PROVED. |
-| L2, em código (já foi) e em AX-DOC-001/002/003, paper, primer, MCP to=l2 | Métrica de token falsa. Superfície de codec. |
-| axiom-native como verificador que imprime PROVED | Segundo oráculo, mais fraco, com truncamento silencioso e SIGSEGV. Pode permanecer como intérprete de subconjunto que recusa o que não implementa, com rc≠0. |
-| Backends aarch64, wgsl, cuda no caminho default | Já estão experimentais na Fase 17. O paper ainda os conta como seis alvos da GA. Int64→i32 não é um backend. |
-| !AXIOM-MSG, macaroon, registry público, replay, Lens, CEGIS, @async/@tensor/@finance como promessa de release | Cada um multiplica a borda de taint e de hash. Nenhum está seguro enquanto o núcleo mente. Ficam em experimental/ sem carimbo, ou saem do tarball. |
-| Latency<= como obrigação de prova | String decorativa. Ou vira documentação fora do SPEC, ou sai do hash para não fingir que duas latências diferentes são programas diferentes quando ninguém as mede. |
-| A frase "116/116, 0 ASan, 130+ fuzz, paridade nativa" em qualquer PDF | A Fase 17 (P0-28) já marcou a frase como falsa. Eu reproduzi um SIGSEGV no check nativo em dez linhas. |
+| A palavra `PROVED` para `FUZZ_100K` e `RUNTIME_CHECKED` | É o botão que eu aperto para passar. O status desses tiers, se existirem, é `CHECKED_AT_RUNTIME` ou `FUZZED_N` com `N` real, nunca `PROVED`. |
+| L2, em código (já foi) e em `AX-DOC-001/002/003`, paper, primer, MCP `to=l2` | Métrica de token falsa. Superfície de codec. |
+| `axiom-native` como verificador que imprime `PROVED` | Segundo oráculo, mais fraco, com truncamento silencioso e SIGSEGV. Pode permanecer como intérprete de subconjunto que recusa o que não implementa, com rc≠0. |
+| Backends `aarch64`, `wgsl`, `cuda` no caminho default | Já estão experimentais na Fase 17. O paper ainda os conta como seis alvos da GA. `Int64`→`i32` não é um backend. |
+| `!AXIOM-MSG`, macaroon, registry público, replay, Lens, CEGIS, `@async`/`@tensor`/`@finance` como promessa de release | Cada um multiplica a borda de taint e de hash. Nenhum está seguro enquanto o núcleo mente. Ficam em `experimental/` sem carimbo, ou saem do tarball. |
+| `Latency<=` como obrigação de prova | String decorativa. Ou vira documentação fora do `SPEC`, ou sai do hash para não fingir que duas latências diferentes são programas diferentes quando ninguém as mede. |
+| A frase "116/116, 0 ASan, 130+ fuzz, paridade nativa" em qualquer PDF | A Fase 17 (P0-28) já marcou a frase como falsa. Eu reproduzi um SIGSEGV no `check` nativo em dez linhas. |
 
 O que sobra, e é o projeto: uma cápsula L1, SSA plana, `PRE`/`POST`/`TEST`, taint que não lava, um solver de `Int64` bit-preciso, um backend C11 que não emite se o solver não passou, um hash que muda quando o comportamento muda. Isso eu usaria. O resto é catálogo.
 
@@ -389,13 +389,13 @@ Nenhuma dessas cinco é a Fase 26–28 (diário de contexto, álgebra de ediçã
 
 | Artefato | O que entrou nesta sessão |
 | --- | --- |
-| AX-MAN-001-EN | documento inteiro |
-| AX-GOV-001 v5.5 | changelog v4.0–v5.5, princípios, taxonomia, início da tabela mestre. O gateway cortou o restante da tabela (~20k de ~54k caracteres). A reclassificação de quarentena e o estado das Fases 17–18 estão no trecho lido |
-| AX-PAPER-001 | abstract, §§1–4, Tabela 1, início de §5.1. O corte caiu dentro do placeholder de Wave 2 |
-| AX-DOC-001 | metadados, caps. 1 e 2 (modelo, fronteira Wave 1/2, léxico, header, EBNF até a lista de opcodes). Não li o resto do manual de instrução (opcodes formais, cada ProofTier, capítulos de dados algébricos) |
-| AX-DOC-002 | caps. 1–2 completos no retorno (matriz axiomc vs nativo, layout L0 v2, hash) e o início do cap. 3. Corte em ~20k de ~58k. O comportamento que importei foi confirmado no fonte, não só no manual |
-| AX-DOC-003 | cap. 1 e a lista das 22 tools até a abertura do grupo D. Não li o framing completo de !AXIOM-MSG nem o schema byte a byte de AXM1 |
-| AX-PHASE17-001, AX-PHASE18-001 | relatórios inteiros |
+| `AX-MAN-001-EN` | documento inteiro |
+| `AX-GOV-001` v5.5 | changelog v4.0–v5.5, princípios, taxonomia, início da tabela mestre. O gateway cortou o restante da tabela (~20k de ~54k caracteres). A reclassificação de quarentena e o estado das Fases 17–18 estão no trecho lido |
+| `AX-PAPER-001` | abstract, §§1–4, Tabela 1, início de §5.1. O corte caiu dentro do placeholder de Wave 2 |
+| `AX-DOC-001` | metadados, caps. 1 e 2 (modelo, fronteira Wave 1/2, léxico, header, EBNF até a lista de opcodes). Não li o resto do manual de instrução (opcodes formais, cada `ProofTier`, capítulos de dados algébricos) |
+| `AX-DOC-002` | caps. 1–2 completos no retorno (matriz `axiomc` vs nativo, layout `L0 v2`, hash) e o início do cap. 3. Corte em ~20k de ~58k. O comportamento que importei foi confirmado no fonte, não só no manual |
+| `AX-DOC-003` | cap. 1 e a lista das 22 tools até a abertura do grupo D. Não li o framing completo de `!AXIOM-MSG` nem o schema byte a byte de `AXM1` |
+| `AX-PHASE17-001`, `AX-PHASE18-001` | relatórios inteiros |
 
 Não abri `AX-DOC-004`, `AX-LAUNCH-001`, `AX-ADR-002` (só o que o GOV resume), `AX-SEC-001`, nem o zip `AX-SEC-002A`. A matriz `tests/adversarial/test_p0_regression_matrix.py` da Fase 18 eu li; vários P0 eu não reexecutei e estão marcados assim na tabela.
 

@@ -26,19 +26,19 @@ Reexecutei 16 probes/superfícies contra o HEAD atual, com Z3 4.13.4.0 em ambien
 
 | Probe executado | Resultado observado | O que demonstra para o plano |
 | --- | --- | --- |
-| MCP check de runtime sem POST | Top-level PROVED; tier RUNTIME_CHECKED; 0 obrigações, 0 testes; o script SMT tem declare-const e check-sat, sem (assert) | O colapso runtime→PROVED continua no baseline. |
-| API fuzz sem propriedade | FUZZ_BOUNDED_5K_OK, 5.000 amostras, 0 testes | F-02 continua reproduzido antes da implementação da Fase 26. |
-| MCP fuzz sem propriedade | Top-level PROVED; registro tier FUZZ_BOUNDED; proofs[0].smt2 não tem (assert) | F-01/F-02 e artefato enganoso continuam no baseline. |
-| Graph open, runtime com POST falso | OPEN_PROVED, verified_nodes=1 | N-01 reproduzido. |
-| Graph commit, mesmo caso | COMMITTED, um nó, L0 182 bytes | N-01 reproduzido. |
-| Build Wasm, runtime com POST falso | BUILT, sem tier, assurance_kind ou verification_status | F-01/N-01 reproduzido. |
-| Equivalência por fuzz, API e MCP | EQUIV_PROVED, motor FUZZ_BOUNDED_5K, sem contagem de amostras | N-02 reproduzido. |
-| Registry publish de fuzz sem propriedade | PUBLISHED | N-03/F-02 reproduzido. |
+| MCP check de runtime sem POST | Top-level `PROVED`; tier `RUNTIME_CHECKED`; 0 obrigações, 0 testes; o script SMT tem `declare-const` e `check-sat`, sem `(assert)` | O colapso runtime→`PROVED` continua no baseline. |
+| API fuzz sem propriedade | `FUZZ_BOUNDED_5K_OK`, 5.000 amostras, 0 testes | F-02 continua reproduzido antes da implementação da Fase 26. |
+| MCP fuzz sem propriedade | Top-level `PROVED`; registro tier `FUZZ_BOUNDED`; `proofs[0].smt2` não tem `(assert)` | F-01/F-02 e artefato enganoso continuam no baseline. |
+| Graph open, runtime com POST falso | `OPEN_PROVED`, `verified_nodes=1` | N-01 reproduzido. |
+| Graph commit, mesmo caso | `COMMITTED`, um nó, L0 182 bytes | N-01 reproduzido. |
+| Build Wasm, runtime com POST falso | `BUILT`, sem `tier`, `assurance_kind` ou `verification_status` | F-01/N-01 reproduzido. |
+| Equivalência por fuzz, API e MCP | `EQUIV_PROVED`, motor `FUZZ_BOUNDED_5K`, sem contagem de amostras | N-02 reproduzido. |
+| Registry publish de fuzz sem propriedade | `PUBLISHED` | N-03/F-02 reproduzido. |
 | LSP, runtime e fuzz sem propriedade | Nenhum diagnóstico nos dois casos | N-04 reproduzido. |
-| Síntese sem holes com POST falso | SYNTHESIZED_PROVED, {} bindings, 0 rounds, ALREADY_CONCRETE | A varredura nova precisa cobrir synth.py. |
-| Timeout sintético injetado no adaptador MCP | Top-level REJECTED/SMT_SPEC_CHECK; delta contém UNKNOWN_TIMEOUT | F-03 é mapeamento sintético, não timeout real; o aceite novo deve exigir status/stage exatos. |
-| Primeiro comando real do README | ./axiom ... → Permission denied; índice Git 100644 | F-04 reproduzido. |
-| Lote MCP misto: SMT válido + fuzz sem propriedade | Top-level PROVED; ambos os nós aparecem em capsules; proofs[] contém dois scripts sem (assert) | Caso adversarial novo: o status agregado atual pode esconder a recusa de uma cápsula; o aceite precisa fixar precedência de falhas. |
+| Síntese sem holes com POST falso | `SYNTHESIZED_PROVED`, `{}` bindings, 0 rounds, `ALREADY_CONCRETE` | A varredura nova precisa cobrir `synth.py`. |
+| Timeout sintético injetado no adaptador MCP | Top-level `REJECTED/SMT_SPEC_CHECK`; delta contém `UNKNOWN_TIMEOUT` | F-03 é mapeamento sintético, não timeout real; o aceite novo deve exigir status/stage exatos. |
+| Primeiro comando real do README | `./axiom ...` → `Permission denied`; índice Git `100644` | F-04 reproduzido. |
+| Lote MCP misto: SMT válido + fuzz sem propriedade | Top-level `PROVED`; ambos os nós aparecem em `capsules`; `proofs[]` contém dois scripts sem `(assert)` | Caso adversarial novo: o status agregado atual pode esconder a recusa de uma cápsula; o aceite precisa fixar precedência de falhas. |
 
 Os probes foram ad-hoc. Nenhum teste de produção foi criado ou executado além dessas reproduções; não alterei o checkout nem criei commit.
 
@@ -47,18 +47,18 @@ Os probes foram ad-hoc. Nenhum teste de produção foi criado ou executado além
 | Achado | Fase/aceite atual | Julgamento |
 | --- | --- | --- |
 | F-01 — MCP/agregados colapsam tier | 26: status/tier/assurance/contadores por cápsula e agregados fechados | Parcial. As categorias homogêneas/mistas agora estão definidas, mas falta a regra de lote com cápsula recusada/inconclusiva e a semântica de runtime sem execução (V2-01/V2-03). |
-| F-02 — fuzz sem propriedade é aceito | Guard mínimo NO_OUTPUT_PROPERTY na 26; semântica e testes completos na 27 | Parcial; bloqueador V2-01. O guard está no texto da 26, mas a reauditoria externa da 26 não lista F-02. Também falta o caso de lote misto em que o MCP atual retorna PROVED. |
-| F-03 — timeout perde identidade | 26 exige UNKNOWN_TIMEOUT + SMT_TIMEOUT_FAIL_CLOSED, fora de sucesso | Coberto em intenção e escopo. Aceita sonda sintética, sem fingir validar solver real. Gate deve testar timeout junto de resultado válido para verificar agregação. |
-| F-04 — launcher sem permissão | 28 exige modo 100755 e primeiro comando do quickstart | Coberto e reproduzido. |
-| F-05 — recibo perde tipo/métrica | 28 fixa saída Decimal/Float64/Int64 e mede fuel/LATENCY | Coberto. |
-| F-06 — diagnóstico LSP sem span/código útil | 29 fixa códigos e aplica WorkspaceEdit, compara texto e reexecuta diagnóstico | Substancialmente coberto. Uma frase anterior na mesma linha ainda deixa os códigos com curingas; corrigir antes da Fase 29. |
+| F-02 — fuzz sem propriedade é aceito | Guard mínimo `NO_OUTPUT_PROPERTY` na 26; semântica e testes completos na 27 | Parcial; bloqueador V2-01. O guard está no texto da 26, mas a reauditoria externa da 26 não lista F-02. Também falta o caso de lote misto em que o MCP atual retorna `PROVED`. |
+| F-03 — timeout perde identidade | 26 exige `UNKNOWN_TIMEOUT` + `SMT_TIMEOUT_FAIL_CLOSED`, fora de sucesso | Coberto em intenção e escopo. Aceita sonda sintética, sem fingir validar solver real. Gate deve testar timeout junto de resultado válido para verificar agregação. |
+| F-04 — launcher sem permissão | 28 exige modo `100755` e primeiro comando do quickstart | Coberto e reproduzido. |
+| F-05 — recibo perde tipo/métrica | 28 fixa saída Decimal/Float64/Int64 e mede `fuel`/`LATENCY` | Coberto. |
+| F-06 — diagnóstico LSP sem span/código útil | 29 fixa códigos e aplica `WorkspaceEdit`, compara texto e reexecuta diagnóstico | Substancialmente coberto. Uma frase anterior na mesma linha ainda deixa os códigos com curingas; corrigir antes da Fase 29. |
 | F-07 — exemplos usam registradores numéricos | 28 lista os 11 arquivos e define allowlist vazia | Coberto. |
 | F-08 — mapa de versões ausente | 28 fixa local/rótulos/links do README | Coberto. A árvore gerada fica fora de exposição pública até regenerar, com dono e momento. |
-| F-09 — edição semântica ainda remonta texto | Backlog sem fase corretiva, relacionado à 31 AX-EDIT-ALGEBRA, sem data e condicionado a métricas | Aceitável como backlog explícito. Continua mapeado ao conjunto futuro 30–32; não está esquecido. |
-| N-01 — graph/runtime ganha OPEN_PROVED e commit | 26 fixa agregados graph e commit com assurances_present | Parcial. Homogêneos/mistos estão fechados; execução real e status runtime com zero checks ainda precisam de regra clara. |
-| N-02 — equivalência fuzz chama-se EQUIV_PROVED | 26 exige EQUIV_FUZZ_BOUNDED e amostras via API/MCP | Coberto. |
-| N-03 — Registry publica sem qualificar tier | 26 usa publish_status aditivo; legado PUBLISHED significa apenas publicação | Coberto para compatibilidade declarada. A aceitação ainda precisa fazer o status legado e o agregado de lote falho não reportarem sucesso de verificação. |
-| N-04 — LSP silencia tier fraco | 26 informa tier, assurance e properties_checked | Coberto em intenção. O texto precisa definir que status runtime é lícito quando properties_checked=0. |
+| F-09 — edição semântica ainda remonta texto | Backlog sem fase corretiva, relacionado à 31 `AX-EDIT-ALGEBRA`, sem data e condicionado a métricas | Aceitável como backlog explícito. Continua mapeado ao conjunto futuro 30–32; não está esquecido. |
+| N-01 — graph/runtime ganha OPEN_PROVED e commit | 26 fixa agregados graph e commit com `assurances_present` | Parcial. Homogêneos/mistos estão fechados; execução real e status runtime com zero checks ainda precisam de regra clara. |
+| N-02 — equivalência fuzz chama-se EQUIV_PROVED | 26 exige `EQUIV_FUZZ_BOUNDED` e amostras via API/MCP | Coberto. |
+| N-03 — Registry publica sem qualificar tier | 26 usa `publish_status` aditivo; legado `PUBLISHED` significa apenas publicação | Coberto para compatibilidade declarada. A aceitação ainda precisa fazer o status legado e o agregado de lote falho não reportarem sucesso de verificação. |
+| N-04 — LSP silencia tier fraco | 26 informa tier, assurance e `properties_checked` | Coberto em intenção. O texto precisa definir que status runtime é lícito quando `properties_checked=0`. |
 
 Nenhum F/N desapareceu. F-02 agora tem uma parte na 26 e a conclusão na 27, mas a tabela-resumo da §9 da Fase 26 ainda lista F-01, F-03 e N-01–N-04, sem F-02; explicitar ali “F-02 — guard mínimo, conclusão na 27” evita perder o dono do subescopo.
 
@@ -72,7 +72,7 @@ Além disso, o critério de agregação não diz o que fazer quando há resultad
 
 Correção mínima: acrescentar F-02 ao gate externo da 26, com os cinco caminhos e controles positivos; incluir um lote com SMT válido + fuzz sem propriedade e outro com SMT válido + `UNKNOWN_TIMEOUT`. Regra de lote: manter status por cápsula, mas qualquer item recusado/inconclusivo impede status agregado de sucesso e publicação da cápsula afetada; usar um status agregado explícito de erro/parcial. Incluir F-02 também na linha-resumo da fase 26.
 
-### V2-02 — proofs[] continua sem critério de validade do artefato SMT
+### V2-02 — `proofs[]` continua sem critério de validade do artefato SMT
 
 O item 10(i) diz que `proofs[]` conterá só obrigações efetivamente provadas e que o digest será conferível. Isso não exige que o `smt2` exportado represente a obrigação. O lote misto reproduzido contém um nó SMT com `obligations=3`, mas seu script exportado também só declara `x` e chama `check-sat`, sem `(assert)`; o digest apenas autentica esses bytes vazios. O critério pode passar se o array filtrar o registro fuzz e mantiver o registro SMT sem evidência reexecutável.
 

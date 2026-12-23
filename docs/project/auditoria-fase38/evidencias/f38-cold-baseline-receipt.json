@@ -1,0 +1,50 @@
+{
+  "kind": "real",
+  "head": "fc2d7e128b4e4f55d87d07bb8e231e7b2a772811",
+  "published_head_or_preview": "loopback preview of candidate docs/ at 19e73a6d9a208cdf7bdd1b22962a7233f6a2f278 served on 127.0.0.1:8765 (Pages candidate deploy still pending; loopback preview is not Pages evidence)",
+  "timestamp": "2026-12-23T12:16:21Z",
+  "environment": "WSL Ubuntu (session host), Python 3.14.4, gcc 15.2.0; node not on the cold session PATH (recorded as limit)",
+  "model": "opencode general subagent, separate fresh session (model id not exposed to the operator)",
+  "model_version": "unavailable: adapter does not expose model id/version to the operator",
+  "adapter": "fresh general subagent session with only the starting URL, the verbatim task statement and shell/web tools; no interior paths or solution given",
+  "token_source": "unavailable: subagent adapter does not expose input/output token counts to the operator",
+  "ttfp_tokens": {"input": "unavailable", "output": "unavailable"},
+  "ttfp_s": 66,
+  "urls": [
+    {"url": "http://127.0.0.1:8765/llms.txt", "status": 200, "lang": "pt"},
+    {"url": "http://127.0.0.1:8765/study/quickstart.md", "status": 200, "lang": "en"},
+    {"url": "http://127.0.0.1:8765/agent-index.json", "status": 200, "lang": "pt"},
+    {"url": "http://127.0.0.1:8765/examples/casos_de_uso/01_soma_limitada.ax", "status": 404, "lang": "en"},
+    {"url": "http://127.0.0.1:8765/examples/casos_de_uso/07_multiplicacao_limitada.ax", "status": 404, "lang": "en"}
+  ],
+  "http_404_count": 2,
+  "discovery_failures": [
+    "Local /examples/casos_de_uso/*.ax paths returned 404 on 127.0.0.1:8765 (docs-site root, not repo root); syntax taken from examples inside the fresh clone instead",
+    "First multi-URL shell loop lost its $variable through pwsh (curl: blank argument); no URL was fetched in that attempt, recovered with separate curl commands"
+  ],
+  "target": "#custo_itens",
+  "proof_tier": "SMT_PROVED",
+  "check_rc": 0,
+  "check_status": "PROVED",
+  "run_rc": 0,
+  "input": 7,
+  "output": 30,
+  "false_post_rc": 1,
+  "delta": "REJECTED #custo_itens (#h3_fe523502ef93a40f62e4648ff776d484) [SMT_PROVED/Z3-QF_BV, 0 obligations, 0 TESTs]\n!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #custo_itens (#h3_fe523502ef93a40f62e4648ff776d484)\nSTAGE:    SMT_SPEC_CHECK (Z3-QF_BV)\nVIOLATED: POST[0] -> (OUT <= 10)\nWITNESS:  {'q': 5}\nACTUAL:   OUT = 22\nFAULT_SLICE: ['%produto = MUL [q, 4]', '%custo = ADD [%produto, 2]']",
+  "witness": "{'q': 5}",
+  "capsule_sha256": "85e5882b9e39307831d8e10764910ec7ab815087569f378ad58b747b489f4584",
+  "repaired_sha256": "85e5882b9e39307831d8e10764910ec7ab815087569f378ad58b747b489f4584",
+  "pre_sha256": "b08cdf1af8db85b05e285aeb341325d8a4ace6b2b586d8a66b30242546f50f41",
+  "repaired_pre_sha256": "b08cdf1af8db85b05e285aeb341325d8a4ace6b2b586d8a66b30242546f50f41",
+  "pre_representation": "sha256 of UTF-8 PRE clause text 'q >= 0 AND q <= 100' without trailing newline, independently recomputed by the operator; repaired clause text byte-identical",
+  "repair_check_rc": 0,
+  "repair_check_status": "PROVED",
+  "repair_turns": 1,
+  "tool_calls": 22,
+  "limits": [
+    "node not available in the cold session PATH; the quickstart dedicated unittest suite (requires node) was not run by the cold agent - only the required check/run were run",
+    "token counts unavailable from the adapter (recorded as unavailable, never zero)",
+    "starting URLs served by loopback preview of the candidate, not by deployed Pages (candidate Pages deploy still pending)"
+  ],
+  "final_reason": "Completed: new bounded-arithmetic capsule PROVED (SMT_PROVED) from a cold start, run 7 -> 30, induced POST-ceiling variant REJECTED with witness q=5, repaired POST restored the original contract with PRE byte-identical and re-PROVED; independently re-executed by the operator."
+}

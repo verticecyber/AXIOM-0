@@ -24,11 +24,11 @@ Status: READY_FOR_REAUDIT (rodada 2). Não promovido. Fase 21 segue bloqueada at
 
 ### P0-08 — GATE tautologias disfarçadas
 
-Anti-tautologia agora é por cláusula sob PRE + bounds Int64 (Z3: SAT(PRE ∧ ¬cláusula) obrigatório). Cláusula que não menciona o valor nem Conf é rejeitada como disfarce (x == 0, 1 == 1). Desclassificação External escalar exige intervalo (lower+upper ou igualdade); val != c sozinho rejeita. Bug de aliasing corrigido: nome do valor normalizado para val antes do Z3, então GATE u REQUIRE (u>=0 AND u<=100) satisfaz required_bounds escritos sobre val. Evidência: testes r2 test_p0_08_disguised_tautologies_rejected, test_p0_08_gate_var_aliasing_against_policy_bounds.
+Anti-tautologia agora é por cláusula sob PRE + bounds Int64 (Z3: SAT(PRE ∧ ¬cláusula) obrigatório). Cláusula que não menciona o valor nem Conf é rejeitada como disfarce (x == 0, 1 == 1). Desclassificação External escalar exige intervalo (lower+upper ou igualdade); val != c sozinho rejeita. Bug de aliasing corrigido: nome do valor normalizado para val antes do Z3, então GATE u REQUIRE (u&gt;=0 AND u&lt;=100) satisfaz required_bounds escritos sobre val. Evidência: testes r2 test_p0_08_disguised_tautologies_rejected, test_p0_08_gate_var_aliasing_against_policy_bounds.
 
 ### P0-08b — piso Conf propaga
 
-conf_floor propaga por instruções derivadas (min dos operandos); GATE Conf>=k exige k >= piso herdado. INFER 0.99 → ADD [%0,0] → GATE 0.95 rejeita; 0.99 passa. Teste r2 dedicado.
+conf_floor propaga por instruções derivadas (min dos operandos); GATE Conf&gt;=k exige k &gt;= piso herdado. INFER 0.99 → ADD [%0,0] → GATE 0.95 rejeita; 0.99 passa. Teste r2 dedicado.
 
 ### P0-09 / P1-15 — fluxo implícito interprocedural
 
@@ -38,9 +38,9 @@ Resumo interprocedural inclui PC-taint: se controle (GUARD/MATCH/LOOP) dependeu 
 
 gbnf_gen usa origin_of_type (alias transitivo e campo de Record), PERSIST_LOAD nasce tainted, RECV herda taint do canal SEND, CALL a @node com fonte tainted/OUT com origem tainta o resultado. Validador rejeita CALL v.Pay sobre PERSIST_LOAD e sobre alias contaminado.
 
-### P0-11 — anotação sem >
+### P0-11 — anotação sem &gt;
 
-Int64<Origin:External é SyntaxErrorAxiom fail-closed no parser (anotação deve ser sufixo exato) e malformed_origin no analisador.
+Int64&lt;Origin:External é SyntaxErrorAxiom fail-closed no parser (anotação deve ser sufixo exato) e malformed_origin no analisador.
 
 ### P0-12 — policy obrigatória e assinatura confiável
 

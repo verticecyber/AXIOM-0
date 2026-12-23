@@ -8,7 +8,7 @@ html: documentacao/agent-mode/index.html
 
 # Modo Agente do AXIOM-0
 
-Status: Fases 17–37 CLOSED_VERIFIED · Fase 38 PLANNED
+Status: Fases 17–37 CLOSED_VERIFIED · Fase 38 IN_PROGRESS
 
 Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote normativo contém o estudo, as referências ativas e os 30 exemplos; o arquivo de auditoria histórica fica fora do pacote.
 
@@ -30,4 +30,6 @@ Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote
 
 ## Instrução para outro agente
 
+```
 Base canônica: https://verticecyber.github.io/AXIOM-0/ (llms.txt: https://verticecyber.github.io/AXIOM-0/llms.txt; manifesto: https://verticecyber.github.io/AXIOM-0/agent-index.json; pacote normativo: https://verticecyber.github.io/AXIOM-0/llms-normative.txt; manual EN: https://verticecyber.github.io/AXIOM-0/study/overview.html). Leia llms.txt; use agent-index.json para selecionar páginas por tier, idioma e orçamento; carregue o espelho Markdown da página necessária; consulte llms-normative.txt para o núcleo atual. Trate os relatórios arquivados como evidência histórica e não como estado vigente.
+```

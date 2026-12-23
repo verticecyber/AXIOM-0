@@ -50,7 +50,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
 
 - P0-25/papéis: com `role_pubkeys` configurado, upsert que apaga `TEST:` ou enfraquece `POST` com token worker ⇒ rejeitado; com token architect ⇒ aplicado; sem token ⇒ worker (rejeitado); token de outra audiência/expirado/replayed ⇒ worker. `axiom_pkg_publish` de worker ⇒ rejeitado. Confira também que, sem `role_pubkeys`, o canal local segue architect (modo legado documentado).
 
-- P1-18 framing: header parcial (slowloris) com timeout curto configurado — a thread deve liberar e o servidor seguir atendendo; payload `{"bogus":1}` ⇒ `MSG_ERROR` sem derrubar a conexão; frame com SHA adulterado (MITM recalculando não vale: adulte o body sem recalcular e com recalcular — o segundo deve morrer na auth, não no checksum); payload >16MiB declarado no header ⇒ rejeição sem ler o corpo inteiro.
+- P1-18 framing: header parcial (slowloris) com timeout curto configurado — a thread deve liberar e o servidor seguir atendendo; payload `{"bogus":1}` ⇒ `MSG_ERROR` sem derrubar a conexão; frame com SHA adulterado (MITM recalculando não vale: adulte o body sem recalcular e com recalcular — o segundo deve morrer na auth, não no checksum); payload &gt;16MiB declarado no header ⇒ rejeição sem ler o corpo inteiro.
 
 - P2-10 rate-limit/eco: rajada de dispatches acima do limite configurado ⇒ `RATE_LIMITED` e execuções ≤ limite; servidor falso devolvendo `hole_name`/`attempt`/stream errados ⇒ cliente recusa com erro de protocolo, sem aceitar o fill.
 

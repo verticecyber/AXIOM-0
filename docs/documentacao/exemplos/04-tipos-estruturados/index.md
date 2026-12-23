@@ -71,7 +71,7 @@ O que a prova garante. Fora do limite sai Rejected.ForaDoLimite pelo canal de re
 
 Pontos da linguagem: `Union`, `Enum`, `GUARD rejeição tipada`, `RET Approved(v)`.
 
-Experimente. Inspecione a POST: (OUT is Approved(v)) => ... — o contrato fala só do ramo aprovado, como deve ser.
+Experimente. Inspecione a POST: (OUT is Approved(v)) =&gt; ... — o contrato fala só do ramo aprovado, como deve ser.
 
 ## 19 — Fatura Decimal com imposto
 
@@ -97,7 +97,7 @@ Problema real. Aplicar 10% de imposto sobre subtotal monetário sem erro de pont
 
 Verificar: `axiom check examples/casos_de_uso/19_decimal_fatura.ax --json` → esperado `PROVED`.
 
-O que a prova garante. Aritmética Decimal<2> (escalada inteira no Z3) prova o total em [0, 110000.00] e o TEST confere centavos exatos.
+O que a prova garante. Aritmética Decimal&lt;2&gt; (escalada inteira no Z3) prova o total em [0, 110000.00] e o TEST confere centavos exatos.
 
 Pontos da linguagem: `Decimal<2>`, `DMUL/DADD`, `TEST monetário`.
 
@@ -127,7 +127,7 @@ Problema real. Aplicar 15% de desconto preservando centavos e nunca negativar o 
 
 Verificar: `axiom check examples/casos_de_uso/20_decimal_desconto.ax --json` → esperado `PROVED`.
 
-O que a prova garante. DSUB sobre valores provados mantém OUT em [0, 100000.00]; TEST [50.0] => 42.5 exato.
+O que a prova garante. DSUB sobre valores provados mantém OUT em [0, 100000.00]; TEST [50.0] =&gt; 42.5 exato.
 
 Pontos da linguagem: `Decimal<2>`, `DMUL+DSUB`.
 
@@ -156,7 +156,7 @@ Problema real. Extrair os 12 bits baixos de um cabeçalho de pacote (0x0FFF) de 
 
 Verificar: `axiom check examples/casos_de_uso/21_mascara_bits.ax --json` → esperado `PROVED`.
 
-O que a prova garante. BAND com 4095 prova OUT em [0,4095] para qualquer pacote da PRE; TEST [20736] => 256 confere o campo.
+O que a prova garante. BAND com 4095 prova OUT em [0,4095] para qualquer pacote da PRE; TEST [20736] =&gt; 256 confere o campo.
 
 Pontos da linguagem: `@systems`, `BAND`, `UInt32 Int64 bounds`.
 

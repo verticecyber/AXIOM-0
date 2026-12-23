@@ -1,12 +1,12 @@
 ---
-title: AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Wasm/GPU (AXIOM-0 v1.0.0)
+title: AX-V1-001: Phase 12 Completion & `v1.0.0` GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Wasm/GPU (AXIOM-0 v1.0.0)
 tier: archive
 lang: pt
 source: docs/project/03_Prototipos_e_Benchmarks/AX-V1-001_v1.0.0_Phase12_Report_Autonomous_MultiBackend.md
 html: documentacao/arquivo/03-prototipos-e-benchmarks/ax-v1-001-v1-0-0-phase12-report-autonomous-multibackend/index.html
 ---
 
-# AX-V1-001: Phase 12 Completion & v1.0.0 GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Wasm/GPU (AXIOM-0 v1.0.0)
+# AX-V1-001: Phase 12 Completion & `v1.0.0` GA Release Report — Autonomous Native Compiler & Multi-Backend CPU/Wasm/GPU (AXIOM-0 v1.0.0)
 
 Audit Metadata * Artifact ID: AX-V1-001 * Version: v1.0.0 (Phase 12 Complete — All 12/12 Roadmap Phases Completed) * Date: 2026-12-12 * Status: VALIDATED — 84/84 Automated Tests Passing in 88.951s (0 Warnings, 0 ASan/UBSan/LSan Errors, 100% English Audited) * Predecessors: `AX-GOV-001` (v2.7), `AX-PLAN-001` (v2.6), `AX-NET-001` (v0.11.0), `AX-ASYNC-001` (v0.10.0), `AX-NUM-001` (v0.9.0), `AX-FFI-001` (v0.8.0), `AX-DX-001` (v0.7.0), `AX-CORE-001` (v0.6.0), `AX-SEC-001` (v0.5.5) * Monorepo Archive: `AX-V1-001A_v1.0.0_AXIOM0_Monorepo.zip` (100 files, 284239 bytes) * Drive-as-Git Plaintext Snapshot: `AX-V1-001B_v1.0.0_Source_Snapshot_Plaintext.md` (1027865 bytes) * Validation Environment: Linux x86-64, Python 3.10.16, GCC 12.2.0 (`-std=c11 -O2/-O3 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -lm -pthread`), GNU Binutils `readelf`/`strip` 2.40
 
@@ -14,11 +14,11 @@ Audit Metadata * Artifact ID: AX-V1-001 * Version: v1.0.0 (Phase 12 Complete —
 
 | Component | Modules / Commands | Verified Behavior & Evidence |
 | --- | --- | --- |
-| Autonomous Zero-Toolchain Single Binary | native/axiom_native.c, axiom build-compiler | Pure C11 autonomous compiler (~50.4 KB stripped << 20 MB DoD, ~1.6 ms startup << 10 ms DoD) with zero Python, zero SciPy, and zero external GCC/AS/LD at runtime. Includes FIPS 180-4 SHA-256, LL(1) parser, verifier + TEST: gate, direct x86-64 ELF64 emitter, direct WebAssembly 1.0 encoder, WGSL/CUDA emitters, and L0 transcoder. Verified 0 errors under ASan/UBSan. |
-| Direct x86-64 ELF64 Machine-Code Backend | axiomc/codegen_x86_64.py, axiom build --target x86_64 | Compiles verified AXIOM-0 AST directly into raw x86-64 machine instructions wrapped in a ~1.1–1.3 KB static Linux ELF64 executable (PT_LOAD at 0x400000, verified by readelf -h), with freestanding _start, decimal/0x hex CLI parser, hardware overflow (jo), div0, shift-OOB, and r12 fuel traps (ERR(val=0, err=1013)). |
-| Multi-Backend GPU Compute Kernels (WGSL + CUDA) | axiomc/codegen_gpu.py, axiom emit-wgsl, axiom emit-cuda | Emits bounds-checked WebGPU Shading Language (.wgsl, @compute @workgroup_size(64)) and NVIDIA CUDA C++ (.cu, extern "C" __global__ void) compute kernels with per-thread fuel-loop traps and div-by-zero guards (simulated and verified via host GCC C11 harness: 15,0\|55,0\|0,1013). |
-| 4-Way Silicon Parity | examples/autonomous_v1/run_phase12_showcase.py, tests/test_phase12_autonomous_v1_suite.py | Bit-for-bit identical outcomes across Autonomous axiom-native ELF64 === codegen_x86_64 ELF64 === Zero-GC C11 === WebAssembly 1.0 on @systems (20), @finance (11500), and fuel-bounded LOOP (55, trap 1013). |
-| Unified CLI & Persistent MCP (14 Tools) | axiomc/cli.py, axiomc/mcp_server.py | Adds --target x86_64\|wgsl\|cuda, emit-wgsl, emit-cuda, build-compiler, plus axiom_build_x86_64 and axiom_emit_gpu in axiom mcp (14 tools total). |
+| Autonomous Zero-Toolchain Single Binary | `native/axiom_native.c`, `axiom build-compiler` | Pure C11 autonomous compiler (`~50.4 KB` stripped `<< 20 MB` DoD, `~1.6 ms` startup `<< 10 ms` DoD) with zero Python, zero SciPy, and zero external GCC/AS/LD at runtime. Includes FIPS 180-4 SHA-256, LL(1) parser, verifier + `TEST:` gate, direct `x86-64` ELF64 emitter, direct WebAssembly 1.0 encoder, WGSL/CUDA emitters, and L0 transcoder. Verified 0 errors under `ASan`/`UBSan`. |
+| Direct `x86-64` ELF64 Machine-Code Backend | `axiomc/codegen_x86_64.py`, `axiom build --target x86_64` | Compiles verified AXIOM-0 AST directly into raw `x86-64` machine instructions wrapped in a `~1.1–1.3 KB` static Linux ELF64 executable (`PT_LOAD` at `0x400000`, verified by `readelf -h`), with freestanding `_start`, decimal/`0x` hex CLI parser, hardware overflow (`jo`), div0, shift-OOB, and `r12` fuel traps (`ERR(val=0, err=1013)`). |
+| Multi-Backend GPU Compute Kernels (WGSL + CUDA) | `axiomc/codegen_gpu.py`, `axiom emit-wgsl`, `axiom emit-cuda` | Emits bounds-checked WebGPU Shading Language (`.wgsl`, `@compute @workgroup_size(64)`) and NVIDIA CUDA C++ (`.cu`, `extern "C" __global__ void`) compute kernels with per-thread fuel-loop traps and div-by-zero guards (simulated and verified via host GCC C11 harness: `15,0|55,0|0,1013`). |
+| 4-Way Silicon Parity | `examples/autonomous_v1/run_phase12_showcase.py`, `tests/test_phase12_autonomous_v1_suite.py` | Bit-for-bit identical outcomes across Autonomous `axiom-native` ELF64 === `codegen_x86_64` ELF64 === Zero-GC C11 === WebAssembly 1.0 on `@systems` (`20`), `@finance` (`11500`), and fuel-bounded `LOOP` (`55`, trap `1013`). |
+| Unified CLI & Persistent MCP (14 Tools) | `axiomc/cli.py`, `axiomc/mcp_server.py` | Adds `--target x86_64|wgsl|cuda`, `emit-wgsl`, `emit-cuda`, `build-compiler`, plus `axiom_build_x86_64` and `axiom_emit_gpu` in `axiom mcp` (14 tools total). |
 
 ## 2. Phase 12 Showcase Output (Autonomous Binary & 4-Way Multi-Backend Parity)
 
@@ -325,7 +325,7 @@ Ran 84 tests in 88.951s
 OK
 ```
 
-## 4. Complete v1.0.0 GA Monorepo Inventory (100 Files, 100% English)
+## 4. Complete `v1.0.0` GA Monorepo Inventory (100 Files, 100% English)
 
 - `.github/workflows/ci.yml`
 

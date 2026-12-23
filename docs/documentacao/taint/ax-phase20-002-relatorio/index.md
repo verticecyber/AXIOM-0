@@ -38,7 +38,7 @@ Resumo interprocedural inclui PC-taint: se controle (GUARD/MATCH/LOOP) dependeu 
 
 `gbnf_gen` usa `origin_of_type` (alias transitivo e campo de Record), `PERSIST_LOAD` nasce tainted, `RECV` herda taint do canal `SEND`, CALL a @node com fonte tainted/OUT com origem tainta o resultado. Validador rejeita `CALL v.Pay` sobre PERSIST_LOAD e sobre alias contaminado.
 
-### P0-11 — anotação sem >
+### P0-11 — anotação sem `>`
 
 `Int64<Origin:External` é `SyntaxErrorAxiom` fail-closed no parser (anotação deve ser sufixo exato) e `malformed_origin` no analisador.
 

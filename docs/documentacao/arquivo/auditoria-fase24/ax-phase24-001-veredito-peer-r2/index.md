@@ -30,13 +30,13 @@ PoCs próprios executados (workspace fresco, tokens novos por caso — replay gu
 
 | Caso | Resultado |
 | --- | --- |
-| Worker autoemitido iss=did:work caps=["architect"] → upsert | REJECTED |
-| Worker autoemitido → axiom_pkg_publish | REJECTED |
+| Worker autoemitido `iss=did:work caps=["architect"]` → upsert | REJECTED |
+| Worker autoemitido → `axiom_pkg_publish` | REJECTED |
 | Architect legítimo (iss ∈ architect_dids + cap) → upsert | APPLIED_PROVED |
 | Architect legítimo → publish | PUBLISHED |
-| architect_dids vazio → architect upsert/publish | REJECTED / REJECTED |
-| architect_dids=None com pubkeys → architect upsert/publish | REJECTED / REJECTED |
-| Emissor não configurado (did:mallory) upsert/publish | REJECTED / REJECTED |
+| `architect_dids` vazio → architect upsert/publish | REJECTED / REJECTED |
+| `architect_dids=None` com pubkeys → architect upsert/publish | REJECTED / REJECTED |
+| Emissor não configurado (`did:mallory`) upsert/publish | REJECTED / REJECTED |
 
 Variantes próprias fora do roteiro, todas REJECTED no upsert: `iss=did:arch` sem cap; cap com caixa errada (`Architect`); DID parecido `did:arch2`; caixa `DID:ARCH`; espaço final `did:arch`; token architect expirado; audiência errada; worker `caps=[]`; sem token; token lixo.
 

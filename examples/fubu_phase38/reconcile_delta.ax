@@ -1,0 +1,12 @@
+!AXIOM v0.1 @core
+@node #reconcile_delta
+  IN: [expected: Int64, observed: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: expected >= 0 AND expected <= 1000000 AND observed >= 0 AND observed <= 1000000
+    POST: OUT == observed - expected AND OUT >= -1000000 AND OUT <= 1000000
+  BODY:
+    %delta = SUB [observed, expected]
+    RET %delta

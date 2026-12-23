@@ -34,7 +34,7 @@ Correção: join como no `CALL` — origem unida (Model+External), `conf_floor` 
 
 `_tool_scoped_gbnf` repassa `policy=self.policy`; `generate_scoped_gbnf` falha fechado sem policy em programa `@cap`/`GATE` (mesma fronteira de `validate_line_against_scoped_gbnf`), o CLI `grammar --scoped` aceita `--policy` e `net_swarm` repassa a policy do operador. Callers de teste/eval migrados para policy explícita do operador, asserções intactas.
 
-### 4. Default de max_declassify_width: 1e9 → 1_000_000
+### 4. Default de `max_declassify_width`: 1e9 → 1_000_000
 
 Decisão: apertar o default para `1_000_000` em vez de exigir definição explícita (que quebraria toda policy existente sem o campo). Impacto: GATEs com intervalo mais largo que 1e6 sob policy não configurada agora rejeitam; operador pode alargar explicitamente na policy assinada. Três exemplos `.ax` que usavam `val <= 1000000000` foram ajustados para `1000000`. Teste de fronteira cobre 1_000_000 aceito / 1_000_001 rejeitado, escalar e Record, e o alargamento explícito.
 

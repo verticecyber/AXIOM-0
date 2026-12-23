@@ -1,12 +1,12 @@
 ---
-title: Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
+title: Algebraic Arena ABI, Higher-Order Collections & Structured I/O (`v1.1.0`)
 tier: reference
 lang: pt
 source: docs/algebraic-data-and-structured-io.md
 html: documentacao/linguagem/algebraic-data-and-structured-io/index.html
 ---
 
-# Algebraic Arena ABI, Higher-Order Collections & Structured I/O (v1.1.0)
+# Algebraic Arena ABI, Higher-Order Collections & Structured I/O (`v1.1.0`)
 
 AXIOM-0 `v1.1.0` closes Phase 13 (Gaps 17 & 18 — `AX-DATA`, governed by `AX-ADR-001`):
 

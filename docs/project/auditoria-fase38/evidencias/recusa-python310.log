@@ -1,0 +1,37 @@
++ /home/operator/.local/bin/uv python install --no-bin --install-dir /tmp/ax-f38-py310-kjamo1ux/pythons 3.10
+Downloading cpython-3.10.19-linux-x86_64-gnu (download) (28.5MiB)
+ Downloaded cpython-3.10.19-linux-x86_64-gnu (download)
+Installed Python 3.10.19 in 1.92s
+ + cpython-3.10.19-linux-x86_64-gnu
+
+rc= 0
++ /tmp/ax-f38-py310-kjamo1ux/pythons/cpython-3.10.19-linux-x86_64-gnu/bin/python3.10 --version
+Python 3.10.19
+
+rc= 0
++ /tmp/ax-f38-py310-kjamo1ux/pythons/cpython-3.10.19-linux-x86_64-gnu/bin/python3.10 -m venv /tmp/ax-f38-py310-kjamo1ux/venv
+
+rc= 0
++ /home/operator/work/ax-f38-venv-3.11.14/bin/python -m pip wheel --no-deps --no-build-isolation --wheel-dir /tmp/ax-f38-py310-kjamo1ux/wheels .
+Processing /home/operator/work/AXIOM-0-f38
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: axiom0
+  Building wheel for axiom0 (pyproject.toml): started
+  Building wheel for axiom0 (pyproject.toml): finished with status 'done'
+  Created wheel for axiom0: filename=axiom0-0.9.0a0-py3-none-any.whl size=361091 sha256=665979197cdf3b6fec7a5a5391da28a17181d46d008fe109735dc0a3a331f00f
+  Stored in directory: /home/operator/.cache/pip/wheels/94/1f/df/5290969e46b477445b9b6dafe22545f1c8fae55f8d2afeeeae
+Successfully built axiom0
+
+[notice] A new release of pip is available: 24.0 -> 26.3.1
+[notice] To update, run: /home/operator/work/ax-f38-venv-3.11.14/bin/python -m pip install --upgrade pip
+
+rc= 0
+wheel_sha256= 665979197cdf3b6fec7a5a5391da28a17181d46d008fe109735dc0a3a331f00f
+Requires-Python: >=3.11
++ /tmp/ax-f38-py310-kjamo1ux/venv/bin/python -m pip install --no-index --no-deps /tmp/ax-f38-py310-kjamo1ux/wheels/axiom0-0.9.0a0-py3-none-any.whl
+Processing /tmp/ax-f38-py310-kjamo1ux/wheels/axiom0-0.9.0a0-py3-none-any.whl
+ERROR: Package 'axiom0' requires a different Python: 3.10.19 not in '>=3.11'
+
+rc= 1
+PASS: Python 3.10 rejected by Requires-Python
