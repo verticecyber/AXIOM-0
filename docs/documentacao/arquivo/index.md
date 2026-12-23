@@ -10,7 +10,7 @@ html: documentacao/arquivo/index.html
 
 Todos os documentos e artefatos de documentação do repositório, indexados por fonte, com o selo de cada página. Use a busca do topo para texto completo (patches e logs brutos ficam fora do índice de busca, mas estão listados e acessíveis aqui).
 
-Status atual: Fases 17–37 CLOSED_VERIFIED · Fase 38 IN_PROGRESS (ledger completo: Status e remediação)
+Status atual: Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
@@ -222,6 +222,7 @@ Status atual: Fases 17–37 CLOSED_VERIFIED · Fase 38 IN_PROGRESS (ledger compl
 | Veredito peer R1 — refinamento FUBU do site | evidência | `docs/project/auditoria-fase37/AX-PHASE37-006_VEREDITO_PEER_REFINO_FUBU_R1.md` |
 | F38 — abertura | evidência | `docs/project/auditoria-fase38/AX-PHASE38-000_ABERTURA.md` |
 | F38 — relatório de execução | evidência | `docs/project/auditoria-fase38/AX-PHASE38-001_RELATORIO.md` |
+| AX-PHASE38-002 — Veredito peer F38 R5 | evidência | `docs/project/auditoria-fase38/AX-PHASE38-002_VEREDITO_PEER_R5.md` |
 | F38 — contrato da sonda fria v1 | evidência | `docs/project/auditoria-fase38/F38_COLD_PROBE_V1.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |

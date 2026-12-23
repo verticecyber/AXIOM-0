@@ -16,7 +16,7 @@
         <link rel="prev" href="../ax-phase38-000-abertura/">
       
       
-        <link rel="next" href="../f38-cold-probe-v1/">
+        <link rel="next" href="../ax-phase38-002-veredito-peer-r5/">
       
       
         
@@ -3373,6 +3373,8 @@
       
         
           
+        
+      
         
       
         
@@ -7787,10 +7789,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#fechamento-2026-12-23-bf38-peer-01-e-promocao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fechamento (2026-12-23) — BF38-PEER-01 e promoção
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase38-002-veredito-peer-r5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE38-002 — Veredito peer F38 R5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -8287,6 +8328,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#fechamento-2026-12-23-bf38-peer-01-e-promocao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fechamento (2026-12-23) — BF38-PEER-01 e promoção
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8313,10 +8365,10 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–37 CLOSED_VERIFIED · Fase 38 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase38/AX-PHASE38-001_RELATORIO.md" rel="noopener">Fonte: <code>…/AX-PHASE38-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase38/AX-PHASE38-001_RELATORIO.md" rel="noopener">Fonte: <code>…/AX-PHASE38-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
 
 <h1 id="f38-relatorio-de-execucao">F38 — relatório de execução<a class="headerlink" href="#f38-relatorio-de-execucao" title="Permanent link">&para;</a></h1>
-<p>Estado do candidato: <strong>IN_PROGRESS</strong>. Os gates locais listados abaixo foram executados; sonda fria real e execução remota de CI foram observadas no adendo abaixo (run 1 com falhas de ambiente corrigidas no workflow); Pages do candidato permanece pendente de decisão de publicação de Juan. Não declarar READY_FOR_REAUDIT ou CLOSED_VERIFIED enquanto houver gate obrigatório pendente.</p>
+<p>Estado do candidato: <strong>CLOSED_VERIFIED</strong> nesta publicação (peer R4/R5 sobre o candidato <code>c15ddfd0</code>, publicado byte-idêntico como <code>5b2c4083</code> na main). Sonda fria real, CI remoto verde (run 51333307421) e Pages do candidato (10/10, hashes iguais) foram observados antes da promoção; BF38-PEER-01 corrigido regenerando sobre a história vigente. Não declarar READY_FOR_REAUDIT ou CLOSED_VERIFIED enquanto houver gate obrigatório pendente.</p>
 <h2 id="origem-e-ambiente">Origem e ambiente<a class="headerlink" href="#origem-e-ambiente" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Base: 07f1678db645e735ce64627db84162d0efb3bc7e. Worktree f38/exec retomado em ac92f8f90593eabf3a83ed54a5427a3b3fd8e0c6, seguido pelo commit parcial 7d79c783f4d7aecf78780bb96c8e7d13d4cad4fd e pelas alterações da execução atual. A autorização consta em AX-PHASE38-000_ABERTURA.md. O Terra 6.1 interrompeu por limite de uso, conforme o prompt de retomada.</li>
@@ -8385,9 +8437,9 @@
 <p>O Pages da base 07f1678 foi relatado com 10/10 GET 200 e bytes iguais à base, em sondagem anterior. Isso não comprova o Pages nem uma prévia HTTP do candidato. Workflow local e smoke não comprovam um runner GitHub.</p>
 <h2 id="pendencias-externas-e-fronteira">Pendências externas e fronteira<a class="headerlink" href="#pendencias-externas-e-fronteira" title="Permanent link">&para;</a></h2>
 <ul>
-<li>G38-BASELINE: Juan deve disponibilizar uma sessão nova autorizada, sem conhecimento prévio da implementação, ou um recibo comprovável com logs brutos. A tarefa é 4 × quantidade + 2, com rejeição da POST falsa e reparo sem alterar a PRE. Tokens indisponíveis devem ter causa; fixture não substitui sessão real.</li>
-<li>G38-CI: publicação da branch/workflow autorizada e leitura de uma execução GitHub vinculada ao SHA candidato.</li>
-<li>G38-SITE: publicação ou prévia autorizada e readback das rotas e bytes do candidato. A publicação e promoção permanecem decisões de Juan.</li>
+<li>G38-BASELINE: <strong>observado</strong> — sessão fria real separada (adendo abaixo): cápsula PROVED/SMT_PROVED em 66s, run 7→30, variante de POST rejeitada com testemunha q=5 e reparo com PRE idêntica; recibo real validado.</li>
+<li>G38-CI: <strong>observado</strong> — workflow executado no remoto sobre o candidato (runs 51329850854 e 51331771387 com falhas de ambiente registradas e corrigidas; run 51333307421 success nos três jobs).</li>
+<li>G38-SITE: <strong>observado</strong> — candidato publicado na main por decisão de Juan (squash <code>5b2c4083</code>, árvore idêntica a <code>c15ddfd0</code>) e Pages do candidato verificado 10/10 HTTP 200 com SHA-256 iguais aos de <code>docs/</code> na main.</li>
 </ul>
 <p>O ledger local registra F17–37 CLOSED_VERIFIED e F38 IN_PROGRESS; F39–44 permanecem PLANNED. Cortes pré-aprovados: social preview, topics, Discussions, rótulos administrativos, polimento visual e métricas extras não necessárias aos gates. Permanece o teto de três rodadas corretivas; testes e correções locais não representam parecer de revisão. A sessão de revisão independente e a promoção não foram executadas.</p>
 <h2 id="adendo-executivo-2026-12-23-evidencias-externas-observadas">Adendo executivo (2026-12-23) — evidências externas observadas<a class="headerlink" href="#adendo-executivo-2026-12-23-evidencias-externas-observadas" title="Permanent link">&para;</a></h2>
@@ -8397,6 +8449,8 @@
 <h3 id="github-actions-remoto-g38-ci-pr-1-run-51329850854-sobre-19e73a6d">GitHub Actions remoto (G38-CI) — PR #1, run 51329850854 sobre 19e73a6d<a class="headerlink" href="#github-actions-remoto-g38-ci-pr-1-run-51329850854-sobre-19e73a6d" title="Permanent link">&para;</a></h3>
 <p>PR verticecyber/AXIOM-0#1 (f38/exec → main, aberto apenas para disparar o workflow; sem merge). Run 51329850854: smoke (3.11) success, smoke (3.12) success, full (3.12) failure — 510 testes, 4 falhas: (1) test_reference_baselines_actually_executed (rust_reference_executed False no runner para H01_affine_scale); (2) test_generated_docs_match_builder_output e (3) test_builder_twice_leaves_tree_clean (drift somente em sitemap.xml); (4) test_quickstart_pins_commit_venv_and_executed_primer_mcp (ancestralidade do pin). Causas: checkout raso padrão do actions/checkout omitia o histórico que deriva datas do sitemap e a ancestralidade do pin (2–4); rustc do runner presente mas falhando no probe de compilação/execução do baseline (1). Correção versionada neste candidato: checkout com fetch-depth: 0 nos dois jobs e passo no job full que sonda rustc com um programa mínimo e, se falhar, instala rustc via apt antes do full. A reexecução remota sobre o novo HEAD é a prova exigida; o run 1 permanece registrado como falha observada (não apagada). Pages do candidato continua pendente: exige merge/publicação, decisão de Juan.</p>
 <p>Run 2 (51331771387, sobre d7b1a4f4): smoke 3.11/3.12 success; full com 510 testes e 1 falha (test_reference_baselines_actually_executed). O histórico completo resolveu sitemap/pin (3 falhas do run 1 sumiram) e o probe confirmou rustc 1.100.1 funcional no runner. A falha restante expôs bug latente em evals/heldout_eval.py::_rs_ref: gerava println!("v0 * 3 + 7") (literal), não o valor — invisível onde rustc está ausente (ok=None) e reprovado onde rustc existe. Correção mínima: println!("{}", expr). Verificação remota na reexecução seguinte; localmente o fonte gerado foi conferido e a suíte F25 passa pelo caminho unavailable sem rustc local.</p>
+<h2 id="fechamento-2026-12-23-bf38-peer-01-e-promocao">Fechamento (2026-12-23) — BF38-PEER-01 e promoção<a class="headerlink" href="#fechamento-2026-12-23-bf38-peer-01-e-promocao" title="Permanent link">&para;</a></h2>
+<p>O peer R5 reprovou o fechamento sobre <code>5b2c4083</code> por um único bloqueador, BF38-PEER-01: o gate do builder falhava na main publicada porque o squash merge colapsou o histórico do candidato num commit de 2026-12-23, derivando duas datas <code>lastmod</code> do sitemap (2026-12-22 → 2026-12-23) e quebrando a reprodutibilidade byte-idêntica a partir da história da main (o mesmo teste passava no candidato <code>c15ddfd0</code>). Correção mínima aplicada nesta promoção: o site foi regenerado sobre a main atual (<code>5b2c4083</code>), este relatório foi atualizado com os desfechos finais e o estado da F38 foi promovido nas superfícies travadas. Run remoto final sobre o candidato: 51333307421 success (smoke 3.11, smoke 3.12, full 3.12). Merge de publicação: PR #1 squash <code>5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060</code>, árvore idêntica a <code>c15ddfd0</code> (diff = 0 linhas). Pages do candidato: 10/10 rotas anunciadas HTTP 200 com hashes iguais aos arquivos de <code>docs/</code> na main. Nenhuma evidência foi refeita além da regeneração; nenhuma pendência foi promovida.</p>
 
 
 
@@ -8449,13 +8503,13 @@
         
         
           
-          <a href="../f38-cold-probe-v1/" class="md-footer__link md-footer__link--next" aria-label="Próximo: F38 — contrato da sonda fria v1">
+          <a href="../ax-phase38-002-veredito-peer-r5/" class="md-footer__link md-footer__link--next" aria-label="Próximo: AX-PHASE38-002 — Veredito peer F38 R5">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                F38 — contrato da sonda fria v1
+                AX-PHASE38-002 — Veredito peer F38 R5
               </div>
             </div>
             <div class="md-footer__button md-icon">

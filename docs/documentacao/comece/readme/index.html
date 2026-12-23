@@ -3856,6 +3856,8 @@
       
         
       
+        
+      
     
     
     
@@ -7837,6 +7839,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase38/ax-phase38-002-veredito-peer-r5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE38-002 — Veredito peer F38 R5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-fase38/f38-cold-probe-v1/" class="md-nav__link">
         
   
@@ -8383,7 +8413,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–37 CLOSED_VERIFIED · Fase 38 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/README.md" rel="noopener">Fonte: <code>README.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/README.md" rel="noopener">Fonte: <code>README.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <p align="center">
   <img src="../../assets/banner.svg" alt="AXIOM-0 — AI-Native Programming Language. Bit-Precise Formal Verification." width="100%">
@@ -8594,7 +8624,12 @@ have verified.</p>
 <tr>
 <td style="text-align: left;">37 · AX-AGENT-MODE</td>
 <td style="text-align: left;">Agent-first documentation surfaces and clean Markdown mirrors</td>
-<td style="text-align: left;">✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD <code>59123bd4b9cef034b3802cd131a22e59484b53bf</code> (corrective round on <code>6d6278c7</code>; R1 blockers BF37-PEER-01/02 closed: idempotent study injection with exactly one alternate/CSS/nav/script per page, sitemap regenerated on the published base). Agent reading mode in four generated layers — compact <code>llms.txt</code> routing, structured <code>agent-index.json</code> manifest (275 documents with tier/lang/hash/budget metadata), clean per-page Markdown mirrors discovered via <code>&lt;link rel="alternate"&gt;</code>, and the normative-only <code>llms-normative.txt</code> bundle — plus progressive-copy UI controls on the landing, study and documentation surfaces. Zero new dependencies. R2 re-executed suites 177 OK and make test 490 + 357 OK on <code>59123bd4</code>. Declared limits: GitHub Pages deploy not verified (generated tree byte-verified); OS clipboard and assistive technologies out of reach, as declared. See docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md. At that verdict Phase 38 remained PLANNED.</td>
+<td style="text-align: left;">✅ CLOSED_VERIFIED — independent peer re-audit R2 passed on published HEAD <code>59123bd4b9cef034b3802cd131a22e59484b53bf</code> (corrective round on <code>6d6278c7</code>; R1 blockers BF37-PEER-01/02 closed: idempotent study injection with exactly one alternate/CSS/nav/script per page, sitemap regenerated on the published base). Agent reading mode in four generated layers — compact <code>llms.txt</code> routing, structured <code>agent-index.json</code> manifest (275 documents with tier/lang/hash/budget metadata), clean per-page Markdown mirrors discovered via <code>&lt;link rel="alternate"&gt;</code>, and the normative-only <code>llms-normative.txt</code> bundle — plus progressive-copy UI controls on the landing, study and documentation surfaces. Zero new dependencies. R2 re-executed suites 177 OK and make test 490 + 357 OK on <code>59123bd4</code>. Declared limits: GitHub Pages deploy not verified (generated tree byte-verified); OS clipboard and assistive technologies out of reach, as declared. See docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md. At that verdict Phase 38 remained PLANNED; it closed as CLOSED_VERIFIED in this publication (next row).</td>
+</tr>
+<tr>
+<td style="text-align: left;">38 · AX-ADOPTION</td>
+<td style="text-align: left;">Reproducible adoption track: pinned install on CPython 3.11/3.12, PR CI, agent documentation track, two pure pilots</td>
+<td style="text-align: left;">✅ CLOSED_VERIFIED — independent peer re-audits R4/R5 passed on candidate <code>c15ddfd094547e6be5f9235e6741a464cbc628fc</code> published byte-identical on main as <code>5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060</code> (verdict archived in <code>docs/project/auditoria-fase38/AX-PHASE38-002_VEREDITO_PEER_R5.md</code>). Remote CI run 51333307421 green (smoke 3.11/3.12 + full 3.12); cold-agent baseline real and validated (TTFP 66s, POST-repair with PRE identical, tokens unavailable with cause); candidate Pages verified 10/10 HTTP 200 with matching hashes. BF38-PEER-01 (post-squash sitemap drift) corrected in this promotion by regenerating over current main history. Nothing was promoted with pendings — cold-agent, remote-CI and candidate-Pages evidence were all observed before this promotion. Phase 39 remains PLANNED.</td>
 </tr>
 </tbody>
 </table>
@@ -8757,8 +8792,8 @@ were reproduced, fixed and peer-re-validated on <code>8382273</code>/<code>cf260
 (see <code>docs/project/auditoria-pos-ciclo/</code>). Corrective Phases 26–29
 (tier fidelity, fuzz property, first contact, diagnostics) are
 planned and amended in <code>946eee5</code>/<code>ccced89</code>/<code>9b09cc2</code>; Phase 26 opened
-2026-12-15 after owner approval; Phases 26–37 are now
-<code>CLOSED_VERIFIED</code>; Phase 38 is <code>IN_PROGRESS</code>.
+2026-12-15 after owner approval; Phases 26–38 are now
+<code>CLOSED_VERIFIED</code>; Phase 39 is <code>PLANNED</code>.
 Declared caveats from the verdict: one operational latency
 failure in <code>test_phase3_suite.test_03</code> on WSL <code>/mnt/c</code> (5.78ms against
 a 5.0ms ceiling, declared as-is), Drive zip/patch
