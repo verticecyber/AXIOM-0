@@ -1,11 +1,10 @@
-# F40 — relatório de execução (AX-WORKSPACE), rodada R1
+# F40 — relatório de execução (AX-WORKSPACE)
 
-**Estado ao entregar: `IN_PROGRESS`** — candidato local em `f40/exec` sobre
-`a6ad8d329bb0dd6571c0173514b060b0bba41348` (rodada inicial) + commits locais de
-correção R1, com **G40-CONTEXTO-LIVE pendente** por depender de sessão fria real
-autorizada (§6). O executor não declara `READY_FOR_REAUDIT` com esse gate aberto;
-nenhum status é promovido por este relatório. Rodadas corretivas submetidas a
-revisão: **1** (esta R1 corrige os bloqueadores BF40-01…05 do parecer sobre `a6ad8d32`).
+**Estado ao entregar: `IN_PROGRESS`.** As rodadas R1–R5 estão
+registradas abaixo. O candidato R5 está em `f40/exec` com gates locais
+registrados. G40-CONTEXTO-LIVE permanece pendente da disponibilidade
+de uma sessão fria real autorizada. A promoção exige a evidência do
+gate e o parecer independente previstos no plano.
 
 ## 1. Revisão e ambiente
 
@@ -320,6 +319,77 @@ revisão: **1** (esta R1 corrige os bloqueadores BF40-01…05 do parecer sobre `
   pacote entregue, sucesso independente e reparo positivo após mover
   o pacote.
 
+### Rodada R5 (BF40-R5-01 e BF40-R5-02, sobre `c72766da`)
+
+- **Integridade antes da ativação.** Um artefato local de edição é
+  admitido com todos os componentes esperados, staging e readback. Se
+  o retry encontra fonte ou binário ausente ou divergente, recusa e
+  preserva a geração ativa. Antes de preparar o registro de geração,
+  o apply valida o snapshot pelos bytes persistidos usados por
+  graph/context. Os testes fizeram graph/context de outro processo
+  sobre o candidato completo e verificaram a preservação dos bytes
+  do ativo diante das recusas.
+- **Durabilidade de diretórios e retry.** Arquivos com caminhos
+  aninhados têm seus pais sincronizados do mais profundo à raiz do
+  artefato, na instalação e na reutilização. O teste com
+  `lib/core/inc5.ax` injetou falha no sync do diretório interno,
+  confirmou ausência de artefato final e ponteiro intacto, e registrou
+  a ordem de sync antes do rename na publicação e no retry. Locks,
+  snapshots e registros de geração já visíveis também confirmam o
+  sync. O teste de histórico injetou falha duas vezes antes de
+  confirmar sync de histórico → rename → sync do ponteiro.
+
+**Evidência local R5 sobre `dc2200efb1fc992c49f4fa929a41a8bd4dac8aa0`.** CPython 3.12.12,
+Z3 4.13.4, Node 22.20.0, gcc 15. `make test` registrou **563 +
+430 OK**. `scripts/check_phase40.sh` registrou **35 OK**
+e fluxo canônico verde. Na primeira descoberta passaram Registry/F11
+(8), Grafo/F15 (8), F26 (40), F31
+(14), F36 (9), F37 (23) e F39 (18).
+Replay F39 **6/6**, SHA-256 `dfd5efaa8979621945d71ab0e074f6bda18abe71f7ac6ccf73d20808695b13d5`. Os logs, medições locais e
+a matriz de mutações estão no diretório local de evidências `/home/juan/work/AXIOM-0-f40-r5-execution`.
+
+A matriz anterior e os três controles novos detectaram **23/23** em
+checkout descartável. Cada mutação teve rc 1 e restauração conferida
+por SHA-256. M21 cobre reuso de artefato incompleto, M22 cobre o retry
+sem sync de histórico e M23 cobre a ausência de sync nos pais aninhados.
+
+| Mutação | Detector | rc | SHA-256 do log (prefixo) |
+|---|---|---:|---|
+| M01 | `test_transitive_lock_roundtrip` | 1 | `1a901548d813` |
+| M02 | `test_identity_tamper_and_policy_mismatch` | 1 | `5854b6b3dca7` |
+| M03 | `test_compose_receipts_and_call_pre_gate` | 1 | `81c6f95a3fc5` |
+| M04 | `test_upgrade_flow_and_boundary_negatives` | 1 | `fdd1abfc1755` |
+| M05 | `test_upgrade_flow_and_boundary_negatives` | 1 | `b832523037a6` |
+| M06 | `test_edit_flow_cone_apply_rollback` | 1 | `7ca320dcd8f2` |
+| M07 | `test_edit_flow_cone_apply_rollback` | 1 | `b2c0eee387d8` |
+| M08 | `test_edit_negatives_cone_auth_persistence_writers` | 1 | `b6b0ce7355a6` |
+| M09 | `test_upgrade_flow_and_boundary_negatives` | 1 | `8f30157fb567` |
+| M10 | `test_snapshot_evidence_completeness` | 1 | `7f92a9f27a8c` |
+| M11 | `test_rollback_requires_accepted_history` | 1 | `b6642af8cc72` |
+| M12 | `test_worker_external_deadline` | 1 | `9ee29de70772` |
+| M13 | `test_context100_cone_and_defect_patch` | 1 | `26d6cbad85e8` |
+| M14 | `test_rollback_retry_after_interrupted_rollback` | 1 | `396c65383db0` |
+| M15 | `test_aggregate_deadline_slices` | 1 | `f5f5951f6f2d` |
+| M16 | `test_context100_cone_and_defect_patch` | 1 | `403603ae7868` |
+| M17 | `test_lock_immutable_admission` | 1 | `b802fba9323c` |
+| M18 | `test_history_missing_refuses_advance` | 1 | `d51869dbda0c` |
+| M19 | `test_noop_repair_refused_in_flow` | 1 | `54c2b7061669` |
+| M20 | `test_context100_cone_and_defect_patch` | 1 | `5ed60fb557af` |
+| M21 | `test_candidate_artifact_retry_checks_persisted_components` | 1 | `e5d37378244a` |
+| M22 | `test_history_record_fsync_retry` | 1 | `0b6cf5c4ea48` |
+| M23 | `test_candidate_artifact_fsyncs_nested_sources_on_install_and_retry` | 1 | `ea252a6bbe38` |
+
+Hashes de restauração de `workspace.py` (`d6d960af84c3`),
+`smt_verifier.py` (`de2f11718158`), suíte
+(`24973f337bea`) e
+preparador (`8453718b3586`).
+O operador autorizou a sessão fria real. O preflight da CLI Codex
+autenticada foi recusado por limite de uso, antes de receber o pacote
+da F40. A baseline e os tokens reais ficaram `unavailable` e nenhum
+limite foi congelado. O recibo está em `live/blocker.json` e o trace
+em `live/preflight.jsonl`. G40-CONTEXTO-LIVE permanece pendente e a fase
+continua `IN_PROGRESS`.
+
 ## 4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)
 
 - **RESOLVE**: publish×4 → lock (4 pacotes/3 arestas de manifesto) → build offline
@@ -334,7 +404,7 @@ revisão: **1** (esta R1 corrige os bloqueadores BF40-01…05 do parecer sobre `
   POST enfraquecida, efeitos, ABI/orçamento (unidade) e `UNKNOWN` real,
   todos com hashes de ativo/lock inalterados nas recusas de prévia.
 
-## 5. Verificação final no candidato commitado
+## 5. Verificação histórica no candidato R4
 
 Sequência executada sobre este HEAD (um job pesado por vez; reexecutar após o
 builder final):
@@ -372,10 +442,11 @@ o whitespace em HTML gerado é saída literal do builder).
 
 ## 6. Limites e ação externa mínima
 
-- **G40-CONTEXTO-LIVE pendente**: sem sessão fria real autorizada não há baseline
-  live nem limites congelados; a dispensa da F39 não se aplica. Ação mínima:
-  operador autoriza/providencia a sessão (pacote do handoff), o executor congela
-  `ceil(1,25 × baseline)` (mín. 1) com recibo antes da sessão de aceite.
+- **G40-CONTEXTO-LIVE pendente.** O operador autorizou a sessão fria.
+  A CLI autenticada recusou o preflight por limite de uso. Assim que
+  houver sessão real disponível, o avaliador mede a baseline com o
+  pacote do handoff e congela `ceil(1,25 × baseline)` (mín. 1) com
+  recibo antes da sessão de aceite. A decisão da F39 não se aplica.
 - Com esse gate aberto a fase permanece `IN_PROGRESS`; `READY_FOR_REAUDIT` exige
   todos os gates obrigatórios ou decisão expressa de Juan sobre o Live da F40.
 - Push, PR, aceite, merge e publicação (inclusive o manifesto live, que serve

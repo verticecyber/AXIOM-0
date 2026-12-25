@@ -232,7 +232,7 @@ Status atual: Fases 17–39 CLOSED_VERIFIED · Fase 40 IN_PROGRESS (ledger compl
 | AX-PHASE39-003 — Fechamento da F39 (AX-LOCAL-ORACLE) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md` |
 | F39 — Resumo autocontido ao validador (correções de descoberta/desvio) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-VALIDADOR_RESUMO_20261225.md` |
 | F40 — abertura da Fase 40 (AX-WORKSPACE) | evidência | `docs/project/auditoria-fase40/AX-PHASE40-000_ABERTURA.md` |
-| F40 — relatório de execução (AX-WORKSPACE), rodada R1 | evidência | `docs/project/auditoria-fase40/AX-PHASE40-001_RELATORIO.md` |
+| F40 — relatório de execução (AX-WORKSPACE) | evidência | `docs/project/auditoria-fase40/AX-PHASE40-001_RELATORIO.md` |
 | F40 · Handoff G40-CONTEXTO-LIVE (pacote para a sessão fria) | evidência | `docs/project/auditoria-fase40/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |

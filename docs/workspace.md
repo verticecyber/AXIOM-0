@@ -89,7 +89,14 @@ compactos, UTF-8, LF terminal.
   `local-sha256:<digest>`. Bytes diferentes sob o mesmo nome-versão
   publicado são recusados (`IDENTITY_MISMATCH`); republicação
   byte-idêntica é idempotente. Conteúdo divergente no mesmo endereço
-  recusa — nunca vira versão alternativa.
+  recusa — nunca vira versão alternativa. Na edição, todos os
+  componentes candidatos são comparados integralmente com os bytes
+  esperados. Componente ausente ou divergente em endereço preexistente
+  recusa com `CANDIDATE_ARTIFACT_INCOMPLETE` ou
+  `CANDIDATE_ARTIFACT_DIVERGED` e conserva o ativo.
+  Um artefato novo passa por staging e readback. A instalação e a
+  reutilização sincronizam os diretórios que contêm os componentes,
+  inclusive fontes aninhadas, dos pais mais internos até a raiz.
 - `locks/<lock_sha256>.json`: locks candidatos (o passo `lock` também
   abastece o cache a partir do registry local). A admissão é imutável
   como a de snapshots: bytes idênticos no endereço são idempotentes;
@@ -110,12 +117,17 @@ compactos, UTF-8, LF terminal.
   `apply`/`rollback`; `current.json` é trocado por rename atômico no
   mesmo filesystem, com fsync de arquivo e diretório. Falha de I/O é
   tipada (`INFRA_ERROR`): antes do rename o ponteiro fica intacto;
-  depois do rename, a resposta é `DURABILITY_UNCERTAIN` com
-  `pointer_published: true` após readback — nunca sucesso durável
-  antes de sincronizar e reler. O histórico aceito são registros
+  depois do rename, a resposta é `DURABILITY_UNCERTAIN` com o estado
+  observado no readback (`new`, `previous` ou `unavailable`). A
+  publicação só retorna sucesso depois de sincronizar e reler. O
+  apply valida o snapshot por seus bytes persistidos, pelo mesmo
+  caminho de graph/context, antes de preparar a geração. O histórico
+  aceito são registros
   imutáveis por geração (`history/<g>-<snapshot>.json`), gravados em
   staging exclusivo, sincronizados e conferidos por readback antes de
-  mover o ponteiro; os bytes de cada registro dependem só de
+  mover o ponteiro. Uma nova tentativa confirma a sincronização de
+  lock, snapshot e registro de geração mesmo quando os bytes já estão
+  visíveis no cache. Os bytes de cada registro dependem só de
   (geração, snapshot, predecessor). Antes de `apply`/`rollback`
   avançar, a cadeia inteira até G1 é provada sob o lock do escritor:
   registros legíveis, legado `history.json` contínuo e verificável

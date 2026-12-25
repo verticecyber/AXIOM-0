@@ -3085,26 +3085,26 @@
       "title": "F40 — abertura da Fase 40 (AX-WORKSPACE)"
     },
     {
-      "approx_tokens_md": 6345,
-      "bytes_md": 26107,
+      "approx_tokens_md": 7359,
+      "bytes_md": 30215,
       "headings": [
-        "# F40 — relatório de execução (AX-WORKSPACE), rodada R1",
+        "# F40 — relatório de execução (AX-WORKSPACE)",
         "## 1. Revisão e ambiente",
         "## 2. Implementação (rodada inicial + correções R1)",
         "## 3. Correções R1 por bloqueador (contraprova → corrigido)",
         "## 4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)",
-        "## 5. Verificação final no candidato commitado",
+        "## 5. Verificação histórica no candidato R4",
         "## 6. Limites e ação externa mínima"
       ],
       "html_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-001-relatorio/index.html",
       "id": "arquivo-auditoria-fase40-ax-phase40-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-001-relatorio/index.md",
-      "sha256_md": "dc7921004ec8bc81c768b8bd4dec8e5707acd7389cc40fdd2cea8f777bdcfc5b",
+      "sha256_md": "cd2417479669e65beb875bfde6b702c9830e8cb2979cddb81d0b9e6850f8b016",
       "source_repo_path": "docs/project/auditoria-fase40/AX-PHASE40-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
-      "title": "F40 — relatório de execução (AX-WORKSPACE), rodada R1"
+      "title": "F40 — relatório de execução (AX-WORKSPACE)"
     },
     {
       "approx_tokens_md": 987,
@@ -3387,8 +3387,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9216,
-      "bytes_md": 37699,
+      "approx_tokens_md": 9213,
+      "bytes_md": 37688,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3396,7 +3396,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "e6032faacd602f40c0764ef4d1cfe22be56c1846ef296ed5ce32167f76fa8837",
+      "sha256_md": "440a36fd1eaeda1e542bea72b0d7a5b5408adf248c5c407cb21da767cef53cc2",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
