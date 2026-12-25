@@ -177,16 +177,21 @@ def parse_logical_symbol(text: Any) -> Tuple[str, str, str]:
 
 
 class _Root:
+    """Project root from --root; state lives under .axiom/workspace/."""
+
     def __init__(self, root: str):
-        self.root = Path(root)
+        self.project = Path(root)
+        self.root = self.project / ".axiom" / "workspace"
         self.artifacts = self.root / "artifacts"
         self.locks = self.root / "locks"
         self.snapshots = self.root / "snapshots"
+        self.manifests = self.root / "manifests"
         self.current_path = self.root / "current.json"
+        self.history_path = self.root / "history.json"
         self.writer_lock = self.root / "writer.lock"
 
     def ensure(self):
-        for d in (self.artifacts, self.locks, self.snapshots):
+        for d in (self.artifacts, self.locks, self.snapshots, self.manifests):
             d.mkdir(parents=True, exist_ok=True)
 
     def read_current(self):
@@ -214,16 +219,21 @@ def _fsync_dir(path: Path):
             os.fsync(fd)
         finally:
             os.close(fd)
-    except OSError:
-        pass
+    except OSError as exc:
+        raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                             f"fsync failed for {path}: {exc}")
 
 
 def _write_bytes_sync(path: Path, data: bytes):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "wb") as fh:
-        fh.write(data)
-        fh.flush()
-        os.fsync(fh.fileno())
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+    except OSError as exc:
+        raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                             f"write failed for {path}: {exc}")
 
 
 def _rewrite_refs(text: str, rename: Dict[str, str]) -> str:
@@ -383,10 +393,18 @@ def _load_package_dir(package_dir: str) -> dict:
 
 def _pkg_from_cache(root: _Root, binding: dict) -> dict:
     adir = root.artifacts / binding["artifact_sha256"]
-    manifest = _validate_package_manifest(strict_loads((adir / "manifest.json").read_bytes()))
+    try:
+        manifest = _validate_package_manifest(strict_loads((adir / "manifest.json").read_bytes()))
+    except OSError as exc:
+        raise WorkspaceError("OFFLINE_MISSING", "ARTIFACT_MISSING",
+                             "cached manifest unreadable: " + str(exc))
     sources = []
     for rel in manifest["sources"]:
-        text = (adir / "sources" / rel).read_text(encoding="utf-8")
+        try:
+            text = (adir / "sources" / rel).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise WorkspaceError("OFFLINE_MISSING", "ARTIFACT_MISSING",
+                                 "cached source unreadable: " + rel + ": " + str(exc))
         sources.append({"path": rel, "sha256": sha256_hex(text.encode("utf-8")), "text": text})
     node = None
     node_source = None
@@ -529,35 +547,148 @@ def _witness_of(delta: str):
         return m.group(1)
 
 
-def _prove_linked(linked_text: str, policy):
-    from .smt_verifier import is_accepted_verdict, verify_program_smt
+def _call_sites(prog, pkgs):
+    scoped_to_symbol = {}
+    scoped_to_pkg = {}
+    for (name, ver), pkg in pkgs.items():
+        scoped = _scoped_name(name, ver, pkg["node_name"])
+        symbols = sorted(logical_symbol(name, ver, e.lstrip("#"))
+                         for e in pkg["manifest"]["exports"])
+        scoped_to_symbol[scoped] = symbols[0] if symbols else logical_symbol(name, ver, pkg["node_name"].lstrip("#"))
+        scoped_to_pkg[scoped] = pkg
+    sites = []
+    for node in prog.nodes:
+        caller_pkg = scoped_to_pkg.get(node.name)
+        for idx, ins in enumerate(node.body or []):
+            if ins.op != "CALL":
+                continue
+            callee = (ins.args or "").strip().split(None, 1)[0] if (ins.args or "").strip() else ""
+            alias = None
+            if caller_pkg is not None:
+                for a in sorted(caller_pkg["manifest"]["imports"]):
+                    ref = caller_pkg["manifest"]["imports"][a]
+                    dep = pkgs.get((ref["package"], ref["version"]))
+                    if dep is not None and _scoped_name(dep["name"], dep["version"], dep["node_name"]) == callee:
+                        alias = a
+                        break
+            sites.append({
+                "caller_symbol": scoped_to_symbol.get(node.name),
+                "callee_symbol": scoped_to_symbol.get(callee),
+                "caller_node": node.name, "callee_node": callee,
+                "reg": ins.reg, "body_index": idx,
+                "call_index": sum(1 for prior in node.body[:idx] if prior.op == "CALL"),
+                "alias": alias})
+    return sites
+
+
+def _raise_proof_failure(node, res, call_records, sites=None):
+    delta = res.delta_report or ""
+    m_stage = re.search(r"STAGE:\s*(\S+)", delta)
+    stage = m_stage.group(1) if m_stage else ""
+    m_viol = re.search(r"VIOLATED:\s*(.+)", delta)
+    violated = m_viol.group(1).strip() if m_viol else ""
+    wit = _witness_of(delta)
+    st = str(res.status)
+    if stage == "SMT_NODE_CALL_PRE_CHECK" or stage == "SMT_ASSUME_GUARANTEE_TIER_CHECK":
+        site = next((r for r in call_records
+                     if r.get("caller") == node.name and r.get("result") == "sat"), None)
+        edge = {"caller": node.name, "callee": site.get("callee") if site else None,
+                "reg": site.get("reg") if site else None,
+                "body_index": site.get("body_index") if site else None}
+        if site is not None and sites:
+            meta = next((s for s in sites if s["caller_node"] == site["caller"]
+                         and s["reg"] == site["reg"] and s["callee_node"] == site["callee"]), None)
+            if meta is not None:
+                edge.update({"caller_symbol": meta["caller_symbol"],
+                             "callee_symbol": meta["callee_symbol"], "alias": meta["alias"]})
+        raise WorkspaceError(
+            "CALL_PRE_UNPROVED", "CALL_PRE_UNPROVED",
+            "callee PRE refuted at CALL site " + node.name + " reg " + str(edge.get("reg")) +
+            " clause " + str(site.get("clause") if site else violated) + ": " + st,
+            symbol=node.name, edge=edge,
+            witness=(site.get("witness") if site else None) or wit)
+    if st == "UNKNOWN_TIMEOUT" or stage in ("SMT_TIMEOUT_FAIL_CLOSED", "SMT_UNKNOWN_FAIL_CLOSED"):
+        raise WorkspaceError("INCONCLUSIVE", "SMT_UNKNOWN",
+                             node.name + ": " + (violated or st), symbol=node.name, witness=wit)
+    if stage == "SMT_SPEC_CHECK":
+        if violated.startswith("POST"):
+            raise WorkspaceError("INVALID_REQUEST", "POST_UNPROVED",
+                                 node.name + " " + violated, symbol=node.name, witness=wit)
+        if violated.startswith("TEST"):
+            raise WorkspaceError("CASE_MISMATCH", "TEST_VECTOR_FAILED",
+                                 node.name + " " + violated, symbol=node.name, witness=wit)
+        raise WorkspaceError("INVALID_REQUEST", "PROOF_FAILED",
+                             node.name + " " + (violated or delta[:200]), symbol=node.name, witness=wit)
+    if stage == "VACUOUS_PRE_REJECTED":
+        raise WorkspaceError("INVALID_REQUEST", "VACUOUS_PRE",
+                             node.name + " PRE is unsatisfiable", symbol=node.name)
+    if stage == "VACUOUS_PATH_REJECTED":
+        raise WorkspaceError("INVALID_REQUEST", "VACUOUS_PATH",
+                             node.name + " has no feasible normal exit", symbol=node.name)
+    if stage.startswith("MISSING_POST"):
+        raise WorkspaceError("INVALID_REQUEST", "MISSING_POST",
+                             node.name + ": " + (violated or stage), symbol=node.name)
+    raise WorkspaceError("INVALID_REQUEST", "PROOF_FAILED",
+                         node.name + " " + st + " " + stage + ": " + (violated or delta[:200]),
+                         symbol=node.name, witness=wit)
+
+
+def _verify_linked(linked_text: str, policy, reuse_map=None, sites=None):
+    import types as _types
+    from .smt_verifier import (CALL_SITE_SINK, ORACLE_OBLIGATION_SINK,
+                               _topological_node_order, verify_node_smt)
     from .static_analyzer import analyze_program_static
     prog = _parse(linked_text)
     errs = analyze_program_static(prog, policy=policy)
     if errs:
         raise WorkspaceError("INVALID_REQUEST", "STATIC_FAILED", errs[0][:400])
+    type_map = {t.name: t for t in prog.types}
+    node_map = {n.name: n for n in prog.nodes}
+    proved = set(reuse_map or {})
     results = {}
-    for res in verify_program_smt(prog):
-        results[res.node_name] = res
-        if not _is_formal(res):
-            delta = res.delta_report or ""
-            node = next((n for n in prog.nodes if n.name == res.node_name), None)
-            has_call = node is not None and any(i.op == "CALL" for i in (node.body or []))
-            wit = _witness_of(delta)
-            if "UNKNOWN" in str(res.status):
-                raise WorkspaceError("INCONCLUSIVE", "SMT_UNKNOWN",
-                                     f"{res.node_name}: {res.status}",
-                                     symbol=res.node_name, witness=wit)
-            if has_call:
-                callee = next((i.args.strip().split(None, 1)[0] for i in node.body if i.op == "CALL"), None)
-                raise WorkspaceError("CALL_PRE_UNPROVED", "CALL_PRE_UNPROVED",
-                                     f"call precondition unproved at {res.node_name} -> {callee}: {res.status}",
-                                     symbol=res.node_name,
-                                     edge={"caller": res.node_name, "callee": callee},
-                                     witness=wit)
-            raise WorkspaceError("INVALID_REQUEST", "PROOF_FAILED",
-                                 f"{res.node_name}: {res.status}: {delta[:300]}",
-                                 symbol=res.node_name, witness=wit)
+    solver_calls = []
+    call_sink = {"records": []}
+    cs_token = CALL_SITE_SINK.set(call_sink)
+    try:
+        for node in _topological_node_order(prog.nodes):
+            if reuse_map and node.name in reuse_map:
+                old = reuse_map[node.name]
+                ev = old.get("evidence") or {}
+                carried = _types.SimpleNamespace(
+                    node_name=node.name, node_hash=old.get("node_hash"),
+                    engine=ev.get("engine") or "carried",
+                    status="PROVED",
+                    obligations_checked=int(ev.get("obligations") or 0),
+                    delta_report=None, smtlib2_script="",
+                    proof_tier="SMT_PROVED",
+                    evidence=_types.SimpleNamespace(
+                        engine=ev.get("evidence_engine") or ev.get("engine"),
+                        obligations=int(ev.get("evidence_obligations") or ev.get("obligations") or 0),
+                        proof_kind=ev.get("evidence_kind") or "node",
+                        subject_digest=ev.get("evidence_subject") or old.get("node_hash")),
+                    _carried=True, carried_record=old)
+                results[node.name] = carried
+                continue
+            sink = {"records": [], "node": node.name, "config": dict(SOLVER_CONFIG)}
+            token = ORACLE_OBLIGATION_SINK.set(sink)
+            try:
+                res = verify_node_smt(node, {}, type_map, node_map, {}, "@node",
+                                      profile=prog.profile, proved_nodes=proved)
+            finally:
+                ORACLE_OBLIGATION_SINK.reset(token)
+            solver_calls.append(node.name)
+            results[node.name] = res
+            if _is_formal(res):
+                proved.add(node.name)
+                continue
+            _raise_proof_failure(node, res, call_sink["records"], sites)
+    finally:
+        CALL_SITE_SINK.reset(cs_token)
+    return prog, results, solver_calls, call_sink["records"]
+
+
+def _prove_linked(linked_text: str, policy):
+    prog, results, _calls, _records = _verify_linked(linked_text, policy)
     return prog, results
 
 
@@ -775,6 +906,17 @@ def _load_lock_path(path: str):
     return lock, obj_sha256(lock)
 
 
+def _load_stored_workspace_manifest(root: _Root, manifest_sha: str) -> dict:
+    path = root.manifests / (manifest_sha + ".json")
+    if not path.is_file():
+        raise WorkspaceError("IDENTITY_MISMATCH", "CANONICAL_MANIFEST_MISSING",
+                             "canonical workspace manifest not in cache for lock " + manifest_sha[:12] + " (incomplete cache evidence)")
+    manifest = _validate_workspace_manifest(strict_loads(path.read_bytes()))
+    if obj_sha256(manifest) != manifest_sha:
+        raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                             "stored canonical workspace manifest hash mismatch")
+    return manifest
+
 def op_lock(root_dir: str, manifest_path: str, registry_dir: str, policy_path: str, output_path: str):
     root = _Root(root_dir)
     try:
@@ -814,6 +956,12 @@ def op_lock(root_dir: str, manifest_path: str, registry_dir: str, policy_path: s
         if cache_path.is_file() and cache_path.read_bytes() != canonical_bytes(lock):
             raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "cached lock differs")
         _write_bytes_sync(cache_path, canonical_bytes(lock))
+        _mpath = root.manifests / (lock["manifest_sha256"] + ".json")
+        _mbytes = canonical_bytes(manifest)
+        if _mpath.is_file() and _mpath.read_bytes() != _mbytes:
+            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "cached workspace manifest differs")
+        _write_bytes_sync(_mpath, _mbytes)
+        _fsync_dir(root.manifests)
         _fsync_dir(root.locks)
         return make_result("lock", "LOCKED", subject=lock_sha,
                            result={"lock_sha256": lock_sha, "manifest_sha256": lock["manifest_sha256"],
@@ -855,62 +1003,126 @@ def _verify_cached_artifact(root: _Root, binding: dict, pkg: dict):
 
 
 def _build_snapshot(root: _Root, lock: dict, lock_sha: str, policy, policy_sha: str,
-                    policy_json, overrides=None, verify: bool = True, base_preferred=None):
+                    policy_json, overrides=None, verify: bool = True,
+                    reuse_snapshot=None, reprove_symbols=None, base_preferred=None):
     """Build (in memory) a snapshot object from a lock.
+
+    The lock is never trusted as its own root set: roots, packages and
+    dependency edges are rederived from the canonical workspace manifest
+    stored by the lock step and from the verified artifact manifests,
+    then compared exactly with the lock. Edge receipts come from the
+    linked CALL sites, not from the lock edge list.
 
     overrides: {(name,version): {"source_text": str, "source_path": str,
     "artifact_id": str, "artifact_sha256": str}} for edited artifacts.
+    reuse_snapshot/reprove_symbols: formal results for symbols outside
+    reprove_symbols are carried over without solver work when their
+    node hash is unchanged and their call-site receipts exist in the
+    new format; everything else is re-proved here.
     """
     overrides = overrides or {}
-    seeds = [(p["name"], p["version"]) for p in lock["packages"]]
+    reprove_symbols = set(reprove_symbols or set())
+    stored_manifest = _load_stored_workspace_manifest(root, lock["manifest_sha256"])
+    if stored_manifest["policy_sha256"] != lock["policy_sha256"]:
+        raise WorkspaceError("POLICY_MISMATCH", "POLICY_MISMATCH",
+                             "lock policy does not match canonical workspace manifest")
+    seeds = [(r["name"], r["version"]) for r in stored_manifest["roots"]]
     preferred = {(p["name"], p["version"]): p["artifact_sha256"] for p in lock["packages"]}
     if base_preferred:
         preferred.update(base_preferred)
     pkgs = _resolve_closure(root, seeds, preferred=preferred)
     lock_by_key = {(p["name"], p["version"]): p for p in lock["packages"]}
-    if set(lock_by_key) != set(pkgs):
-        raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
-                             "lock package set does not match resolved closure")
+    if len(lock["packages"]) != len(lock_by_key) or set(lock_by_key) != set(pkgs):
+        raise WorkspaceError(
+            "IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+            "lock package set does not match canonical roots closure",
+            hint=("lock=" + ",".join(sorted(f"{n}@{v}" for n, v in lock_by_key)) +
+                  " closure=" + ",".join(sorted(f"{n}@{v}" for n, v in pkgs))))
+    derived_edges = []
+    for (name, ver), pkg in sorted(pkgs.items()):
+        for alias in sorted(pkg["manifest"]["imports"]):
+            ref = pkg["manifest"]["imports"][alias]
+            derived_edges.append({"consumer": {"name": name, "version": ver}, "alias": alias,
+                                  "package": ref["package"], "version": ref["version"],
+                                  "export": ref["export"]})
+    def _edge_key(e):
+        return (e["consumer"]["name"], e["consumer"]["version"], e["alias"],
+                e["package"], e["version"], e["export"])
+    lock_edge_keys = [_edge_key(e) for e in lock["edges"]]
+    derived_edge_keys = {_edge_key(e) for e in derived_edges}
+    if len(lock_edge_keys) != len(set(lock_edge_keys)) or set(lock_edge_keys) != derived_edge_keys:
+        raise WorkspaceError(
+            "IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+            "lock edges do not match manifest-derived dependency edges",
+            hint=("missing=" + str(sorted(derived_edge_keys - set(lock_edge_keys))[:3]) +
+                  " extra=" + str(sorted(set(lock_edge_keys) - derived_edge_keys)[:3])))
     artifact_bindings = []
     for key in sorted(pkgs):
         name, version = key
         entry = lock_by_key[key]
         binding = _find_binding(root, name, version, preferred.get(key))
         pkg = pkgs[key]
+        if binding is None or entry["manifest_sha256"] != binding["manifest_sha256"]:
+            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                 f"lock manifest mismatch for {name}@{version}")
+        _verify_cached_artifact(root, binding, pkg)
         if key in overrides:
             ov = overrides[key]
-            if entry["manifest_sha256"] != binding["manifest_sha256"]:
-                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
-                                     f"lock manifest mismatch for {name}@{version}")
-            _verify_cached_artifact(root, binding, pkg)
             artifact_bindings.append({"name": name, "version": version,
                                       "artifact_id": ov["artifact_id"],
                                       "artifact_sha256": ov["artifact_sha256"],
                                       "manifest_sha256": entry["manifest_sha256"]})
         else:
             if entry["artifact_id"] != binding["artifact_id"] or \
-                    entry["artifact_sha256"] != binding["artifact_sha256"] or \
-                    entry["manifest_sha256"] != binding["manifest_sha256"]:
+                    entry["artifact_sha256"] != binding["artifact_sha256"]:
                 raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
                                      f"lock binding mismatch for {name}@{version}")
-            _verify_cached_artifact(root, binding, pkg)
             artifact_bindings.append({"name": name, "version": version,
                                       "artifact_id": entry["artifact_id"],
                                       "artifact_sha256": entry["artifact_sha256"],
                                       "manifest_sha256": entry["manifest_sha256"]})
     override_texts = {k: v["source_text"] for k, v in overrides.items()}
     linked = _link_program(pkgs, overrides=override_texts)
-    prog, results = (None, {})
+    prog0 = _parse(linked)
+    sites = _call_sites(prog0, pkgs)
+    reuse_map = {}
+    if reuse_snapshot is not None:
+        from .ir import compute_node_merkle_hash
+        hashes = {n.name: compute_node_merkle_hash(n) for n in prog0.nodes}
+        old_formal = {fr["symbol"]: fr for fr in reuse_snapshot.get("formal_results", [])}
+        old_receipts = reuse_snapshot.get("edge_receipts", [])
+        for (name, ver), pkg in pkgs.items():
+            scoped = _scoped_name(name, ver, pkg["node_name"])
+            symbols = sorted(logical_symbol(name, ver, e.lstrip("#"))
+                             for e in pkg["manifest"]["exports"])
+            if not symbols or any(s in reprove_symbols for s in symbols):
+                continue
+            recs = [old_formal.get(s) for s in symbols]
+            if any(r is None for r in recs):
+                continue
+            if any(r.get("node_hash") != hashes.get(scoped) for r in recs):
+                continue
+            def _has_old(site, _old=old_receipts):
+                return any(isinstance(r.get("site"), dict)
+                           and r["site"].get("caller_node") == site["caller_node"]
+                           and r["site"].get("reg") == site["reg"]
+                           and r["site"].get("callee_node") == site["callee_node"]
+                           for r in _old)
+            if any(not _has_old(s) for s in sites if s["caller_node"] == scoped):
+                continue
+            reuse_map[scoped] = recs[0]
     if verify:
-        prog, results = _prove_linked(linked, policy)
+        prog, results, solver_calls, call_records = _verify_linked(
+            linked, policy, reuse_map=reuse_map, sites=sites)
     else:
-        prog = _parse(linked)
+        prog, results, solver_calls, call_records = prog0, {}, [], []
     boundary_bindings = []
     formal_results = []
     bindings_by_key = {(b["name"], b["version"]): b for b in artifact_bindings}
     for key in sorted(pkgs):
         pkg = pkgs[key]
-        node = next(n for n in prog.nodes if n.name == _scoped_name(pkg["name"], pkg["version"], pkg["node_name"]))
+        node = next(n for n in prog.nodes
+                    if n.name == _scoped_name(pkg["name"], pkg["version"], pkg["node_name"]))
         bnd = _boundary(node)
         bnd_sha = obj_sha256(bnd)
         for pub in sorted(pkg["manifest"]["exports"], key=lambda s: s.lstrip("#")):
@@ -922,46 +1134,88 @@ def _build_snapshot(root: _Root, lock: dict, lock_sha: str, policy, policy_sha: 
                 "artifact_sha256": bindings_by_key[key]["artifact_sha256"],
                 "boundary": bnd, "boundary_sha256": bnd_sha})
             res = results.get(node.name)
-            formal_results.append({
-                "symbol": symbol, "node": node.name,
-                "status": str(res.status) if res else "UNVERIFIED",
-                "assurance": "formal" if res and _is_formal(res) else None,
-                "node_hash": res.node_hash if res else None,
-                "evidence": _evidence_record(res) if res else None})
-    boundary_by_symbol = {b["symbol"]: b for b in boundary_bindings}
-    edge_receipts = []
-    for e in lock["edges"]:
-        consumer_pkg = pkgs[(e["consumer"]["name"], e["consumer"]["version"])]
-        consumer_node = _scoped_name(consumer_pkg["name"], consumer_pkg["version"], consumer_pkg["node_name"])
-        callee_symbol = logical_symbol(e["package"], e["version"], e["export"].lstrip("#"))
-        callee_b = boundary_by_symbol.get(callee_symbol)
-        res = results.get(consumer_node)
-        edge_receipts.append({
-            "consumer": {"name": e["consumer"]["name"], "version": e["consumer"]["version"]},
-            "consumer_symbol": logical_symbol(consumer_pkg["name"], consumer_pkg["version"],
-                                              consumer_pkg["node_name"].lstrip("#")),
-            "alias": e["alias"], "package": e["package"], "version": e["version"],
-            "export": e["export"].lstrip("#"), "callee_symbol": callee_symbol,
-            "caller_node": consumer_node,
-            "caller_node_hash": res.node_hash if res else None,
-            "callee_artifact_id": callee_b["artifact_id"] if callee_b else None,
-            "callee_boundary_sha256": callee_b["boundary_sha256"] if callee_b else None,
-            "status": str(res.status) if res else "UNVERIFIED",
-            "assurance": "formal" if res and _is_formal(res) else None,
-            "evidence": _evidence_record(res) if res else None,
-            "solver": dict(SOLVER_CONFIG), "policy_sha256": policy_sha,
-            "lock_sha256": lock_sha})
-    edge_receipts.sort(key=lambda r: (r["consumer"]["name"], r["alias"], r["package"], r["export"]))
+            if res is not None and getattr(res, "_carried", False):
+                entry = copy.deepcopy(res.carried_record)
+                entry["symbol"] = symbol
+                entry["reused"] = True
+                entry["reused_from_snapshot"] = reuse_snapshot["snapshot_sha256"]
+            elif res is not None:
+                entry = {"symbol": symbol, "node": node.name,
+                         "status": str(res.status),
+                         "assurance": "formal" if _is_formal(res) else None,
+                         "node_hash": res.node_hash,
+                         "evidence": _evidence_record(res)}
+            else:
+                entry = {"symbol": symbol, "node": node.name, "status": "UNVERIFIED",
+                         "assurance": None, "node_hash": None, "evidence": None}
+            formal_results.append(entry)
     core = {"schema": SCHEMA_SNAPSHOT, "lock_sha256": lock_sha, "policy_sha256": policy_sha,
             "artifact_bindings": artifact_bindings, "boundary_bindings": boundary_bindings}
     snap_sha = obj_sha256(core)
+    boundary_by_symbol = {b["symbol"]: b for b in boundary_bindings}
+    grouped = {}
+    for rec in call_records:
+        grouped.setdefault((rec["caller"], rec["reg"], rec["call_index"]), []).append(rec)
+    edge_receipts = []
+    for site in sites:
+        caller_res = results.get(site["caller_node"])
+        callee_res = results.get(site["callee_node"])
+        carried = None
+        if reuse_snapshot is not None and caller_res is not None and callee_res is not None \
+                and getattr(caller_res, "_carried", False) and getattr(callee_res, "_carried", False):
+            for old in reuse_snapshot.get("edge_receipts", []):
+                osite = old.get("site") if isinstance(old, dict) else None
+                if osite and osite.get("caller_node") == site["caller_node"] \
+                        and osite.get("reg") == site["reg"] \
+                        and osite.get("callee_node") == site["callee_node"]:
+                    carried = copy.deepcopy(old)
+                    break
+        if carried is not None:
+            carried["lock_sha256"] = lock_sha
+            carried["snapshot_sha256"] = snap_sha
+            carried["reused"] = True
+            carried["reused_from"] = {
+                "snapshot_sha256": reuse_snapshot["snapshot_sha256"],
+                "evidence_sha256": (carried.get("evidence") or {}).get("smt2_sha256")}
+            edge_receipts.append(carried)
+            continue
+        clauses = [{"pre_clause": r.get("clause"), "seq": r.get("seq"),
+                    "smt2_sha256": r.get("smt2_sha256"), "result": r.get("result"),
+                    "reason": r.get("reason"), "params": r.get("params") or {},
+                    "witness": r.get("witness")}
+                   for r in grouped.get((site["caller_node"], site["reg"], site["call_index"]), [])]
+        if not clauses:
+            status = "PROVED" if caller_res is not None and _is_formal(caller_res) else "REFUTED"
+        elif all(c["result"] == "unsat" for c in clauses):
+            status = "PROVED"
+        elif any(c["result"] == "unknown" for c in clauses):
+            status = "UNKNOWN"
+        else:
+            status = "REFUTED"
+        callee_b = boundary_by_symbol.get(site["callee_symbol"])
+        ev_record = None
+        if caller_res is not None and not getattr(caller_res, "_carried", False):
+            ev_record = _evidence_record(caller_res)
+        edge_receipts.append({
+            "site": site, "clauses": clauses, "status": status,
+            "assurance": "formal" if caller_res is not None and _is_formal(caller_res) else None,
+            "caller_node_hash": caller_res.node_hash if caller_res is not None else None,
+            "callee_boundary_sha256": callee_b["boundary_sha256"] if callee_b else None,
+            "callee_artifact_id": callee_b["artifact_id"] if callee_b else None,
+            "evidence": ev_record,
+            "evidence_sha256": obj_sha256(ev_record) if ev_record else None,
+            "solver_config": clauses[0]["params"] if clauses and clauses[0].get("params") else dict(SOLVER_CONFIG),
+            "policy_sha256": policy_sha, "lock_sha256": lock_sha,
+            "snapshot_sha256": snap_sha})
+    edge_receipts.sort(key=lambda r: (r["site"]["caller_symbol"] or "", r["site"]["reg"]))
     snapshot = dict(core)
     snapshot["snapshot_sha256"] = snap_sha
     snapshot["policy"] = policy_json
+    snapshot["policy_canonical_sha256"] = obj_sha256(policy_json)
     snapshot["formal_results"] = formal_results
     snapshot["edge_receipts"] = edge_receipts
-    return snapshot, prog, results, pkgs
-
+    return snapshot, prog, results, pkgs, {"solver_calls": solver_calls,
+                                            "call_records": call_records}
 
 def _snapshot_identity(snapshot: dict) -> str:
     core = {k: snapshot[k] for k in ("schema", "lock_sha256", "policy_sha256",
@@ -969,15 +1223,91 @@ def _snapshot_identity(snapshot: dict) -> str:
     return obj_sha256(core)
 
 
+def _check_snapshot_file(path: Path, snapshot_sha: str) -> dict:
+    try:
+        raw = path.read_bytes()
+        snap = strict_loads(raw)
+    except (OSError, WorkspaceError):
+        raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_CORRUPT",
+                             "stored snapshot is unreadable or corrupt")
+    if not isinstance(snap, dict) or _snapshot_identity(snap) != snapshot_sha \
+            or snap.get("snapshot_sha256") != snapshot_sha:
+        raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                             "snapshot identity mismatch")
+    if raw != canonical_bytes(snap):
+        raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BYTES_MISMATCH",
+                             "stored snapshot bytes are not the canonical bytes")
+    return snap
+
+
 def _load_snapshot(root: _Root, snapshot_sha: str) -> dict:
     path = root.snapshots / snapshot_sha / "snapshot.json"
     if not re.fullmatch(r"[0-9a-f]{64}", snapshot_sha or "") or not path.is_file():
         raise WorkspaceError("INVALID_REQUEST", "SNAPSHOT_NOT_FOUND",
                              f"snapshot not found: {snapshot_sha}")
-    snap = strict_loads(path.read_bytes())
-    if _snapshot_identity(snap) != snapshot_sha or snap.get("snapshot_sha256") != snapshot_sha:
-        raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
-                             "snapshot identity mismatch")
+    snap = _check_snapshot_file(path, snapshot_sha)
+    # Policy binding: the stored policy object must canonical-hash to the
+    # recorded digest and parse as a policy.
+    pol = snap.get("policy")
+    if not isinstance(pol, dict) or snap.get("policy_canonical_sha256") != obj_sha256(pol):
+        raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_POLICY_BINDING_MISMATCH",
+                             "snapshot policy binding missing or divergent")
+    try:
+        from .policy import policy_from_dict
+        policy_from_dict(pol, allow_unsigned_policy=True)
+    except Exception as exc:
+        raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_POLICY_BINDING_MISMATCH",
+                             f"stored snapshot policy does not parse: {exc}")
+    # Bindings: lock, canonical manifest, artifacts, node hashes,
+    # boundaries and receipts must all re-derive from the same bytes.
+    try:
+        lock = _load_lock_from_cache(root, snap["lock_sha256"])
+        stored_manifest = _load_stored_workspace_manifest(root, lock["manifest_sha256"])
+        if lock["policy_sha256"] != snap["policy_sha256"] \
+                or stored_manifest["policy_sha256"] != snap["policy_sha256"]:
+            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                 "snapshot/lock/manifest policy mismatch")
+        preferred = {(b["name"], b["version"]): b["artifact_sha256"]
+                     for b in snap["artifact_bindings"]}
+        pkgs = _resolve_closure(root, [(r["name"], r["version"]) for r in stored_manifest["roots"]],
+                                preferred=preferred)
+        if {(b["name"], b["version"]) for b in snap["artifact_bindings"]} != set(pkgs):
+            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                 "snapshot artifact set does not match roots closure")
+        prog = _parse(_link_program(pkgs))
+        from .ir import compute_node_merkle_hash
+        hashes = {n.name: compute_node_merkle_hash(n) for n in prog.nodes}
+        for fr in snap.get("formal_results", []):
+            if hashes.get(fr.get("node")) != fr.get("node_hash"):
+                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                     "formal result node hash does not re-derive: " + str(fr.get("symbol")))
+        by_symbol = {b["symbol"]: b for b in snap["boundary_bindings"]}
+        nodes_by_name = {n.name: n for n in prog.nodes}
+        for b in snap["boundary_bindings"]:
+            node = nodes_by_name.get(b.get("node"))
+            if node is None or _boundary(node) != b.get("boundary") \
+                    or obj_sha256(b.get("boundary")) != b.get("boundary_sha256"):
+                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                     "boundary binding does not re-derive: " + str(b.get("symbol")))
+        for r in snap.get("edge_receipts", []):
+            if r.get("lock_sha256") != snap["lock_sha256"] \
+                    or r.get("policy_sha256") != snap["policy_sha256"] \
+                    or r.get("snapshot_sha256") != snapshot_sha:
+                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                     "edge receipt binding mismatch")
+            site = r.get("site") or {}
+            if hashes.get(site.get("caller_node")) != r.get("caller_node_hash"):
+                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                     "edge receipt caller hash does not re-derive")
+            callee_b = by_symbol.get(site.get("callee_symbol") or "")
+            if callee_b is not None and r.get("callee_boundary_sha256") != callee_b["boundary_sha256"]:
+                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
+                                     "edge receipt callee boundary does not re-derive")
+    except WorkspaceError as exc:
+        if exc.status == "IDENTITY_MISMATCH":
+            raise
+        raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BINDING_INVALID",
+                             exc.code + ": " + exc.cause)
     return snap
 
 
@@ -987,21 +1317,31 @@ def _store_snapshot(root: _Root, snapshot: dict) -> str:
     path = dest / "snapshot.json"
     data = canonical_bytes(snapshot)
     if path.is_file():
-        existing = strict_loads(path.read_bytes())
-        if _snapshot_identity(existing) != sha or existing.get("snapshot_sha256") != sha:
-            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
-                                 "snapshot address reused with different identity")
+        _check_snapshot_file(path, sha)
         return sha
     root.ensure()
-    staging = root.snapshots / (".staging-" + sha)
-    if staging.exists():
-        shutil.rmtree(staging)
+    staging = root.snapshots / (".staging-" + sha + "-" + str(os.getpid())
+                                + "-" + os.urandom(8).hex())
     staging.mkdir(parents=True)
-    _write_bytes_sync(staging / "snapshot.json", data)
-    _fsync_dir(staging)
-    os.rename(staging, dest)
-    _fsync_dir(root.snapshots)
-    return sha
+    try:
+        _write_bytes_sync(staging / "snapshot.json", data)
+        _fsync_dir(staging)
+        if path.is_file():
+            _check_snapshot_file(path, sha)
+            return sha
+        try:
+            os.rename(staging, dest)
+        except OSError as exc:
+            if path.is_file():
+                _check_snapshot_file(path, sha)
+                return sha
+            raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                                 f"snapshot staging rename failed: {exc}")
+        _fsync_dir(root.snapshots)
+        return sha
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def op_build(root_dir: str, lock_path: str, offline: bool, policy_path: str):
@@ -1017,7 +1357,7 @@ def op_build(root_dir: str, lock_path: str, offline: bool, policy_path: str):
             raise WorkspaceError("POLICY_MISMATCH", "POLICY_MISMATCH",
                                  "lock policy_sha256 does not match policy file")
         root.ensure()
-        snapshot, _prog, _res, pkgs = _build_snapshot(root, lock, lock_sha, policy, policy_sha, policy_json)
+        snapshot, _prog, _res, pkgs, _meta = _build_snapshot(root, lock, lock_sha, policy, policy_sha, policy_json)
         sha = _store_snapshot(root, snapshot)
         total_oblig = sum(int(fr["evidence"]["obligations"]) if fr.get("evidence") else 0
                           for fr in snapshot["formal_results"])
@@ -1035,8 +1375,11 @@ def op_build(root_dir: str, lock_path: str, offline: bool, policy_path: str):
 def _edges_of(snapshot: dict) -> List[dict]:
     out = []
     for r in snapshot["edge_receipts"]:
-        out.append({"consumer": r["consumer"], "alias": r["alias"], "package": r["package"],
-                    "version": r["version"], "export": r["export"]})
+        site = r["site"]
+        cname, cver, cexp = parse_logical_symbol(site["callee_symbol"])
+        pname, pver, _pexp = parse_logical_symbol(site["caller_symbol"])
+        out.append({"consumer": {"name": pname, "version": pver}, "alias": site["alias"],
+                    "package": cname, "version": cver, "export": cexp})
     return out
 
 
@@ -1047,8 +1390,9 @@ def op_graph(root_dir: str, snapshot_sha: str):
         callers: Dict[str, List[str]] = {}
         deps: Dict[str, List[str]] = {}
         for r in snap["edge_receipts"]:
-            callers.setdefault(r["callee_symbol"], []).append(r["consumer_symbol"])
-            deps.setdefault(r["consumer_symbol"], []).append(r["callee_symbol"])
+            _site = r["site"]
+            callers.setdefault(_site["callee_symbol"], []).append(_site["caller_symbol"])
+            deps.setdefault(_site["caller_symbol"], []).append(_site["callee_symbol"])
         for k in callers:
             callers[k] = sorted(set(callers[k]))
         for k in deps:
@@ -1068,17 +1412,20 @@ def op_graph(root_dir: str, snapshot_sha: str):
 
 
 def _reverse_cone(logical_edges, target_symbol: str):
-    direct = sorted({r["consumer_symbol"] for r in logical_edges
-                     if r["callee_symbol"] == target_symbol})
+    def _pair(r):
+        site = r.get("site") or {}
+        return site.get("caller_symbol"), site.get("callee_symbol")
+    direct = sorted({_pair(r)[0] for r in logical_edges if _pair(r)[1] == target_symbol})
     seen = set(direct)
     frontier = list(direct)
     while frontier:
         nxt = []
         for cur in frontier:
             for r in logical_edges:
-                if r["callee_symbol"] == cur and r["consumer_symbol"] not in seen:
-                    seen.add(r["consumer_symbol"])
-                    nxt.append(r["consumer_symbol"])
+                _caller, _callee = _pair(r)
+                if _callee == cur and _caller not in seen:
+                    seen.add(_caller)
+                    nxt.append(_caller)
         frontier = nxt
     transitive = sorted(seen - set(direct))
     return direct, transitive, sorted(seen)
@@ -1127,62 +1474,63 @@ def op_context(root_dir: str, snapshot_sha: str, target_symbol: str, budget_toke
             pkg = pkgs[(p_name, p_ver)]
             return next(s["text"] for s in pkg["sources"] if s["path"] == pkg["node_source_path"])
 
-        # One usable example: the first direct caller (sorted), executed at 0.
+        # Usable example from a valid TEST case in the contract of a direct
+        # caller (inputs/expected from the capsule itself, any arity),
+        # confirmed by execution on the linked program.
         example = None
-        if direct:
-            ex_symbol = direct[0]
+        for ex_symbol in direct:
             ex_pkg_name, ex_pkg_ver, _e = parse_logical_symbol(ex_symbol)
-            ex_node = _scoped_name(ex_pkg_name, ex_pkg_ver, pkgs[(ex_pkg_name, ex_pkg_ver)]["node_name"])
-            ex_value = None
+            ex_pkg = pkgs[(ex_pkg_name, ex_pkg_ver)]
+            tests = list(getattr(ex_pkg["node"].spec, "tests", []) or [])
+            if not tests:
+                continue
+            inp = list(tests[0].inputs)
+            exp = tests[0].expected
+            ex_node = _scoped_name(ex_pkg_name, ex_pkg_ver, ex_pkg["node_name"])
             try:
                 from .semantic_oracle import eval_node
-                arity = len(pkgs[(ex_pkg_name, ex_pkg_ver)]["node"].inputs)
-                tag, _err, val = eval_node(prog, ex_node, [0] * arity)
-                ex_value = val if tag == 0 else None
+                tag, _err, val = eval_node(prog, ex_node, inp)
             except Exception:
-                ex_value = None
-            example = {"symbol": ex_symbol, "source": src_of(ex_symbol),
-                       "input": [0], "value": ex_value}
-
-        def assemble(include_example: bool):
-            definitions = {"target": {"symbol": target_symbol, "source": src_of(target_symbol)},
-                           "callers": [{"symbol": s, "source": src_of(s)} for s in cone]}
-            if include_example and example is not None:
-                definitions["example"] = example
-            text = pack + "\nWORKSPACE:\n" + json.dumps(
-                definitions, sort_keys=True, ensure_ascii=False) + "\n"
-            return text, definitions
-
-        assembled, definitions = assemble(True)
-        tokens = count_tokens(assembled, "cl100k_base")
-        dropped_example = False
-        if tokens > int(budget_tokens) and example is not None:
-            assembled, definitions = assemble(False)
-            tokens = count_tokens(assembled, "cl100k_base")
-            dropped_example = True
+                continue
+            if tag == 0 and val == exp:
+                example = {"symbol": ex_symbol, "source": src_of(ex_symbol),
+                           "input": inp, "expected": exp, "value": val}
+                break
+        definition = {"symbol": target_symbol, "source": src_of(target_symbol)}
+        callers = [{"symbol": s, "source": src_of(s)} for s in cone]
+        cone_payload = {"direct": direct, "transitive": transitive, "all": cone}
+        reading_payload = {"context_pack": pack, "definition": definition,
+                           "callers": callers, "example": example, "cone": cone_payload}
+        reading_bytes = canonical_bytes(reading_payload)
+        tokens = count_tokens(reading_bytes.decode("utf-8"), "cl100k_base")
         if tokens > int(budget_tokens):
-            raise WorkspaceError("INVALID_REQUEST", "ERR_CONTEXT_BUDGET_TOO_SMALL",
-                                 f"context needs {tokens} tokens > budget {budget_tokens}",
-                                 symbol=target_symbol)
+            raise WorkspaceError(
+                "INVALID_REQUEST", "ERR_CONTEXT_BUDGET_TOO_SMALL",
+                f"reading payload needs {tokens} tokens > budget {budget_tokens} "
+                "(minimum context, including a usable example, does not fit)",
+                symbol=target_symbol)
+        assembled = pack + "\nWORKSPACE:\n" + json.dumps(
+            {"definition": definition, "callers": callers, "example": example},
+            sort_keys=True, ensure_ascii=False) + "\n"
         included = {target_symbol} | set(cone)
-        if example is not None and not dropped_example:
+        if example is not None:
             included.add(example["symbol"])
         return make_result("context", "CONTEXT_READY", subject=target_symbol,
                            result={"target": target_symbol, "snapshot_sha256": snapshot_sha,
                                    "policy_sha256": snap["policy_sha256"],
-                                   "definition": definitions["target"],
-                                   "cone": {"direct": direct, "transitive": transitive, "all": cone},
-                                   "callers": definitions["callers"],
-                                   "example": definitions.get("example"),
+                                   "definition": definition,
+                                   "cone": cone_payload,
+                                   "callers": callers,
+                                   "example": example,
                                    "included_capsules": len(included),
                                    "total_capsules": len(snap["boundary_bindings"]),
                                    "solver_obligations": sum(
                                        int(fr["evidence"]["obligations"]) if fr.get("evidence") else 0
                                        for fr in snap["formal_results"]),
-                                   "read_bytes": len(assembled.encode("utf-8")),
+                                   "read_bytes": len(reading_bytes),
                                    "tokens_read": tokens, "budget_tokens": int(budget_tokens),
                                    "token_source": tokenizer_label("cl100k_base"),
-                                   "truncated": ("TRUNCATED:" in pack) or dropped_example,
+                                   "truncated": ("TRUNCATED:" in pack),
                                    "context": assembled}), 0
     except WorkspaceError as exc:
         return _fail("context", exc)
@@ -1225,6 +1573,8 @@ def _validate_proposal(obj: Any) -> dict:
         if p["target"] is not None:
             raise WorkspaceError("INVALID_REQUEST", "BAD_TARGET", "bootstrap target must be null")
         _closed(change, {"snapshot_sha256"}, {"snapshot_sha256"}, "bootstrap change")
+        if p["expected_current"] != "none":
+            raise WorkspaceError("INVALID_REQUEST", "BAD_EXPECTED_CURRENT", "bootstrap requires expected_current none")
         if not re.fullmatch(r"[0-9a-f]{64}", change["snapshot_sha256"]):
             raise WorkspaceError("INVALID_REQUEST", "BAD_SNAPSHOT", "change.snapshot_sha256 must be 64 hex")
         if p["scope"] != "implementation_only":
@@ -1448,6 +1798,57 @@ def _check_upgrade_boundary(old_pkg, new_pkg, t_name):
             raise fail(err)
     return report
 
+def _check_case_coverage(cases, cone_all):
+    def _norm(s):
+        n, _v, e = parse_logical_symbol(s)
+        return n + ":" + e
+    have = {}
+    for c in cases:
+        have.setdefault(_norm(c["target"]), set()).add(c["kind"])
+    missing = [s for s in cone_all
+               if not {"reference", "regression"}.issubset(have.get(_norm(s), set()))]
+    if missing:
+        raise WorkspaceError("CASE_MISMATCH", "CASES_INCOMPLETE",
+                             "cases do not cover every affected consumer with reference and regression: " + ", ".join(missing),
+                             symbol=missing[0])
+
+
+def _check_upgrade_delta(root, cur_lock, cand_lock, t_name, cone_all):
+    allowed = {t_name} | {parse_logical_symbol(s)[0] for s in cone_all}
+    def _by_name(lock):
+        return {e["name"]: e for e in lock["packages"]}
+    old_e, new_e = _by_name(cur_lock), _by_name(cand_lock)
+    for name in sorted(set(old_e) | set(new_e)):
+        if name not in allowed and old_e.get(name) != new_e.get(name):
+            raise WorkspaceError("SCOPE_VIOLATION", "UPGRADE_DELTA_OUT_OF_SCOPE",
+                                 f"package {name} changed outside the upgrade cone", symbol=name)
+    old_pkgs = _resolve_closure(root, [(e["name"], e["version"]) for e in cur_lock["packages"]],
+                                preferred={(e["name"], e["version"]): e["artifact_sha256"] for e in cur_lock["packages"]})
+    new_pkgs = _resolve_closure(root, [(e["name"], e["version"]) for e in cand_lock["packages"]],
+                                preferred={(e["name"], e["version"]): e["artifact_sha256"] for e in cand_lock["packages"]})
+    for name in sorted(allowed - {t_name}):
+        if name in old_e and name in new_e and old_e[name]["version"] != new_e[name]["version"]:
+            op_ = old_pkgs[(name, old_e[name]["version"])]
+            np_ = new_pkgs[(name, new_e[name]["version"])]
+            old_src = {s["path"]: s["text"] for s in op_["sources"]}
+            new_src = {s["path"]: s["text"] for s in np_["sources"]}
+            if old_src != new_src or _boundary(op_["node"]) != _boundary(np_["node"]):
+                raise WorkspaceError("SCOPE_VIOLATION", "UPGRADE_DELTA_OUT_OF_SCOPE",
+                                     f"cone consumer {name} changed beyond mechanical retarget", symbol=name)
+    old_man = _load_stored_workspace_manifest(root, cur_lock["manifest_sha256"])
+    new_man = _load_stored_workspace_manifest(root, cand_lock["manifest_sha256"])
+    old_roots = {r["name"]: r["version"] for r in old_man["roots"]}
+    new_roots = {r["name"]: r["version"] for r in new_man["roots"]}
+    if set(old_roots) != set(new_roots) or any(old_roots[n] != new_roots[n] and n not in allowed for n in old_roots):
+        raise WorkspaceError("SCOPE_VIOLATION", "UPGRADE_DELTA_OUT_OF_SCOPE",
+                             "workspace roots changed outside the upgrade cone")
+    def _norm_edges(lock):
+        return {(e["consumer"]["name"], e["alias"], e["package"], e["export"]) for e in lock["edges"]}
+    if _norm_edges(cur_lock) != _norm_edges(cand_lock):
+        raise WorkspaceError("SCOPE_VIOLATION", "UPGRADE_DELTA_OUT_OF_SCOPE",
+                             "dependency edges changed beyond version retarget")
+
+
 def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy_json):
     """Shared preview derivation for preview/apply. Returns a dict with
     plan + candidate snapshot + optional candidate lock to store.
@@ -1471,6 +1872,8 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                                  "accepted repair/upgrade requires reference and regression cases")
 
     if op == "bootstrap":
+        if root.read_current() is not None:
+            raise _DeriveFailure(WorkspaceError("REVISION_MISMATCH", "BOOTSTRAP_WITH_ACTIVE", "bootstrap requires no active snapshot"), {})
         snap = _load_snapshot(root, proposal["change"]["snapshot_sha256"])
         if snap["lock_sha256"] != proposal["candidate_lock_sha256"]:
             raise _DeriveFailure(WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
@@ -1483,7 +1886,7 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                                                 "bootstrap affected_callers must be empty"),
                                  {"expected_affected": [], "declared_affected": proposal["affected_callers"]})
         # Rebuild in memory to re-verify proofs against current cache bytes.
-        cand_snap, prog, _res, pkgs = _build_snapshot(root, lock, proposal["candidate_lock_sha256"],
+        cand_snap, prog, _res, pkgs, _meta = _build_snapshot(root, lock, proposal["candidate_lock_sha256"],
                                                       policy, policy_sha, policy_json)
         if cand_snap["snapshot_sha256"] != snap["snapshot_sha256"]:
             raise _DeriveFailure(WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
@@ -1518,6 +1921,8 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
 
     if op == "replace_body":
         bindings = {(b["name"], b["version"]): b for b in cur_snap["artifact_bindings"]}
+        if target_symbol not in {b["symbol"] for b in cur_snap["boundary_bindings"]}:
+            raise _DeriveFailure(WorkspaceError("INVALID_REQUEST", "TARGET_NOT_FOUND", "target symbol not in current snapshot: " + target_symbol, symbol=target_symbol), {"impact_cone": cone_payload})
         if (t_name, t_ver) not in bindings:
             raise _DeriveFailure(WorkspaceError("INVALID_REQUEST", "TARGET_NOT_IN_SNAPSHOT",
                                                 f"target {target_symbol} not in current snapshot",
@@ -1559,7 +1964,7 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                  "expected_affected": cone_all,
                  "declared_affected": sorted(proposal["affected_callers"])})
         try:
-            need_both_kinds()
+            _check_case_coverage(cases, [s for s in cone_all if parse_logical_symbol(s)[0] in {r["name"] for r in _load_stored_workspace_manifest(root, cur_lock["manifest_sha256"])["roots"]}])
         except WorkspaceError as exc:
             raise _DeriveFailure(exc, {"changed_fields": changed, "impact_cone": cone_payload})
         cand_lock, cand_lock_sha, cand_sha = derive_replace_body_candidate_lock(
@@ -1573,10 +1978,10 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
         ov = {"source_text": cand_text, "source_path": pkg["node_source_path"],
               "artifact_id": "local-sha256:" + cand_sha, "artifact_sha256": cand_sha}
         try:
-            cand_snap, prog, _res, pkgs = _build_snapshot(
+            cand_snap, prog, _res, pkgs, _meta = _build_snapshot(
                 root, cand_lock, cand_lock_sha, policy, policy_sha, policy_json,
                 overrides={(t_name, t_ver): ov},
-                base_preferred={(t_name, t_ver): bindings[(t_name, t_ver)]["artifact_sha256"]})
+                base_preferred={(t_name, t_ver): bindings[(t_name, t_ver)]["artifact_sha256"]}, reuse_snapshot=cur_snap, reprove_symbols={target_symbol} | set(cone_all))
         except WorkspaceError as exc:
             raise _DeriveFailure(exc, {"changed_fields": changed, "impact_cone": cone_payload})
         executed = _execute_cases(prog, pkgs, cases)
@@ -1585,9 +1990,11 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                                                 "candidate failed a case", symbol=target_symbol),
                                  {"changed_fields": changed, "impact_cone": cone_payload,
                                   "executed_cases": executed})
-        reproved = [target_symbol] + cone_all
-        reused = sorted(fr["symbol"] for fr in cand_snap["formal_results"]
-                        if fr["symbol"] not in set(reproved))
+        if target_symbol not in {b["symbol"] for b in cand_snap["boundary_bindings"]}:
+            raise _DeriveFailure(WorkspaceError("INVALID_REQUEST", "TARGET_NOT_FOUND_IN_CANDIDATE", "target symbol not in candidate snapshot: " + target_symbol, symbol=target_symbol), {"impact_cone": cone_payload, "changed_fields": changed})
+        _solver_scoped = set(_meta.get("solver_calls", []))
+        reproved = sorted({b["symbol"] for b in cand_snap["boundary_bindings"] if b["node"] in _solver_scoped})
+        reused = sorted(fr["symbol"] for fr in cand_snap["formal_results"] if fr.get("reused"))
         return {"candidate_snapshot": cand_snap, "candidate_lock": cand_lock,
                 "candidate_lock_to_store": (cand_lock, cand_lock_sha), "prog": prog,
                 "pkgs": pkgs, "executed_cases": executed, "changed_fields": changed,
@@ -1601,10 +2008,7 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
     # upgrade_package
     old_ver = proposal["change"]["old_version"]
     new_ver = proposal["change"]["new_version"]
-    try:
-        need_both_kinds()
-    except WorkspaceError as exc:
-        raise _DeriveFailure(exc, {"impact_cone": cone_payload})
+    pass  # case coverage is checked against the cone below
     if set(proposal["affected_callers"]) != set(cone_all):
         raise _DeriveFailure(
             WorkspaceError("CONE_MISMATCH", "CONE_MISMATCH",
@@ -1612,6 +2016,10 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                            symbol=target_symbol),
             {"impact_cone": cone_payload, "expected_affected": cone_all,
              "declared_affected": sorted(proposal["affected_callers"])})
+    try:
+        _check_case_coverage(cases, [s for s in cone_all if parse_logical_symbol(s)[0] in {r["name"] for r in _load_stored_workspace_manifest(root, cur_lock["manifest_sha256"])["roots"]}])
+    except WorkspaceError as exc:
+        raise _DeriveFailure(exc, {"impact_cone": cone_payload})
     cur_bindings = {(b["name"], b["version"]): b for b in cur_snap["artifact_bindings"]}
     cand_lock_bindings = lock_by_key(lock)
     if (t_name, old_ver) not in cur_bindings or (t_name, new_ver) not in cand_lock_bindings:
@@ -1629,8 +2037,12 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
     except WorkspaceError as exc:
         raise _DeriveFailure(exc, {"impact_cone": cone_payload,
                              "upgrade": getattr(exc, "upgrade_report", None)})
-    cand_snap, prog, _res, pkgs = _build_snapshot(root, lock, proposal["candidate_lock_sha256"],
-                                                  policy, policy_sha, policy_json)
+    try:
+        _check_upgrade_delta(root, cur_lock, lock, t_name, cone_all)
+    except WorkspaceError as exc:
+        raise _DeriveFailure(exc, {"impact_cone": cone_payload, "upgrade": upgrade_report})
+    cand_snap, prog, _res, pkgs, _meta = _build_snapshot(root, lock, proposal["candidate_lock_sha256"],
+                                                  policy, policy_sha, policy_json, reuse_snapshot=cur_snap, reprove_symbols={logical_symbol(t_name, new_ver, e.lstrip(chr(35))) for e in new_pkg["manifest"]["exports"]} | set(cone_all))
     _d2, _t2, cand_cone = _reverse_cone(cand_snap["edge_receipts"],
                                         logical_symbol(t_name, new_ver, t_export))
     def _strip_ver(s):
@@ -1647,10 +2059,9 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                                             "candidate failed a case", symbol=target_symbol),
                              {"impact_cone": cone_payload, "upgrade": upgrade_report,
                               "executed_cases": executed})
-    reproved = sorted({logical_symbol(t_name, new_ver, e.lstrip("#"))
-                       for e in new_pkg["manifest"]["exports"]} | set(cand_cone))
-    reused = sorted(fr["symbol"] for fr in cand_snap["formal_results"]
-                    if fr["symbol"] not in set(reproved))
+    _solver_scoped = set(_meta.get("solver_calls", []))
+    reproved = sorted({b["symbol"] for b in cand_snap["boundary_bindings"] if b["node"] in _solver_scoped})
+    reused = sorted(fr["symbol"] for fr in cand_snap["formal_results"] if fr.get("reused"))
     return {"candidate_snapshot": cand_snap, "candidate_lock": lock,
             "candidate_lock_to_store": None, "prog": prog, "pkgs": pkgs,
             "executed_cases": executed, "changed_fields": [],
@@ -1764,6 +2175,75 @@ def op_preview(root_dir: str, proposal_path: str, authorization_path: str,
 _before_pointer_hook = None
 
 
+class _DurabilityUncertain(Exception):
+    def __init__(self, current_obj, cause):
+        super().__init__(cause)
+        self.current = current_obj
+        self.cause = cause
+
+
+def _read_history(root: _Root, current) -> list:
+    """Accepted-generation history.
+
+    A missing history file on a pre-existing workspace is incomplete
+    evidence handled explicitly: only the pointer's own snapshot (and
+    its recorded predecessor) count as accepted; nothing is promoted
+    silently. A present history must validate as a contiguous chain
+    ending exactly at the current pointer.
+    """
+    if not root.history_path.is_file():
+        if current is None:
+            return []
+        entries = []
+        if current.get("previous_snapshot_sha256"):
+            entries.append({"generation": current["generation"] - 1,
+                            "snapshot_sha256": current["previous_snapshot_sha256"],
+                            "previous_snapshot_sha256": None, "operation": "legacy"})
+        entries.append({"generation": current["generation"],
+                        "snapshot_sha256": current["snapshot_sha256"],
+                        "previous_snapshot_sha256": current.get("previous_snapshot_sha256"),
+                        "operation": "legacy"})
+        return entries
+    hist = _closed(strict_loads(root.history_path.read_bytes()),
+                   {"schema", "entries"}, {"schema", "entries"}, "history")
+    if hist["schema"] != "axiom.workspace.history.v1" or not isinstance(hist["entries"], list):
+        raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED", "bad history schema")
+    entries = hist["entries"]
+    for i, e in enumerate(entries):
+        _closed(e, {"generation", "snapshot_sha256", "previous_snapshot_sha256", "operation"},
+                {"generation", "snapshot_sha256", "previous_snapshot_sha256", "operation"}, "history entry")
+        if e["generation"] != i + 1:
+            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                 "history generations are not contiguous")
+        expect_prev = entries[i - 1]["snapshot_sha256"] if i else None
+        if e["previous_snapshot_sha256"] != expect_prev:
+            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                 "history predecessor chain diverges")
+    if current is None or not entries \
+            or entries[-1]["generation"] != current["generation"] \
+            or entries[-1]["snapshot_sha256"] != current["snapshot_sha256"]:
+        raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                             "history does not end at the current pointer")
+    return entries
+
+
+def _record_history(root: _Root, entries: list):
+    data = canonical_bytes({"schema": "axiom.workspace.history.v1", "entries": entries})
+    tmp = root.root / (".history-" + str(os.getpid()) + ".tmp")
+    _write_bytes_sync(tmp, data)
+    try:
+        os.rename(tmp, root.history_path)
+    except OSError as exc:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+        raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                             f"history rename failed: {exc}")
+    _fsync_dir(root.root)
+
+
 def _atomic_pointer_replace(root: _Root, current_obj: dict):
     global _before_pointer_hook
     tmp = root.root / f".current-{os.getpid()}.tmp"
@@ -1779,7 +2259,52 @@ def _atomic_pointer_replace(root: _Root, current_obj: dict):
         except OSError:
             pass
         raise
-    _fsync_dir(root.root)
+    try:
+        _fsync_dir(root.root)
+    except Exception as exc:
+        raise _DurabilityUncertain(current_obj, str(exc))
+
+
+def _publish_pointer(root: _Root, new_current: dict, history_before: list, operation: str):
+    """Pointer rename + readback + history append, inside the writer lock.
+
+    Returns None on recorded success, or an (result, rc) INFRA_ERROR
+    tuple when the pointer moved but durability/history is uncertain.
+    Pre-rename failures raise WorkspaceError with the pointer intact.
+    """
+    token = f"{new_current['generation']}:{new_current['snapshot_sha256']}"
+    def _uncertain(cause):
+        diag = _diag(WorkspaceError("INFRA_ERROR", "DURABILITY_UNCERTAIN", cause))
+        return (make_result(operation, "INFRA_ERROR", subject=new_current["snapshot_sha256"],
+                            diagnostic=diag,
+                            result={"pointer_published": True, "token": token,
+                                    "history_recorded": False,
+                                    "snapshot_sha256": new_current["snapshot_sha256"],
+                                    "generation": new_current["generation"]}), 4)
+    try:
+        _atomic_pointer_replace(root, new_current)
+    except _DurabilityUncertain as du:
+        return _uncertain(du.cause)
+    except WorkspaceError:
+        raise
+    except Exception as exc:
+        raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED", str(exc)[:400])
+    try:
+        observed = root.read_current()
+    except WorkspaceError as exc:
+        return _uncertain("readback failed after rename: " + exc.cause)
+    if observed != new_current:
+        return _uncertain("readback pointer does not match the published pointer")
+    entry = {"generation": new_current["generation"],
+             "snapshot_sha256": new_current["snapshot_sha256"],
+             "previous_snapshot_sha256": new_current["previous_snapshot_sha256"],
+             "operation": operation}
+    try:
+        _record_history(root, list(history_before) + [entry])
+    except WorkspaceError as exc:
+        return _uncertain("history append failed after pointer publication: " + exc.cause)
+    return None
+
 
 
 def _store_candidate_artifact(root: _Root, cand_art) -> dict:
@@ -1868,16 +2393,14 @@ def op_apply(root_dir: str, plan_path: str, authorization_path: str,
         cand_snap = derived["candidate_snapshot"]
         _store_snapshot(root, cand_snap)
         current = root.read_current()
+        history_before = _read_history(root, current)
         new_current = {"schema": SCHEMA_CURRENT,
                        "generation": (current["generation"] + 1) if current else 1,
                        "snapshot_sha256": cand_snap["snapshot_sha256"],
                        "previous_snapshot_sha256": current["snapshot_sha256"] if current else None}
-        try:
-            _atomic_pointer_replace(root, new_current)
-        except WorkspaceError:
-            raise
-        except Exception as exc:
-            raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED", str(exc)[:400])
+        _fail_result = _publish_pointer(root, new_current, history_before, "apply")
+        if _fail_result is not None:
+            return _fail_result
         return make_result("apply", "APPLIED", subject=cand_snap["snapshot_sha256"],
                            result={"generation": new_current["generation"],
                                    "snapshot_sha256": new_current["snapshot_sha256"],
@@ -1931,27 +2454,34 @@ def op_rollback(root_dir: str, snapshot_sha: str, policy_path: str, expected_cur
         if expected_current != observed:
             raise WorkspaceError("REVISION_MISMATCH", "REVISION_MISMATCH",
                                  f"expected_current {expected_current} != observed {observed}")
+        current = root.read_current()
+        if current is None:
+            raise WorkspaceError("REVISION_MISMATCH", "NO_ACTIVE_SNAPSHOT",
+                                 "rollback requires an active snapshot")
+        if snapshot_sha == current["snapshot_sha256"]:
+            raise WorkspaceError("INVALID_REQUEST", "TARGET_ALREADY_ACTIVE",
+                                 "rollback target is already the active snapshot")
+        history = _read_history(root, current)
+        if snapshot_sha not in {e["snapshot_sha256"] for e in history}:
+            raise WorkspaceError("REVISION_MISMATCH", "TARGET_NOT_ACCEPTED",
+                                 "rollback target was never accepted (built-only or unknown snapshot)")
         snap = _load_snapshot(root, snapshot_sha)
         if snap["policy_sha256"] != policy_sha:
             raise WorkspaceError("POLICY_MISMATCH", "POLICY_MISMATCH",
                                  "snapshot policy does not match policy file")
         lock = _load_lock_from_cache(root, snap["lock_sha256"])
-        rebuilt, _p, _r, _pkgs = _build_snapshot(root, lock, snap["lock_sha256"],
-                                                 policy, policy_sha, policy_json)
+        rebuilt, _p, _r, _pkgs, _meta = _build_snapshot(root, lock, snap["lock_sha256"],
+                                                        policy, policy_sha, policy_json)
         if rebuilt["snapshot_sha256"] != snapshot_sha:
             raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
                                  "rebuilt snapshot differs from stored snapshot")
-        current = root.read_current()
         new_current = {"schema": SCHEMA_CURRENT,
-                       "generation": (current["generation"] + 1) if current else 1,
+                       "generation": current["generation"] + 1,
                        "snapshot_sha256": snapshot_sha,
-                       "previous_snapshot_sha256": current["snapshot_sha256"] if current else None}
-        try:
-            _atomic_pointer_replace(root, new_current)
-        except WorkspaceError:
-            raise
-        except Exception as exc:
-            raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED", str(exc)[:400])
+                       "previous_snapshot_sha256": current["snapshot_sha256"]}
+        fail = _publish_pointer(root, new_current, history, "rollback")
+        if fail is not None:
+            return fail
         return make_result("rollback", "ROLLED_BACK", subject=snapshot_sha,
                            result={"generation": new_current["generation"],
                                    "snapshot_sha256": snapshot_sha,
@@ -1966,5 +2496,3 @@ def op_rollback(root_dir: str, snapshot_sha: str, policy_path: str, expected_cur
                 os.close(lock_fd)
             except OSError:
                 pass
-
-

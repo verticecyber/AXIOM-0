@@ -265,7 +265,7 @@ class TestPhase40Workspace(unittest.TestCase):
         result, rc = proj.publish(newer / "package.json")
         self.assertEqual(rc, 0)
         entry = next(p for p in proj.lock["packages"] if p["name"] == "base")
-        blob = Path(proj.wsroot) / "artifacts" / entry["artifact_sha256"] / "artifact.l0"
+        blob = ws._Root(proj.wsroot).artifacts / entry["artifact_sha256"] / "artifact.l0"
         blob.unlink()
         result, rc = ws.op_build(proj.wsroot, str(proj.lock_path), True, proj.policy)
         self.assertEqual(rc, 1)
@@ -274,7 +274,7 @@ class TestPhase40Workspace(unittest.TestCase):
     def test_identity_tamper_and_policy_mismatch(self):
         proj = self._copy()
         entry = next(p for p in proj.lock["packages"] if p["name"] == "base")
-        blob = Path(proj.wsroot) / "artifacts" / entry["artifact_sha256"] / "artifact.l0"
+        blob = ws._Root(proj.wsroot).artifacts / entry["artifact_sha256"] / "artifact.l0"
         data = bytearray(blob.read_bytes())
         data[10] ^= 0xFF
         blob.write_bytes(bytes(data))
@@ -336,7 +336,7 @@ class TestPhase40Workspace(unittest.TestCase):
 
     # ---- G40-COMPOSE ----
     def test_compose_receipts_and_call_pre_gate(self):
-        snap = json.loads((Path(self.proj.wsroot) / "snapshots" / self.proj.snapshot
+        snap = json.loads((ws._Root(self.proj.wsroot).snapshots / self.proj.snapshot
                            / "snapshot.json").read_text())
         self.assertEqual(len(snap["edge_receipts"]), 3)
         for r in snap["edge_receipts"]:
@@ -381,8 +381,11 @@ class TestPhase40Workspace(unittest.TestCase):
         _lock, cand_lock_sha, _sha = ws.derive_replace_body_candidate_lock(
             proj.lock, "base", "1.0.0", cand_text)
         cases = [{"target": "venda@1.0.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+                 {"target": "venda@1.0.0:checkout", "input": [100], "expected": 108, "kind": "reference"},
+                 {"target": "venda@1.0.0:checkout", "input": [7], "expected": 15, "kind": "regression"},
+                 {"target": "lote@1.0.0:row", "input": [0], "expected": 6, "kind": "reference"},
                  {"target": "lote@1.0.0:row", "input": [100], "expected": 106, "kind": "reference"},
-                 {"target": "venda@1.0.0:checkout", "input": [7], "expected": 15, "kind": "regression"}]
+                 {"target": "lote@1.0.0:row", "input": [7], "expected": 13, "kind": "regression"}]
         pp, ap, _prop = _proposal_auth(proj.wsroot, token, scope, "replace_body",
                                        "base@1.0.0:inc5", cand_lock_sha, affected, cases,
                                        {"body_lines": body_lines, "ret": ret}, proj.policy_sha, tag)
@@ -450,7 +453,7 @@ class TestPhase40Workspace(unittest.TestCase):
         plan3 = str(Path(proj.base) / "fault-plan.json")
         result, rc = ws.op_preview(proj.wsroot, str(pp3), str(ap3), proj.policy, plan3)
         self.assertEqual(rc, 0, result)
-        current_before = (Path(proj.wsroot) / "current.json").read_bytes()
+        current_before = (ws._Root(proj.wsroot).current_path).read_bytes()
         old_hook = ws._before_pointer_hook
         ws._before_pointer_hook = lambda: (_ for _ in ()).throw(OSError("injected fault"))
         try:
@@ -458,7 +461,54 @@ class TestPhase40Workspace(unittest.TestCase):
         finally:
             ws._before_pointer_hook = old_hook
         self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"))
-        self.assertEqual((Path(proj.wsroot) / "current.json").read_bytes(), current_before)
+        self.assertEqual((ws._Root(proj.wsroot).current_path).read_bytes(), current_before)
+        # Failure after rename: pointer moved, durability uncertain (never green).
+        pp4, ap4, _c4 = self._edit_proposal(
+            proj, proj.token,
+            ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"], tag="fault2")
+        plan4 = str(Path(proj.base) / "fault2-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp4), str(ap4), proj.policy, plan4)
+        self.assertEqual(rc, 0, result)
+        _orig_fsync = ws._fsync_dir
+        _root_state = ws._Root(proj.wsroot).root
+
+        def _flaky(path):
+            if str(path) == str(_root_state):
+                raise OSError("injected sync failure")
+            return _orig_fsync(path)
+
+        ws._fsync_dir = _flaky
+        try:
+            result, rc = ws.op_apply(proj.wsroot, plan4, str(ap4), proj.policy, proj.token)
+        finally:
+            ws._fsync_dir = _orig_fsync
+        self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"))
+        self.assertEqual(result["diagnostic"]["code"], "DURABILITY_UNCERTAIN")
+        self.assertTrue(result["result"]["pointer_published"])
+        _cur = json.loads(ws._Root(proj.wsroot).current_path.read_text())
+        self.assertEqual(_cur["generation"], 2)
+
+    def test_rollback_requires_accepted_history(self):
+        proj = self._copy()
+        # Built-only workspace (no active snapshot): rollback refuses.
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, "none")
+        self.assertEqual((rc, result["status"]), (3, "REVISION_MISMATCH"))
+        self.assertEqual(result["diagnostic"]["code"], "NO_ACTIVE_SNAPSHOT")
+        self.assertFalse(ws._Root(proj.wsroot).current_path.exists())
+        proj.bootstrap()
+        # A built-only snapshot was never accepted: rollback to it refuses.
+        lock_path2, _lock2, _lsha2 = self._publish_upgraded_set(proj)
+        result2, rc2 = ws.op_build(proj.wsroot, str(lock_path2), True, proj.policy)
+        self.assertEqual(rc2, 0, result2)
+        snap2 = result2["result"]["snapshot_sha256"]
+        cur = json.loads(ws._Root(proj.wsroot).current_path.read_text())
+        tok = str(cur["generation"]) + ":" + cur["snapshot_sha256"]
+        result, rc = ws.op_rollback(proj.wsroot, snap2, proj.policy, tok)
+        self.assertEqual((rc, result["status"]), (3, "REVISION_MISMATCH"))
+        self.assertEqual(result["diagnostic"]["code"], "TARGET_NOT_ACCEPTED")
+        # Already-active target refuses distinctly.
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, tok)
+        self.assertEqual(result["diagnostic"]["code"], "TARGET_ALREADY_ACTIVE")
 
     def test_two_writers_one_wins(self):
         proj = self._copy()
@@ -482,7 +532,7 @@ class TestPhase40Workspace(unittest.TestCase):
             outs.append((pr.returncode, json.loads(out)["status"]))
         self.assertEqual(sorted(rc for rc, _s in outs), [0, 3])
         self.assertEqual(sorted(s for _rc, s in outs), ["APPLIED", "REVISION_MISMATCH"])
-        cur = json.loads((Path(proj.wsroot) / "current.json").read_text())
+        cur = json.loads((ws._Root(proj.wsroot).current_path).read_text())
         self.assertEqual(cur["generation"], 2)
 
     # ---- G40-UPGRADE ----
@@ -515,8 +565,11 @@ class TestPhase40Workspace(unittest.TestCase):
         result, rc = ws.op_build(proj.wsroot, str(lock_path), True, proj.policy)
         self.assertEqual(rc, 0, result)
         cases = [{"target": "venda@1.1.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+                 {"target": "venda@1.1.0:checkout", "input": [100], "expected": 108, "kind": "reference"},
+                 {"target": "venda@1.1.0:checkout", "input": [7], "expected": 15, "kind": "regression"},
+                 {"target": "lote@1.1.0:row", "input": [0], "expected": 6, "kind": "reference"},
                  {"target": "lote@1.1.0:row", "input": [100], "expected": 106, "kind": "reference"},
-                 {"target": "venda@1.1.0:checkout", "input": [7], "expected": 15, "kind": "regression"}]
+                 {"target": "lote@1.1.0:row", "input": [7], "expected": 13, "kind": "regression"}]
         affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
         pp, ap, _prop = _proposal_auth(
             proj.wsroot, proj.token, "contract_change", "upgrade_package",
@@ -567,7 +620,7 @@ class TestPhase40Workspace(unittest.TestCase):
         proj2 = self._copy()
         proj2.bootstrap()
         _lp, _l2, l2sha = self._publish_upgraded_set(proj2)
-        cur_before = (Path(proj2.wsroot) / "current.json").read_bytes()
+        cur_before = (ws._Root(proj2.wsroot).current_path).read_bytes()
         lock_before = Path(_lp).read_bytes()
         pp, ap, _prop = _proposal_auth(
             proj2.wsroot, proj2.token, "contract_change", "upgrade_package",
@@ -576,7 +629,7 @@ class TestPhase40Workspace(unittest.TestCase):
         result, rc = ws.op_preview(proj2.wsroot, str(pp), str(ap), proj2.policy,
                                    str(Path(proj2.base) / "upgcone-plan.json"))
         self.assertEqual((rc, result["status"]), (1, "CONE_MISMATCH"))
-        self.assertEqual((Path(proj2.wsroot) / "current.json").read_bytes(), cur_before)
+        self.assertEqual((ws._Root(proj2.wsroot).current_path).read_bytes(), cur_before)
         self.assertEqual(Path(_lp).read_bytes(), lock_before)
 
     # ---- G40-CONTEXTO (local half; live sample is a separate gate) ----
@@ -642,17 +695,79 @@ class TestPhase40Workspace(unittest.TestCase):
         expected_cone = {"quotea@1.0.0:quote_a", "quoteb@1.0.0:quote_b",
                          "checkouta@1.0.0:checkout_a", "checkoutb@1.0.0:checkout_b",
                          "rowpkg@1.0.0:row"}
-        latencies = []
-        token_counts = []
+        def _evaluate(ctx, expected):
+            cone = set(ctx["result"]["cone"]["all"])
+            missing = sorted(expected - cone)
+            extra = sorted(cone - expected)
+            example = ctx["result"].get("example") or {}
+            usable = (example.get("symbol") in expected
+                      and example.get("value") is not None
+                      and example.get("value") == example.get("expected"))
+            definition_ok = ctx["result"].get("definition", {}).get("symbol") == "core@1.0.0:inc5"
+            return (not missing and usable and definition_ok), missing, extra
+
+        # Measurements: 1 baseline cold CLI call + 3 cold (fresh subprocess)
+        # + 3 warm (same process, domain API). Same snapshot/policy/target.
+        import subprocess as _sp
+        samples = []
+
+        def _cli_context():
+            out = _sp.run([sys.executable, "-m", "axiomc.cli", "pkg", "workspace",
+                           "--root", proj.wsroot, "context", "--snapshot", proj.snapshot,
+                           "--target", "core@1.0.0:inc5", "--budget-tokens", "30000", "--json"],
+                          cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+            assert out.returncode == 0, out.stderr
+            return json.loads(out.stdout)
+
+        _t0 = _time.perf_counter(); _base = _cli_context(); _base_lat = _time.perf_counter() - _t0
+        samples.append({"mode": "cold", "baseline": True, "latency_s": _base_lat,
+                        "tokens_read": _base["result"]["tokens_read"]})
+        cold_lat = [_base_lat]
+        token_counts = [_base["result"]["tokens_read"]]
+        for _ in range(2):
+            _t0 = _time.perf_counter(); _c = _cli_context(); _lat = _time.perf_counter() - _t0
+            cold_lat.append(_lat)
+            samples.append({"mode": "cold", "baseline": False, "latency_s": _lat,
+                            "tokens_read": _c["result"]["tokens_read"]})
+            token_counts.append(_c["result"]["tokens_read"])
+        warm_lat = []
         ctx_result = None
-        for _i in range(4):  # 1 cold (first) + 3 warm (same process)
-            t0 = _time.perf_counter()
-            ctx_result, rc = ws.op_context(proj.wsroot, proj.snapshot,
-                                           "core@1.0.0:inc5", 30000)
-            latencies.append(_time.perf_counter() - t0)
-            self.assertEqual(rc, 0, ctx_result)
+        for _ in range(3):
+            _t0 = _time.perf_counter()
+            ctx_result, rc = ws.op_context(proj.wsroot, proj.snapshot, "core@1.0.0:inc5", 30000)
+            _lat = _time.perf_counter() - _t0
+            warm_lat.append(_lat)
+            samples.append({"mode": "warm", "baseline": False, "latency_s": _lat,
+                            "tokens_read": ctx_result["result"]["tokens_read"]})
             token_counts.append(ctx_result["result"]["tokens_read"])
+            self.assertEqual(rc, 0, ctx_result)
         self.assertEqual(len(set(token_counts)), 1)
+        _medians = {"cold": statistics.median(cold_lat), "warm": statistics.median(warm_lat)}
+        _evid_dir = Path(os.environ.get("AXIOM_F40_EVIDENCE_DIR", str(Path(proj.base))))
+        _evid_dir.mkdir(parents=True, exist_ok=True)
+        _meas = {
+            "environment": {"python": sys.version.split()[0],
+                            "node": "on PATH" if shutil.which("node") else "unavailable",
+                            "cache_modes": {"cold": "fresh_cli_process", "warm": "same_process_domain"}},
+            "budget_tokens": 30000, "target": "core@1.0.0:inc5",
+            "tokens_read": token_counts[0], "token_source": ctx_result["result"]["token_source"],
+            "cone": ctx_result["result"]["cone"], "total_capsules": ctx_result["result"]["total_capsules"],
+            "solver_obligations": ctx_result["result"]["solver_obligations"],
+            "samples": samples, "medians_s": _medians}
+        (_evid_dir / "context_measurements.json").write_text(
+            json.dumps(_meas, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        self.assertTrue((_evid_dir / "context_measurements.json").exists())
+        ok, missing, extra = _evaluate(ctx_result, expected_cone)
+        self.assertTrue(ok, (missing, extra))
+        self.assertEqual(extra, [])
+        # Same evaluator, negative control omitting row (must fail).
+        import copy as _cp
+        _neg = _cp.deepcopy(ctx_result)
+        _neg["result"]["cone"]["all"] = [s for s in _neg["result"]["cone"]["all"] if s != "rowpkg@1.0.0:row"]
+        _neg["result"]["callers"] = [c for c in _neg["result"]["callers"] if c["symbol"] != "rowpkg@1.0.0:row"]
+        ok2, missing2, _extra2 = _evaluate(_neg, expected_cone)
+        self.assertFalse(ok2)
+        self.assertEqual(missing2, ["rowpkg@1.0.0:row"])
         self.assertEqual(ctx_result["result"]["cone"]["all"], sorted(expected_cone))
         self.assertEqual(set(ctx_result["result"]["cone"]["direct"]),
                          {"quotea@1.0.0:quote_a", "quoteb@1.0.0:quote_b"})
@@ -662,10 +777,8 @@ class TestPhase40Workspace(unittest.TestCase):
         self.assertTrue(ctx_result["result"]["token_source"].startswith("cl100k"))
         self.assertIn("#inc5", ctx_result["result"]["definition"]["source"])
         self.assertIsNotNone(ctx_result["result"]["example"])
-        # Evaluator negative: omitting row must not match the frozen set.
-        self.assertNotEqual(set(ctx_result["result"]["cone"]["all"]),
-                            expected_cone - {"rowpkg@1.0.0:row"})
-        _median = statistics.median(latencies)  # recorded in the phase report from the script run
+        self.assertEqual(ctx_result["result"]["example"]["value"],
+                         ctx_result["result"]["example"]["expected"])
 
         # Defective candidate (x+4 at x=7) is refused; the correct patch passes.
         def _cand_lock(body_lines, ret):
@@ -684,8 +797,17 @@ class TestPhase40Workspace(unittest.TestCase):
                 proj.lock, "core", "1.0.0", ctext)
             return lsha
 
-        cases = [{"target": "core@1.0.0:inc5", "input": [7], "expected": 12, "kind": "regression"},
-                 {"target": "checkouta@1.0.0:checkout_a", "input": [0], "expected": 8, "kind": "reference"}]
+        cases = [
+            {"target": "quotea@1.0.0:quote_a", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "quotea@1.0.0:quote_a", "input": [7], "expected": 13, "kind": "regression"},
+            {"target": "quoteb@1.0.0:quote_b", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "quoteb@1.0.0:quote_b", "input": [7], "expected": 13, "kind": "regression"},
+            {"target": "checkouta@1.0.0:checkout_a", "input": [0], "expected": 8, "kind": "reference"},
+            {"target": "checkouta@1.0.0:checkout_a", "input": [7], "expected": 15, "kind": "regression"},
+            {"target": "checkoutb@1.0.0:checkout_b", "input": [0], "expected": 8, "kind": "reference"},
+            {"target": "checkoutb@1.0.0:checkout_b", "input": [7], "expected": 15, "kind": "regression"},
+            {"target": "rowpkg@1.0.0:row", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "rowpkg@1.0.0:row", "input": [7], "expected": 13, "kind": "regression"}]
         affected = sorted(expected_cone)
         defect_lines = ["%gt = GT [x, 7]", "%lt = LT [x, 7]", "%ne = ADD [%gt, %lt]",
                         "%r1 = ADD [x, 4]", "%adj = ADD [%r1, %ne]"]
@@ -697,6 +819,22 @@ class TestPhase40Workspace(unittest.TestCase):
                                    str(Path(proj.base) / "ctxdefect-plan.json"))
         self.assertNotEqual(result["status"], "PREVIEW_ACCEPTED")
         self.assertFalse(Path(proj.base, "ctxdefect-plan.json").exists())
+        # Versioned defect scenario through a normal command (F39 oracle),
+        # while the active workspace snapshot remains the healthy one.
+        _cur_before = (ws._Root(proj.wsroot).current_path).read_bytes()
+        _od = None
+        out = None
+        for _attempt in range(3):
+            out = subprocess.run([sys.executable, "-m", "axiomc.cli", "oracle", "check",
+                                  str(EXAMPLES / "context100" / "defect_inc5.ax"), "--json"],
+                                 cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            _od = json.loads(out.stdout)
+            if _od["status"] == "REFUTED":
+                break
+        self.assertEqual(out.returncode, 1)
+        self.assertEqual(_od["status"], "REFUTED")
+        self.assertEqual(_od["diagnostic"]["witness"], "{'x': 7}")
+        self.assertEqual((ws._Root(proj.wsroot).current_path).read_bytes(), _cur_before)
 
         good_lines = ["%t = ADD [x, 2]", "%r = ADD [%t, 3]"]
         pp, ap, _p = _proposal_auth(
@@ -708,6 +846,283 @@ class TestPhase40Workspace(unittest.TestCase):
         self.assertEqual(rc, 0, result)
         result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
         self.assertEqual((rc, result["status"]), (0, "APPLIED"))
+
+    # ---- BF40-01 controls: lock exactness vs canonical manifest ----
+    def test_lock_edges_exact_and_tamper_controls(self):
+        proj = self._copy()
+        canon = json.loads(proj.lock_path.read_text())
+        variants = {}
+        v = json.loads(json.dumps(canon)); v["edges"] = []
+        variants["zero-edges"] = v
+        v = json.loads(json.dumps(canon)); v["edges"] = v["edges"][:-1]
+        variants["removed-edge"] = v
+        v = json.loads(json.dumps(canon)); v["edges"].append(dict(v["edges"][0]))
+        variants["duplicated-edge"] = v
+        v = json.loads(json.dumps(canon)); v["edges"][0]["alias"] = "zzz"
+        variants["divergent-alias"] = v
+        v = json.loads(json.dumps(canon)); v["packages"].append(dict(v["packages"][0]))
+        variants["duplicated-package"] = v
+        snap_dirs_before = {p.name for p in (ws._Root(proj.wsroot).snapshots).iterdir()}
+        for tag, lock_obj in variants.items():
+            lp = Path(proj.base) / f"tampered-{tag}.lock.json"
+            _write_json(lp, lock_obj)
+            result, rc = ws.op_build(proj.wsroot, str(lp), True, proj.policy)
+            self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), (tag, result))
+        snap_dirs_after = {p.name for p in (ws._Root(proj.wsroot).snapshots).iterdir()}
+        self.assertEqual(snap_dirs_before, snap_dirs_after)
+        # Divergent stored roots: tampering the canonical manifest makes the
+        # lock fail closed instead of silently reinterpreting roots.
+        proj2 = self._copy()
+        mfile = ws._Root(proj2.wsroot).manifests / (proj2.lock["manifest_sha256"] + ".json")
+        man = json.loads(mfile.read_text())
+        man["roots"][0]["version"] = "9.9.9"
+        mfile.write_text(json.dumps(man, indent=2) + "\n", encoding="utf-8")
+        result, rc = ws.op_build(proj2.wsroot, str(proj2.lock_path), True, proj2.policy)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"))
+        # Two concurrent materializations (separate CLI processes, so each
+        # has its own solver) of the same snapshot agree byte for byte.
+        proj3 = self._copy()
+        procs = []
+        for _i in range(2):
+            procs.append(subprocess.Popen(
+                [sys.executable, "-m", "axiomc.cli", "pkg", "workspace", "--root", proj3.wsroot,
+                 "build", "--lock", str(proj3.lock_path), "--offline", "--policy", proj3.policy, "--json"],
+                cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+        outs = []
+        for pr in procs:
+            out, _err = pr.communicate(timeout=300)
+            outs.append((pr.returncode, json.loads(out)))
+        self.assertEqual([rc for rc, _r in outs], [0, 0])
+        self.assertEqual(outs[0][1]["result"]["snapshot_sha256"],
+                         outs[1][1]["result"]["snapshot_sha256"])
+        self.assertEqual(outs[0][1]["result"]["snapshot_sha256"], proj3.snapshot)
+
+    # ---- BF40-02 controls: per-site receipts, unused alias, POST-false caller ----
+    def test_call_sites_two_calls_and_unused_alias(self):
+        proj = self._copy()
+        # Package calling the same callee twice from one caller.
+        two = _variant_pkg(
+            "tarifa", Path(proj.base) / "twocall",
+            manifest_transform=lambda m: (m.__setitem__("name", "twocall"),
+                                          m.__setitem__("exports", {"twocall": "#twocall"})),
+            text_transform=lambda s: (
+                s.replace("#quote", "#twocall")
+                 .replace("OUT == x + 6", "OUT == x + x + 10")
+                 .replace("%a = CALL #inc5 [x]", "%a1 = CALL #inc5 [x]")
+                 .replace("%r = ADD [%a, 1]", "%a2 = CALL #inc5 [x]\n    %r = ADD [%a1, %a2]")
+                 .replace("TEST: [0] => 6", "TEST: [0] => 10")
+                 .replace("TEST: [7] => 13", "TEST: [7] => 24")
+                 .replace("TEST: [100] => 106", "TEST: [100] => 210")))
+        result, rc = proj.publish(two / "package.json")
+        self.assertEqual(rc, 0, result)
+        # Package declaring the import but never calling it.
+        unused = _variant_pkg(
+            "tarifa", Path(proj.base) / "unusedimp",
+            manifest_transform=lambda m: (m.__setitem__("name", "unusedimp"),
+                                          m.__setitem__("exports", {"unusedimp": "#unusedimp"})),
+            text_transform=lambda s: (
+                s.replace("#quote", "#unusedimp")
+                 .replace("OUT == x + 6", "OUT == x + 5")
+                 .replace("%a = CALL #inc5 [x]\n    %r = ADD [%a, 1]", "%r = ADD [x, 5]")
+                 .replace("TEST: [0] => 6", "TEST: [0] => 5")
+                 .replace("TEST: [7] => 13", "TEST: [7] => 12")
+                 .replace("TEST: [100] => 106", "TEST: [100] => 105")))
+        result, rc = proj.publish(unused / "package.json")
+        self.assertEqual(rc, 0, result)
+        manifest = {"schema": ws.SCHEMA_WORKSPACE,
+                    "roots": [{"name": "twocall", "version": "1.0.0"},
+                              {"name": "unusedimp", "version": "1.0.0"},
+                              {"name": "venda", "version": "1.0.0"},
+                              {"name": "lote", "version": "1.0.0"}],
+                    "policy_sha256": proj.policy_sha}
+        mpath = Path(proj.base) / "manifest-two.json"
+        _write_json(mpath, manifest)
+        lock_path = Path(proj.base) / "workspace-two.lock.json"
+        result, rc = ws.op_lock(proj.wsroot, str(mpath), proj.registry, proj.policy, str(lock_path))
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_build(proj.wsroot, str(lock_path), True, proj.policy)
+        self.assertEqual(rc, 0, result)
+        snap2 = result["result"]["snapshot_sha256"]
+        snap = json.loads((ws._Root(proj.wsroot).snapshots / snap2 / "snapshot.json").read_text())
+        receipts = snap["edge_receipts"]
+        two_receipts = [r for r in receipts if r["site"]["caller_symbol"] == "twocall@1.0.0:twocall"]
+        self.assertEqual(len(two_receipts), 2)
+        self.assertEqual({r["site"]["reg"] for r in two_receipts}, {"%a1", "%a2"})
+        self.assertEqual({r["site"]["callee_symbol"] for r in two_receipts}, {"base@1.0.0:inc5"})
+        for r in two_receipts:
+            self.assertEqual(r["status"], "PROVED")
+            self.assertTrue(r["clauses"])
+            self.assertTrue(all(c["result"] == "unsat" for c in r["clauses"]))
+            self.assertTrue(all(c["smt2_sha256"] for c in r["clauses"]))
+            self.assertEqual(r["solver_config"]["random_seed"], 0)
+            self.assertEqual(r["solver_config"]["rlimit"], 1000000)
+            self.assertEqual(r["solver_config"]["timeout_ms"], 3000)
+        # Declared-but-unused alias: present in lock edges (manifest relation),
+        # absent from CALL-site receipts (call relation).
+        lock2 = json.loads(lock_path.read_text())
+        self.assertTrue(any(e["consumer"]["name"] == "unusedimp" for e in lock2["edges"]))
+        self.assertFalse(any(r["site"]["caller_symbol"] == "unusedimp@1.0.0:unusedimp"
+                             for r in receipts))
+
+    def test_post_false_caller_classification(self):
+        proj = self._copy()
+        badpost = _variant_pkg(
+            "tarifa", Path(proj.base) / "badpost",
+            manifest_transform=lambda m: (m.__setitem__("name", "badpost"),
+                                          m.__setitem__("exports", {"badpost": "#badpost"})),
+            text_transform=lambda s: (s.replace("#quote", "#badpost")
+                                      .replace("OUT == x + 6", "OUT == x + 7")))
+        result, rc = proj.publish(badpost / "package.json")
+        self.assertEqual(rc, 2)
+        self.assertEqual(result["status"], "INVALID_REQUEST")
+        self.assertEqual(result["diagnostic"]["code"], "POST_UNPROVED")
+        self.assertIn("POST[0]", result["diagnostic"]["cause"])
+
+    # ---- BF40-03 controls: target, delta, coverage, reuse key ----
+    def test_scope_target_delta_and_reuse_controls(self):
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        # Nonexistent public target refuses before acceptance.
+        pp, ap, _prop = _proposal_auth(
+            proj.wsroot, proj.token, "implementation_only", "replace_body",
+            "base@1.0.0:nope", proj.lock_sha, affected,
+            [{"target": "venda@1.0.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+             {"target": "venda@1.0.0:checkout", "input": [7], "expected": 15, "kind": "regression"},
+             {"target": "lote@1.0.0:row", "input": [0], "expected": 6, "kind": "reference"},
+             {"target": "lote@1.0.0:row", "input": [7], "expected": 13, "kind": "regression"}],
+            {"body_lines": ["%r = ADD [x, 5]"], "ret": "%r"}, proj.policy_sha, "notarget")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy,
+                                   str(Path(proj.base) / "notarget-plan.json"))
+        self.assertEqual(result["diagnostic"]["code"], "TARGET_NOT_FOUND")
+        # Incomplete cases (missing row regression) refuse with CASES_INCOMPLETE.
+        pp2, ap2, cand_text = self._edit_proposal(proj, proj.token, affected, tag="shortcases")
+        prop2 = json.loads(Path(pp2).read_text())
+        prop2["cases"] = [c for c in prop2["cases"] if not (c["target"].startswith("lote@") and c["kind"] == "regression")]
+        _write_json(Path(pp2), prop2)
+        auth2 = json.loads(Path(ap2).read_text())
+        auth2["proposal_sha256"] = ws.obj_sha256(prop2)
+        _write_json(Path(ap2), auth2)
+        result, rc = ws.op_preview(proj.wsroot, str(pp2), str(ap2), proj.policy,
+                                   str(Path(proj.base) / "short-plan.json"))
+        self.assertEqual((rc, result["status"]), (1, "CASE_MISMATCH"))
+        self.assertEqual(result["diagnostic"]["code"], "CASES_INCOMPLETE")
+        self.assertIn("lote@1.0.0:row", result["diagnostic"]["cause"])
+        # Invalid reuse key: tampered old formal record must not be reused.
+        import copy as _cp
+        cur_snap = ws._load_snapshot(ws._Root(proj.wsroot), proj.snapshot)
+        tampered = _cp.deepcopy(cur_snap)
+        for fr in tampered["formal_results"]:
+            if fr["symbol"] == "base@1.0.0:inc5":
+                fr["node_hash"] = "#h3_" + "0" * 32
+        root_obj = ws._Root(proj.wsroot)
+        policy_obj, psha = ws._load_policy(proj.policy)
+        pjson = ws.strict_loads(Path(proj.policy).read_bytes())
+        cand_lock, cand_lock_sha, _cs = ws.derive_replace_body_candidate_lock(
+            proj.lock, "base", "1.0.0",
+            (EXAMPLES / "base" / "inc5.ax").read_text().replace(
+                "%r = ADD [x, 5]", "%t = ADD [x, 2]\n    %r = ADD [%t, 3]"))
+        _snap, _prog, _res, _pkgs, meta = ws._build_snapshot(
+            root_obj, cand_lock, cand_lock_sha, policy_obj, psha, pjson,
+            overrides={("base", "1.0.0"): {"source_text": (EXAMPLES / "base" / "inc5.ax").read_text().replace("%r = ADD [x, 5]", "%t = ADD [x, 2]\n    %r = ADD [%t, 3]"),
+                                            "source_path": "inc5.ax",
+                                            "artifact_id": "local-sha256:" + _cs,
+                                            "artifact_sha256": _cs}},
+            reuse_snapshot=tampered, reprove_symbols=set())
+        # inc5 body changed: its hash differs, so it is re-proved (solver ran).
+        self.assertIn("#base__1_0_0__inc5", meta["solver_calls"])
+
+    def test_upgrade_delta_independent_package_and_body_beyond_retarget(self):
+        proj = self._copy()
+        proj.bootstrap()
+        # Legit 1.1.0 set plus an independent package added to the candidate lock.
+        _lp, _l2, _s2 = self._publish_upgraded_set(proj)
+        extra = _variant_pkg(
+            "base", Path(proj.base) / "extraind",
+            manifest_transform=lambda m: (m.__setitem__("name", "extraind"),
+                                          m.__setitem__("exports", {"extraind": "#inc5"})))
+        result, rc = proj.publish(extra / "package.json")
+        self.assertEqual(rc, 0, result)
+        man = {"schema": ws.SCHEMA_WORKSPACE,
+               "roots": [{"name": "venda", "version": "1.1.0"},
+                         {"name": "lote", "version": "1.1.0"},
+                         {"name": "extraind", "version": "1.0.0"}],
+               "policy_sha256": proj.policy_sha}
+        mpath = Path(proj.base) / "manifest-extra.json"
+        _write_json(mpath, man)
+        lock_path = Path(proj.base) / "workspace-extra.lock.json"
+        result, rc = ws.op_lock(proj.wsroot, str(mpath), proj.registry, proj.policy, str(lock_path))
+        self.assertEqual(rc, 0, result)
+        lockx = json.loads(lock_path.read_text())
+        cases = [
+            {"target": "venda@1.1.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+            {"target": "venda@1.1.0:checkout", "input": [7], "expected": 15, "kind": "regression"},
+            {"target": "lote@1.1.0:row", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "lote@1.1.0:row", "input": [7], "expected": 13, "kind": "regression"}]
+        pp, ap, _prop = _proposal_auth(
+            proj.wsroot, proj.token, "contract_change", "upgrade_package",
+            "base@1.0.0:inc5", ws.obj_sha256(lockx),
+            ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"], cases,
+            {"old_version": "1.0.0", "new_version": "1.1.0"}, proj.policy_sha, "upgextra")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy,
+                                   str(Path(proj.base) / "upgextra-plan.json"))
+        self.assertEqual((rc, result["status"]), (1, "SCOPE_VIOLATION"))
+        self.assertEqual(result["diagnostic"]["code"], "UPGRADE_DELTA_OUT_OF_SCOPE")
+        # Cone consumer changed beyond mechanical retarget (body + POST):
+        # tarifa@1.2.0 adds 2 instead of 1, so its source differs from 1.0.0.
+        proj3 = self._copy()
+        proj3.bootstrap()
+        _lp3, _l3, _s3 = self._publish_upgraded_set(proj3)
+        t12 = _variant_pkg(
+            "tarifa", Path(proj3.base) / "tarifa120", version="1.2.0",
+            manifest_transform=lambda m: m["imports"]["inc5"].__setitem__("version", "1.1.0"),
+            text_transform=lambda s: (s.replace("OUT == x + 6", "OUT == x + 7")
+                                      .replace("%r = ADD [%a, 1]", "%r = ADD [%a, 2]")
+                                      .replace("TEST: [0] => 6", "TEST: [0] => 7")
+                                      .replace("TEST: [7] => 13", "TEST: [7] => 14")
+                                      .replace("TEST: [100] => 106", "TEST: [100] => 107")))
+        result, rc = proj3.publish(t12 / "package.json")
+        self.assertEqual(rc, 0, result)
+        v12 = _variant_pkg(
+            "venda", Path(proj3.base) / "venda120", version="1.2.0",
+            text_transform=lambda s: (s.replace("OUT == x + 8", "OUT == x + 9")
+                                      .replace("TEST: [0] => 8", "TEST: [0] => 9")
+                                      .replace("TEST: [7] => 15", "TEST: [7] => 16")
+                                      .replace("TEST: [100] => 108", "TEST: [100] => 109")))
+        result, rc = proj3.publish(v12 / "package.json")
+        self.assertEqual(rc, 0, result)
+        l12 = _variant_pkg(
+            "lote", Path(proj3.base) / "lote120", version="1.2.0",
+            text_transform=lambda s: (s.replace("OUT == x + 6", "OUT == x + 7")
+                                      .replace("TEST: [0] => 6", "TEST: [0] => 7")
+                                      .replace("TEST: [7] => 13", "TEST: [7] => 14")
+                                      .replace("TEST: [100] => 106", "TEST: [100] => 107")))
+        result, rc = proj3.publish(l12 / "package.json")
+        self.assertEqual(rc, 0, result)
+        man3 = {"schema": ws.SCHEMA_WORKSPACE,
+                "roots": [{"name": "venda", "version": "1.2.0"},
+                          {"name": "lote", "version": "1.2.0"}],
+                "policy_sha256": proj3.policy_sha}
+        mpath3 = Path(proj3.base) / "manifest-120.json"
+        _write_json(mpath3, man3)
+        lock_path3 = Path(proj3.base) / "workspace-120.lock.json"
+        result, rc = ws.op_lock(proj3.wsroot, str(mpath3), proj3.registry, proj3.policy, str(lock_path3))
+        self.assertEqual(rc, 0, result)
+        lock3 = json.loads(lock_path3.read_text())
+        cases3 = [
+            {"target": "venda@1.2.0:checkout", "input": [0], "expected": 9, "kind": "reference"},
+            {"target": "venda@1.2.0:checkout", "input": [7], "expected": 16, "kind": "regression"},
+            {"target": "lote@1.2.0:row", "input": [0], "expected": 7, "kind": "reference"},
+            {"target": "lote@1.2.0:row", "input": [7], "expected": 14, "kind": "regression"}]
+        pp3, ap3, _p3 = _proposal_auth(
+            proj3.wsroot, proj3.token, "contract_change", "upgrade_package",
+            "base@1.0.0:inc5", ws.obj_sha256(lock3),
+            ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"], cases3,
+            {"old_version": "1.0.0", "new_version": "1.1.0"}, proj3.policy_sha, "upgbeyond")
+        result, rc = ws.op_preview(proj3.wsroot, str(pp3), str(ap3), proj3.policy,
+                                   str(Path(proj3.base) / "upgbeyond-plan.json"))
+        self.assertEqual((rc, result["status"]), (1, "SCOPE_VIOLATION"))
+        self.assertEqual(result["diagnostic"]["code"], "UPGRADE_DELTA_OUT_OF_SCOPE")
 
     def test_cli_smoke(self):
         proj = self._copy()
@@ -727,4 +1142,3 @@ class TestPhase40Workspace(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
