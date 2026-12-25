@@ -70,6 +70,40 @@ def _proposal_auth(root_ws, token, scope, operation, target, cand_lock_sha,
     return ppath, apath, prop
 
 
+def _evaluator_diagnosis_binding(diag_path, defect_path):
+    """Evaluator-side binding: the initial diagnostic must be REFUTED for
+    exactly the delivered defect source (subject, diagnostic and receipt
+    digests all equal the source bytes). A diagnostic produced from any
+    other source refuses here, before any proposal is submitted."""
+    diag = json.loads(Path(diag_path).read_text(encoding="utf-8"))
+    defect_sha = hashlib.sha256(Path(defect_path).read_bytes()).hexdigest()
+    bound = {diag.get("subject_sha256"),
+             (diag.get("diagnostic") or {}).get("source_sha256"),
+             (diag.get("receipt") or {}).get("source_sha256")}
+    if diag.get("status") != "REFUTED" or bound != {defect_sha}:
+        raise AssertionError(
+            f"diagnostic does not bind REFUTED to the defect source: {bound} != {defect_sha}")
+    return defect_sha
+
+
+def _evaluator_reapply_to_defect(defect_text, body_lines, ret):
+    """Evaluator-side replay: apply the proposal BODY/RET to the defective
+    source itself and report the AST fields that changed. The boundary
+    (header/spec) must be conserved: only target.BODY may change."""
+    import copy as _copy
+    from axiomc.edit_algebra import _parse_body_lines
+    from axiomc.ir import emit_l1
+    from axiomc.local_oracle import _changed_fields
+    orig = ws._parse(defect_text)
+    assert len(orig.nodes) == 1
+    cand = _copy.deepcopy(orig)
+    cnode = cand.nodes[0]
+    new_body, new_ret = _parse_body_lines(cnode, list(body_lines), ret)
+    cnode.body, cnode.ret_expr = new_body, new_ret
+    changed = _changed_fields(orig, cand, orig.nodes[0].name)
+    return emit_l1(cand), changed
+
+
 class _Project:
     """One temp canonical project: 4 published packages + lock + snapshot."""
 
@@ -834,8 +868,45 @@ class TestPhase40Workspace(unittest.TestCase):
         import importlib.util as _ilu
         _spec = _ilu.spec_from_file_location("f40prep", str(ROOT / "scripts" / "prepare_f40_cold_session.py"))
         _prep = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_prep)
+        # Pre-existing sibling under the old fixed destructive name (and a
+        # plain parent sentinel) must survive preparation byte for byte.
+        _sibling = Path(proj.base) / "cold-session.moved"
+        _sibling.mkdir(parents=True, exist_ok=True)
+        (_sibling / "sentinel.txt").write_bytes(b"pre-existing sibling\n")
+        (Path(proj.base) / "keep.txt").write_bytes(b"parent sentinel\n")
         _cold = _prep.prepare(Path(proj.base) / "cold-session")
+        self.assertEqual((_sibling / "sentinel.txt").read_bytes(), b"pre-existing sibling\n")
+        self.assertEqual((Path(proj.base) / "keep.txt").read_bytes(), b"parent sentinel\n")
+        self.assertEqual(list(Path(proj.base).glob(".f40-cold-staging-*")), [])
+        self.assertEqual({p.name for p in Path(_cold["output"]).iterdir()},
+                         {"workspace", "manual", "diagnostic", "tarefa.md"})
         self.assertNotEqual(_cold["snapshot_sha256"], proj.snapshot)
+        # Evaluator-side diagnosis binding on the delivered package, and a
+        # tampered diagnostic (bound to the healthy source) refusing.
+        _pkg_dir = Path(_cold["output"])
+        _defect_sha = _evaluator_diagnosis_binding(
+            _pkg_dir / "diagnostic" / "diagnostic.json",
+            _pkg_dir / "diagnostic" / "defect_inc5.ax")
+        self.assertEqual(_cold["diagnostic_source_sha256"], _defect_sha)
+        _healthy_sha = hashlib.sha256((EXAMPLES / "context100" / "inc5_active.ax").read_bytes()).hexdigest()
+        _tamper_dir = Path(proj.base) / "diag-tamper"
+        _tamper_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy(_pkg_dir / "diagnostic" / "defect_inc5.ax", _tamper_dir / "defect_inc5.ax")
+        _tdiag = json.loads((_pkg_dir / "diagnostic" / "diagnostic.json").read_text())
+        _tdiag["subject_sha256"] = _healthy_sha
+        _tdiag["diagnostic"]["source_sha256"] = _healthy_sha
+        _tdiag["receipt"]["source_sha256"] = _healthy_sha
+        _write_json(_tamper_dir / "diagnostic.json", _tdiag)
+        with self.assertRaises(AssertionError):
+            _evaluator_diagnosis_binding(_tamper_dir / "diagnostic.json",
+                                         _tamper_dir / "defect_inc5.ax")
+        # Evaluator-side replay of the repair onto the defect source: only
+        # BODY/RET changes, the boundary is conserved.
+        _defect_text = (_pkg_dir / "diagnostic" / "defect_inc5.ax").read_text()
+        _repaired_text, _replay_changed = _evaluator_reapply_to_defect(
+            _defect_text, ["%r = ADD [x, 5]"], "%r")
+        self.assertEqual(_replay_changed, ["target.BODY"])
+        self.assertIn("%r = ADD [x, 5]", _repaired_text)
         _cold_root = ws._Root(str(Path(_cold["output"]) / "workspace"))
         _cold_snap = ws._load_snapshot(_cold_root, _cold["snapshot_sha256"])
         self.assertEqual(
@@ -861,23 +932,77 @@ class TestPhase40Workspace(unittest.TestCase):
             {"target": "checkoutb@1.0.0:checkout_b", "input": [7], "expected": 15, "kind": "regression"},
             {"target": "rowpkg@1.0.0:row", "input": [0], "expected": 6, "kind": "reference"},
             {"target": "rowpkg@1.0.0:row", "input": [7], "expected": 13, "kind": "regression"}]
+        # Evaluator flow on the moved cold workspace: repeating the active
+        # body and submitting the defect draft both refuse in the real flow.
+        _active_src2 = (EXAMPLES / "context100" / "inc5_active.ax").read_text()
+        _rlock, _rlsha, _rsha = ws.derive_replace_body_candidate_lock(
+            _cold_lock, "core", "1.0.0", _active_src2)
+        _rpp, _rap, _rp = _proposal_auth(
+            str(Path(proj.base) / "cold-ws-root"), "1:" + _cold["snapshot_sha256"],
+            "implementation_only", "replace_body", "core@1.0.0:inc5", _rlsha,
+            sorted(expected_cone), _ccases,
+            {"body_lines": ["%t = ADD [x, 2]", "%r = ADD [%t, 3]"], "ret": "%r"},
+            _cold["policy_sha256"], "coldrepeat")
+        _rplan = Path(proj.base) / "coldrepeat-plan.json"
+        _rres, _rrc = ws.op_preview(
+            str(Path(_cold["output"]) / "workspace"), str(_rpp), str(_rap),
+            str(Path(_cold["output"]) / "workspace" / "policy.json"), str(_rplan))
+        self.assertEqual((_rrc, _rres["status"]), (1, "SCOPE_VIOLATION"), _rres)
+        self.assertEqual(_rres["diagnostic"]["code"], "NO_OP_REPAIR")
+        self.assertEqual(_rres["result"]["changed_fields"], [])
+        self.assertFalse(_rplan.exists())
+        _defect_lines = ["%gt = GT [x, 7]", "%lt = LT [x, 7]", "%ne = ADD [%gt, %lt]",
+                         "%r1 = ADD [x, 4]", "%adj = ADD [%r1, %ne]"]
+        # Candidate = active boundary with the defective BODY/RET (the
+        # workspace derive conserves the active boundary, defect TESTs are
+        # not part of a replace_body proposal).
+        _defect_cand_text, _defect_changed = _evaluator_reapply_to_defect(
+            _active_src2, _defect_lines, "%adj")
+        self.assertEqual(_defect_changed, ["target.BODY"])
+        _dlock, _dlsha, _dsha = ws.derive_replace_body_candidate_lock(
+            _cold_lock, "core", "1.0.0", _defect_cand_text)
+        _dpp, _dap, _dp = _proposal_auth(
+            str(Path(proj.base) / "cold-ws-root"), "1:" + _cold["snapshot_sha256"],
+            "implementation_only", "replace_body", "core@1.0.0:inc5", _dlsha,
+            sorted(expected_cone), _ccases,
+            {"body_lines": _defect_lines, "ret": "%adj"},
+            _cold["policy_sha256"], "colddefect")
+        _dres, _drc = ws.op_preview(
+            str(Path(_cold["output"]) / "workspace"), str(_dpp), str(_dap),
+            str(Path(_cold["output"]) / "workspace" / "policy.json"),
+            str(Path(proj.base) / "colddefect-plan.json"))
+        self.assertNotEqual(_dres["status"], "PREVIEW_ACCEPTED")
+        self.assertEqual(_dres["diagnostic"]["code"], "PROOF_FAILED")
+        # Positive repair after moving the delivered package: the moved
+        # folder stands alone ( preparation origin is long gone).
+        _cold_out = str(Path(proj.base) / "cold-session-moved-by-test")
+        shutil.move(_cold["output"], _cold_out)
         _cpp, _cap, _cp2 = _proposal_auth(
             str(Path(proj.base) / "cold-ws-root"), "1:" + _cold["snapshot_sha256"],
             "implementation_only", "replace_body", "core@1.0.0:inc5", _clsha,
             sorted(expected_cone), _ccases,
             {"body_lines": ["%r = ADD [x, 5]"], "ret": "%r"}, _cold["policy_sha256"], "cold")
         _cplan = str(Path(proj.base) / "cold-plan.json")
-        _cres, _crc = ws.op_preview(str(Path(_cold["output"]) / "workspace"), str(_cpp), str(_cap),
-                                    str(Path(_cold["output"]) / "workspace" / "policy.json"), _cplan)
+        _cres, _crc = ws.op_preview(str(Path(_cold_out) / "workspace"), str(_cpp), str(_cap),
+                                    str(Path(_cold_out) / "workspace" / "policy.json"), _cplan)
         self.assertEqual(_crc, 0, _cres)
-        self.assertNotIn(["%r = ADD [x, 5]"], [["%t = ADD [x, 2]", "%r = ADD [%t, 3]"]])
-        _cres, _crc = ws.op_apply(str(Path(_cold["output"]) / "workspace"), _cplan, str(_cap),
-                                  str(Path(_cold["output"]) / "workspace" / "policy.json"),
+        _cres, _crc = ws.op_apply(str(Path(_cold_out) / "workspace"), _cplan, str(_cap),
+                                  str(Path(_cold_out) / "workspace" / "policy.json"),
                                   "1:" + _cold["snapshot_sha256"])
         self.assertEqual((_crc, _cres["status"]), (0, "APPLIED"), _cres)
         self.assertEqual(_cres["result"]["generation"], 2)
         self.assertNotEqual(_cres["result"]["snapshot_sha256"], _cold["snapshot_sha256"])
-        _diag = json.loads(Path(_cold["output"], "diagnostic", "diagnostic.json").read_text())
+        # The accepted candidate really changed BODY relative to the active
+        # healthy source (not merely a new generation/snapshot address).
+        _moved_root = ws._Root(str(Path(_cold_out) / "workspace"))
+        _new_snap = ws._load_snapshot(_moved_root, _cres["result"]["snapshot_sha256"])
+        _core_bind = next(b for b in _new_snap["artifact_bindings"] if b["name"] == "core")
+        _core_pkg = ws._pkg_from_cache(_moved_root, _core_bind)
+        _core_src = next(s["text"] for s in _core_pkg["sources"]
+                         if s["path"] == _core_pkg["node_source_path"])
+        self.assertIn("%r = ADD [x, 5]", _core_src)
+        self.assertNotIn("%t = ADD [x, 2]", _core_src)
+        _diag = json.loads(Path(_cold_out, "diagnostic", "diagnostic.json").read_text())
         self.assertEqual(_diag["status"], "REFUTED")
         for _rel in _cold["files"]:
             self.assertNotIn("test_", _rel)
@@ -1456,6 +1581,196 @@ class TestPhase40Workspace(unittest.TestCase):
             ws._run_worker_envelope = orig_run
         self.assertEqual(cm.exception.status, "INFRA_ERROR")
         self.assertEqual(cm.exception.code, "WORKER_RESPONSE_INVALID")
+
+    def test_lock_immutable_admission(self):
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _c = self._edit_proposal(proj, proj.token, affected, tag="lockimm")
+        plan = str(Path(proj.base) / "lockimm-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        cand_sha = json.loads(Path(plan).read_text())["candidate_lock_sha256"]
+        lock_path = ws._Root(proj.wsroot).locks / f"{cand_sha}.json"
+        good = lock_path.read_bytes()
+        cur_before = ws._Root(proj.wsroot).current_path.read_bytes()
+        # Truncated candidate lock at the addressed cache entry: apply refuses
+        # and preserves both the lock bytes and the pointer.
+        lock_path.write_bytes(good[:20])
+        truncated = lock_path.read_bytes()
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+        self.assertEqual(lock_path.read_bytes(), truncated)
+        self.assertEqual(ws._Root(proj.wsroot).current_path.read_bytes(), cur_before)
+        # A different valid lock at the same address also refuses, preserved.
+        lock_path.write_bytes(Path(proj.lock_path).read_bytes())
+        divergent = lock_path.read_bytes()
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+        self.assertEqual(lock_path.read_bytes(), divergent)
+        self.assertEqual(ws._Root(proj.wsroot).current_path.read_bytes(), cur_before)
+        # Identical bytes are idempotent: restore and apply succeeds.
+        lock_path.write_bytes(good)
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"), result)
+
+    def test_history_missing_refuses_advance(self):
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _c = self._edit_proposal(proj, proj.token, affected, tag="histmiss")
+        plan = str(Path(proj.base) / "histmiss-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual(rc, 0, result)
+        snap2 = result["result"]["snapshot_sha256"]
+        token2 = result["result"]["token"]
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
+        self.assertEqual(rc, 0, result)
+        token3 = result["result"]["token"]
+        # Partial restore: pointer and snapshots intact, no history evidence.
+        root = ws._Root(proj.wsroot)
+        for f in root.history.glob("*.json"):
+            f.unlink()
+        if root.history_path.exists():
+            root.history_path.unlink()
+        cur_before = root.current_path.read_bytes()
+        result, rc = ws.op_rollback(proj.wsroot, snap2, proj.policy, token3)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+        self.assertEqual(result["diagnostic"]["code"], "HISTORY_INCOMPLETE")
+        self.assertEqual(root.current_path.read_bytes(), cur_before)
+        # An authorized apply from G3 also refuses before advancing.
+        pp2, ap2, _c2 = self._edit_proposal(proj, token3, affected, tag="histmiss2")
+        plan2 = str(Path(proj.base) / "histmiss2-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp2), str(ap2), proj.policy, plan2)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj.wsroot, plan2, str(ap2), proj.policy, token3)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+        self.assertEqual(result["diagnostic"]["code"], "HISTORY_INCOMPLETE")
+        self.assertEqual(root.current_path.read_bytes(), cur_before)
+
+    def test_noop_repair_refused_in_flow(self):
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _c = self._edit_proposal(
+            proj, proj.token, affected, tag="noop",
+            body_lines=["%r = ADD [x, 5]"], ret="%r")
+        plan = Path(proj.base) / "noop-plan.json"
+        cur_before = ws._Root(proj.wsroot).current_path.read_bytes()
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, str(plan))
+        self.assertEqual((rc, result["status"]), (1, "SCOPE_VIOLATION"), result)
+        self.assertEqual(result["diagnostic"]["code"], "NO_OP_REPAIR")
+        self.assertEqual(result["result"]["changed_fields"], [])
+        self.assertFalse(plan.exists())
+        self.assertEqual(ws._Root(proj.wsroot).current_path.read_bytes(), cur_before)
+
+    def test_lock_immutable_race_and_fault(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from unittest import mock as _mock
+        race_dir = Path(self._tmp.name) / "locks-race"
+        race_dir.mkdir(parents=True, exist_ok=True)
+        # Two writers, divergent payloads, one address: exactly one wins,
+        # the loser refuses and the winner's bytes are preserved.
+        race_path = race_dir / "deadbeef.json"
+        payloads = [b'{"writer": "A"}\n', b'{"writer": "B"}\n']
+
+        def _store(payload):
+            try:
+                ws._store_immutable_bytes(race_path, payload, "LOCK_BYTES_DIVERGED")
+                return ("ok", payload)
+            except ws.WorkspaceError as exc:
+                return ("err", payload, exc.status, exc.code)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(_store, payloads))
+        oks = [o for o in outcomes if o[0] == "ok"]
+        errs = [o for o in outcomes if o[0] == "err"]
+        self.assertEqual(len(oks), 1, outcomes)
+        self.assertEqual(len(errs), 1, outcomes)
+        self.assertEqual((errs[0][2], errs[0][3]),
+                         ("IDENTITY_MISMATCH", "LOCK_BYTES_DIVERGED"))
+        self.assertEqual(race_path.read_bytes(), oks[0][1])
+        # Two writers, identical payloads: both succeed idempotently.
+        same_path = race_dir / "cafebabe.json"
+        same = b'{"writer": "same"}\n'
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(lambda _p: ws._store_immutable_bytes(same_path, _p), [same, same]))
+        self.assertEqual(same_path.read_bytes(), same)
+        self.assertEqual(list(race_dir.glob(".staging-*")), [])
+        # Injected failure before install: no final bytes, no staging left.
+        fault_path = race_dir / "feedface.json"
+        with _mock.patch.object(ws.os, "link", side_effect=OSError("injected link fault")):
+            with self.assertRaises(ws.WorkspaceError) as cm:
+                ws._store_immutable_bytes(fault_path, b"{}\n", "LOCK_BYTES_DIVERGED")
+        self.assertEqual(cm.exception.status, "INFRA_ERROR")
+        self.assertFalse(fault_path.exists())
+        self.assertEqual(list(race_dir.glob(".staging-*")), [])
+
+    def test_history_record_fsync_retry(self):
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _c = self._edit_proposal(proj, proj.token, affected, tag="histfsync")
+        plan = str(Path(proj.base) / "histfsync-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual(rc, 0, result)
+        token2 = result["result"]["token"]
+        root = ws._Root(proj.wsroot)
+        cur_before = root.current_path.read_bytes()
+        orig_fsync = ws._fsync_dir
+
+        def _flaky(path):
+            if str(path) == str(root.history):
+                raise OSError("injected history dir sync failure")
+            return orig_fsync(path)
+
+        ws._fsync_dir = _flaky
+        try:
+            result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
+        finally:
+            ws._fsync_dir = orig_fsync
+        self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"), result)
+        self.assertEqual(result["diagnostic"]["code"], "PERSISTENCE_FAILED")
+        self.assertEqual(root.current_path.read_bytes(), cur_before)
+        # Retry with I/O restored completes the same transition (G3).
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
+        self.assertEqual((rc, result["status"]), (0, "ROLLED_BACK"), result)
+        self.assertEqual(result["result"]["generation"], 3)
+        self.assertTrue((root.history / f"3-{proj.snapshot}.json").is_file())
+
+    def test_cold_prep_refusals_preserve_destination(self):
+        import importlib.util as _ilu
+        from unittest import mock as _mock
+        _spec = _ilu.spec_from_file_location("f40prep", str(ROOT / "scripts" / "prepare_f40_cold_session.py"))
+        _prep = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_prep)
+        base = Path(self._tmp.name) / "prep-refusals"
+        base.mkdir(parents=True, exist_ok=True)
+        # Non-empty destination: explicit refusal, contents preserved.
+        occupied = base / "occupied"
+        occupied.mkdir()
+        (occupied / "sentinel.txt").write_bytes(b"keep-me\n")
+        with self.assertRaises(SystemExit):
+            _prep.prepare(occupied)
+        self.assertEqual((occupied / "sentinel.txt").read_bytes(), b"keep-me\n")
+        self.assertEqual(list(base.glob(".f40-cold-staging-*")), [])
+        # Failed diagnostic (rc 0 / not REFUTED): nothing is published and
+        # only this invocation's staging is cleaned up.
+        def _fake_run(*args, **kwargs):
+            return subprocess.CompletedProcess(
+                args[0] if args else [], 0,
+                stdout=json.dumps({"status": "VERIFIED"}), stderr="")
+
+        diag_dest = base / "diag-fail"
+        with _mock.patch.object(_prep.subprocess, "run", _fake_run):
+            with self.assertRaises(SystemExit):
+                _prep.prepare(diag_dest)
+        self.assertFalse(diag_dest.exists())
+        self.assertEqual(list(base.glob(".f40-cold-staging-*")), [])
+        self.assertEqual((occupied / "sentinel.txt").read_bytes(), b"keep-me\n")
 
     def test_cli_smoke(self):
         proj = self._copy()

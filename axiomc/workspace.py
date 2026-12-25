@@ -1119,6 +1119,54 @@ def _load_stored_workspace_manifest(root: _Root, manifest_sha: str) -> dict:
                              "stored canonical workspace manifest hash mismatch")
     return manifest
 
+def _install_bytes_staged(path: Path, data: bytes):
+    """Install ``data`` at ``path`` without ever replacing existing bytes.
+
+    The bytes are staged exclusively in the same directory, synced, and
+    hard-linked into place: link(2) fails atomically when the address was
+    published concurrently, so a racing writer's bytes are never
+    overwritten (rename(2) would silently replace them). The caller owns
+    verifying the winner's bytes by readback.
+    """
+    staging = path.parent / (".staging-" + path.name + "-" + str(os.getpid())
+                             + "-" + os.urandom(8).hex() + ".tmp")
+    try:
+        _write_bytes_sync(staging, data)
+        try:
+            os.link(staging, path)
+        except FileExistsError:
+            pass  # concurrent winner published first; caller verifies bytes
+        except OSError as exc:
+            raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                                 f"immutable install failed for {path}: {exc}")
+        _fsync_dir(path.parent)
+    finally:
+        if staging.exists():
+            try:
+                staging.unlink()
+            except OSError:
+                pass
+
+
+def _store_immutable_bytes(path: Path, data: bytes, code: str = "IDENTITY_MISMATCH"):
+    """Admit bytes at an immutable content address.
+
+    Identical existing bytes are idempotent; different, invalid or
+    truncated bytes at the same address refuse with the given code and
+    are preserved byte for byte. Readers therefore only ever observe
+    absence or the complete canonical content.
+    """
+    if path.is_file():
+        if path.read_bytes() != data:
+            raise WorkspaceError("IDENTITY_MISMATCH", code,
+                                 f"immutable address already exists with different bytes: {path}")
+        return
+    _install_bytes_staged(path, data)
+    if not path.is_file() or path.read_bytes() != data:
+        raise WorkspaceError("IDENTITY_MISMATCH", code,
+                             f"immutable install readback mismatch: {path}")
+
+
 def op_lock(root_dir: str, manifest_path: str, registry_dir: str, policy_path: str, output_path: str):
     root = _Root(root_dir)
     try:
@@ -1153,18 +1201,10 @@ def op_lock(root_dir: str, manifest_path: str, registry_dir: str, policy_path: s
         lock = {"schema": SCHEMA_LOCK, "manifest_sha256": obj_sha256(manifest),
                 "policy_sha256": policy_sha, "packages": packages, "edges": edges}
         lock_sha = obj_sha256(lock)
-        _write_bytes_sync(out, canonical_bytes(lock))
-        cache_path = root.locks / f"{lock_sha}.json"
-        if cache_path.is_file() and cache_path.read_bytes() != canonical_bytes(lock):
-            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "cached lock differs")
-        _write_bytes_sync(cache_path, canonical_bytes(lock))
+        _store_immutable_bytes(root.locks / f"{lock_sha}.json", canonical_bytes(lock), "LOCK_BYTES_DIVERGED")
         _mpath = root.manifests / (lock["manifest_sha256"] + ".json")
-        _mbytes = canonical_bytes(manifest)
-        if _mpath.is_file() and _mpath.read_bytes() != _mbytes:
-            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "cached workspace manifest differs")
-        _write_bytes_sync(_mpath, _mbytes)
-        _fsync_dir(root.manifests)
-        _fsync_dir(root.locks)
+        _store_immutable_bytes(_mpath, canonical_bytes(manifest), "IDENTITY_MISMATCH")
+        _write_bytes_sync(out, canonical_bytes(lock))
         return make_result("lock", "LOCKED", subject=lock_sha,
                            result={"lock_sha256": lock_sha, "manifest_sha256": lock["manifest_sha256"],
                                    "packages": [{"name": p["name"], "version": p["version"]} for p in packages],
@@ -2263,6 +2303,8 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                                hint=json.dumps(excluded, sort_keys=True) if excluded else None),
                 {"changed_fields": changed, "excluded_inputs": excluded,
                  "impact_cone": cone_payload})
+        if not changed:
+            raise _DeriveFailure(WorkspaceError("SCOPE_VIOLATION", "NO_OP_REPAIR", "proposal BODY/RET are identical to the active BODY/RET; no repair change", symbol=target_symbol), {"changed_fields": changed, "impact_cone": cone_payload})
         if set(proposal["affected_callers"]) != set(cone_all):
             raise _DeriveFailure(
                 WorkspaceError("CONE_MISMATCH", "CONE_MISMATCH",
@@ -2459,11 +2501,7 @@ def op_preview(root_dir: str, proposal_path: str, authorization_path: str,
                     STATUS_RC[df.err.status])
         if derived.get("candidate_lock_to_store"):
             lock_obj, lock_sha = derived["candidate_lock_to_store"]
-            cache_path = root.locks / f"{lock_sha}.json"
-            if cache_path.is_file() and cache_path.read_bytes() != canonical_bytes(lock_obj):
-                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "cached candidate lock differs")
-            _write_bytes_sync(cache_path, canonical_bytes(lock_obj))
-            _fsync_dir(root.locks)
+            _store_immutable_bytes(root.locks / f"{lock_sha}.json", canonical_bytes(lock_obj), "LOCK_BYTES_DIVERGED")
         plan = _plan_object(proposal, authorization, policy_sha, derived)
         _write_bytes_sync(out, canonical_bytes(plan))
         payload = {"proposal_sha256": plan["proposal_sha256"],
@@ -2550,70 +2588,73 @@ def _legacy_history_entries(root: _Root):
 def _accepted_chain(root: _Root, current) -> list:
     """Accepted generations reachable from the pointer, newest first.
 
-    Per-generation immutable records are the evidence; their bytes
-    depend only on (generation, snapshot, predecessor). Legacy roots
-    are handled explicitly: a contiguous legacy history.json plus the
-    pointer fields forms a verifiable chain; a root with neither can
-    prove only its current and predecessor generations from the pointer
-    (older generations refuse HISTORY_INCOMPLETE — nothing fabricated).
+    The whole chain back to generation 1 must be proven before any
+    advance: per-generation immutable records, or a complete legacy
+    history verified against the pointer, or the single-generation
+    legacy case (pointer at G1 with null predecessor and a snapshot
+    that passes full validation). Anything else refuses with
+    HISTORY_INCOMPLETE before any new generation is prepared —
+    the pointer alone never substitutes for the missing chain, and
+    no acceptance is fabricated for unproven generations.
     """
     if current is None:
         return []
-    legacy = _legacy_history_entries(root)
     entries = []
     gen = current["generation"]
     snap = current["snapshot_sha256"]
     expect_prev = current["previous_snapshot_sha256"]
     first = True
+    missing = False
     while gen >= 1:
         if snap is None:
-            raise WorkspaceError(
-                "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
-                f"accepted chain ended at generation {gen + 1} without predecessor proof; "
-                "recovery: restore the per-generation records from backup or accept only "
-                "the generations reachable from the pointer -- do not edit state manually")
+            missing = True
+            break
         rec = _read_generation_record(root, gen, snap)
-        incomplete = False
         if rec is None:
-            if legacy:
-                match = [e for e in legacy if e["generation"] == gen]
-                if match and match[0]["snapshot_sha256"] == snap \
-                        and (not first or match[0]["previous_snapshot_sha256"] == expect_prev):
-                    rec = {"generation": gen, "snapshot_sha256": snap,
-                           "previous_snapshot_sha256": match[0]["previous_snapshot_sha256"],
-                           "operation": match[0].get("operation", "legacy")}
-            if rec is None and first:
-                rec = {"generation": gen, "snapshot_sha256": snap,
-                       "previous_snapshot_sha256": expect_prev,
-                       "operation": "legacy-pointer"}
-            elif rec is None and gen == current["generation"] - 1 and legacy is None:
-                rec = {"generation": gen, "snapshot_sha256": snap,
-                       "previous_snapshot_sha256": None,
-                       "operation": "legacy-pointer-previous"}
-                incomplete = True
-            if rec is None:
-                raise WorkspaceError(
-                    "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
-                    f"missing accepted record for generation {gen} ({snap[:12]}); "
-                    "recovery: restore the per-generation records from backup or accept only "
-                    "the generations reachable from the pointer -- do not edit state manually")
+            missing = True
+            break
         if first and rec["previous_snapshot_sha256"] != expect_prev:
             raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
                                  "record predecessor does not match pointer predecessor")
         if gen == 1 and rec["previous_snapshot_sha256"] is not None:
             raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
                                  "generation 1 record must have null predecessor")
-        rec = dict(rec)
-        if incomplete:
-            rec["incomplete_below"] = True
         entries.append(rec)
-        if incomplete or gen == 1:
+        if gen == 1:
             break
         snap = rec["previous_snapshot_sha256"]
-        expect_prev = None
         gen -= 1
         first = False
-    return entries
+    if not missing:
+        return entries
+    legacy = _legacy_history_entries(root)
+    if legacy is not None:
+        by_gen = {e["generation"]: e for e in legacy}
+        if set(by_gen) == set(range(1, current["generation"] + 1)):
+            head = by_gen[current["generation"]]
+            if head["snapshot_sha256"] != current["snapshot_sha256"] \
+                    or head["previous_snapshot_sha256"] != current["previous_snapshot_sha256"]:
+                raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                     "legacy history head does not match the pointer")
+            return [{"generation": e["generation"],
+                     "snapshot_sha256": e["snapshot_sha256"],
+                     "previous_snapshot_sha256": e["previous_snapshot_sha256"],
+                     "operation": e.get("operation", "legacy")}
+                    for e in sorted(legacy, key=lambda x: -x["generation"])]
+        raise WorkspaceError(
+            "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
+            f"legacy history does not cover generations 1..{current['generation']}; "
+            "recovery: restore the complete accepted history from backup -- "
+            "do not edit state manually")
+    if current["generation"] == 1 and current["previous_snapshot_sha256"] is None:
+        _load_snapshot(root, current["snapshot_sha256"])
+        return [{"generation": 1, "snapshot_sha256": current["snapshot_sha256"],
+                 "previous_snapshot_sha256": None, "operation": "legacy-single"}]
+    raise WorkspaceError(
+        "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
+        f"missing accepted record for generation {gen} ({(snap or 'none')[:12]}); "
+        "recovery: restore the per-generation records from backup or migrate a "
+        "complete verifiable legacy history -- do not edit state manually")
 
 
 def _ensure_accepted_chain(root: _Root, current) -> list:
@@ -2634,8 +2675,7 @@ def _ensure_accepted_chain(root: _Root, current) -> list:
                 raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
                                      "existing generation record bytes differ")
             continue
-        _write_bytes_sync(path, data)
-        _fsync_dir(root.history)
+        _install_bytes_staged(path, data)
         back = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
         if back is None or back["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
             raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
@@ -2651,8 +2691,9 @@ def _prepare_generation_record(root: _Root, new_current: dict, operation: str) -
     the record identity, so a retry of the same transition through a
     different operation converges on the same record. The record is
     written to an exclusive staging file in the same directory,
-    synced, renamed into place, verified by readback, and only then
-    is the directory synced — all before the pointer rename.
+    synced, linked into place without replacing any concurrent
+    winner's bytes, verified by readback, and only then is the
+    directory synced — all before the pointer rename.
     """
     rec = {"schema": "axiom.workspace.history-entry.v1",
            "generation": new_current["generation"],
@@ -2672,15 +2713,13 @@ def _prepare_generation_record(root: _Root, new_current: dict, operation: str) -
     try:
         _write_bytes_sync(staging, data)
         try:
-            os.rename(staging, path)
-        except OSError:
-            if path.is_file():
-                existing = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
-                if existing is None or existing["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
-                    raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_DIVERGED",
-                                         "generation record address raced with different identity")
-                return rec
-            raise
+            os.link(staging, path)
+        except FileExistsError:
+            existing = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+            if existing is None or existing["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
+                raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_DIVERGED",
+                                     "generation record address raced with different identity")
+            return rec
         _fsync_dir(root.history)
     except WorkspaceError:
         raise
@@ -2851,16 +2890,18 @@ def op_apply(root_dir: str, plan_path: str, authorization_path: str,
         if re_plan != loaded_plan:
             raise WorkspaceError("REVISION_MISMATCH", "REVISION_MISMATCH",
                                  "rederived plan diverges from stored plan")
+        # The accepted chain must be fully proven before anything is
+        # stored for the candidate or a new generation is prepared.
+        current = root.read_current()
+        _ensure_accepted_chain(root, current)
+        if derived.get("candidate_lock_to_store"):
+            lock_obj, lock_sha = derived["candidate_lock_to_store"]
+            _store_immutable_bytes(root.locks / f"{lock_sha}.json", canonical_bytes(lock_obj), "LOCK_BYTES_DIVERGED")
         cand_art = derived.get("candidate_artifact")
         if cand_art is not None:
             _store_candidate_artifact(root, cand_art)
-        if derived.get("candidate_lock_to_store"):
-            lock_obj, lock_sha = derived["candidate_lock_to_store"]
-            _write_bytes_sync(root.locks / f"{lock_sha}.json", canonical_bytes(lock_obj))
         cand_snap = derived["candidate_snapshot"]
         _store_snapshot(root, cand_snap)
-        current = root.read_current()
-        _ensure_accepted_chain(root, current)
         new_current = {"schema": SCHEMA_CURRENT,
                        "generation": (current["generation"] + 1) if current else 1,
                        "snapshot_sha256": cand_snap["snapshot_sha256"],
