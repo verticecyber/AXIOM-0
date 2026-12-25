@@ -3085,8 +3085,8 @@
       "title": "F40 — abertura da Fase 40 (AX-WORKSPACE)"
     },
     {
-      "approx_tokens_md": 4407,
-      "bytes_md": 18107,
+      "approx_tokens_md": 5244,
+      "bytes_md": 21570,
       "headings": [
         "# F40 — relatório de execução (AX-WORKSPACE), rodada R1",
         "## 1. Revisão e ambiente",
@@ -3100,7 +3100,7 @@
       "id": "arquivo-auditoria-fase40-ax-phase40-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-001-relatorio/index.md",
-      "sha256_md": "4d494628cdaf502a733ebf6fde61625a89bd327f65da736cd45f9c5438a1132f",
+      "sha256_md": "24808a2a87de5b1583e8da05cdc11a8500921b92901938a683744490db14c7da",
       "source_repo_path": "docs/project/auditoria-fase40/AX-PHASE40-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",

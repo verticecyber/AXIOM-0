@@ -208,6 +208,50 @@ revisão: **1** (esta R1 corrige os bloqueadores BF40-01…05 do parecer sobre `
   fora dela e a árvore preparada é conferida no teste. Cold local é denominado
   subprocesso; “sessão fria” fica reservado ao Live (pendente, §6).
 
+### Rodada R3 (BF40-R3-01…03, sobre `99a4022b`)
+
+- **BF40-R3-01 — retry de geração preparada**: os bytes do registro imutável da
+  geração dependem só de `(generation, snapshot_sha256, predecessor)` — a operação
+  da tentativa saiu da identidade (um rollback interrompido e um apply posterior
+  para a mesma transição convergem para o mesmo registro). O registro é gravado em
+  staging exclusivo no mesmo diretório, sincronizado, instalado por rename e
+  conferido por readback **antes** de mover o ponteiro; falha nessa escrita não
+  deixa registro final parcial. Em falha após o rename, o caminho de sync lê de
+  volta o ponteiro e reporta o estado observado (`new`/`previous`/`unavailable`)
+  sem afirmar publicação ou durabilidade por inferência; com o I/O restaurado, o
+  token ativo opera normalmente. Legados R1/R2 convertem sob o lock quando a cadeia
+  é contínua e verificável; sem prova de uma geração, `HISTORY_INCOMPLETE` com a
+  recuperação documentada. Controle-espelho executado: bootstrap G1 → edição G2 →
+  rollback G3 → falha pré-rename no rollback para G2 → nova prévia/apply da mesma
+  edição de G3 para G2 **G4 com o mesmo SHA candidato**, sem edição manual do estado;
+  espelhos com falha na escrita do registro, no rename e no readback, dois escritores
+  e leitor concorrente sob o lock.
+- **BF40-R3-02 — prazo agregado**: um único deadline monotônico por operação
+  pública com prova, estabelecido na entrada e propagado pelos estágios
+  (compatibilidade → verificação do candidato); cada worker recebe no máximo o
+  saldo restante e sem saldo a resposta é `INCONCLUSIVE`/`WORKER_TIMEOUT` antes
+  do spawn, sem publicar. Cada resposta é validada contra o digest canônico do
+  pedido realmente enviado (sujeito, política, configuração, espécie e inputs).
+  Controle determinístico com relógio injetado só no harness: compat consome 7s
+  dos 10s e o verify recebe no máximo 3s; com o orçamento consumido, a etapa
+  seguinte nem spawna. Positivo real, `UNKNOWN` real, resposta de pedido divergente
+  e ausência de publicação ao exceder o prazo foram exercitados; no positivo de
+  100 cápsulas o prazo observado do pedido inteiro fica nos logs da suíte.
+- **BF40-R3-03 — handoff portátil**: o preparador preserva sob `workspace/` a
+  política com os mesmos bytes do lock/snapshot (conferidos por SHA no readback),
+  valida rc/JSON/`REFUTED` do diagnóstico antes de concluir e faz readback do
+  pacote **movido** (origem de preparação apagada) antes de entregar. O ativo frio
+  usa a fonte saudável versionada `inc5_active.ax` (`(x+2)+3`, mesmos PRE/POST/casos);
+  o contexto não entrega a implementação esperada do reparo — a fonte defeituosa
+  está identificada no pacote de diagnóstico e a saudável no contexto como
+  referência de composição. O aceite vincula o diff ao rascunho defeituoso, exige
+  regressão real, plano válido e mudança efetiva de geração/snapshot (repetir o
+  corpo ativo não satisfaz). A autorização da proposta concreta é entregue pelo
+  avaliador fora da pasta/sessão, vinculada a proposta/política/token observado;
+  casos e checklist seguem fora do pacote. Controle local ponta a ponta a partir
+  do pacote movido exercita diagnóstico ausente/inválido, política divergente,
+  exemplo/cone de cinco e a tentativa de repetir o corpo ativo.
+
 ## 4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)
 
 - **RESOLVE**: publish×4 → lock (4 pacotes/3 arestas de manifesto) → build offline
@@ -230,7 +274,7 @@ builder final):
 | Verificação | Resultado |
 |---|---|
 | `scripts/check_phase40.sh` | rc=0 (fluxo CLI canônico + suíte) |
-| Suíte dedicada F40 | **Ran 22 OK** na R2 (20 na R1) |
+| Suíte dedicada F40 | **Ran 26 OK** na R3 (22 na R2, 20 na R1) |
 | F31 edit algebra | Ran 14 OK |
 | F39 local oracle + replay | Ran 18 OK; replay 6/6 `match` |
 | Registry (Phase 11) / Grafo (Phase 15) | rc=0 (8 testes cada por contagem estática) |
@@ -240,16 +284,18 @@ builder final):
 | `make test` descoberta 2 (`tests/adversarial/`) | **Ran 417 OK** na R2 (415 na R1, 409 na rodada inicial) |
 | Builder strict (2× sobre o HEAD) | rc=0 nas duas; segunda com árvore limpa; 249 páginas/610 arquivos, agent-index total 294 |
 
-Mutação dirigida (9 mutantes do prompt original + 4 controles R2 sobre o
-código/suíte finais, restauração conferida por SHA-256 de
-`axiomc/workspace.py` `ad796f31046d…` e da suíte `fac57a7f8df6…`):
+Mutação dirigida (9 mutantes do prompt original + 4 controles R2 + 3 controles
+R3 sobre o código/suíte finais, restauração conferida por SHA-256 de
+`axiomc/workspace.py` `3711f223dece…`, da suíte `bbe3dc866bbe…` e do preparador
+`4e866a706acb…`):
 M1 fechamento transitivo, M2 identidade/política, M3 PRE de CALL,
 M4 PRE estreitada, M5 POST enfraquecida, M6 chamador omitido,
 M7 revisão, M8 publicar antes da prova, M9 `UNKNOWN` como sucesso,
 M10 ausência da lista completa de recibos, M11 histórico commitado depois
 do ponteiro (sem preparar a geração), M12 limite externo ausente,
-M13 baseline contada como cold —
-**todos os 13 detectados** pelos testes nomeados na suíte F40 (logs em
+M13 baseline contada como cold, M14 registro com operação nos bytes,
+M15 prazo reiniciado por worker, M16 política ausente do pacote —
+**todos os 16 detectados** pelos testes nomeados na suíte F40 (logs em
 TMPDIR do executor). `git diff --check` limpo no código (EOFs corrigidos;
 o whitespace em HTML gerado é saída literal do builder).
 

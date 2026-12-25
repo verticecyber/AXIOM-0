@@ -8123,6 +8123,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodada-r3-bf40-r3-0103-sobre-99a4022b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R3 (BF40-R3-01…03, sobre 99a4022b)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8667,6 +8678,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodada-r3-bf40-r3-0103-sobre-99a4022b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R3 (BF40-R3-01…03, sobre 99a4022b)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8940,6 +8962,50 @@ revisão: <strong>1</strong> (esta R1 corrige os bloqueadores BF40-01…05 do pa
   fora dela e a árvore preparada é conferida no teste. Cold local é denominado
   subprocesso; “sessão fria” fica reservado ao Live (pendente, §6).</li>
 </ul>
+<h3 id="rodada-r3-bf40-r3-0103-sobre-99a4022b">Rodada R3 (BF40-R3-01…03, sobre <code>99a4022b</code>)<a class="headerlink" href="#rodada-r3-bf40-r3-0103-sobre-99a4022b" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>BF40-R3-01 — retry de geração preparada</strong>: os bytes do registro imutável da
+  geração dependem só de <code>(generation, snapshot_sha256, predecessor)</code> — a operação
+  da tentativa saiu da identidade (um rollback interrompido e um apply posterior
+  para a mesma transição convergem para o mesmo registro). O registro é gravado em
+  staging exclusivo no mesmo diretório, sincronizado, instalado por rename e
+  conferido por readback <strong>antes</strong> de mover o ponteiro; falha nessa escrita não
+  deixa registro final parcial. Em falha após o rename, o caminho de sync lê de
+  volta o ponteiro e reporta o estado observado (<code>new</code>/<code>previous</code>/<code>unavailable</code>)
+  sem afirmar publicação ou durabilidade por inferência; com o I/O restaurado, o
+  token ativo opera normalmente. Legados R1/R2 convertem sob o lock quando a cadeia
+  é contínua e verificável; sem prova de uma geração, <code>HISTORY_INCOMPLETE</code> com a
+  recuperação documentada. Controle-espelho executado: bootstrap G1 → edição G2 →
+  rollback G3 → falha pré-rename no rollback para G2 → nova prévia/apply da mesma
+  edição de G3 para G2 <strong>G4 com o mesmo SHA candidato</strong>, sem edição manual do estado;
+  espelhos com falha na escrita do registro, no rename e no readback, dois escritores
+  e leitor concorrente sob o lock.</li>
+<li><strong>BF40-R3-02 — prazo agregado</strong>: um único deadline monotônico por operação
+  pública com prova, estabelecido na entrada e propagado pelos estágios
+  (compatibilidade → verificação do candidato); cada worker recebe no máximo o
+  saldo restante e sem saldo a resposta é <code>INCONCLUSIVE</code>/<code>WORKER_TIMEOUT</code> antes
+  do spawn, sem publicar. Cada resposta é validada contra o digest canônico do
+  pedido realmente enviado (sujeito, política, configuração, espécie e inputs).
+  Controle determinístico com relógio injetado só no harness: compat consome 7s
+  dos 10s e o verify recebe no máximo 3s; com o orçamento consumido, a etapa
+  seguinte nem spawna. Positivo real, <code>UNKNOWN</code> real, resposta de pedido divergente
+  e ausência de publicação ao exceder o prazo foram exercitados; no positivo de
+  100 cápsulas o prazo observado do pedido inteiro fica nos logs da suíte.</li>
+<li><strong>BF40-R3-03 — handoff portátil</strong>: o preparador preserva sob <code>workspace/</code> a
+  política com os mesmos bytes do lock/snapshot (conferidos por SHA no readback),
+  valida rc/JSON/<code>REFUTED</code> do diagnóstico antes de concluir e faz readback do
+  pacote <strong>movido</strong> (origem de preparação apagada) antes de entregar. O ativo frio
+  usa a fonte saudável versionada <code>inc5_active.ax</code> (<code>(x+2)+3</code>, mesmos PRE/POST/casos);
+  o contexto não entrega a implementação esperada do reparo — a fonte defeituosa
+  está identificada no pacote de diagnóstico e a saudável no contexto como
+  referência de composição. O aceite vincula o diff ao rascunho defeituoso, exige
+  regressão real, plano válido e mudança efetiva de geração/snapshot (repetir o
+  corpo ativo não satisfaz). A autorização da proposta concreta é entregue pelo
+  avaliador fora da pasta/sessão, vinculada a proposta/política/token observado;
+  casos e checklist seguem fora do pacote. Controle local ponta a ponta a partir
+  do pacote movido exercita diagnóstico ausente/inválido, política divergente,
+  exemplo/cone de cinco e a tentativa de repetir o corpo ativo.</li>
+</ul>
 <h2 id="4-gates-g40-resolvecomposeeditupgrade-resumo-executavel">4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)<a class="headerlink" href="#4-gates-g40-resolvecomposeeditupgrade-resumo-executavel" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>RESOLVE</strong>: publish×4 → lock (4 pacotes/3 arestas de manifesto) → build offline
@@ -8971,7 +9037,7 @@ builder final):</p>
 </tr>
 <tr>
 <td>Suíte dedicada F40</td>
-<td><strong>Ran 22 OK</strong> na R2 (20 na R1)</td>
+<td><strong>Ran 26 OK</strong> na R3 (22 na R2, 20 na R1)</td>
 </tr>
 <tr>
 <td>F31 edit algebra</td>
@@ -9007,16 +9073,18 @@ builder final):</p>
 </tr>
 </tbody>
 </table>
-<p>Mutação dirigida (9 mutantes do prompt original + 4 controles R2 sobre o
-código/suíte finais, restauração conferida por SHA-256 de
-<code>axiomc/workspace.py</code> <code>ad796f31046d…</code> e da suíte <code>fac57a7f8df6…</code>):
+<p>Mutação dirigida (9 mutantes do prompt original + 4 controles R2 + 3 controles
+R3 sobre o código/suíte finais, restauração conferida por SHA-256 de
+<code>axiomc/workspace.py</code> <code>3711f223dece…</code>, da suíte <code>bbe3dc866bbe…</code> e do preparador
+<code>4e866a706acb…</code>):
 M1 fechamento transitivo, M2 identidade/política, M3 PRE de CALL,
 M4 PRE estreitada, M5 POST enfraquecida, M6 chamador omitido,
 M7 revisão, M8 publicar antes da prova, M9 <code>UNKNOWN</code> como sucesso,
 M10 ausência da lista completa de recibos, M11 histórico commitado depois
 do ponteiro (sem preparar a geração), M12 limite externo ausente,
-M13 baseline contada como cold —
-<strong>todos os 13 detectados</strong> pelos testes nomeados na suíte F40 (logs em
+M13 baseline contada como cold, M14 registro com operação nos bytes,
+M15 prazo reiniciado por worker, M16 política ausente do pacote —
+<strong>todos os 16 detectados</strong> pelos testes nomeados na suíte F40 (logs em
 TMPDIR do executor). <code>git diff --check</code> limpo no código (EOFs corrigidos;
 o whitespace em HTML gerado é saída literal do builder).</p>
 <h2 id="6-limites-e-acao-externa-minima">6. Limites e ação externa mínima<a class="headerlink" href="#6-limites-e-acao-externa-minima" title="Permanent link">&para;</a></h2>
