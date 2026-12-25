@@ -43,6 +43,27 @@ ORACLE_OBLIGATION_SINK: contextvars.ContextVar = contextvars.ContextVar(
 # and result). With no sink installed, behavior is unchanged.
 CALL_SITE_SINK: contextvars.ContextVar = contextvars.ContextVar(
     "axiom_call_site_sink", default=None)
+
+
+def _canonical_assert_digest(script: str) -> str:
+    """Digest over the sorted assertion set with auxiliary names normalized.
+
+    Solver-emitted auxiliary constant names (``k!NN``) are assigned by
+    Z3-internal counters whose order can vary between processes; the
+    assertion set itself is the semantic content of the query.
+    """
+    asserts = sorted(ln.strip() for ln in (script or "").splitlines()
+                     if ln.strip().startswith("(assert"))
+    mapping = {}
+
+    def _repl(m):
+        tok = m.group(0)
+        if tok not in mapping:
+            mapping[tok] = f"k!{len(mapping)}"
+        return mapping[tok]
+
+    norm = [re.sub(r"[A-Za-z_][A-Za-z0-9_]*!\d+", _repl, ln) for ln in asserts]
+    return hashlib.sha256("\n".join(norm).encode("utf-8")).hexdigest()
 def is_accepted_verdict(status: str) -> bool: return status in ACCEPTED_VERDICTS
 
 def assurance_kind_for_result(res) -> str:
@@ -727,7 +748,14 @@ class _CapsuleZ3Prover:
         if extra is not None: s.add(extra)
         _smt2_sha = None
         if sink is not None:
-            _smt2_sha = hashlib.sha256(s.to_smt2().encode("utf-8")).hexdigest()
+            _cfg = sink.get("config") or {}
+            _script = re.sub(r"\(set-option :timeout \d+\)",
+                             f"(set-option :timeout {int(_cfg.get('timeout_ms', 3000))})",
+                             s.to_smt2())
+            _script = re.sub(r"\(set-option :rlimit \d+\)",
+                             f"(set-option :rlimit {int(_cfg.get('rlimit', 200000))})",
+                             _script)
+            _smt2_sha = hashlib.sha256(_script.encode("utf-8")).hexdigest()
         self.obligations += 1; self.last_solver = s; st = s.check()
         if sink is not None:
             _res = "sat" if st == z3.sat else ("unsat" if st == z3.unsat else "unknown")
@@ -736,7 +764,7 @@ class _CapsuleZ3Prover:
                 "node": sink.get("node"),
                 "kind": "pre_sat" if self._oracle_seq == 0 else "query",
                 "smt2_sha256": _smt2_sha,
-                "params": {"timeout_ms": t_ms,
+                "params": {"timeout_ms": int((sink.get("config") or {}).get("timeout_ms", 3000)),
                            "rlimit": int((sink.get("config") or {}).get("rlimit", 200000)),
                            "random_seed": int((sink.get("config") or {}).get("random_seed", 0)),
                            "logic": "QF_BV"},
@@ -1097,6 +1125,7 @@ def _execute_qfbv_capsule(node, prover, type_map, hole_map, node_map, proved_nod
                             "hyps_count": len(hyps),
                             "hyps_sha256": hashlib.sha256(_hyps_sexpr.encode()).hexdigest(),
                         }
+                        _site_sink["records"].append({**_site_meta, "clause": None, "result": "visited", "seq": None, "smt2_sha256": None, "params": {}, "reason": None, "witness": None})
                     for h_pre in c_pres:
                         try:
                             hit_pre = prover.check_sat(hyps, z3.Not(_bv128_spec_bool(c_prep(h_pre), c_env)))
@@ -1106,7 +1135,8 @@ def _execute_qfbv_capsule(node, prover, type_map, hole_map, node_map, proved_nod
                             raise
                         if _site_sink is not None and _site_meta is not None:
                             _rec = _ob_sink["records"][-1] if _ob_sink is not None and _ob_sink["records"] else {}
-                            _site_sink["records"].append({**_site_meta, "clause": h_pre, "result": ("sat" if hit_pre is not None else "unsat"), "seq": _rec.get("seq"), "smt2_sha256": _rec.get("smt2_sha256"), "params": _rec.get("params") or {}, "reason": _rec.get("reason"), "witness": hit_pre[0] if hit_pre is not None else None})
+                            _canon = _canonical_assert_digest(prover.last_solver.to_smt2()) if prover.last_solver is not None else None
+                            _site_sink["records"].append({**_site_meta, "clause": h_pre, "result": ("sat" if hit_pre is not None else "unsat"), "seq": _rec.get("seq"), "smt2_sha256": _rec.get("smt2_sha256"), "smt2_canonical_sha256": _canon, "params": _rec.get("params") or {}, "reason": _rec.get("reason"), "witness": hit_pre[0] if hit_pre is not None else None})
                         if hit_pre is not None: return [], SMTProofResult(node.name, node_hash, engine_name, VerdictStatus.REJECTED, prover.obligations, f"!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nSTAGE:    {stg_pre} ({engine_name})\nWITNESS:  {hit_pre[0]}", export_smtlib2(node, type_map, prover.last_solver), proof_tier=DeclaredTier.SMT_PROVED), inv_consumed_by_loop
                     if c_name == node.name and rec_rank_str is not None:
                         r_caller = _bv128_spec_term(rec_rank_str, env); r_callee = _bv128_spec_term(rec_rank_str, c_env)

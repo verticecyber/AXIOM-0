@@ -27,10 +27,13 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from .oracle_contracts import PROFILE_DENIED_OPS, SOLVER_CONFIG
+from .oracle_contracts import LIMITS, PROFILE_DENIED_OPS, SOLVER_CONFIG
 
 SCHEMA_PACKAGE = "axiom.package.v1"
 SCHEMA_WORKSPACE = "axiom.workspace.v1"
@@ -186,12 +189,13 @@ class _Root:
         self.locks = self.root / "locks"
         self.snapshots = self.root / "snapshots"
         self.manifests = self.root / "manifests"
+        self.history = self.root / "history"
         self.current_path = self.root / "current.json"
         self.history_path = self.root / "history.json"
         self.writer_lock = self.root / "writer.lock"
 
     def ensure(self):
-        for d in (self.artifacts, self.locks, self.snapshots, self.manifests):
+        for d in (self.artifacts, self.locks, self.snapshots, self.manifests, self.history):
             d.mkdir(parents=True, exist_ok=True)
 
     def read_current(self):
@@ -633,7 +637,7 @@ def _raise_proof_failure(node, res, call_records, sites=None):
                          symbol=node.name, witness=wit)
 
 
-def _verify_linked(linked_text: str, policy, reuse_map=None, sites=None):
+def _verify_linked_inprocess(linked_text: str, policy, reuse_map=None, sites=None):
     import types as _types
     from .smt_verifier import (CALL_SITE_SINK, ORACLE_OBLIGATION_SINK,
                                _topological_node_order, verify_node_smt)
@@ -687,13 +691,182 @@ def _verify_linked(linked_text: str, policy, reuse_map=None, sites=None):
     return prog, results, solver_calls, call_sink["records"]
 
 
+def _policy_to_dict(policy):
+    if policy is None:
+        return None
+    return {"version": 1,
+            "caps": {k: {"allow": list(v.get("allow", [])), "deny": list(v.get("deny", []))}
+                     for k, v in sorted((policy.caps or {}).items())},
+            "gate": {"min_confidence_bps": policy.min_confidence_bps,
+                     "required_bounds": list(policy.required_bounds),
+                     "max_declassify_width": policy.max_declassify_width},
+            "architect_did": policy.architect_did}
+
+
+def _assured_formal(res) -> bool:
+    if res is None:
+        return False
+    if getattr(res, "_carried", False):
+        return True
+    if getattr(res, "_worker_validated", False):
+        ev = getattr(res, "evidence", None)
+        return (str(res.status) == "PROVED" and ev is not None
+                and int(getattr(ev, "obligations", 0) or 0) > 0
+                and getattr(ev, "proof_kind", None) == "node"
+                and getattr(ev, "subject_digest", None) == res.node_hash)
+    return _is_formal(res)
+
+
+def _run_worker_envelope(envelope):
+    env_bytes = canonical_bytes(envelope)
+    if len(env_bytes) > LIMITS["envelope_bytes"]:
+        raise WorkspaceError("INCONCLUSIVE", "WORKER_ENVELOPE_TOO_LARGE",
+                             f"worker envelope exceeds {LIMITS["envelope_bytes"]} bytes")
+    wall = float(LIMITS["wall_timeout_s"])
+    argv = [sys.executable, "-B", "-m", "axiomc.workspace_worker"]
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    with tempfile.TemporaryDirectory(prefix="axiom_f40_worker_") as td:
+        env = {"PATH": os.environ.get("PATH", ""), "TMPDIR": td,
+               "PYTHONHASHSEED": "0", "AXIOM_WORKSPACE_WORKER": "1",
+               "PYTHONPATH": repo_root}
+        try:
+            proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, cwd=td, env=env)
+            try:
+                out, _err = proc.communicate(input=env_bytes, timeout=wall)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                try:
+                    proc.communicate(timeout=2)
+                except Exception:
+                    pass
+                raise WorkspaceError("INCONCLUSIVE", "WORKER_TIMEOUT",
+                                     f"worker exceeded cumulative wall deadline {wall}s and was killed")
+        except WorkspaceError:
+            raise
+        except OSError as exc:
+            raise WorkspaceError("INFRA_ERROR", "WORKER_SPAWN_FAILED", str(exc))
+    if len(out or b"") > LIMITS["result_bytes"]:
+        raise WorkspaceError("INCONCLUSIVE", "WORKER_RESULT_TOO_LARGE",
+                             f"worker result exceeds {LIMITS["result_bytes"]} bytes")
+    if proc.returncode != 0:
+        raise WorkspaceError("INFRA_ERROR", "WORKER_FAILED", f"worker exited rc={proc.returncode}")
+    try:
+        resp = json.loads((out or b"").decode("utf-8"))
+    except Exception:
+        raise WorkspaceError("INFRA_ERROR", "WORKER_BAD_JSON", "worker stdout was not one JSON result")
+    if not isinstance(resp, dict) or resp.get("schema") != "axiom.workspace.worker.v1" or resp.get("kind") != envelope.get("kind"):
+        raise WorkspaceError("INFRA_ERROR", "WORKER_BAD_RESULT", "worker response schema/kind binding invalid")
+    return resp
+
+
+def _raise_worker_error(resp):
+    err = resp.get("error") or {}
+    status = err.get("status") if isinstance(err, dict) else None
+    if status not in STATUS_RC:
+        status = "INFRA_ERROR"
+    raise WorkspaceError(status, err.get("code") or "WORKER_FAILED",
+                         err.get("cause") or "worker failed",
+                         symbol=err.get("symbol"), edge=err.get("edge"),
+                         witness=err.get("witness"))
+
+
+def _verify_linked(linked_text, policy, reuse_map=None, sites=None, policy_json=None):
+    import types as _types
+    if os.environ.get("AXIOM_WORKSPACE_WORKER") == "1":
+        return _verify_linked_inprocess(linked_text, policy, reuse_map=reuse_map, sites=sites)
+    envelope = {"schema": "axiom.workspace.worker.v1", "kind": "verify",
+                "source": linked_text,
+                "policy": policy_json if policy_json is not None else _policy_to_dict(policy),
+                "reuse_map": reuse_map or {}, "sites": sites or []}
+    resp = _run_worker_envelope(envelope)
+    if resp.get("ok") is not True:
+        _raise_worker_error(resp)
+    prog = _parse(linked_text)
+    expected_nodes = [n.name for n in prog.nodes]
+    results_raw = resp.get("results")
+    solver_calls = resp.get("solver_calls")
+    call_records = resp.get("call_records")
+
+    def _invalid(cause):
+        raise WorkspaceError("INFRA_ERROR", "WORKER_RESPONSE_INVALID", cause)
+
+    if not isinstance(results_raw, dict) or set(results_raw) != set(expected_nodes):
+        _invalid("worker results node set mismatch")
+    from .smt_verifier import _topological_node_order
+    topo = [n.name for n in _topological_node_order(prog.nodes)]
+    expected_solver = [n for n in topo if n not in (reuse_map or {})]
+    if solver_calls != expected_solver:
+        _invalid("worker solver_calls mismatch")
+    if not isinstance(call_records, list):
+        _invalid("worker call_records not a list")
+    nodes_by_name = {n.name: n for n in prog.nodes}
+    for site in (sites or []):
+        callee = nodes_by_name.get(site["callee_node"])
+        pre = list(callee.spec.pre) if callee is not None else []
+        recs = [r for r in call_records
+                if r.get("caller") == site["caller_node"] and r.get("reg") == site["reg"]
+                and r.get("call_index") == site["call_index"]]
+        clauses = [r for r in recs if r.get("result") != "visited"]
+        if pre:
+            if recs and not clauses:
+                _invalid("site visited but no PRE clause records: " + site["caller_node"] + " " + site["reg"])
+            if clauses:
+                texts = [r.get("clause") for r in clauses]
+                if len(texts) % len(pre) != 0 or texts != pre * (len(texts) // len(pre)):
+                    _invalid("site clause sequence mismatch: " + site["reg"])
+                for r in clauses:
+                    par = r.get("params") or {}
+                    if par.get("logic") != "QF_BV" or int(par.get("random_seed", -1)) != 0 or int(par.get("rlimit", -1)) != 1000000 or int(par.get("timeout_ms", 999999)) > 3000:
+                        _invalid("worker clause params do not match frozen solver config")
+        elif clauses:
+            _invalid("clause records for site with empty callee PRE")
+    results = {}
+    for scoped in expected_nodes:
+        rec = results_raw[scoped]
+        if not isinstance(rec, dict) or rec.get("status") != "PROVED" or not rec.get("node_hash"):
+            _invalid("worker result not PROVED for " + scoped)
+        ev = rec.get("evidence") or {}
+        if ev.get("evidence_kind") != "node" or ev.get("evidence_subject") != rec.get("node_hash") or int(ev.get("evidence_obligations") or 0) <= 0:
+            _invalid("worker evidence binding invalid for " + scoped)
+        carried = bool(rec.get("carried"))
+        results[scoped] = _types.SimpleNamespace(
+            node_name=scoped, node_hash=rec["node_hash"], engine=rec.get("engine"),
+            status=rec.get("status"), obligations_checked=int(rec.get("obligations_checked") or 0),
+            delta_report=None, smtlib2_script=rec.get("smtlib2_script") or "",
+            proof_tier="SMT_PROVED",
+            evidence=_types.SimpleNamespace(
+                engine=ev.get("evidence_engine") or ev.get("engine"),
+                obligations=int(ev.get("evidence_obligations") or 0),
+                proof_kind=ev.get("evidence_kind"),
+                subject_digest=ev.get("evidence_subject")),
+            _worker_validated=True, _carried=carried,
+            carried_record=(reuse_map or {}).get(scoped) if carried else None)
+    return prog, results, list(solver_calls), call_records
+
+
 def _prove_linked(linked_text: str, policy):
     prog, results, _calls, _records = _verify_linked(linked_text, policy)
     return prog, results
 
 
+def _canonical_script_digest(script: str) -> str:
+    asserts = sorted(ln.strip() for ln in (script or "").splitlines()
+                     if ln.strip().startswith("(assert"))
+    mapping = {}
+
+    def _repl(m):
+        tok = m.group(0)
+        if tok not in mapping:
+            mapping[tok] = f"k!{len(mapping)}"
+        return mapping[tok]
+
+    norm = [re.sub(r"[A-Za-z_][A-Za-z0-9_]*!\d+", _repl, ln) for ln in asserts]
+    return sha256_hex((chr(10).join(norm)).encode("utf-8"))
+
+
 def _evidence_record(res) -> dict:
-    script_sha = sha256_hex((chr(10).join(sorted((res.smtlib2_script or "").splitlines()))).encode("utf-8"))
+    script_sha = _canonical_script_digest(res.smtlib2_script or "")
     ev = res.evidence
     return {"engine": res.engine, "status": str(res.status),
             "node_hash": res.node_hash, "obligations": int(res.obligations_checked),
@@ -1113,11 +1286,12 @@ def _build_snapshot(root: _Root, lock: dict, lock_sha: str, policy, policy_sha: 
             reuse_map[scoped] = recs[0]
     if verify:
         prog, results, solver_calls, call_records = _verify_linked(
-            linked, policy, reuse_map=reuse_map, sites=sites)
+            linked, policy, reuse_map=reuse_map, sites=sites, policy_json=policy_json)
     else:
         prog, results, solver_calls, call_records = prog0, {}, [], []
     boundary_bindings = []
     formal_results = []
+    reused_symbols = []
     bindings_by_key = {(b["name"], b["version"]): b for b in artifact_bindings}
     for key in sorted(pkgs):
         pkg = pkgs[key]
@@ -1137,12 +1311,13 @@ def _build_snapshot(root: _Root, lock: dict, lock_sha: str, policy, policy_sha: 
             if res is not None and getattr(res, "_carried", False):
                 entry = copy.deepcopy(res.carried_record)
                 entry["symbol"] = symbol
-                entry["reused"] = True
-                entry["reused_from_snapshot"] = reuse_snapshot["snapshot_sha256"]
+                entry.pop("reused", None)
+                entry.pop("reused_from_snapshot", None)
+                reused_symbols.append(symbol)
             elif res is not None:
                 entry = {"symbol": symbol, "node": node.name,
                          "status": str(res.status),
-                         "assurance": "formal" if _is_formal(res) else None,
+                         "assurance": "formal" if _assured_formal(res) else None,
                          "node_hash": res.node_hash,
                          "evidence": _evidence_record(res)}
             else:
@@ -1173,19 +1348,18 @@ def _build_snapshot(root: _Root, lock: dict, lock_sha: str, policy, policy_sha: 
         if carried is not None:
             carried["lock_sha256"] = lock_sha
             carried["snapshot_sha256"] = snap_sha
-            carried["reused"] = True
-            carried["reused_from"] = {
-                "snapshot_sha256": reuse_snapshot["snapshot_sha256"],
-                "evidence_sha256": (carried.get("evidence") or {}).get("smt2_sha256")}
+            carried.pop("reused", None)
+            carried.pop("reused_from", None)
             edge_receipts.append(carried)
             continue
         clauses = [{"pre_clause": r.get("clause"), "seq": r.get("seq"),
-                    "smt2_sha256": r.get("smt2_sha256"), "result": r.get("result"),
+                    "smt2_sha256": r.get("smt2_canonical_sha256") or r.get("smt2_sha256"), "result": r.get("result"),
                     "reason": r.get("reason"), "params": r.get("params") or {},
                     "witness": r.get("witness")}
-                   for r in grouped.get((site["caller_node"], site["reg"], site["call_index"]), [])]
+                   for r in grouped.get((site["caller_node"], site["reg"], site["call_index"]), [])
+                   if r.get("result") != "visited"]
         if not clauses:
-            status = "PROVED" if caller_res is not None and _is_formal(caller_res) else "REFUTED"
+            status = "PROVED" if caller_res is not None and _assured_formal(caller_res) else "REFUTED"
         elif all(c["result"] == "unsat" for c in clauses):
             status = "PROVED"
         elif any(c["result"] == "unknown" for c in clauses):
@@ -1198,7 +1372,7 @@ def _build_snapshot(root: _Root, lock: dict, lock_sha: str, policy, policy_sha: 
             ev_record = _evidence_record(caller_res)
         edge_receipts.append({
             "site": site, "clauses": clauses, "status": status,
-            "assurance": "formal" if caller_res is not None and _is_formal(caller_res) else None,
+            "assurance": "formal" if caller_res is not None and _assured_formal(caller_res) else None,
             "caller_node_hash": caller_res.node_hash if caller_res is not None else None,
             "callee_boundary_sha256": callee_b["boundary_sha256"] if callee_b else None,
             "callee_artifact_id": callee_b["artifact_id"] if callee_b else None,
@@ -1215,6 +1389,7 @@ def _build_snapshot(root: _Root, lock: dict, lock_sha: str, policy, policy_sha: 
     snapshot["formal_results"] = formal_results
     snapshot["edge_receipts"] = edge_receipts
     return snapshot, prog, results, pkgs, {"solver_calls": solver_calls,
+                                            "reused_symbols": sorted(reused_symbols),
                                             "call_records": call_records}
 
 def _snapshot_identity(snapshot: dict) -> str:
@@ -1289,6 +1464,36 @@ def _load_snapshot(root: _Root, snapshot_sha: str) -> dict:
                     or obj_sha256(b.get("boundary")) != b.get("boundary_sha256"):
                 raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
                                      "boundary binding does not re-derive: " + str(b.get("symbol")))
+        _formal_syms = [fr.get("symbol") for fr in snap.get("formal_results", [])]
+        _boundary_syms = [b["symbol"] for b in snap["boundary_bindings"]]
+        if len(_formal_syms) != len(set(_formal_syms)) or set(_formal_syms) != set(_boundary_syms):
+            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "formal results do not exactly match boundary symbols")
+        _expected_sites = {(s["caller_node"], s["reg"], s["callee_node"]) for s in _call_sites(prog, pkgs)}
+        _receipt_keys = []
+        for _r in snap.get("edge_receipts", []):
+            _site0 = _r.get("site") or {}
+            _receipt_keys.append((_site0.get("caller_node"), _site0.get("reg"), _site0.get("callee_node")))
+        if len(_receipt_keys) != len(set(_receipt_keys)) or set(_receipt_keys) != _expected_sites:
+            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "edge receipts do not exactly match linked CALL sites")
+        for _r in snap.get("edge_receipts", []):
+            _site = _r.get("site") or {}
+            _callee = nodes_by_name.get(_site.get("callee_node") or "")
+            _pre = list(_callee.spec.pre) if _callee is not None else []
+            _clauses = _r.get("clauses") or []
+            if _r.get("status") == "UNREACHABLE":
+                if _clauses:
+                    raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "unreachable site carries clause records")
+                continue
+            if _pre:
+                if not _clauses:
+                    raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "CALL site with PRE has no clause records: " + str(_site.get("reg")))
+                _texts = [c.get("pre_clause") for c in _clauses]
+                if len(_texts) % len(_pre) != 0 or _texts != _pre * (len(_texts) // len(_pre)):
+                    raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "CALL site clause sequence does not match callee PRE")
+                if _r.get("status") == "PROVED" and any(c.get("result") != "unsat" for c in _clauses):
+                    raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "PROVED receipt carries a non-unsat clause")
+            elif _clauses:
+                raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH", "clause records for site with empty callee PRE")
         for r in snap.get("edge_receipts", []):
             if r.get("lock_sha256") != snap["lock_sha256"] \
                     or r.get("policy_sha256") != snap["policy_sha256"] \
@@ -1311,13 +1516,51 @@ def _load_snapshot(root: _Root, snapshot_sha: str) -> dict:
     return snap
 
 
+def _first_diff(a, b, path="$"):
+    if type(a) is not type(b):
+        return path
+    if isinstance(a, dict):
+        for k in sorted(set(a) | set(b)):
+            if k not in a or k not in b:
+                return path + "/" + str(k)
+            found = _first_diff(a[k], b[k], path + "/" + str(k))
+            if found:
+                return found
+        return ""
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return path + "[len]"
+        for i, (x, y) in enumerate(zip(a, b)):
+            found = _first_diff(x, y, f"{path}[{i}]")
+            if found:
+                return found
+        return ""
+    return "" if a == b else path
+
+
+def _diverged_cause(path, snapshot):
+    try:
+        existing = strict_loads(path.read_bytes())
+        where = _first_diff(existing, snapshot) or "$"
+        def _at(root, loc):
+            cur = root
+            for name, idx in re.findall(r"/([^/\[]+)|\[(\d+)\]", loc):
+                cur = cur[int(idx)] if idx else cur[name]
+            return cur
+        return (f"snapshot bytes diverged at {where}: "
+                f"existing={_at(existing, where)!r:.160} rebuilt={_at(snapshot, where)!r:.160}")
+    except Exception:
+        return "snapshot address already exists with different canonical bytes"
+
+
 def _store_snapshot(root: _Root, snapshot: dict) -> str:
     sha = snapshot["snapshot_sha256"]
     dest = root.snapshots / sha
     path = dest / "snapshot.json"
     data = canonical_bytes(snapshot)
     if path.is_file():
-        _check_snapshot_file(path, sha)
+        if path.read_bytes() != data:
+            raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BYTES_DIVERGED", _diverged_cause(path, snapshot))
         return sha
     root.ensure()
     staging = root.snapshots / (".staging-" + sha + "-" + str(os.getpid())
@@ -1327,13 +1570,15 @@ def _store_snapshot(root: _Root, snapshot: dict) -> str:
         _write_bytes_sync(staging / "snapshot.json", data)
         _fsync_dir(staging)
         if path.is_file():
-            _check_snapshot_file(path, sha)
+            if path.read_bytes() != data:
+                raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BYTES_DIVERGED", _diverged_cause(path, snapshot))
             return sha
         try:
             os.rename(staging, dest)
         except OSError as exc:
             if path.is_file():
-                _check_snapshot_file(path, sha)
+                if path.read_bytes() != data:
+                    raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BYTES_DIVERGED", _diverged_cause(path, snapshot))
                 return sha
             raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
                                  f"snapshot staging rename failed: {exc}")
@@ -1661,7 +1906,7 @@ def _execute_cases(prog, pkgs, cases):
     return out
 
 
-def _upgrade_compatibility(old_node, new_node, config=None):
+def _upgrade_compatibility_local(old_node, new_node, config=None):
     """Prove PRE_old => PRE_new and PRE_old & POST_new => POST_old (QF_BV).
 
     Returns (report_dict, error_or_None). Uses the existing bv128 SPEC
@@ -1682,7 +1927,7 @@ def _upgrade_compatibility(old_node, new_node, config=None):
         vals = [_bv128_spec_bool(c, env) for c in clauses]
         return z3.And(*vals) if vals else z3.BoolVal(True)
 
-    def solve(formula):
+    def solve(formula, label):
         s = z3.SolverFor("QF_BV")
         try:
             s.set(random_seed=int(cfg.get("random_seed", 0)))
@@ -1698,6 +1943,8 @@ def _upgrade_compatibility(old_node, new_node, config=None):
             pass
         s.add(formula)
         r = s.check()
+        _res = "sat" if r == z3.sat else ("unsat" if r == z3.unsat else "unknown")
+        report["queries"].append({"query": label, "result": _res, "config": {"timeout_ms": int(cfg.get("timeout_ms", 3000)), "rlimit": int(cfg.get("rlimit", 1000000)), "random_seed": int(cfg.get("random_seed", 0)), "logic": "QF_BV"}, "reason": (s.reason_unknown() or None) if _res == "unknown" else None, "witness": (witness_of(s) if _res == "sat" else None)})
         return r, s
 
     def witness_of(solver):
@@ -1714,26 +1961,26 @@ def _upgrade_compatibility(old_node, new_node, config=None):
             return None
 
     report = {"pre_old_sat": None, "pre_new_sat": None,
-              "pre_implication": None, "post_implication": None}
+              "pre_implication": None, "post_implication": None, "queries": []}
     pre_old = conj(list(old_node.spec.pre or []))
     pre_new = conj(list(new_node.spec.pre or []))
     post_old = conj(list(old_node.spec.post or []))
     post_new = conj(list(new_node.spec.post or []))
-    r, _s = solve(pre_old)
+    r, _s = solve(pre_old, "pre_old_sat")
     if r == z3.unknown:
         return report, WorkspaceError("INCONCLUSIVE", "SMT_UNKNOWN", "PRE_old satisfiability unknown")
     report["pre_old_sat"] = (r == z3.sat)
     if r != z3.sat:
         return report, WorkspaceError("PRE_NARROWED", "PRE_OLD_VACUOUS",
                                       "old PRE is vacuously false")
-    r, _s = solve(pre_new)
+    r, _s = solve(pre_new, "pre_new_sat")
     if r == z3.unknown:
         return report, WorkspaceError("INCONCLUSIVE", "SMT_UNKNOWN", "PRE_new satisfiability unknown")
     report["pre_new_sat"] = (r == z3.sat)
     if r != z3.sat:
         return report, WorkspaceError("PRE_NARROWED", "PRE_NEW_VACUOUS",
                                       "new PRE is vacuously false")
-    r, s = solve(z3.And(pre_old, z3.Not(pre_new)))
+    r, s = solve(z3.And(pre_old, z3.Not(pre_new)), "pre_implication")
     if r == z3.unknown:
         return report, WorkspaceError("INCONCLUSIVE", "SMT_UNKNOWN", "PRE implication unknown")
     report["pre_implication"] = (r == z3.unsat)
@@ -1741,7 +1988,7 @@ def _upgrade_compatibility(old_node, new_node, config=None):
         return report, WorkspaceError("PRE_NARROWED", "PRE_NARROWED",
                                       "PRE_old does not imply PRE_new",
                                       witness=witness_of(s))
-    r, s = solve(z3.And(pre_old, post_new, z3.Not(post_old)))
+    r, s = solve(z3.And(pre_old, post_new, z3.Not(post_old)), "post_implication")
     if r == z3.unknown:
         return report, WorkspaceError("INCONCLUSIVE", "SMT_UNKNOWN", "POST implication unknown")
     report["post_implication"] = (r == z3.unsat)
@@ -1757,6 +2004,37 @@ class _DeriveFailure(Exception):
         super().__init__(err.cause)
         self.err = err
         self.payload = payload
+
+
+def _upgrade_compatibility(old_node, new_node, config=None, old_source=None, new_source=None):
+    if os.environ.get("AXIOM_WORKSPACE_WORKER") == "1" or old_source is None or new_source is None:
+        return _upgrade_compatibility_local(old_node, new_node, config=config)
+    cfg = dict(SOLVER_CONFIG)
+    if config:
+        cfg.update(config)
+    envelope = {"schema": "axiom.workspace.worker.v1", "kind": "compat",
+                "old_source": old_source, "new_source": new_source,
+                "node_name": old_node.name, "config": cfg}
+    resp = _run_worker_envelope(envelope)
+    if resp.get("ok") is not True:
+        _raise_worker_error(resp)
+    report = resp.get("report")
+    if not isinstance(report, dict) or set(report) != {"pre_old_sat", "pre_new_sat", "pre_implication", "post_implication", "queries"}:
+        raise WorkspaceError("INFRA_ERROR", "WORKER_RESPONSE_INVALID", "compat report schema invalid")
+    for q in report.get("queries") or []:
+        par = q.get("config") if isinstance(q, dict) else None
+        if not isinstance(par, dict) or par.get("logic") != "QF_BV" \
+                or int(par.get("random_seed", -1)) != int(cfg.get("random_seed", 0)) \
+                or int(par.get("rlimit", -1)) != int(cfg.get("rlimit", 1000000)) \
+                or int(par.get("timeout_ms", 999999)) > int(cfg.get("timeout_ms", 3000)):
+            raise WorkspaceError("INFRA_ERROR", "WORKER_RESPONSE_INVALID", "compat query config mismatch")
+    err = None
+    if resp.get("error"):
+        ed = resp["error"]
+        err = WorkspaceError(ed.get("status") if ed.get("status") in STATUS_RC else "INFRA_ERROR",
+                             ed.get("code") or "WORKER_FAILED", ed.get("cause") or "compat failed",
+                             symbol=ed.get("symbol"), edge=ed.get("edge"), witness=ed.get("witness"))
+    return report, err
 
 
 def _check_upgrade_boundary(old_pkg, new_pkg, t_name):
@@ -1790,7 +2068,7 @@ def _check_upgrade_boundary(old_pkg, new_pkg, t_name):
             raise fail(WorkspaceError("EFFECTS_WIDENED", "EFFECTS_WIDENED", "effects changed for " + sym, symbol=sym))
         if list(o_node.budget or []) != list(n_node.budget or []):
             raise fail(WorkspaceError("BUDGET_CHANGED", "BUDGET_CHANGED", "budget changed for " + sym, symbol=sym))
-        compat, err = _upgrade_compatibility(o_node, n_node)
+        compat, err = _upgrade_compatibility(o_node, n_node, old_source=next(s["text"] for s in old_pkg["sources"] if s["path"] == old_pkg["node_source_path"]), new_source=next(s["text"] for s in new_pkg["sources"] if s["path"] == new_pkg["node_source_path"]))
         entry["compatibility"] = compat
         if err is not None:
             if err.symbol is None:
@@ -1994,7 +2272,7 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
             raise _DeriveFailure(WorkspaceError("INVALID_REQUEST", "TARGET_NOT_FOUND_IN_CANDIDATE", "target symbol not in candidate snapshot: " + target_symbol, symbol=target_symbol), {"impact_cone": cone_payload, "changed_fields": changed})
         _solver_scoped = set(_meta.get("solver_calls", []))
         reproved = sorted({b["symbol"] for b in cand_snap["boundary_bindings"] if b["node"] in _solver_scoped})
-        reused = sorted(fr["symbol"] for fr in cand_snap["formal_results"] if fr.get("reused"))
+        reused = sorted(_meta.get("reused_symbols", []))
         return {"candidate_snapshot": cand_snap, "candidate_lock": cand_lock,
                 "candidate_lock_to_store": (cand_lock, cand_lock_sha), "prog": prog,
                 "pkgs": pkgs, "executed_cases": executed, "changed_fields": changed,
@@ -2061,7 +2339,7 @@ def _derive_preview(root: _Root, proposal: dict, policy, policy_sha: str, policy
                               "executed_cases": executed})
     _solver_scoped = set(_meta.get("solver_calls", []))
     reproved = sorted({b["symbol"] for b in cand_snap["boundary_bindings"] if b["node"] in _solver_scoped})
-    reused = sorted(fr["symbol"] for fr in cand_snap["formal_results"] if fr.get("reused"))
+    reused = sorted(_meta.get("reused_symbols", []))
     return {"candidate_snapshot": cand_snap, "candidate_lock": lock,
             "candidate_lock_to_store": None, "prog": prog, "pkgs": pkgs,
             "executed_cases": executed, "changed_fields": [],
@@ -2182,66 +2460,178 @@ class _DurabilityUncertain(Exception):
         self.cause = cause
 
 
-def _read_history(root: _Root, current) -> list:
-    """Accepted-generation history.
+def _generation_record_path(root: _Root, generation: int, snapshot_sha: str) -> Path:
+    return root.history / f"{generation}-{snapshot_sha}.json"
 
-    A missing history file on a pre-existing workspace is incomplete
-    evidence handled explicitly: only the pointer's own snapshot (and
-    its recorded predecessor) count as accepted; nothing is promoted
-    silently. A present history must validate as a contiguous chain
-    ending exactly at the current pointer.
-    """
-    if not root.history_path.is_file():
-        if current is None:
-            return []
-        entries = []
-        if current.get("previous_snapshot_sha256"):
-            entries.append({"generation": current["generation"] - 1,
-                            "snapshot_sha256": current["previous_snapshot_sha256"],
-                            "previous_snapshot_sha256": None, "operation": "legacy"})
-        entries.append({"generation": current["generation"],
-                        "snapshot_sha256": current["snapshot_sha256"],
-                        "previous_snapshot_sha256": current.get("previous_snapshot_sha256"),
-                        "operation": "legacy"})
-        return entries
-    hist = _closed(strict_loads(root.history_path.read_bytes()),
-                   {"schema", "entries"}, {"schema", "entries"}, "history")
-    if hist["schema"] != "axiom.workspace.history.v1" or not isinstance(hist["entries"], list):
-        raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED", "bad history schema")
-    entries = hist["entries"]
-    for i, e in enumerate(entries):
-        _closed(e, {"generation", "snapshot_sha256", "previous_snapshot_sha256", "operation"},
-                {"generation", "snapshot_sha256", "previous_snapshot_sha256", "operation"}, "history entry")
-        if e["generation"] != i + 1:
-            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
-                                 "history generations are not contiguous")
-        expect_prev = entries[i - 1]["snapshot_sha256"] if i else None
-        if e["previous_snapshot_sha256"] != expect_prev:
-            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
-                                 "history predecessor chain diverges")
-    if current is None or not entries \
-            or entries[-1]["generation"] != current["generation"] \
-            or entries[-1]["snapshot_sha256"] != current["snapshot_sha256"]:
+
+def _read_generation_record(root: _Root, generation: int, snapshot_sha: str):
+    path = _generation_record_path(root, generation, snapshot_sha)
+    if not path.is_file():
+        return None
+    try:
+        raw = path.read_bytes()
+        rec = _closed(strict_loads(raw),
+                      {"schema", "generation", "snapshot_sha256",
+                       "previous_snapshot_sha256", "operation"},
+                      {"schema", "generation", "snapshot_sha256",
+                       "previous_snapshot_sha256", "operation"}, "generation record")
+    except (OSError, WorkspaceError) as exc:
+        raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_CORRUPT",
+                             f"accepted-generation record unreadable: {exc}")
+    if rec["schema"] != "axiom.workspace.history-entry.v1" \
+            or rec["generation"] != generation \
+            or rec["snapshot_sha256"] != snapshot_sha:
         raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
-                             "history does not end at the current pointer")
+                             "generation record identity mismatch")
+    if raw != canonical_bytes(rec):
+        raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_CORRUPT",
+                             "generation record bytes are not canonical")
+    return rec
+
+
+def _legacy_history_entries(root: _Root):
+    if not root.history_path.is_file():
+        return None
+    try:
+        hist = _closed(strict_loads(root.history_path.read_bytes()),
+                       {"schema", "entries"}, {"schema", "entries"}, "history")
+        if hist["schema"] != "axiom.workspace.history.v1" or not isinstance(hist["entries"], list):
+            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_CORRUPT", "bad legacy history schema")
+        entries = hist["entries"]
+        for i, e in enumerate(entries):
+            _closed(e, {"generation", "snapshot_sha256", "previous_snapshot_sha256", "operation"},
+                    {"generation", "snapshot_sha256", "previous_snapshot_sha256", "operation"},
+                    "legacy history entry")
+            if e["generation"] != i + 1:
+                raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                     "legacy history generations are not contiguous")
+            expect_prev = entries[i - 1]["snapshot_sha256"] if i else None
+            if e["previous_snapshot_sha256"] != expect_prev:
+                raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                     "legacy history predecessor chain diverges")
+    except WorkspaceError as exc:
+        if exc.status == "IDENTITY_MISMATCH":
+            raise
+        raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_CORRUPT", exc.cause)
     return entries
 
 
-def _record_history(root: _Root, entries: list):
-    data = canonical_bytes({"schema": "axiom.workspace.history.v1", "entries": entries})
-    tmp = root.root / (".history-" + str(os.getpid()) + ".tmp")
-    _write_bytes_sync(tmp, data)
-    try:
-        os.rename(tmp, root.history_path)
-    except OSError as exc:
-        try:
-            if tmp.exists():
-                tmp.unlink()
-        except OSError:
-            pass
-        raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
-                             f"history rename failed: {exc}")
-    _fsync_dir(root.root)
+def _accepted_chain(root: _Root, current) -> list:
+    """Accepted generations reachable from the pointer, newest first.
+
+    Per-generation immutable records are the evidence. Legacy roots are
+    handled explicitly: a contiguous legacy history.json plus the
+    pointer fields forms a verifiable chain; a root with neither can
+    prove only its current and predecessor generations from the pointer
+    (older generations refuse HISTORY_INCOMPLETE — nothing is fabricated).
+    """
+    if current is None:
+        return []
+    legacy = _legacy_history_entries(root)
+    entries = []
+    gen = current["generation"]
+    snap = current["snapshot_sha256"]
+    expect_prev = current["previous_snapshot_sha256"]
+    first = True
+    while gen >= 1:
+        if snap is None:
+            raise WorkspaceError(
+                "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
+                f"accepted chain ended at generation {gen + 1} without predecessor proof; "
+                "recovery: restore the per-generation records from backup or accept only "
+                "the generations reachable from the pointer — do not edit state manually")
+        rec = _read_generation_record(root, gen, snap)
+        incomplete = False
+        if rec is None:
+            if legacy:
+                match = [e for e in legacy if e["generation"] == gen]
+                if match and match[0]["snapshot_sha256"] == snap \
+                        and (not first or match[0]["previous_snapshot_sha256"] == expect_prev):
+                    rec = {"generation": gen, "snapshot_sha256": snap,
+                           "previous_snapshot_sha256": expect_prev,
+                           "operation": match[0]["operation"]}
+            if rec is None and first:
+                rec = {"generation": gen, "snapshot_sha256": snap,
+                       "previous_snapshot_sha256": expect_prev,
+                       "operation": "legacy-pointer"}
+            elif rec is None and gen == current["generation"] - 1 and legacy is None:
+                rec = {"generation": gen, "snapshot_sha256": snap,
+                       "previous_snapshot_sha256": None,
+                       "operation": "legacy-pointer-previous"}
+                incomplete = True
+            if rec is None:
+                raise WorkspaceError(
+                    "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
+                    f"missing accepted record for generation {gen} ({snap[:12]}); "
+                    "recovery: restore the per-generation records from backup or accept only "
+                    "the generations reachable from the pointer — do not edit state manually")
+        if first and rec["previous_snapshot_sha256"] != expect_prev:
+            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                 "record predecessor does not match pointer predecessor")
+        if gen == 1 and rec["previous_snapshot_sha256"] is not None:
+            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                 "generation 1 record must have null predecessor")
+        rec = dict(rec)
+        if incomplete:
+            rec["incomplete_below"] = True
+        entries.append(rec)
+        if incomplete or gen == 1:
+            break
+        snap = rec["previous_snapshot_sha256"]
+        expect_prev = None
+        gen -= 1
+        first = False
+    return entries
+
+
+def _ensure_accepted_chain(root: _Root, current) -> list:
+    """Validate the accepted chain and persist any missing legacy records."""
+    chain = _accepted_chain(root, current)
+    for rec in reversed(chain):
+        if rec.get("incomplete_below"):
+            continue
+        path = _generation_record_path(root, rec["generation"], rec["snapshot_sha256"])
+        data = canonical_bytes({
+            "schema": "axiom.workspace.history-entry.v1",
+            "generation": rec["generation"],
+            "snapshot_sha256": rec["snapshot_sha256"],
+            "previous_snapshot_sha256": rec["previous_snapshot_sha256"],
+            "operation": rec["operation"]})
+        if path.is_file():
+            if path.read_bytes() != data:
+                raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                     "existing generation record bytes differ")
+            continue
+        _write_bytes_sync(path, data)
+        _fsync_dir(root.history)
+        back = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+        if back is None or back["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
+            raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
+                                 "generation record readback mismatch")
+    return chain
+
+
+def _prepare_generation_record(root: _Root, new_current: dict, operation: str) -> dict:
+    rec = {"schema": "axiom.workspace.history-entry.v1",
+           "generation": new_current["generation"],
+           "snapshot_sha256": new_current["snapshot_sha256"],
+           "previous_snapshot_sha256": new_current["previous_snapshot_sha256"],
+           "operation": operation}
+    path = _generation_record_path(root, rec["generation"], rec["snapshot_sha256"])
+    data = canonical_bytes(rec)
+    if path.is_file():
+        if path.read_bytes() != data:
+            raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_DIVERGED",
+                                 "generation record already exists with different bytes")
+        _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+        return rec
+    _write_bytes_sync(path, data)
+    _fsync_dir(root.history)
+    back = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+    if back != rec:
+        raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_INVALID",
+                             "generation record readback mismatch")
+    return rec
 
 
 def _atomic_pointer_replace(root: _Root, current_obj: dict):
@@ -2265,22 +2655,24 @@ def _atomic_pointer_replace(root: _Root, current_obj: dict):
         raise _DurabilityUncertain(current_obj, str(exc))
 
 
-def _publish_pointer(root: _Root, new_current: dict, history_before: list, operation: str):
-    """Pointer rename + readback + history append, inside the writer lock.
+def _publish_pointer(root: _Root, new_current: dict, operation: str):
+    """The single commit point: rename the pointer, then readback.
 
-    Returns None on recorded success, or an (result, rc) INFRA_ERROR
-    tuple when the pointer moved but durability/history is uncertain.
-    Pre-rename failures raise WorkspaceError with the pointer intact.
+    The generation record was already prepared and synced before this
+    call, so no indispensable write remains after the rename. Returns
+    None on recorded success, or an INFRA_ERROR tuple when the pointer
+    moved but durability/readback is uncertain.
     """
     token = f"{new_current['generation']}:{new_current['snapshot_sha256']}"
+
     def _uncertain(cause):
         diag = _diag(WorkspaceError("INFRA_ERROR", "DURABILITY_UNCERTAIN", cause))
         return (make_result(operation, "INFRA_ERROR", subject=new_current["snapshot_sha256"],
                             diagnostic=diag,
                             result={"pointer_published": True, "token": token,
-                                    "history_recorded": False,
                                     "snapshot_sha256": new_current["snapshot_sha256"],
                                     "generation": new_current["generation"]}), 4)
+
     try:
         _atomic_pointer_replace(root, new_current)
     except _DurabilityUncertain as du:
@@ -2295,14 +2687,6 @@ def _publish_pointer(root: _Root, new_current: dict, history_before: list, opera
         return _uncertain("readback failed after rename: " + exc.cause)
     if observed != new_current:
         return _uncertain("readback pointer does not match the published pointer")
-    entry = {"generation": new_current["generation"],
-             "snapshot_sha256": new_current["snapshot_sha256"],
-             "previous_snapshot_sha256": new_current["previous_snapshot_sha256"],
-             "operation": operation}
-    try:
-        _record_history(root, list(history_before) + [entry])
-    except WorkspaceError as exc:
-        return _uncertain("history append failed after pointer publication: " + exc.cause)
     return None
 
 
@@ -2393,12 +2777,13 @@ def op_apply(root_dir: str, plan_path: str, authorization_path: str,
         cand_snap = derived["candidate_snapshot"]
         _store_snapshot(root, cand_snap)
         current = root.read_current()
-        history_before = _read_history(root, current)
+        _ensure_accepted_chain(root, current)
         new_current = {"schema": SCHEMA_CURRENT,
                        "generation": (current["generation"] + 1) if current else 1,
                        "snapshot_sha256": cand_snap["snapshot_sha256"],
                        "previous_snapshot_sha256": current["snapshot_sha256"] if current else None}
-        _fail_result = _publish_pointer(root, new_current, history_before, "apply")
+        _prepare_generation_record(root, new_current, "apply")
+        _fail_result = _publish_pointer(root, new_current, "apply")
         if _fail_result is not None:
             return _fail_result
         return make_result("apply", "APPLIED", subject=cand_snap["snapshot_sha256"],
@@ -2461,7 +2846,7 @@ def op_rollback(root_dir: str, snapshot_sha: str, policy_path: str, expected_cur
         if snapshot_sha == current["snapshot_sha256"]:
             raise WorkspaceError("INVALID_REQUEST", "TARGET_ALREADY_ACTIVE",
                                  "rollback target is already the active snapshot")
-        history = _read_history(root, current)
+        history = _ensure_accepted_chain(root, current)
         if snapshot_sha not in {e["snapshot_sha256"] for e in history}:
             raise WorkspaceError("REVISION_MISMATCH", "TARGET_NOT_ACCEPTED",
                                  "rollback target was never accepted (built-only or unknown snapshot)")
@@ -2479,7 +2864,8 @@ def op_rollback(root_dir: str, snapshot_sha: str, policy_path: str, expected_cur
                        "generation": current["generation"] + 1,
                        "snapshot_sha256": snapshot_sha,
                        "previous_snapshot_sha256": current["snapshot_sha256"]}
-        fail = _publish_pointer(root, new_current, history, "rollback")
+        _prepare_generation_record(root, new_current, "rollback")
+        fail = _publish_pointer(root, new_current, "rollback")
         if fail is not None:
             return fail
         return make_result("rollback", "ROLLED_BACK", subject=snapshot_sha,

@@ -409,6 +409,9 @@ class TestPhase40Workspace(unittest.TestCase):
         self.assertEqual((rc, result["status"]), (0, "APPLIED"))
         snap2 = result["result"]["snapshot_sha256"]
         token2 = result["result"]["token"]
+        # The generation record was prepared and synced before the rename.
+        self.assertTrue((ws._Root(proj.wsroot).history / f"2-{snap2}.json").is_file())
+        self.assertTrue((ws._Root(proj.wsroot).history / f"1-{proj.snapshot}.json").is_file())
         # Context on the edited snapshot sees the new body.
         ctx, rc = ws.op_context(proj.wsroot, snap2, "base@1.0.0:inc5", 12000)
         self.assertEqual(rc, 0)
@@ -487,6 +490,12 @@ class TestPhase40Workspace(unittest.TestCase):
         self.assertTrue(result["result"]["pointer_published"])
         _cur = json.loads(ws._Root(proj.wsroot).current_path.read_text())
         self.assertEqual(_cur["generation"], 2)
+        # With I/O restored, the observed active token operates normally:
+        # rollback to generation 1 succeeds with no manual state repair.
+        _tok2 = str(_cur["generation"]) + ":" + _cur["snapshot_sha256"]
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, _tok2)
+        self.assertEqual((rc, result["status"]), (0, "ROLLED_BACK"), result)
+        self.assertEqual(result["result"]["generation"], 3)
 
     def test_rollback_requires_accepted_history(self):
         proj = self._copy()
@@ -509,6 +518,42 @@ class TestPhase40Workspace(unittest.TestCase):
         # Already-active target refuses distinctly.
         result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, tok)
         self.assertEqual(result["diagnostic"]["code"], "TARGET_ALREADY_ACTIVE")
+        # Concurrent reader sees an integral snapshot while the writer lock is held.
+        import fcntl as _fcntl
+        _fd = os.open(str(ws._Root(proj.wsroot).writer_lock), os.O_RDWR | os.O_CREAT, 0o644)
+        _fcntl.flock(_fd, _fcntl.LOCK_EX)
+        try:
+            out = subprocess.run(
+                [sys.executable, "-m", "axiomc.cli", "pkg", "workspace", "--root", proj.wsroot,
+                 "graph", "--snapshot", proj.snapshot, "--json"],
+                cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertEqual(json.loads(out.stdout)["status"], "GRAPH_READY")
+        finally:
+            _fcntl.flock(_fd, _fcntl.LOCK_UN)
+            os.close(_fd)
+        # Failure while persisting the candidate generation record: the
+        # pointer and the accepted chain stay byte-identical.
+        proj2 = self._copy()
+        proj2.bootstrap()
+        affected2 = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp9, ap9, _c9 = self._edit_proposal(proj2, proj2.token, affected2, tag="prepfail")
+        plan9 = str(Path(proj2.base) / "prepfail-plan.json")
+        result, rc = ws.op_preview(proj2.wsroot, str(pp9), str(ap9), proj2.policy, plan9)
+        self.assertEqual(rc, 0, result)
+        cur_bytes = ws._Root(proj2.wsroot).current_path.read_bytes()
+        orig_prepare = ws._prepare_generation_record
+
+        def _raise_prepare(*_a, **_k):
+            raise ws.WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED", "injected prepare failure")
+
+        ws._prepare_generation_record = _raise_prepare
+        try:
+            result, rc = ws.op_apply(proj2.wsroot, plan9, str(ap9), proj2.policy, proj2.token)
+        finally:
+            ws._prepare_generation_record = orig_prepare
+        self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"))
+        self.assertEqual(ws._Root(proj2.wsroot).current_path.read_bytes(), cur_bytes)
 
     def test_two_writers_one_wins(self):
         proj = self._copy()
@@ -720,11 +765,10 @@ class TestPhase40Workspace(unittest.TestCase):
             return json.loads(out.stdout)
 
         _t0 = _time.perf_counter(); _base = _cli_context(); _base_lat = _time.perf_counter() - _t0
-        samples.append({"mode": "cold", "baseline": True, "latency_s": _base_lat,
-                        "tokens_read": _base["result"]["tokens_read"]})
-        cold_lat = [_base_lat]
+        _baseline = {"latency_s": _base_lat, "tokens_read": _base["result"]["tokens_read"]}
+        cold_lat = []
         token_counts = [_base["result"]["tokens_read"]]
-        for _ in range(2):
+        for _ in range(3):
             _t0 = _time.perf_counter(); _c = _cli_context(); _lat = _time.perf_counter() - _t0
             cold_lat.append(_lat)
             samples.append({"mode": "cold", "baseline": False, "latency_s": _lat,
@@ -749,6 +793,7 @@ class TestPhase40Workspace(unittest.TestCase):
             "environment": {"python": sys.version.split()[0],
                             "node": "on PATH" if shutil.which("node") else "unavailable",
                             "cache_modes": {"cold": "fresh_cli_process", "warm": "same_process_domain"}},
+            "baseline": _baseline,
             "budget_tokens": 30000, "target": "core@1.0.0:inc5",
             "tokens_read": token_counts[0], "token_source": ctx_result["result"]["token_source"],
             "cone": ctx_result["result"]["cone"], "total_capsules": ctx_result["result"]["total_capsules"],
@@ -757,6 +802,10 @@ class TestPhase40Workspace(unittest.TestCase):
         (_evid_dir / "context_measurements.json").write_text(
             json.dumps(_meas, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         self.assertTrue((_evid_dir / "context_measurements.json").exists())
+        self.assertEqual(len([x for x in samples if x["mode"] == "cold"]), 3)
+        self.assertEqual(len([x for x in samples if x["mode"] == "warm"]), 3)
+        self.assertEqual(_medians["cold"], statistics.median([x["latency_s"] for x in samples if x["mode"] == "cold"]))
+        self.assertEqual(_medians["warm"], statistics.median([x["latency_s"] for x in samples if x["mode"] == "warm"]))
         ok, missing, extra = _evaluate(ctx_result, expected_cone)
         self.assertTrue(ok, (missing, extra))
         self.assertEqual(extra, [])
@@ -780,6 +829,19 @@ class TestPhase40Workspace(unittest.TestCase):
         self.assertEqual(ctx_result["result"]["example"]["value"],
                          ctx_result["result"]["example"]["expected"])
 
+        # Blind cold-session preparation through the independent command:
+        # the folder contains only workspace, manual and initial diagnostic.
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location("f40prep", str(ROOT / "scripts" / "prepare_f40_cold_session.py"))
+        _prep = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_prep)
+        _cold = _prep.prepare(Path(proj.base) / "cold-session")
+        self.assertEqual(_cold["snapshot_sha256"], proj.snapshot)
+        _diag = json.loads(Path(_cold["output"], "diagnostic", "diagnostic.json").read_text())
+        self.assertEqual(_diag["status"], "REFUTED")
+        for _rel in _cold["files"]:
+            self.assertNotIn("test_", _rel)
+            self.assertNotIn("RELATORIO", _rel)
+            self.assertNotIn("suite", _rel)
         # Defective candidate (x+4 at x=7) is refused; the correct patch passes.
         def _cand_lock(body_lines, ret):
             import copy as _copy
@@ -1123,6 +1185,46 @@ class TestPhase40Workspace(unittest.TestCase):
                                    str(Path(proj3.base) / "upgbeyond-plan.json"))
         self.assertEqual((rc, result["status"]), (1, "SCOPE_VIOLATION"))
         self.assertEqual(result["diagnostic"]["code"], "UPGRADE_DELTA_OUT_OF_SCOPE")
+
+    def test_snapshot_evidence_completeness(self):
+        proj = self._copy()
+        snap_path = ws._Root(proj.wsroot).snapshots / proj.snapshot / "snapshot.json"
+        snap = json.loads(snap_path.read_text())
+        self.assertEqual(len(snap["edge_receipts"]), 3)
+        tampered = dict(snap)
+        tampered["edge_receipts"] = []
+        snap_path.write_bytes(ws.canonical_bytes(tampered))
+        for result, rc in (ws.op_graph(proj.wsroot, proj.snapshot),
+                           ws.op_context(proj.wsroot, proj.snapshot, "base@1.0.0:inc5", 8000)):
+            self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+        before = snap_path.read_bytes()
+        result, rc = ws.op_build(proj.wsroot, str(proj.lock_path), True, proj.policy)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+        self.assertEqual(snap_path.read_bytes(), before)
+        # Duplicated receipt is refused by graph as well.
+        proj2 = self._copy()
+        snap_path2 = ws._Root(proj2.wsroot).snapshots / proj2.snapshot / "snapshot.json"
+        snap2 = json.loads(snap_path2.read_text())
+        snap2["edge_receipts"] = snap2["edge_receipts"] + [snap2["edge_receipts"][0]]
+        snap_path2.write_bytes(ws.canonical_bytes(snap2))
+        result, rc = ws.op_graph(proj2.wsroot, proj2.snapshot)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"))
+
+    def test_worker_external_deadline(self):
+        proj = self._copy()
+        root = ws._Root(proj.wsroot)
+        pkgs = ws._resolve_closure(root, [(p["name"], p["version"]) for p in proj.lock["packages"]])
+        linked = ws._link_program(pkgs)
+        policy_obj, _sha = ws._load_policy(proj.policy)
+        old_wall = ws.LIMITS["wall_timeout_s"]
+        ws.LIMITS["wall_timeout_s"] = 0.2
+        try:
+            with self.assertRaises(ws.WorkspaceError) as cm:
+                ws._verify_linked(linked, policy_obj)
+        finally:
+            ws.LIMITS["wall_timeout_s"] = old_wall
+        self.assertEqual(cm.exception.status, "INCONCLUSIVE")
+        self.assertEqual(cm.exception.code, "WORKER_TIMEOUT")
 
     def test_cli_smoke(self):
         proj = self._copy()
