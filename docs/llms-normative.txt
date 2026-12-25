@@ -334,12 +334,11 @@ html: study/quickstart.html
 
 Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.
 
-The current version requires Python 3.11 or newer. The historical pin below declares Python 3.10 (`requires-python >=3.10` in `pyproject.toml`). The dedicated suite also requires Node.js on `PATH`. The checkout is pinned to commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` so the expected outputs below reproduce exactly; on Windows activate the venv with `.venv\Scripts\Activate.ps1` instead of the POSIX line.
+The current version requires Python 3.11 or newer (`requires-python >=3.11` in `pyproject.toml`); the pinned lockfiles target CPython 3.11/3.12 on linux-x86_64 (`requirements-f38-linux-x86_64-py311.lock` / `-py312.lock`), while newer interpreters resolve the unpinned dependencies from `pyproject.toml` directly. The dedicated suite also requires Node.js on `PATH`. Stay on the checkout you cloned: do not check out a historical commit to follow this page — the expected outputs below were measured at `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811`, so hash strings may differ on newer checkouts; statuses and shapes are the contract. On Windows, use WSL or activate the venv with `.venv\Scripts\Activate.ps1` instead of the POSIX line.
 
 ```
 git clone https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
-git checkout fc2d7e128b4e4f55d87d07bb8e231e7b2a772811
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e ".[smt,dev]"
@@ -384,7 +383,7 @@ AT_REG:   %soma = ADD [a, b]
 WITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}
 ```
 
-Primer and MCP, executed at the pinned commit:
+Primer and MCP (measured at the commit above):
 
 ```
 python3 -m axiomc.cli primer
@@ -399,7 +398,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | pyt
 
 ```
 python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
-Ran 17 tests (elapsed time varies)
+Ran 23 tests (elapsed time varies)
 OK
 ```
 
@@ -806,12 +805,11 @@ html: documentacao/comece/quickstart/index.html
 
 # 5-Minute Quickstart
 
-A versão atual requer Python 3.11 ou mais novo. O pin histórico abaixo declara Python 3.10 (`requires-python >=3.10` no `pyproject.toml`). O checkout é pinado no commit `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811` para as saídas abaixo reproduzirem exatamente. A suíte dedicada também requer Node.js no PATH. No Windows, ative o venv com `.venv\Scripts\Activate.ps1`.
+A versão atual requer Python 3.11 ou mais novo (`requires-python >=3.11` no `pyproject.toml`); os lockfiles pinados miram CPython 3.11/3.12 em linux-x86_64 (`requirements-f38-linux-x86_64-py311.lock` / `-py312.lock`), e interpretadores mais novos resolvem as dependências não pinadas do `pyproject.toml` diretamente. A suíte dedicada também requer Node.js no PATH. Permaneça no checkout clonado: não faça checkout de um commit histórico para seguir esta página — as saídas abaixo foram medidas em `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811`, então hashes podem diferir em checkouts mais novos; status e forma são o contrato. No Windows, use WSL ou ative o venv com `.venv\Scripts\Activate.ps1`.
 
 ```
 git clone https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
-git checkout fc2d7e128b4e4f55d87d07bb8e231e7b2a772811
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e ".[smt,dev]"
@@ -823,7 +821,7 @@ python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
 
 No exemplo financeiro, o check termina em `PROVED` e o run devolve `115.00`.
 
-Saída esperada da suíte dedicada no commit pinado (tempo varia): `Ran 17 tests` seguido de `OK`. A suíte exige Node.js no PATH (um smoke test de cópia usa `node`). Primer e handshake MCP executados:
+Saída esperada da suíte dedicada (tempo varia): `Ran 23 tests` seguido de `OK`. A suíte exige Node.js no PATH (um smoke test de cópia usa `node`). Primer e handshake MCP executados:
 
 ```
 !AXIOM-PRIMER v0.1 (Zero-Shot Cognitive Bootloader) — AUTO-GENERATED from compiler tables; spec/AXIOM_PRIMER.txt is a regeneration of axiomc.resources.generate_primer_text(), do not edit by hand.

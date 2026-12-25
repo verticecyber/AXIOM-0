@@ -3358,8 +3358,8 @@
       "title": "Contributing to AXIOM-0 (`0.9.0-alpha`)"
     },
     {
-      "approx_tokens_md": 1172,
-      "bytes_md": 4739,
+      "approx_tokens_md": 1236,
+      "bytes_md": 5005,
       "headings": [
         "# 5-Minute Quickstart",
         "## Exemplos práticos reais",
@@ -3369,7 +3369,7 @@
       "id": "comece-quickstart-index",
       "lang": "pt",
       "md_path": "documentacao/comece/quickstart/index.md",
-      "sha256_md": "a799a6495bb902d5ba618da362ba66aa5d34fe705059ff8c753d6245ef29cd19",
+      "sha256_md": "0603026df3ab474171e858e0d6503446725b92461980178d05a38b4ba61b308a",
       "source_repo_path": "docs/quickstart.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -5905,8 +5905,8 @@
       "title": "What PROVED means"
     },
     {
-      "approx_tokens_md": 918,
-      "bytes_md": 3676,
+      "approx_tokens_md": 984,
+      "bytes_md": 3944,
       "headings": [
         "# Quickstart",
         "## What to read first",
@@ -5916,7 +5916,7 @@
       "id": "study-quickstart",
       "lang": "en",
       "md_path": "study/quickstart.md",
-      "sha256_md": "efeded5ac48e770e115871cf8ac7989eaf0b20f464951db8fcd898e87b8aed06",
+      "sha256_md": "0e2f037d1859770c28cb010a74cc879a650ca0a479fff6524fd4547c998c9f96",
       "source_repo_path": "docs/study/quickstart.md",
       "surface": "study",
       "tier": "normative",

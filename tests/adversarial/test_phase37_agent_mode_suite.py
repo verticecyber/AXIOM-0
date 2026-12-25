@@ -603,15 +603,20 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         for expected in ("accepted example (PT)", "Quickstart", "overflow example (PT)"):
             self.assertIn(f"[{expected}](", agents)
 
-    def test_quickstart_pins_commit_venv_and_executed_primer_mcp(self):
+    def test_quickstart_measured_commit_venv_and_executed_primer_mcp(self):
         pin = "fc2d7e128b4e4f55d87d07bb8e231e7b2a772811"
         pt = (DOCS / "quickstart.md").read_text(encoding="utf-8")
         en = (DOCS / "study" / "quickstart.html").read_text(encoding="utf-8")
         for text in (pt, en):
+            # The pin survives only as measured-at provenance:
+            # no surface may instruct checking it out.
             self.assertIn(pin, text)
+            self.assertNotIn("git checkout " + pin, text)
             self.assertIn("python3 -m venv .venv", text)
-            self.assertIn("3.10", text)
-            self.assertIn("Ran 17 tests", text)
+            self.assertIn("3.11", text)
+            self.assertIn("requirements-f38-linux-x86_64-py311.lock", text)
+            self.assertIn("Ran 23 tests", text)
+        self.assertIn(">=3.11", pt)
         search_js = (DOCS / "study" / "site.js").read_bytes()
         index_line = search_js.decode("utf-8").splitlines()[0]
         prefix = "const INDEX = "
@@ -619,7 +624,8 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         index = json.loads(index_line[len(prefix):].removesuffix(";"))
         quickstart = next(item for item in index if item["slug"] == "quickstart")
         self.assertIn(pin, quickstart["body"])
-        self.assertIn("Ran 17 tests", quickstart["body"])
+        self.assertNotIn("git checkout " + pin, quickstart["body"])
+        self.assertIn("Ran 23 tests", quickstart["body"])
         revision = hashlib.sha256(search_js).hexdigest()[:10]
         self.assertIn(f"site.js?v={revision}", en)
 
