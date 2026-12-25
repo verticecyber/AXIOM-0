@@ -1,0 +1,806 @@
+{
+  "schema": "axiom.f40.context100.v1",
+  "total": 100,
+  "capsules": [
+    {
+      "id": "core/inc5",
+      "path": "capsules/core_inc5.ax",
+      "package": "core",
+      "version": "1.0.0",
+      "node": "#inc5",
+      "kind": "core"
+    },
+    {
+      "id": "quote_a",
+      "path": "capsules/quote_a.ax",
+      "package": "quotea",
+      "version": "1.0.0",
+      "node": "#quote_a",
+      "kind": "direct"
+    },
+    {
+      "id": "quote_b",
+      "path": "capsules/quote_b.ax",
+      "package": "quoteb",
+      "version": "1.0.0",
+      "node": "#quote_b",
+      "kind": "direct"
+    },
+    {
+      "id": "checkout_a",
+      "path": "capsules/checkout_a.ax",
+      "package": "checkouta",
+      "version": "1.0.0",
+      "node": "#checkout_a",
+      "kind": "transitive"
+    },
+    {
+      "id": "checkout_b",
+      "path": "capsules/checkout_b.ax",
+      "package": "checkoutb",
+      "version": "1.0.0",
+      "node": "#checkout_b",
+      "kind": "transitive"
+    },
+    {
+      "id": "row",
+      "path": "capsules/row.ax",
+      "package": "rowpkg",
+      "version": "1.0.0",
+      "node": "#row",
+      "kind": "transitive"
+    },
+    {
+      "id": "ind00",
+      "path": "capsules/ind00.ax",
+      "package": "ind00",
+      "version": "1.0.0",
+      "node": "#ind00",
+      "kind": "independent"
+    },
+    {
+      "id": "ind01",
+      "path": "capsules/ind01.ax",
+      "package": "ind01",
+      "version": "1.0.0",
+      "node": "#ind01",
+      "kind": "independent"
+    },
+    {
+      "id": "ind02",
+      "path": "capsules/ind02.ax",
+      "package": "ind02",
+      "version": "1.0.0",
+      "node": "#ind02",
+      "kind": "independent"
+    },
+    {
+      "id": "ind03",
+      "path": "capsules/ind03.ax",
+      "package": "ind03",
+      "version": "1.0.0",
+      "node": "#ind03",
+      "kind": "independent"
+    },
+    {
+      "id": "ind04",
+      "path": "capsules/ind04.ax",
+      "package": "ind04",
+      "version": "1.0.0",
+      "node": "#ind04",
+      "kind": "independent"
+    },
+    {
+      "id": "ind05",
+      "path": "capsules/ind05.ax",
+      "package": "ind05",
+      "version": "1.0.0",
+      "node": "#ind05",
+      "kind": "independent"
+    },
+    {
+      "id": "ind06",
+      "path": "capsules/ind06.ax",
+      "package": "ind06",
+      "version": "1.0.0",
+      "node": "#ind06",
+      "kind": "independent"
+    },
+    {
+      "id": "ind07",
+      "path": "capsules/ind07.ax",
+      "package": "ind07",
+      "version": "1.0.0",
+      "node": "#ind07",
+      "kind": "independent"
+    },
+    {
+      "id": "ind08",
+      "path": "capsules/ind08.ax",
+      "package": "ind08",
+      "version": "1.0.0",
+      "node": "#ind08",
+      "kind": "independent"
+    },
+    {
+      "id": "ind09",
+      "path": "capsules/ind09.ax",
+      "package": "ind09",
+      "version": "1.0.0",
+      "node": "#ind09",
+      "kind": "independent"
+    },
+    {
+      "id": "ind10",
+      "path": "capsules/ind10.ax",
+      "package": "ind10",
+      "version": "1.0.0",
+      "node": "#ind10",
+      "kind": "independent"
+    },
+    {
+      "id": "ind11",
+      "path": "capsules/ind11.ax",
+      "package": "ind11",
+      "version": "1.0.0",
+      "node": "#ind11",
+      "kind": "independent"
+    },
+    {
+      "id": "ind12",
+      "path": "capsules/ind12.ax",
+      "package": "ind12",
+      "version": "1.0.0",
+      "node": "#ind12",
+      "kind": "independent"
+    },
+    {
+      "id": "ind13",
+      "path": "capsules/ind13.ax",
+      "package": "ind13",
+      "version": "1.0.0",
+      "node": "#ind13",
+      "kind": "independent"
+    },
+    {
+      "id": "ind14",
+      "path": "capsules/ind14.ax",
+      "package": "ind14",
+      "version": "1.0.0",
+      "node": "#ind14",
+      "kind": "independent"
+    },
+    {
+      "id": "ind15",
+      "path": "capsules/ind15.ax",
+      "package": "ind15",
+      "version": "1.0.0",
+      "node": "#ind15",
+      "kind": "independent"
+    },
+    {
+      "id": "ind16",
+      "path": "capsules/ind16.ax",
+      "package": "ind16",
+      "version": "1.0.0",
+      "node": "#ind16",
+      "kind": "independent"
+    },
+    {
+      "id": "ind17",
+      "path": "capsules/ind17.ax",
+      "package": "ind17",
+      "version": "1.0.0",
+      "node": "#ind17",
+      "kind": "independent"
+    },
+    {
+      "id": "ind18",
+      "path": "capsules/ind18.ax",
+      "package": "ind18",
+      "version": "1.0.0",
+      "node": "#ind18",
+      "kind": "independent"
+    },
+    {
+      "id": "ind19",
+      "path": "capsules/ind19.ax",
+      "package": "ind19",
+      "version": "1.0.0",
+      "node": "#ind19",
+      "kind": "independent"
+    },
+    {
+      "id": "ind20",
+      "path": "capsules/ind20.ax",
+      "package": "ind20",
+      "version": "1.0.0",
+      "node": "#ind20",
+      "kind": "independent"
+    },
+    {
+      "id": "ind21",
+      "path": "capsules/ind21.ax",
+      "package": "ind21",
+      "version": "1.0.0",
+      "node": "#ind21",
+      "kind": "independent"
+    },
+    {
+      "id": "ind22",
+      "path": "capsules/ind22.ax",
+      "package": "ind22",
+      "version": "1.0.0",
+      "node": "#ind22",
+      "kind": "independent"
+    },
+    {
+      "id": "ind23",
+      "path": "capsules/ind23.ax",
+      "package": "ind23",
+      "version": "1.0.0",
+      "node": "#ind23",
+      "kind": "independent"
+    },
+    {
+      "id": "ind24",
+      "path": "capsules/ind24.ax",
+      "package": "ind24",
+      "version": "1.0.0",
+      "node": "#ind24",
+      "kind": "independent"
+    },
+    {
+      "id": "ind25",
+      "path": "capsules/ind25.ax",
+      "package": "ind25",
+      "version": "1.0.0",
+      "node": "#ind25",
+      "kind": "independent"
+    },
+    {
+      "id": "ind26",
+      "path": "capsules/ind26.ax",
+      "package": "ind26",
+      "version": "1.0.0",
+      "node": "#ind26",
+      "kind": "independent"
+    },
+    {
+      "id": "ind27",
+      "path": "capsules/ind27.ax",
+      "package": "ind27",
+      "version": "1.0.0",
+      "node": "#ind27",
+      "kind": "independent"
+    },
+    {
+      "id": "ind28",
+      "path": "capsules/ind28.ax",
+      "package": "ind28",
+      "version": "1.0.0",
+      "node": "#ind28",
+      "kind": "independent"
+    },
+    {
+      "id": "ind29",
+      "path": "capsules/ind29.ax",
+      "package": "ind29",
+      "version": "1.0.0",
+      "node": "#ind29",
+      "kind": "independent"
+    },
+    {
+      "id": "ind30",
+      "path": "capsules/ind30.ax",
+      "package": "ind30",
+      "version": "1.0.0",
+      "node": "#ind30",
+      "kind": "independent"
+    },
+    {
+      "id": "ind31",
+      "path": "capsules/ind31.ax",
+      "package": "ind31",
+      "version": "1.0.0",
+      "node": "#ind31",
+      "kind": "independent"
+    },
+    {
+      "id": "ind32",
+      "path": "capsules/ind32.ax",
+      "package": "ind32",
+      "version": "1.0.0",
+      "node": "#ind32",
+      "kind": "independent"
+    },
+    {
+      "id": "ind33",
+      "path": "capsules/ind33.ax",
+      "package": "ind33",
+      "version": "1.0.0",
+      "node": "#ind33",
+      "kind": "independent"
+    },
+    {
+      "id": "ind34",
+      "path": "capsules/ind34.ax",
+      "package": "ind34",
+      "version": "1.0.0",
+      "node": "#ind34",
+      "kind": "independent"
+    },
+    {
+      "id": "ind35",
+      "path": "capsules/ind35.ax",
+      "package": "ind35",
+      "version": "1.0.0",
+      "node": "#ind35",
+      "kind": "independent"
+    },
+    {
+      "id": "ind36",
+      "path": "capsules/ind36.ax",
+      "package": "ind36",
+      "version": "1.0.0",
+      "node": "#ind36",
+      "kind": "independent"
+    },
+    {
+      "id": "ind37",
+      "path": "capsules/ind37.ax",
+      "package": "ind37",
+      "version": "1.0.0",
+      "node": "#ind37",
+      "kind": "independent"
+    },
+    {
+      "id": "ind38",
+      "path": "capsules/ind38.ax",
+      "package": "ind38",
+      "version": "1.0.0",
+      "node": "#ind38",
+      "kind": "independent"
+    },
+    {
+      "id": "ind39",
+      "path": "capsules/ind39.ax",
+      "package": "ind39",
+      "version": "1.0.0",
+      "node": "#ind39",
+      "kind": "independent"
+    },
+    {
+      "id": "ind40",
+      "path": "capsules/ind40.ax",
+      "package": "ind40",
+      "version": "1.0.0",
+      "node": "#ind40",
+      "kind": "independent"
+    },
+    {
+      "id": "ind41",
+      "path": "capsules/ind41.ax",
+      "package": "ind41",
+      "version": "1.0.0",
+      "node": "#ind41",
+      "kind": "independent"
+    },
+    {
+      "id": "ind42",
+      "path": "capsules/ind42.ax",
+      "package": "ind42",
+      "version": "1.0.0",
+      "node": "#ind42",
+      "kind": "independent"
+    },
+    {
+      "id": "ind43",
+      "path": "capsules/ind43.ax",
+      "package": "ind43",
+      "version": "1.0.0",
+      "node": "#ind43",
+      "kind": "independent"
+    },
+    {
+      "id": "ind44",
+      "path": "capsules/ind44.ax",
+      "package": "ind44",
+      "version": "1.0.0",
+      "node": "#ind44",
+      "kind": "independent"
+    },
+    {
+      "id": "ind45",
+      "path": "capsules/ind45.ax",
+      "package": "ind45",
+      "version": "1.0.0",
+      "node": "#ind45",
+      "kind": "independent"
+    },
+    {
+      "id": "ind46",
+      "path": "capsules/ind46.ax",
+      "package": "ind46",
+      "version": "1.0.0",
+      "node": "#ind46",
+      "kind": "independent"
+    },
+    {
+      "id": "ind47",
+      "path": "capsules/ind47.ax",
+      "package": "ind47",
+      "version": "1.0.0",
+      "node": "#ind47",
+      "kind": "independent"
+    },
+    {
+      "id": "ind48",
+      "path": "capsules/ind48.ax",
+      "package": "ind48",
+      "version": "1.0.0",
+      "node": "#ind48",
+      "kind": "independent"
+    },
+    {
+      "id": "ind49",
+      "path": "capsules/ind49.ax",
+      "package": "ind49",
+      "version": "1.0.0",
+      "node": "#ind49",
+      "kind": "independent"
+    },
+    {
+      "id": "ind50",
+      "path": "capsules/ind50.ax",
+      "package": "ind50",
+      "version": "1.0.0",
+      "node": "#ind50",
+      "kind": "independent"
+    },
+    {
+      "id": "ind51",
+      "path": "capsules/ind51.ax",
+      "package": "ind51",
+      "version": "1.0.0",
+      "node": "#ind51",
+      "kind": "independent"
+    },
+    {
+      "id": "ind52",
+      "path": "capsules/ind52.ax",
+      "package": "ind52",
+      "version": "1.0.0",
+      "node": "#ind52",
+      "kind": "independent"
+    },
+    {
+      "id": "ind53",
+      "path": "capsules/ind53.ax",
+      "package": "ind53",
+      "version": "1.0.0",
+      "node": "#ind53",
+      "kind": "independent"
+    },
+    {
+      "id": "ind54",
+      "path": "capsules/ind54.ax",
+      "package": "ind54",
+      "version": "1.0.0",
+      "node": "#ind54",
+      "kind": "independent"
+    },
+    {
+      "id": "ind55",
+      "path": "capsules/ind55.ax",
+      "package": "ind55",
+      "version": "1.0.0",
+      "node": "#ind55",
+      "kind": "independent"
+    },
+    {
+      "id": "ind56",
+      "path": "capsules/ind56.ax",
+      "package": "ind56",
+      "version": "1.0.0",
+      "node": "#ind56",
+      "kind": "independent"
+    },
+    {
+      "id": "ind57",
+      "path": "capsules/ind57.ax",
+      "package": "ind57",
+      "version": "1.0.0",
+      "node": "#ind57",
+      "kind": "independent"
+    },
+    {
+      "id": "ind58",
+      "path": "capsules/ind58.ax",
+      "package": "ind58",
+      "version": "1.0.0",
+      "node": "#ind58",
+      "kind": "independent"
+    },
+    {
+      "id": "ind59",
+      "path": "capsules/ind59.ax",
+      "package": "ind59",
+      "version": "1.0.0",
+      "node": "#ind59",
+      "kind": "independent"
+    },
+    {
+      "id": "ind60",
+      "path": "capsules/ind60.ax",
+      "package": "ind60",
+      "version": "1.0.0",
+      "node": "#ind60",
+      "kind": "independent"
+    },
+    {
+      "id": "ind61",
+      "path": "capsules/ind61.ax",
+      "package": "ind61",
+      "version": "1.0.0",
+      "node": "#ind61",
+      "kind": "independent"
+    },
+    {
+      "id": "ind62",
+      "path": "capsules/ind62.ax",
+      "package": "ind62",
+      "version": "1.0.0",
+      "node": "#ind62",
+      "kind": "independent"
+    },
+    {
+      "id": "ind63",
+      "path": "capsules/ind63.ax",
+      "package": "ind63",
+      "version": "1.0.0",
+      "node": "#ind63",
+      "kind": "independent"
+    },
+    {
+      "id": "ind64",
+      "path": "capsules/ind64.ax",
+      "package": "ind64",
+      "version": "1.0.0",
+      "node": "#ind64",
+      "kind": "independent"
+    },
+    {
+      "id": "ind65",
+      "path": "capsules/ind65.ax",
+      "package": "ind65",
+      "version": "1.0.0",
+      "node": "#ind65",
+      "kind": "independent"
+    },
+    {
+      "id": "ind66",
+      "path": "capsules/ind66.ax",
+      "package": "ind66",
+      "version": "1.0.0",
+      "node": "#ind66",
+      "kind": "independent"
+    },
+    {
+      "id": "ind67",
+      "path": "capsules/ind67.ax",
+      "package": "ind67",
+      "version": "1.0.0",
+      "node": "#ind67",
+      "kind": "independent"
+    },
+    {
+      "id": "ind68",
+      "path": "capsules/ind68.ax",
+      "package": "ind68",
+      "version": "1.0.0",
+      "node": "#ind68",
+      "kind": "independent"
+    },
+    {
+      "id": "ind69",
+      "path": "capsules/ind69.ax",
+      "package": "ind69",
+      "version": "1.0.0",
+      "node": "#ind69",
+      "kind": "independent"
+    },
+    {
+      "id": "ind70",
+      "path": "capsules/ind70.ax",
+      "package": "ind70",
+      "version": "1.0.0",
+      "node": "#ind70",
+      "kind": "independent"
+    },
+    {
+      "id": "ind71",
+      "path": "capsules/ind71.ax",
+      "package": "ind71",
+      "version": "1.0.0",
+      "node": "#ind71",
+      "kind": "independent"
+    },
+    {
+      "id": "ind72",
+      "path": "capsules/ind72.ax",
+      "package": "ind72",
+      "version": "1.0.0",
+      "node": "#ind72",
+      "kind": "independent"
+    },
+    {
+      "id": "ind73",
+      "path": "capsules/ind73.ax",
+      "package": "ind73",
+      "version": "1.0.0",
+      "node": "#ind73",
+      "kind": "independent"
+    },
+    {
+      "id": "ind74",
+      "path": "capsules/ind74.ax",
+      "package": "ind74",
+      "version": "1.0.0",
+      "node": "#ind74",
+      "kind": "independent"
+    },
+    {
+      "id": "ind75",
+      "path": "capsules/ind75.ax",
+      "package": "ind75",
+      "version": "1.0.0",
+      "node": "#ind75",
+      "kind": "independent"
+    },
+    {
+      "id": "ind76",
+      "path": "capsules/ind76.ax",
+      "package": "ind76",
+      "version": "1.0.0",
+      "node": "#ind76",
+      "kind": "independent"
+    },
+    {
+      "id": "ind77",
+      "path": "capsules/ind77.ax",
+      "package": "ind77",
+      "version": "1.0.0",
+      "node": "#ind77",
+      "kind": "independent"
+    },
+    {
+      "id": "ind78",
+      "path": "capsules/ind78.ax",
+      "package": "ind78",
+      "version": "1.0.0",
+      "node": "#ind78",
+      "kind": "independent"
+    },
+    {
+      "id": "ind79",
+      "path": "capsules/ind79.ax",
+      "package": "ind79",
+      "version": "1.0.0",
+      "node": "#ind79",
+      "kind": "independent"
+    },
+    {
+      "id": "ind80",
+      "path": "capsules/ind80.ax",
+      "package": "ind80",
+      "version": "1.0.0",
+      "node": "#ind80",
+      "kind": "independent"
+    },
+    {
+      "id": "ind81",
+      "path": "capsules/ind81.ax",
+      "package": "ind81",
+      "version": "1.0.0",
+      "node": "#ind81",
+      "kind": "independent"
+    },
+    {
+      "id": "ind82",
+      "path": "capsules/ind82.ax",
+      "package": "ind82",
+      "version": "1.0.0",
+      "node": "#ind82",
+      "kind": "independent"
+    },
+    {
+      "id": "ind83",
+      "path": "capsules/ind83.ax",
+      "package": "ind83",
+      "version": "1.0.0",
+      "node": "#ind83",
+      "kind": "independent"
+    },
+    {
+      "id": "ind84",
+      "path": "capsules/ind84.ax",
+      "package": "ind84",
+      "version": "1.0.0",
+      "node": "#ind84",
+      "kind": "independent"
+    },
+    {
+      "id": "ind85",
+      "path": "capsules/ind85.ax",
+      "package": "ind85",
+      "version": "1.0.0",
+      "node": "#ind85",
+      "kind": "independent"
+    },
+    {
+      "id": "ind86",
+      "path": "capsules/ind86.ax",
+      "package": "ind86",
+      "version": "1.0.0",
+      "node": "#ind86",
+      "kind": "independent"
+    },
+    {
+      "id": "ind87",
+      "path": "capsules/ind87.ax",
+      "package": "ind87",
+      "version": "1.0.0",
+      "node": "#ind87",
+      "kind": "independent"
+    },
+    {
+      "id": "ind88",
+      "path": "capsules/ind88.ax",
+      "package": "ind88",
+      "version": "1.0.0",
+      "node": "#ind88",
+      "kind": "independent"
+    },
+    {
+      "id": "ind89",
+      "path": "capsules/ind89.ax",
+      "package": "ind89",
+      "version": "1.0.0",
+      "node": "#ind89",
+      "kind": "independent"
+    },
+    {
+      "id": "ind90",
+      "path": "capsules/ind90.ax",
+      "package": "ind90",
+      "version": "1.0.0",
+      "node": "#ind90",
+      "kind": "independent"
+    },
+    {
+      "id": "ind91",
+      "path": "capsules/ind91.ax",
+      "package": "ind91",
+      "version": "1.0.0",
+      "node": "#ind91",
+      "kind": "independent"
+    },
+    {
+      "id": "ind92",
+      "path": "capsules/ind92.ax",
+      "package": "ind92",
+      "version": "1.0.0",
+      "node": "#ind92",
+      "kind": "independent"
+    },
+    {
+      "id": "ind93",
+      "path": "capsules/ind93.ax",
+      "package": "ind93",
+      "version": "1.0.0",
+      "node": "#ind93",
+      "kind": "independent"
+    }
+  ]
+}

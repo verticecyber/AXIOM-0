@@ -1,0 +1,18 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "lote",
+  "version": "1.0.0",
+  "sources": [
+    "row.ax"
+  ],
+  "exports": {
+    "row": "#row"
+  },
+  "imports": {
+    "quote": {
+      "package": "tarifa",
+      "version": "1.0.0",
+      "export": "quote"
+    }
+  }
+}

@@ -148,7 +148,48 @@ def _cli_policy(args):
     return None
 
 
+def _workspace_cli(rest) -> int:
+    """Phase 40: `axiom pkg workspace --root DIR <op>` — arg translation only."""
+    from . import workspace as _ws
+    ap = argparse.ArgumentParser(prog="axiom pkg workspace")
+    ap.add_argument("--root", required=True)
+    sub = ap.add_subparsers(dest="op", required=True)
+    p_pub = sub.add_parser("publish"); p_pub.add_argument("--package", required=True); p_pub.add_argument("--registry", required=True); p_pub.add_argument("--policy", required=True); p_pub.add_argument("--json", action="store_true")
+    p_lok = sub.add_parser("lock"); p_lok.add_argument("--manifest", required=True); p_lok.add_argument("--registry", required=True); p_lok.add_argument("--policy", required=True); p_lok.add_argument("--output", required=True); p_lok.add_argument("--json", action="store_true")
+    p_bld = sub.add_parser("build"); p_bld.add_argument("--lock", required=True); p_bld.add_argument("--offline", action="store_true"); p_bld.add_argument("--policy", required=True); p_bld.add_argument("--json", action="store_true")
+    p_grp = sub.add_parser("graph"); p_grp.add_argument("--snapshot", required=True); p_grp.add_argument("--json", action="store_true")
+    p_ctx = sub.add_parser("context"); p_ctx.add_argument("--snapshot", required=True); p_ctx.add_argument("--target", required=True); p_ctx.add_argument("--budget-tokens", type=int, default=4000); p_ctx.add_argument("--json", action="store_true")
+    p_prv = sub.add_parser("preview"); p_prv.add_argument("--proposal", required=True); p_prv.add_argument("--authorization", required=True); p_prv.add_argument("--policy", required=True); p_prv.add_argument("--output", required=True); p_prv.add_argument("--json", action="store_true")
+    p_app = sub.add_parser("apply"); p_app.add_argument("--plan", required=True); p_app.add_argument("--authorization", required=True); p_app.add_argument("--policy", required=True); p_app.add_argument("--expected-current", required=True); p_app.add_argument("--json", action="store_true")
+    p_rbk = sub.add_parser("rollback"); p_rbk.add_argument("--snapshot", required=True); p_rbk.add_argument("--policy", required=True); p_rbk.add_argument("--expected-current", required=True); p_rbk.add_argument("--json", action="store_true")
+    args = ap.parse_args(rest)
+    if args.op == "publish":
+        result, rc = _ws.op_publish(args.root, args.package, args.registry, args.policy)
+    elif args.op == "lock":
+        result, rc = _ws.op_lock(args.root, args.manifest, args.registry, args.policy, args.output)
+    elif args.op == "build":
+        result, rc = _ws.op_build(args.root, args.lock, args.offline, args.policy)
+    elif args.op == "graph":
+        result, rc = _ws.op_graph(args.root, args.snapshot)
+    elif args.op == "context":
+        result, rc = _ws.op_context(args.root, args.snapshot, args.target, args.budget_tokens)
+    elif args.op == "preview":
+        result, rc = _ws.op_preview(args.root, args.proposal, args.authorization, args.policy, args.output)
+    elif args.op == "apply":
+        result, rc = _ws.op_apply(args.root, args.plan, args.authorization, args.policy, args.expected_current)
+    else:
+        result, rc = _ws.op_rollback(args.root, args.snapshot, args.policy, args.expected_current)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print(f"{result['status']}  {result['subject']}")
+    return rc
+
+
 def main(argv=None) -> int:
+    _argv = list(sys.argv[1:] if argv is None else argv)
+    if _argv[:2] == ["pkg", "workspace"]:
+        return _workspace_cli(_argv[2:])
     ap = argparse.ArgumentParser(prog="axiom", description=f"AXIOM-0 AI-Native Language Toolchain (v{__version__})")
     ap.add_argument("-V", "--version", action="version", version=f"axiom {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)

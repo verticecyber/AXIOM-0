@@ -1,0 +1,730 @@
+"""Phase 40 (AX-WORKSPACE): multipackage workspace gates.
+
+Covers G40-RESOLVE, G40-COMPOSE, G40-EDIT, G40-UPGRADE and the local
+half of G40-CONTEXTO (the live cold-session sample is a separate gate
+that stays pending without an authorized real session). Mutation
+matrix (§4 of the phase prompt) maps to the negative tests here:
+omit transitive closure, ignore identity/policy, ignore CALL PRE,
+accept narrowed PRE, accept weakened POST, omit a caller, remove
+revision control, publish before proof, treat UNKNOWN as green.
+"""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from axiomc import workspace as ws
+
+EXAMPLES = ROOT / "examples" / "fubu_phase40"
+DIGEST_POLICY = {"version": 1, "caps": {},
+                 "gate": {"min_confidence_bps": 9500, "required_bounds": []}}
+
+
+def _write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2) + "\n", encoding="utf-8")
+
+
+def _policy_file(path):
+    _write_json(path, DIGEST_POLICY)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _variant_pkg(src_pkg, dst, version=None, text_transform=None, manifest_transform=None):
+    shutil.copytree(EXAMPLES / src_pkg, dst)
+    man = json.loads((dst / "package.json").read_text())
+    if version:
+        man["version"] = version
+        for ref in man["imports"].values():
+            ref["version"] = version
+    if manifest_transform:
+        manifest_transform(man)
+    _write_json(dst / "package.json", man)
+    if text_transform:
+        for ax in dst.glob("*.ax"):
+            ax.write_text(text_transform(ax.read_text()), encoding="utf-8")
+    return dst
+
+
+def _proposal_auth(root_ws, token, scope, operation, target, cand_lock_sha,
+                   affected, cases, change, policy_sha, tag):
+    prop = {"schema": ws.SCHEMA_PROPOSAL, "expected_current": token, "scope": scope,
+            "operation": operation, "target": target,
+            "candidate_lock_sha256": cand_lock_sha, "affected_callers": affected,
+            "cases": cases, "change": change}
+    auth = {"schema": ws.SCHEMA_AUTHORIZATION, "expected_current": token,
+            "proposal_sha256": ws.obj_sha256(prop), "allowed_scope": scope,
+            "policy_sha256": policy_sha}
+    ppath = Path(root_ws).parent / f"{tag}-prop.json"
+    apath = Path(root_ws).parent / f"{tag}-auth.json"
+    _write_json(ppath, prop)
+    _write_json(apath, auth)
+    return ppath, apath, prop
+
+
+class _Project:
+    """One temp canonical project: 4 published packages + lock + snapshot."""
+
+    def __init__(self, base):
+        self.base = Path(base)
+        self.wsroot = str(self.base / "ws")
+        self.registry = str(self.base / "reg")
+        self.policy = str(self.base / "policy.json")
+        self.policy_sha = _policy_file(Path(self.policy))
+        (self.base / "ws").mkdir(parents=True, exist_ok=True)
+        (self.base / "reg").mkdir(parents=True, exist_ok=True)
+
+    def publish(self, pkg_dir):
+        result, rc = ws.op_publish(self.wsroot, str(pkg_dir), self.registry, self.policy)
+        return result, rc
+
+    def publish_canonical(self):
+        self.results = {}
+        for name in ("base", "tarifa", "venda", "lote"):
+            result, rc = self.publish(EXAMPLES / name / "package.json")
+            self.results[name] = (result, rc)
+            assert rc == 0 and result["status"] == "PUBLISHED", result
+        manifest = {"schema": ws.SCHEMA_WORKSPACE,
+                    "roots": [{"name": "venda", "version": "1.0.0"},
+                              {"name": "lote", "version": "1.0.0"}],
+                    "policy_sha256": self.policy_sha}
+        self.manifest = self.base / "manifest.json"
+        _write_json(self.manifest, manifest)
+        self.lock_path = self.base / "workspace.lock.json"
+        result, rc = ws.op_lock(self.wsroot, str(self.manifest), self.registry,
+                                self.policy, str(self.lock_path))
+        assert rc == 0 and result["status"] == "LOCKED", result
+        self.lock = json.loads(self.lock_path.read_text())
+        self.lock_sha = ws.obj_sha256(self.lock)
+        result, rc = ws.op_build(self.wsroot, str(self.lock_path), True, self.policy)
+        assert rc == 0 and result["status"] == "BUILT", result
+        self.snapshot = result["result"]["snapshot_sha256"]
+
+    def lock_sha_now(self):
+        return ws.obj_sha256(json.loads(Path(self.lock_path).read_text()))
+
+    def bootstrap(self, tag="boot", cases=None):
+        if cases is None:
+            cases = [{"target": "venda@1.0.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+                     {"target": "venda@1.0.0:checkout", "input": [7], "expected": 15, "kind": "regression"}]
+        pp, ap, _prop = _proposal_auth(self.wsroot, "none", "implementation_only", "bootstrap",
+                                       None, self.lock_sha, [], cases,
+                                       {"snapshot_sha256": self.snapshot}, self.policy_sha, tag)
+        plan = str(self.base / f"{tag}-plan.json")
+        result, rc = ws.op_preview(self.wsroot, str(pp), str(ap), self.policy, plan)
+        assert rc == 0 and result["status"] == "PREVIEW_ACCEPTED", result
+        result, rc = ws.op_apply(self.wsroot, plan, str(ap), self.policy, "none")
+        assert rc == 0 and result["status"] == "APPLIED", result
+        self.token = result["result"]["token"]
+        return result
+
+    def copied(self, dest):
+        dest = Path(dest)
+        shutil.copytree(self.base, dest)
+        clone = _Project.__new__(_Project)
+        clone.base = dest
+        clone.wsroot = str(dest / "ws")
+        clone.registry = str(dest / "reg")
+        clone.policy = str(dest / "policy.json")
+        clone.policy_sha = _policy_file(Path(clone.policy)) if False else self.policy_sha
+        clone.manifest = dest / "manifest.json"
+        clone.lock_path = dest / "workspace.lock.json"
+        clone.lock = json.loads(clone.lock_path.read_text())
+        clone.lock_sha = ws.obj_sha256(clone.lock)
+        clone.snapshot = self.snapshot
+        return clone
+
+
+class TestPhase40Workspace(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory(prefix="axiom_f40_")
+        cls.proj = _Project(Path(cls._tmp.name) / "main")
+        cls.proj.publish_canonical()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def _copy(self):
+        td = tempfile.TemporaryDirectory(prefix="axiom_f40_copy_")
+        self.addCleanup(td.cleanup)
+        return self.proj.copied(Path(td.name) / "clone")
+
+    # ---- manifest strictness (composition of G40-RESOLVE preflight) ----
+    def test_manifest_strict_rejections(self):
+        base = Path(self._tmp.name) / "manifests"
+        src = EXAMPLES / "base"
+
+        counter = [0]
+
+        def expect(mutate, code):
+            counter[0] += 1
+            dst = base / f"case{counter[0]}-{code}"
+            shutil.copytree(src, dst)
+            mutate(dst)
+            with self.assertRaises(ws.WorkspaceError) as cm:
+                ws._load_package_dir(str(dst))
+            self.assertEqual(cm.exception.code, code)
+
+        expect(lambda d: _write_json(d / "package.json",
+                                     {**json.loads((d / "package.json").read_text()), "extra": 1}),
+               "CLOSED_SCHEMA")
+        expect(lambda d: (d / "package.json").write_text(
+            '{"schema": "axiom.package.v1", "schema": "axiom.package.v1"}'), "DUPLICATE_KEY")
+        expect(lambda d: _write_json(d / "package.json",
+                                     {**json.loads((d / "package.json").read_text()),
+                                      "sources": ["../escape.ax"]}), "SOURCE_PATH_ESCAPE")
+        expect(lambda d: _write_json(d / "package.json",
+                                     {**json.loads((d / "package.json").read_text()),
+                                      "sources": ["/abs/inc5.ax"]}), "SOURCE_PATH_ESCAPE")
+        expect(lambda d: _write_json(d / "package.json",
+                                     {**json.loads((d / "package.json").read_text()),
+                                      "sources": ["missing.ax"]}), "SOURCE_NOT_FOUND")
+        expect(lambda d: _write_json(d / "package.json",
+                                     {**json.loads((d / "package.json").read_text()),
+                                      "version": "1.0"}), "BAD_VERSION")
+        expect(lambda d: _write_json(d / "package.json",
+                                     {**json.loads((d / "package.json").read_text()),
+                                      "exports": {"ghost": "#ghost"}}), "EXPORT_NOT_FOUND")
+
+        # Alias colliding with the local node name.
+        dst = base / "alias"
+        shutil.copytree(EXAMPLES / "tarifa", dst)
+        man = json.loads((dst / "package.json").read_text())
+        man["imports"] = {"quote": man["imports"]["inc5"]}
+        _write_json(dst / "package.json", man)
+        with self.assertRaises(ws.WorkspaceError) as cm:
+            ws._load_package_dir(str(dst))
+        self.assertEqual(cm.exception.code, "ALIAS_COLLISION")
+
+        # Symlink escaping the package root.
+        dst = base / "symlink"
+        shutil.copytree(src, dst)
+        outside = base / "outside.ax"
+        outside.write_text((src / "inc5.ax").read_text(), encoding="utf-8")
+        link = dst / "linked.ax"
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        man = json.loads((dst / "package.json").read_text())
+        man["sources"] = ["linked.ax"]
+        _write_json(dst / "package.json", man)
+        with self.assertRaises(ws.WorkspaceError) as cm:
+            ws._load_package_dir(str(dst))
+        self.assertEqual(cm.exception.code, "SOURCE_PATH_ESCAPE")
+
+    def test_publish_idempotent_and_name_version_conflict(self):
+        proj = self._copy()
+        result, rc = proj.publish(EXAMPLES / "base" / "package.json")
+        self.assertEqual(rc, 0)
+        self.assertTrue(result["result"]["idempotent"])
+        # Different bytes under the same name@version are refused at binding.
+        variant = _variant_pkg(
+            "base", Path(proj.base) / "base-alt",
+            text_transform=lambda s: s.replace(
+                "    TEST: [100] => 105",
+                "    TEST: [100] => 105" + chr(10) + "    TEST: [1] => 6"))
+        result, rc = proj.publish(variant / "package.json")
+        # Valid altered bytes (extra TEST, still proves) under the same
+        # name@version are refused at the workspace binding layer.
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"))
+        binding = ws._find_binding(ws._Root(proj.wsroot), "base", "1.0.0")
+        self.assertEqual(binding["artifact_sha256"],
+                         self.proj.results["base"][0]["result"]["artifact_sha256"])
+
+    # ---- G40-RESOLVE ----
+    def test_lock_build_graph_canonical(self):
+        self.assertEqual(len(self.proj.lock["packages"]), 4)
+        self.assertEqual(len(self.proj.lock["edges"]), 3)
+        result, rc = ws.op_graph(self.proj.wsroot, self.proj.snapshot)
+        self.assertEqual(rc, 0)
+        self.assertEqual(result["status"], "GRAPH_READY")
+        self.assertEqual(result["result"]["callers"]["base@1.0.0:inc5"],
+                         ["tarifa@1.0.0:quote"])
+        self.assertEqual(result["result"]["callers"]["tarifa@1.0.0:quote"],
+                         ["lote@1.0.0:row", "venda@1.0.0:checkout"])
+        # Rebuild from the same lock is byte-identical offline.
+        result2, rc2 = ws.op_build(self.proj.wsroot, str(self.proj.lock_path), True, self.proj.policy)
+        self.assertEqual(rc2, 0)
+        self.assertEqual(result2["result"]["snapshot_sha256"], self.proj.snapshot)
+
+    def test_offline_missing_even_with_newer_available(self):
+        proj = self._copy()
+        newer = _variant_pkg("base", Path(proj.base) / "base110", version="1.1.0",
+                             text_transform=lambda s: s.replace("x <= 100", "x <= 110"))
+        result, rc = proj.publish(newer / "package.json")
+        self.assertEqual(rc, 0)
+        entry = next(p for p in proj.lock["packages"] if p["name"] == "base")
+        blob = Path(proj.wsroot) / "artifacts" / entry["artifact_sha256"] / "artifact.l0"
+        blob.unlink()
+        result, rc = ws.op_build(proj.wsroot, str(proj.lock_path), True, proj.policy)
+        self.assertEqual(rc, 1)
+        self.assertEqual(result["status"], "OFFLINE_MISSING")
+
+    def test_identity_tamper_and_policy_mismatch(self):
+        proj = self._copy()
+        entry = next(p for p in proj.lock["packages"] if p["name"] == "base")
+        blob = Path(proj.wsroot) / "artifacts" / entry["artifact_sha256"] / "artifact.l0"
+        data = bytearray(blob.read_bytes())
+        data[10] ^= 0xFF
+        blob.write_bytes(bytes(data))
+        result, rc = ws.op_build(proj.wsroot, str(proj.lock_path), True, proj.policy)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"))
+
+        proj2 = self._copy()
+        other_policy = Path(proj2.base) / "other-policy.json"
+        other_policy.write_text(json.dumps({**DIGEST_POLICY, "architect_did": "did:key:other"}) + "\n",
+                                encoding="utf-8")
+        result, rc = ws.op_build(proj2.wsroot, str(proj2.lock_path), True, str(other_policy))
+        self.assertEqual((rc, result["status"]), (3, "POLICY_MISMATCH"))
+
+    def test_version_conflict_unresolved_and_private(self):
+        proj = self._copy()
+        manifest = {"schema": ws.SCHEMA_WORKSPACE,
+                    "roots": [{"name": "base", "version": "1.0.0"},
+                              {"name": "base", "version": "1.1.0"}],
+                    "policy_sha256": proj.policy_sha}
+        mpath = Path(proj.base) / "conflict.json"
+        _write_json(mpath, manifest)
+        result, rc = ws.op_lock(proj.wsroot, str(mpath), proj.registry, proj.policy,
+                                str(Path(proj.base) / "conflict.lock.json"))
+        self.assertEqual((rc, result["status"]), (1, "VERSION_CONFLICT"))
+
+        # Unknown import package: publish refuses before any proof.
+        ghost = _variant_pkg(
+            "tarifa", Path(proj.base) / "ghost",
+            manifest_transform=lambda m: m["imports"].__setitem__(
+                "inc5", {"package": "ghost", "version": "1.0.0", "export": "inc5"}))
+        ghost_pkg = _Project.__new__(_Project)
+        result, rc = ws.op_publish(proj.wsroot, str(ghost / "package.json"), proj.registry, proj.policy)
+        self.assertEqual((rc, result["status"]), (1, "UNRESOLVED_IMPORT"))
+
+        # Private (non-exported) symbol of a published package.
+        priv = _variant_pkg(
+            "tarifa", Path(proj.base) / "priv",
+            manifest_transform=lambda m: m["imports"].__setitem__(
+                "inc5", {"package": "base", "version": "1.0.0", "export": "nope"}))
+        result, rc = ws.op_publish(proj.wsroot, str(priv / "package.json"), proj.registry, proj.policy)
+        self.assertEqual((rc, result["status"]), (1, "UNRESOLVED_IMPORT"))
+
+    def test_cycle_preflight_shared_domain(self):
+        tmp = Path(self._tmp.name) / "cycle"
+        tmp.mkdir(exist_ok=True)
+        a = _variant_pkg("tarifa", tmp / "aa", manifest_transform=lambda m: (
+            m.__setitem__("name", "aa"),
+            m.__setitem__("imports", {"inc5": {"package": "bb", "version": "1.0.0", "export": "inc5"}})))
+        b = _variant_pkg("tarifa", tmp / "bb", manifest_transform=lambda m: (
+            m.__setitem__("name", "bb"),
+            m.__setitem__("imports", {"inc5": {"package": "aa", "version": "1.0.0", "export": "inc5"}})))
+        pa = ws._load_package_dir(str(a))
+        pb = ws._load_package_dir(str(b))
+        with self.assertRaises(ws.WorkspaceError) as cm:
+            ws._topo_packages({("aa", "1.0.0"): pa, ("bb", "1.0.0"): pb})
+        self.assertEqual(cm.exception.status, "DEPENDENCY_CYCLE")
+        self.assertIn("aa@1.0.0", cm.exception.cause)
+        self.assertIn("bb@1.0.0", cm.exception.cause)
+
+    # ---- G40-COMPOSE ----
+    def test_compose_receipts_and_call_pre_gate(self):
+        snap = json.loads((Path(self.proj.wsroot) / "snapshots" / self.proj.snapshot
+                           / "snapshot.json").read_text())
+        self.assertEqual(len(snap["edge_receipts"]), 3)
+        for r in snap["edge_receipts"]:
+            self.assertEqual(r["status"], "PROVED")
+            self.assertEqual(r["assurance"], "formal")
+            self.assertTrue(r["callee_boundary_sha256"])
+            self.assertEqual(r["lock_sha256"], self.proj.lock_sha)
+        # Caller whose domain (<=101) exceeds the callee PRE (<=100).
+        proj = self._copy()
+        bad = _variant_pkg(
+            "tarifa", Path(proj.base) / "badcaller",
+            manifest_transform=lambda m: (m.__setitem__("name", "badcaller"),
+                                          m.__setitem__("version", "1.0.0"),
+                                          m.__setitem__("exports", {"badcaller": "#badcaller"})),
+            text_transform=lambda s: (s.replace("#quote", "#badcaller")
+                                      .replace("x <= 100", "x <= 101")
+                                      .replace("%a = CALL #inc5 [x]", "%a = CALL #inc5 [x]")))
+        result, rc = proj.publish(bad / "package.json")
+        self.assertEqual((rc, result["status"]), (1, "CALL_PRE_UNPROVED"))
+        witness = result["diagnostic"]["witness"]
+        self.assertEqual(witness.get("x"), 101)
+        self.assertIsNone(ws._find_binding(ws._Root(proj.wsroot), "badcaller", "1.0.0"))
+
+
+    # ---- G40-EDIT ----
+    def _edit_proposal(self, proj, token, affected, tag="edit", body_lines=None, ret="%r",
+                       scope="implementation_only"):
+        if body_lines is None:
+            body_lines = ["%t = ADD [x, 2]", "%r = ADD [%t, 3]"]
+        cand_text = (EXAMPLES / "base" / "inc5.ax").read_text()
+        # Build candidate source the same way the domain derives it.
+        import copy as _copy
+        from axiomc.edit_algebra import _parse_body_lines
+        from axiomc.ir import emit_l1
+        prog = ws._parse(cand_text)
+        node = _copy.deepcopy(prog.nodes[0])
+        new_body, new_ret = _parse_body_lines(node, body_lines, ret)
+        node.body, node.ret_expr = new_body, new_ret
+        cand_prog = _copy.deepcopy(prog)
+        cand_prog.nodes = [node]
+        cand_text = emit_l1(cand_prog)
+        _lock, cand_lock_sha, _sha = ws.derive_replace_body_candidate_lock(
+            proj.lock, "base", "1.0.0", cand_text)
+        cases = [{"target": "venda@1.0.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+                 {"target": "lote@1.0.0:row", "input": [100], "expected": 106, "kind": "reference"},
+                 {"target": "venda@1.0.0:checkout", "input": [7], "expected": 15, "kind": "regression"}]
+        pp, ap, _prop = _proposal_auth(proj.wsroot, token, scope, "replace_body",
+                                       "base@1.0.0:inc5", cand_lock_sha, affected, cases,
+                                       {"body_lines": body_lines, "ret": ret}, proj.policy_sha, tag)
+        return pp, ap, cand_text
+
+    def test_edit_flow_cone_apply_rollback(self):
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _cand = self._edit_proposal(proj, proj.token, affected)
+        plan = str(Path(proj.base) / "edit-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        self.assertEqual(result["status"], "PREVIEW_ACCEPTED")
+        self.assertEqual(sorted(result["result"]["reproved"]),
+                         ["base@1.0.0:inc5", "lote@1.0.0:row",
+                          "tarifa@1.0.0:quote", "venda@1.0.0:checkout"])
+        self.assertEqual(result["result"]["reused"], [])
+        self.assertTrue(all(c["ok"] for c in result["result"]["executed_cases"]))
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"))
+        snap2 = result["result"]["snapshot_sha256"]
+        token2 = result["result"]["token"]
+        # Context on the edited snapshot sees the new body.
+        ctx, rc = ws.op_context(proj.wsroot, snap2, "base@1.0.0:inc5", 12000)
+        self.assertEqual(rc, 0)
+        self.assertIn("%t = ADD [x, 2]", ctx["result"]["definition"]["source"])
+        # Reused plan is consumed: same token is now stale.
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (3, "REVISION_MISMATCH"))
+        # Rollback to the first snapshot with a fresh generation.
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
+        self.assertEqual((rc, result["status"]), (0, "ROLLED_BACK"))
+        self.assertEqual(result["result"]["snapshot_sha256"], proj.snapshot)
+        self.assertEqual(result["result"]["generation"], 3)
+
+    def test_edit_negatives_cone_auth_persistence_writers(self):
+        proj = self._copy()
+        proj.bootstrap()
+        # Cone mismatch: omitting row refuses even before proof.
+        pp, ap, _c = self._edit_proposal(
+            proj, proj.token, ["tarifa@1.0.0:quote", "venda@1.0.0:checkout"], tag="cone")
+        plan = Path(proj.base) / "cone-plan.json"
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, str(plan))
+        self.assertEqual((rc, result["status"]), (1, "CONE_MISMATCH"))
+        self.assertFalse(plan.exists())
+        # Missing authorization file.
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(Path(proj.base) / "nope.json"),
+                                   proj.policy, str(Path(proj.base) / "x-plan.json"))
+        self.assertEqual((rc, result["status"]), (2, "INVALID_REQUEST"))
+        # Authorization bound to a different proposal digest.
+        pp2, ap2, _c2 = self._edit_proposal(
+            proj, proj.token,
+            ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"], tag="authbad")
+        auth = json.loads(Path(ap2).read_text())
+        auth["proposal_sha256"] = "0" * 64
+        _write_json(Path(ap2), auth)
+        result, rc = ws.op_preview(proj.wsroot, str(pp2), str(ap2), proj.policy,
+                                   str(Path(proj.base) / "auth-plan.json"))
+        self.assertEqual((rc, result["status"]), (3, "POLICY_MISMATCH"))
+        # Persistence failure injected before the pointer rename.
+        pp3, ap3, _c3 = self._edit_proposal(
+            proj, proj.token,
+            ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"], tag="fault")
+        plan3 = str(Path(proj.base) / "fault-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp3), str(ap3), proj.policy, plan3)
+        self.assertEqual(rc, 0, result)
+        current_before = (Path(proj.wsroot) / "current.json").read_bytes()
+        old_hook = ws._before_pointer_hook
+        ws._before_pointer_hook = lambda: (_ for _ in ()).throw(OSError("injected fault"))
+        try:
+            result, rc = ws.op_apply(proj.wsroot, plan3, str(ap3), proj.policy, proj.token)
+        finally:
+            ws._before_pointer_hook = old_hook
+        self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"))
+        self.assertEqual((Path(proj.wsroot) / "current.json").read_bytes(), current_before)
+
+    def test_two_writers_one_wins(self):
+        proj = self._copy()
+        proj.bootstrap()
+        pp, ap, _c = self._edit_proposal(
+            proj, proj.token,
+            ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"], tag="race")
+        plan = str(Path(proj.base) / "race-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        procs = []
+        for _ in range(2):
+            procs.append(subprocess.Popen(
+                [sys.executable, "-m", "axiomc.cli", "pkg", "workspace", "--root", proj.wsroot,
+                 "apply", "--plan", plan, "--authorization", str(ap), "--policy", proj.policy,
+                 "--expected-current", proj.token, "--json"],
+                cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+        outs = []
+        for pr in procs:
+            out, _err = pr.communicate(timeout=300)
+            outs.append((pr.returncode, json.loads(out)["status"]))
+        self.assertEqual(sorted(rc for rc, _s in outs), [0, 3])
+        self.assertEqual(sorted(s for _rc, s in outs), ["APPLIED", "REVISION_MISMATCH"])
+        cur = json.loads((Path(proj.wsroot) / "current.json").read_text())
+        self.assertEqual(cur["generation"], 2)
+
+    # ---- G40-UPGRADE ----
+    def _publish_upgraded_set(self, proj, base_transform=None, base_version="1.1.0"):
+        srcs = {}
+        for name in ("base", "tarifa", "venda", "lote"):
+            transform = base_transform if name == "base" else None
+            dst = _variant_pkg(name, Path(proj.base) / f"up-{name}-{base_version}",
+                               version=base_version, text_transform=transform)
+            srcs[name] = dst
+            result, rc = proj.publish(dst / "package.json")
+            assert rc == 0, (name, result)
+        manifest = {"schema": ws.SCHEMA_WORKSPACE,
+                    "roots": [{"name": "venda", "version": base_version},
+                              {"name": "lote", "version": base_version}],
+                    "policy_sha256": proj.policy_sha}
+        mpath = Path(proj.base) / f"manifest-{base_version}.json"
+        _write_json(mpath, manifest)
+        lock_path = Path(proj.base) / f"workspace-{base_version}.lock.json"
+        result, rc = ws.op_lock(proj.wsroot, str(mpath), proj.registry, proj.policy, str(lock_path))
+        assert rc == 0, result
+        lock = json.loads(lock_path.read_text())
+        return lock_path, lock, ws.obj_sha256(lock)
+
+    def test_upgrade_flow_and_boundary_negatives(self):
+        proj = self._copy()
+        proj.bootstrap()
+        lock_path, lock2, lock2_sha = self._publish_upgraded_set(
+            proj, base_transform=lambda s: s.replace("x <= 100", "x <= 110"))
+        result, rc = ws.op_build(proj.wsroot, str(lock_path), True, proj.policy)
+        self.assertEqual(rc, 0, result)
+        cases = [{"target": "venda@1.1.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+                 {"target": "lote@1.1.0:row", "input": [100], "expected": 106, "kind": "reference"},
+                 {"target": "venda@1.1.0:checkout", "input": [7], "expected": 15, "kind": "regression"}]
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _prop = _proposal_auth(
+            proj.wsroot, proj.token, "contract_change", "upgrade_package",
+            "base@1.0.0:inc5", lock2_sha, affected, cases,
+            {"old_version": "1.0.0", "new_version": "1.1.0"}, proj.policy_sha, "upg")
+        plan = str(Path(proj.base) / "upg-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        self.assertTrue(result["result"]["upgrade"]["abi_compatible"])
+        compat = result["result"]["upgrade"]["exports"]["base@1.0.0:inc5"]["compatibility"]
+        self.assertTrue(compat["pre_implication"] and compat["post_implication"])
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"))
+
+        # Boundary negatives at the shared compatibility gate.
+        tmp = Path(self._tmp.name) / "upgneg"
+        old_pkg = ws._load_package_dir(str(EXAMPLES / "base"))
+        narrow = _variant_pkg("base", tmp / "narrow", version="1.1.0",
+                              text_transform=lambda s: s.replace("x <= 100", "x <= 99"))
+        with self.assertRaises(ws.WorkspaceError) as cm:
+            ws._check_upgrade_boundary(old_pkg, ws._load_package_dir(str(narrow)), "base")
+        self.assertEqual(cm.exception.status, "PRE_NARROWED")
+        self.assertEqual(cm.exception.witness.get("x"), 100)
+
+        weak = _variant_pkg("base", tmp / "weak", version="1.1.0",
+                            text_transform=lambda s: s.replace("OUT == x + 5", "OUT >= 5"))
+        with self.assertRaises(ws.WorkspaceError) as cm:
+            ws._check_upgrade_boundary(old_pkg, ws._load_package_dir(str(weak)), "base")
+        self.assertEqual(cm.exception.status, "POST_WEAKENED")
+
+        import copy as _copy
+        eff_pkg = _copy.deepcopy(old_pkg)
+        eff_pkg["node"] = _copy.deepcopy(old_pkg["node"])
+        eff_pkg["node"].caps = ["#Evil"]
+        with self.assertRaises(ws.WorkspaceError) as cm:
+            ws._check_upgrade_boundary(old_pkg, eff_pkg, "base")
+        self.assertEqual(cm.exception.status, "EFFECTS_WIDENED")
+
+        # UNKNOWN under a reduced solver budget in this test harness:
+        # the real reserve query does not conclude at rlimit=1.
+        from axiomc.lexer_parser import parse_l1
+        reserve = parse_l1((ROOT / "examples" / "fubu_phase38" / "reserve_budget.ax").read_text()).nodes[0]
+        _rep, err = ws._upgrade_compatibility(reserve, reserve, config={"rlimit": 1, "timeout_ms": 1})
+        self.assertIsNotNone(err)
+        self.assertEqual(err.status, "INCONCLUSIVE")
+
+        # A refused upgrade preview leaves current/lock bytes unchanged.
+        proj2 = self._copy()
+        proj2.bootstrap()
+        _lp, _l2, l2sha = self._publish_upgraded_set(proj2)
+        cur_before = (Path(proj2.wsroot) / "current.json").read_bytes()
+        lock_before = Path(_lp).read_bytes()
+        pp, ap, _prop = _proposal_auth(
+            proj2.wsroot, proj2.token, "contract_change", "upgrade_package",
+            "base@1.0.0:inc5", l2sha, ["tarifa@1.0.0:quote"], cases,
+            {"old_version": "1.0.0", "new_version": "1.1.0"}, proj2.policy_sha, "upgcone")
+        result, rc = ws.op_preview(proj2.wsroot, str(pp), str(ap), proj2.policy,
+                                   str(Path(proj2.base) / "upgcone-plan.json"))
+        self.assertEqual((rc, result["status"]), (1, "CONE_MISMATCH"))
+        self.assertEqual((Path(proj2.wsroot) / "current.json").read_bytes(), cur_before)
+        self.assertEqual(Path(_lp).read_bytes(), lock_before)
+
+    # ---- G40-CONTEXTO (local half; live sample is a separate gate) ----
+    def test_context100_cone_and_defect_patch(self):
+        import statistics
+        import time as _time
+        fixture = EXAMPLES / "context100"
+        fman = json.loads((fixture / "manifest.json").read_text())
+        self.assertEqual(fman["total"], 100)
+        proj = _Project(Path(self._tmp.name) / "ctx100")
+        proj.wsroot = str(proj.base / "ws")
+        proj.registry = str(proj.base / "reg")
+        Path(proj.wsroot).mkdir(parents=True, exist_ok=True)
+        Path(proj.registry).mkdir(parents=True, exist_ok=True)
+        imports_by_pkg = {
+            "quotea": {"inc5": {"package": "core", "version": "1.0.0", "export": "inc5"}},
+            "quoteb": {"inc5": {"package": "core", "version": "1.0.0", "export": "inc5"}},
+            "checkouta": {"quote_a": {"package": "quotea", "version": "1.0.0", "export": "quote_a"}},
+            "checkoutb": {"quote_b": {"package": "quoteb", "version": "1.0.0", "export": "quote_b"}},
+            "rowpkg": {"quote_b": {"package": "quoteb", "version": "1.0.0", "export": "quote_b"}},
+        }
+        by_package = {}
+        for e in fman["capsules"]:
+            by_package.setdefault(e["package"], []).append(e)
+        order = ["core", "quotea", "quoteb", "checkouta", "checkoutb", "rowpkg"] + \
+                sorted(p for p in by_package if p not in
+                       {"core", "quotea", "quoteb", "checkouta", "checkoutb", "rowpkg"})
+        for pkg_name in order:
+            entries = by_package[pkg_name]
+            pdir = Path(proj.base) / "pkgs" / pkg_name
+            pdir.mkdir(parents=True, exist_ok=True)
+            sources = []
+            exports = {}
+            for e in entries:
+                fname = Path(e["path"]).name
+                shutil.copy(fixture / e["path"], pdir / fname)
+                sources.append(fname)
+                exports[e["node"].lstrip("#")] = e["node"]
+            _write_json(pdir / "package.json",
+                        {"schema": ws.SCHEMA_PACKAGE, "name": pkg_name, "version": "1.0.0",
+                         "sources": sources, "exports": exports,
+                         "imports": imports_by_pkg.get(pkg_name, {})})
+            result, rc = proj.publish(pdir / "package.json")
+            self.assertEqual(rc, 0, (pkg_name, result))
+        roots = [{"name": p, "version": "1.0.0"} for p in sorted(by_package)]
+        manifest = {"schema": ws.SCHEMA_WORKSPACE, "roots": roots,
+                    "policy_sha256": proj.policy_sha}
+        mpath = Path(proj.base) / "manifest.json"
+        _write_json(mpath, manifest)
+        proj.lock_path = Path(proj.base) / "workspace.lock.json"
+        result, rc = ws.op_lock(proj.wsroot, str(mpath), proj.registry, proj.policy,
+                                str(proj.lock_path))
+        self.assertEqual(rc, 0, result)
+        proj.lock = json.loads(proj.lock_path.read_text())
+        proj.lock_sha = ws.obj_sha256(proj.lock)
+        result, rc = ws.op_build(proj.wsroot, str(proj.lock_path), True, proj.policy)
+        self.assertEqual(rc, 0, result)
+        proj.snapshot = result["result"]["snapshot_sha256"]
+        proj.bootstrap(tag="ctxboot", cases=[
+            {"target": "checkouta@1.0.0:checkout_a", "input": [0], "expected": 8, "kind": "reference"},
+            {"target": "checkouta@1.0.0:checkout_a", "input": [7], "expected": 15, "kind": "regression"}])
+
+        expected_cone = {"quotea@1.0.0:quote_a", "quoteb@1.0.0:quote_b",
+                         "checkouta@1.0.0:checkout_a", "checkoutb@1.0.0:checkout_b",
+                         "rowpkg@1.0.0:row"}
+        latencies = []
+        token_counts = []
+        ctx_result = None
+        for _i in range(4):  # 1 cold (first) + 3 warm (same process)
+            t0 = _time.perf_counter()
+            ctx_result, rc = ws.op_context(proj.wsroot, proj.snapshot,
+                                           "core@1.0.0:inc5", 30000)
+            latencies.append(_time.perf_counter() - t0)
+            self.assertEqual(rc, 0, ctx_result)
+            token_counts.append(ctx_result["result"]["tokens_read"])
+        self.assertEqual(len(set(token_counts)), 1)
+        self.assertEqual(ctx_result["result"]["cone"]["all"], sorted(expected_cone))
+        self.assertEqual(set(ctx_result["result"]["cone"]["direct"]),
+                         {"quotea@1.0.0:quote_a", "quoteb@1.0.0:quote_b"})
+        self.assertEqual(ctx_result["result"]["total_capsules"], 100)
+        self.assertGreaterEqual(ctx_result["result"]["included_capsules"], 6)
+        self.assertLessEqual(ctx_result["result"]["tokens_read"], 30000)
+        self.assertTrue(ctx_result["result"]["token_source"].startswith("cl100k"))
+        self.assertIn("#inc5", ctx_result["result"]["definition"]["source"])
+        self.assertIsNotNone(ctx_result["result"]["example"])
+        # Evaluator negative: omitting row must not match the frozen set.
+        self.assertNotEqual(set(ctx_result["result"]["cone"]["all"]),
+                            expected_cone - {"rowpkg@1.0.0:row"})
+        _median = statistics.median(latencies)  # recorded in the phase report from the script run
+
+        # Defective candidate (x+4 at x=7) is refused; the correct patch passes.
+        def _cand_lock(body_lines, ret):
+            import copy as _copy
+            from axiomc.edit_algebra import _parse_body_lines
+            from axiomc.ir import emit_l1
+            src = (fixture / "capsules" / "core_inc5.ax").read_text()
+            prog = ws._parse(src)
+            node = _copy.deepcopy(prog.nodes[0])
+            nb, nr = _parse_body_lines(node, body_lines, ret)
+            node.body, node.ret_expr = nb, nr
+            cp = _copy.deepcopy(prog)
+            cp.nodes = [node]
+            ctext = emit_l1(cp)
+            _l, lsha, _s = ws.derive_replace_body_candidate_lock(
+                proj.lock, "core", "1.0.0", ctext)
+            return lsha
+
+        cases = [{"target": "core@1.0.0:inc5", "input": [7], "expected": 12, "kind": "regression"},
+                 {"target": "checkouta@1.0.0:checkout_a", "input": [0], "expected": 8, "kind": "reference"}]
+        affected = sorted(expected_cone)
+        defect_lines = ["%gt = GT [x, 7]", "%lt = LT [x, 7]", "%ne = ADD [%gt, %lt]",
+                        "%r1 = ADD [x, 4]", "%adj = ADD [%r1, %ne]"]
+        pp, ap, _p = _proposal_auth(
+            proj.wsroot, proj.token, "implementation_only", "replace_body",
+            "core@1.0.0:inc5", _cand_lock(defect_lines, "%adj"), affected, cases,
+            {"body_lines": defect_lines, "ret": "%adj"}, proj.policy_sha, "ctxdefect")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy,
+                                   str(Path(proj.base) / "ctxdefect-plan.json"))
+        self.assertNotEqual(result["status"], "PREVIEW_ACCEPTED")
+        self.assertFalse(Path(proj.base, "ctxdefect-plan.json").exists())
+
+        good_lines = ["%t = ADD [x, 2]", "%r = ADD [%t, 3]"]
+        pp, ap, _p = _proposal_auth(
+            proj.wsroot, proj.token, "implementation_only", "replace_body",
+            "core@1.0.0:inc5", _cand_lock(good_lines, "%r"), affected, cases,
+            {"body_lines": good_lines, "ret": "%r"}, proj.policy_sha, "ctxfix")
+        plan = str(Path(proj.base) / "ctxfix-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"))
+
+    def test_cli_smoke(self):
+        proj = self._copy()
+        out = subprocess.run(
+            [sys.executable, "-m", "axiomc.cli", "pkg", "workspace", "--root", proj.wsroot,
+             "graph", "--snapshot", proj.snapshot, "--json"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout)["status"], "GRAPH_READY")
+        # Legacy pkg surface is preserved.
+        out = subprocess.run(
+            [sys.executable, "-m", "axiomc.cli", "pkg", "list", "--registry", proj.registry, "--json"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("packages", json.loads(out.stdout))
+
+
+if __name__ == "__main__":
+    unittest.main()
+

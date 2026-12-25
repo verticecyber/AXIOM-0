@@ -1,0 +1,18 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "venda",
+  "version": "1.0.0",
+  "sources": [
+    "checkout.ax"
+  ],
+  "exports": {
+    "checkout": "#checkout"
+  },
+  "imports": {
+    "quote": {
+      "package": "tarifa",
+      "version": "1.0.0",
+      "export": "quote"
+    }
+  }
+}

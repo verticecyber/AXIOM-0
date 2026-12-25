@@ -1,0 +1,17 @@
+!AXIOM v0.1 @core
+
+@node #checkout_a
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: x >= 0 AND x <= 100
+    POST: OUT == x + 8
+    TEST: [0] => 8
+    TEST: [7] => 15
+    TEST: [100] => 108
+  BODY:
+    %a = CALL #quote_a [x]
+    %r = ADD [%a, 2]
+    RET %r
