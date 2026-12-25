@@ -3085,8 +3085,8 @@
       "title": "F40 — abertura da Fase 40 (AX-WORKSPACE)"
     },
     {
-      "approx_tokens_md": 5250,
-      "bytes_md": 21592,
+      "approx_tokens_md": 6345,
+      "bytes_md": 26107,
       "headings": [
         "# F40 — relatório de execução (AX-WORKSPACE), rodada R1",
         "## 1. Revisão e ambiente",
@@ -3100,20 +3100,20 @@
       "id": "arquivo-auditoria-fase40-ax-phase40-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-001-relatorio/index.md",
-      "sha256_md": "d62dc745249a747c8af700f78152857572de74a573fa34d0c3217e55790834c3",
+      "sha256_md": "dc7921004ec8bc81c768b8bd4dec8e5707acd7389cc40fdd2cea8f777bdcfc5b",
       "source_repo_path": "docs/project/auditoria-fase40/AX-PHASE40-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
       "title": "F40 — relatório de execução (AX-WORKSPACE), rodada R1"
     },
     {
-      "approx_tokens_md": 795,
-      "bytes_md": 3258,
+      "approx_tokens_md": 987,
+      "bytes_md": 4053,
       "headings": [
         "# F40 · Handoff G40-CONTEXTO-LIVE (pacote para a sessão fria)",
         "## O que a sessão fria recebe",
         "## Preparação do workspace (executor, antes da sessão)",
-        "## Diagnóstico inicial (comando normal, antes de qualquer correção)",
+        "## Diagnóstico inicial (dentro do pacote, antes de qualquer correção)",
         "## Tarefa da sessão fria (resumo operacional)",
         "## Congelamento de limites (operador, antes do aceite)"
       ],
@@ -3121,7 +3121,7 @@
       "id": "arquivo-auditoria-fase40-ax-phase40-contexto-live-handoff-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-contexto-live-handoff/index.md",
-      "sha256_md": "ce168ac0d8a343faddaf8f1631a42aab30616e9ed58c46fca3880068023bf899",
+      "sha256_md": "318fa7e7e8325418606fbbec6503290404d2c82680dbe5fa2aa0840067579715",
       "source_repo_path": "docs/project/auditoria-fase40/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md",
       "surface": "documentacao",
       "tier": "archive",

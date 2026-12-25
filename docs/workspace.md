@@ -91,7 +91,15 @@ compactos, UTF-8, LF terminal.
   byte-idêntica é idempotente. Conteúdo divergente no mesmo endereço
   recusa — nunca vira versão alternativa.
 - `locks/<lock_sha256>.json`: locks candidatos (o passo `lock` também
-  abastece o cache a partir do registry local).
+  abastece o cache a partir do registry local). A admissão é imutável
+  como a de snapshots: bytes idênticos no endereço são idempotentes;
+  bytes diferentes, inválidos ou truncados recusam com
+  `IDENTITY_MISMATCH` (`LOCK_BYTES_DIVERGED`) e são preservados sem
+  sobrescrita. Vale para o lock de projeto, para o candidato de
+  `replace_body` (prévia e apply) e para `manifests/<sha>.json`: a
+  instalação usa staging exclusivo sincronizado e link sem substituição
+  no mesmo filesystem, com readback dos bytes canônicos — leitores só
+  observam ausência ou conteúdo integral.
 - `manifests/<manifest_sha256>.json`: manifesto canônico do workspace gravado
   pelo passo `lock`; build e leituras de snapshot reverificam as raízes a
   partir dele — o conjunto de pacotes do lock nunca vira lista de raízes.
@@ -104,10 +112,19 @@ compactos, UTF-8, LF terminal.
   tipada (`INFRA_ERROR`): antes do rename o ponteiro fica intacto;
   depois do rename, a resposta é `DURABILITY_UNCERTAIN` com
   `pointer_published: true` após readback — nunca sucesso durável
-  antes de sincronizar e reler. `history.json` registra as gerações
-  aceitas na mesma seção crítica do escritor (append após o rename;
-  em roots legados sem histórico, só ponteiro e predecessor contam
-  como aceitos — evidência incompleta nunca é promovida em silêncio).
+  antes de sincronizar e reler. O histórico aceito são registros
+  imutáveis por geração (`history/<g>-<snapshot>.json`), gravados em
+  staging exclusivo, sincronizados e conferidos por readback antes de
+  mover o ponteiro; os bytes de cada registro dependem só de
+  (geração, snapshot, predecessor). Antes de `apply`/`rollback`
+  avançar, a cadeia inteira até G1 é provada sob o lock do escritor:
+  registros legíveis, legado `history.json` contínuo e verificável
+  (migrado sem mudar o token), ou o caso legado de geração única
+  (ponteiro em G1, predecessor nulo, snapshot validado). Qualquer
+  lacuna recusa com `HISTORY_INCOMPLETE` antes de preparar nova
+  geração — o predecessor observado no ponteiro nunca substitui a
+  cadeia inteira, e nenhuma aceitação é fabricada para gerações sem
+  prova.
   Bootstrap é o primeiro apply e só opera sem ativo; rollback exige
   ativo e alvo no histórico aceito verificável sob a política atual
   (snapshot só construído recusa `TARGET_NOT_ACCEPTED`). Artefato
@@ -168,7 +185,11 @@ classificada pelo estágio real: PRE do callee refutada naquele sítio →
   derivada na álgebra existente e comparada por AST (BODY/RET do
   sujeito); qualquer outro campo de fronteira sob
   `implementation_only` é `SCOPE_VIOLATION` (com entradas excluídas
-  quando observadas). O lock candidato é derivado do lock corrente com
+  quando observadas). BODY/RET com AST igual ao ativo recusa antes do
+  solver e de gerar o plano com `SCOPE_VIOLATION`/`NO_OP_REPAIR` (o
+  resultado registra os `changed_fields` efetivamente modificados);
+  nova geração ou novo endereço de artefato/snapshot não substituem a
+  mudança de código. O lock candidato é derivado do lock corrente com
   o artefato editado local; o cone reverso transitivo é calculado dos
   recibos de sítio de CALL do snapshot e conferido exatamente contra
   `affected_callers`. Os casos precisam cobrir cada consumidor-raiz
@@ -208,6 +229,23 @@ payload de leitura efetivamente entregue (JSON canônico de
 contagem do pack (`cl100k_base` com tiktoken, ou estimador determinístico
 rotulado `cl100k_base-estimated` quando ausente — a fonte vai no
 resultado; tokens de sessão real só existem na telemetria do Live).
+
+## Pacote da sessão fria (preparação local)
+
+`scripts/prepare_f40_cold_session.py --output DIR` constrói o pacote
+cego dentro de staging exclusivo criado pela invocação no pai do
+destino, verifica o pacote já movido (origem de preparação apagada:
+ponteiro ativo, política entregue com os mesmos bytes do
+lock/snapshot, contexto de 100 cápsulas com cone de cinco chamadores,
+diagnóstico `REFUTED` vinculado por digests à fonte defeituosa
+entregue) e só então publica por rename. Destino não vazio ou ocupado
+durante a preparação recusa explicitamente; em falha, somente o
+staging da própria invocação é removido — irmãos preexistentes no pai
+nunca são tocados. A sessão recebe somente essa pasta (`workspace/`,
+`manual/`, `diagnostic/`, `tarefa.md`), e o retorno do preparador
+registra `policy_sha256` e `diagnostic_source_sha256` para o avaliador;
+suíte, relatório, resultados esperados e a autorização da proposta
+concreta ficam fora dela.
 
 ## Limites
 

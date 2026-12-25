@@ -8134,6 +8134,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodada-r4-bf40-r4-0104-sobre-f447c514" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R4 (BF40-R4-01…04, sobre f447c514)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8689,6 +8700,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodada-r4-bf40-r4-0104-sobre-f447c514" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R4 (BF40-R4-01…04, sobre f447c514)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -9006,6 +9028,74 @@ revisão: <strong>1</strong> (esta R1 corrige os bloqueadores BF40-01…05 do pa
   do pacote movido exercita diagnóstico ausente/inválido, política divergente,
   exemplo/cone de cinco e a tentativa de repetir o corpo ativo.</li>
 </ul>
+<h3 id="rodada-r4-bf40-r4-0104-sobre-f447c514">Rodada R4 (BF40-R4-01…04, sobre <code>f447c514</code>)<a class="headerlink" href="#rodada-r4-bf40-r4-0104-sobre-f447c514" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>BF40-R4-01 — lock imutável em build e apply</strong>: a admissão de
+  <code>locks/&lt;sha&gt;.json</code> (lock de projeto, candidato de <code>replace_body</code> em
+  prévia/apply) e de <code>manifests/&lt;sha&gt;.json</code> segue o regime dos
+  snapshots. Endereço existente com bytes idênticos é idempotente;
+  bytes diferentes, inválidos ou truncados recusam rc 1
+  <code>IDENTITY_MISMATCH</code>/<code>LOCK_BYTES_DIVERGED</code> sem sobrescrita, com
+  ponteiro, lock ativo e snapshot ativo preservados. A instalação usa
+  staging exclusivo no mesmo diretório, sincronizado e ligado por
+  hardlink (sem substituir bytes de um escritor concorrente — o link
+  falha atomicamente se o endereço foi publicado e o vencedor é
+  conferido por readback); o mesmo regime vale para o registro de
+  geração. No apply, a cadeia aceita é provada e o lock candidato é
+  admitido antes de gravar artefato/snapshot, de modo que a recusa não
+  publica nada. Controles executados: prévia válida + candidato
+  truncado/divergente no cache → apply recusa e preserva ambos os
+  arquivos; bytes idênticos → apply verde; dois escritores em corrida
+  (idênticos: ambos ok; divergentes: exatamente um vence, o perdedor
+  recusa e os bytes do vencedor ficam); falha injetada antes da
+  instalação → erro tipado, sem arquivo final nem staging residual.</li>
+<li><strong>BF40-R4-02 — histórico ausente/incompleto recusa antes de avançar</strong>:
+  antes de apply/rollback preparar nova geração, a cadeia inteira até
+  G1 é provada sob o lock do escritor (registros imutáveis legíveis,
+  legado completo verificado com ponta idêntica ao ponteiro migrado
+  sem mudar o token, ou legado de geração única com ponteiro em G1,
+  predecessor nulo e snapshot validado). Restaurado parcialmente
+  (ponteiro G3 e snapshots íntegros, sem registros nem <code>history.json</code>),
+  rollback para G2 e apply autorizado recusam rc 1 <code>HISTORY_INCOMPLETE</code>
+  conservando G3 byte a byte — o predecessor do ponteiro não substitui
+  a cadeia e nenhuma aceitação é fabricada. Legado truncado recusa;
+  legado contínuo migra; falha injetada no fsync do diretório de
+  registros recusa antes do rename e o retry com I/O restaurado
+  conclui a mesma transição.</li>
+<li><strong>BF40-R4-03 — reparo sem alteração não passa</strong>: <code>replace_body</code> com
+  AST de BODY/RET igual ao ativo recusa antes do solver e do plano com
+  rc 1 <code>SCOPE_VIOLATION</code>/<code>NO_OP_REPAIR</code>, registrando
+  <code>changed_fields: []</code> no resultado; nova geração/endereço não contam
+  como reparo. Do lado do avaliador (fora do pacote frio), o controle
+  vincula o diagnóstico inicial ao digest da fonte defeituosa entregue
+  (sujeito/diagnóstico/recibo), reaplica a proposta BODY/RET àquela
+  fonte conservando a fronteira (<code>changed_fields == [target.BODY]</code>) e
+  rejeita diagnóstico de outra fonte. No pacote movido com política
+  conferida por SHA: repetir literalmente o corpo ativo é recusado sem
+  plano nem avanço; o corpo defeituoso segue refutado na prévia
+  (<code>PROOF_FAILED</code>, sem plano); a alteração correta aprova e produz
+  BODY/RET, snapshot e geração efetivamente novos (conferidos na fonte
+  do candidato). A autorização da proposta concreta continua com o
+  avaliador, fora da pasta/sessão.</li>
+<li><strong>BF40-R4-04 — preparação preserva caminhos e o handoff fica cego</strong>:
+  o preparador não remove mais nenhum irmão de nome fixo. Ele constrói
+  e verifica o pacote em staging exclusivo da invocação no pai do
+  destino, faz o readback sobre a cópia movida (origem apagada) e
+  publica por rename somente após a verificação; destino não vazio ou
+  ocupado durante a preparação recusa explicitamente, e em falha só o
+  staging da invocação é limpo. O readback confere inventário exato
+  (<code>workspace/</code>, <code>manual/</code>, <code>diagnostic/</code>, <code>tarefa.md</code>), 100 cápsulas e
+  cone de cinco chamadores, política entregue == lock/snapshot e
+  diagnóstico <code>REFUTED</code> vinculado à fonte; <code>policy_sha256</code> e
+  <code>diagnostic_source_sha256</code> voltam no resultado para o avaliador.
+  Instrução operacional única (aqui e no handoff): a sessão recebe
+  somente a pasta preparada — nunca o repositório; suíte, relatório,
+  resultados esperados e autorização ficam fora dela. Controles:
+  irmão preexistente sob o antigo nome destrutivo byte-idêntico após a
+  preparação, destino ocupado preservado, falha de diagnóstico sem
+  pacote entregue, sucesso independente e reparo positivo após mover
+  o pacote.</li>
+</ul>
 <h2 id="4-gates-g40-resolvecomposeeditupgrade-resumo-executavel">4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)<a class="headerlink" href="#4-gates-g40-resolvecomposeeditupgrade-resumo-executavel" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>RESOLVE</strong>: publish×4 → lock (4 pacotes/3 arestas de manifesto) → build offline
@@ -9037,7 +9127,7 @@ builder final):</p>
 </tr>
 <tr>
 <td>Suíte dedicada F40</td>
-<td><strong>Ran 26 OK</strong> na R3 (22 na R2, 20 na R1)</td>
+<td><strong>Ran 32 OK</strong> na R4 (26 na R3, 22 na R2, 20 na R1)</td>
 </tr>
 <tr>
 <td>F31 edit algebra</td>
@@ -9061,11 +9151,11 @@ builder final):</p>
 </tr>
 <tr>
 <td><code>make test</code> descoberta 1 (<code>tests/</code>)</td>
-<td><strong>Ran 554 OK</strong> na R3 (550 na R2, 548 na R1, 542 na rodada inicial)</td>
+<td><strong>Ran 560 OK</strong> na R4 (554 na R3, 550 na R2, 548 na R1, 542 na rodada inicial)</td>
 </tr>
 <tr>
 <td><code>make test</code> descoberta 2 (<code>tests/adversarial/</code>)</td>
-<td><strong>Ran 421 OK</strong> na R3 (417 na R2, 415 na R1, 409 na rodada inicial)</td>
+<td><strong>Ran 427 OK</strong> na R4 (421 na R3, 417 na R2, 415 na R1, 409 na rodada inicial)</td>
 </tr>
 <tr>
 <td>Builder strict (2× sobre o HEAD)</td>
@@ -9074,17 +9164,20 @@ builder final):</p>
 </tbody>
 </table>
 <p>Mutação dirigida (9 mutantes do prompt original + 4 controles R2 + 3 controles
-R3 sobre o código/suíte finais, restauração conferida por SHA-256 de
-<code>axiomc/workspace.py</code> <code>3711f223dece…</code>, da suíte <code>bbe3dc866bbe…</code> e do preparador
-<code>4e866a706acb…</code>):
+R3 + 4 controles R4 sobre o código/suíte finais, restauração conferida por
+SHA-256 de <code>axiomc/workspace.py</code> <code>60ad2c089a53…</code>, da suíte <code>522e8f4e0946…</code> e
+do preparador <code>8453718b3586…</code>):
 M1 fechamento transitivo, M2 identidade/política, M3 PRE de CALL,
 M4 PRE estreitada, M5 POST enfraquecida, M6 chamador omitido,
 M7 revisão, M8 publicar antes da prova, M9 <code>UNKNOWN</code> como sucesso,
 M10 ausência da lista completa de recibos, M11 histórico commitado depois
 do ponteiro (sem preparar a geração), M12 limite externo ausente,
 M13 baseline contada como cold, M14 registro com operação nos bytes,
-M15 prazo reiniciado por worker, M16 política ausente do pacote —
-<strong>todos os 16 detectados</strong> pelos testes nomeados na suíte F40 (logs em
+M15 prazo reiniciado por worker, M16 política ausente do pacote,
+M17 sobrescrever lock imutável, M18 avançar com histórico incompleto,
+M19 aceitar reparo sem alteração, M20 excluir irmão preexistente no
+preparador —
+<strong>todos os 20 detectados</strong> pelos testes nomeados na suíte F40 (logs em
 TMPDIR do executor). <code>git diff --check</code> limpo no código (EOFs corrigidos;
 o whitespace em HTML gerado é saída literal do builder).</p>
 <h2 id="6-limites-e-acao-externa-minima">6. Limites e ação externa mínima<a class="headerlink" href="#6-limites-e-acao-externa-minima" title="Permanent link">&para;</a></h2>

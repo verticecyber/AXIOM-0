@@ -8074,10 +8074,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#diagnostico-inicial-comando-normal-antes-de-qualquer-correcao" class="md-nav__link">
+  <a href="#diagnostico-inicial-dentro-do-pacote-antes-de-qualquer-correcao" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Diagnóstico inicial (comando normal, antes de qualquer correção)
+        Diagnóstico inicial (dentro do pacote, antes de qualquer correção)
       
     </span>
   </a>
@@ -8507,10 +8507,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#diagnostico-inicial-comando-normal-antes-de-qualquer-correcao" class="md-nav__link">
+  <a href="#diagnostico-inicial-dentro-do-pacote-antes-de-qualquer-correcao" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Diagnóstico inicial (comando normal, antes de qualquer correção)
+        Diagnóstico inicial (dentro do pacote, antes de qualquer correção)
       
     </span>
   </a>
@@ -8574,14 +8574,16 @@ ficam do lado do avaliador (<code>AX-PHASE40-001_RELATORIO.md</code> e a suíte 
 Os limites de consultas/tokens só são congelados pelo operador <strong>depois</strong> da
 medição baseline e <strong>antes</strong> da sessão de aceite.</p>
 <h2 id="o-que-a-sessao-fria-recebe">O que a sessão fria recebe<a class="headerlink" href="#o-que-a-sessao-fria-recebe" title="Permanent link">&para;</a></h2>
-<ol>
-<li>Este repositório no candidato F40 corrente, com o workspace de contexto já
-   construído e ativado (snapshot saudável de 100 cápsulas; preparação abaixo).</li>
-<li>O manual público: <code>docs/workspace.md</code>.</li>
-<li>O cenário defeituoso versionado e o diagnóstico inicial (abaixo).</li>
-</ol>
-<p>Nada mais: sem histórico desta sessão executora, sem resposta esperada,
-sem conjunto esperado de chamadores.</p>
+<p>Uma única entrega operacional: a pasta preparada pelo comando independente
+da próxima seção, contendo exatamente <code>workspace/</code> (com <code>policy.json</code> —
+os mesmos bytes vinculados ao lock e ao snapshot — e o snapshot saudável
+de 100 cápsulas ativado), <code>manual/workspace.md</code>, <code>diagnostic/</code> (fonte
+defeituosa versionada + diagnóstico inicial) e <code>tarefa.md</code>.</p>
+<p>Nada mais: o repositório, a suíte, o relatório, o conjunto esperado de
+chamadores/respostas e a autorização da proposta concreta ficam fora da
+pasta, do lado do avaliador. Antes de liberar a sessão, o avaliador
+registra fora da pasta o <code>policy_sha256</code> e o <code>diagnostic_source_sha256</code>
+devolvidos pelo preparador no readback do pacote movido.</p>
 <h2 id="preparacao-do-workspace-executor-antes-da-sessao">Preparação do workspace (executor, antes da sessão)<a class="headerlink" href="#preparacao-do-workspace-executor-antes-da-sessao" title="Permanent link">&para;</a></h2>
 <p>A fixture versionada está em <code>examples/fubu_phase40/context100/</code>
 (100 cápsulas em <code>capsules/</code>, metadados em <code>manifest.json</code>; defeito em
@@ -8589,15 +8591,21 @@ sem conjunto esperado de chamadores.</p>
 caminho do gate local — publicar os 100 pacotes derivados da fixture, lock,
 build offline, bootstrap do snapshot — pelo comando independente <code>scripts/prepare_f40_cold_session.py --output &lt;DIR&gt;</code>
 (que publica a fixture, trava o lock, constrói o snapshot, aplica o bootstrap
-e copia somente workspace, manual e diagnóstico inicial para a pasta). O snapshot ativo permanece o saudável: o defeito
+e copia somente workspace, manual e diagnóstico inicial para a pasta). A
+preparação ocorre em staging exclusivo da invocação no pai de <code>&lt;DIR&gt;</code>; o
+pacote é verificado já movido (origem de preparação apagada) e publicado
+por rename somente após a verificação. Destino não vazio ou ocupado
+durante a preparação recusa explicitamente, sem tocar em irmãos
+preexistentes. O snapshot ativo permanece o saudável: o defeito
 nunca é aplicado ao workspace do agente.</p>
-<h2 id="diagnostico-inicial-comando-normal-antes-de-qualquer-correcao">Diagnóstico inicial (comando normal, antes de qualquer correção)<a class="headerlink" href="#diagnostico-inicial-comando-normal-antes-de-qualquer-correcao" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>axiom<span class="w"> </span>oracle<span class="w"> </span>check<span class="w"> </span>examples/fubu_phase40/context100/defect_inc5.ax<span class="w"> </span>--json
-</code></pre></div>
-<p>Saída esperada do diagnóstico: <code>REFUTED</code>, cláusula <code>POST[0] -&gt; (OUT == x + 5)</code>
-violada, testemunha <code>x=7</code> com <code>OUT = 11</code> observado. O mesmo defeito também é
-recusado pela prévia do workspace (<code>replace_body</code> com esse corpo não produz
-plano nem move o ponteiro).</p>
+<h2 id="diagnostico-inicial-dentro-do-pacote-antes-de-qualquer-correcao">Diagnóstico inicial (dentro do pacote, antes de qualquer correção)<a class="headerlink" href="#diagnostico-inicial-dentro-do-pacote-antes-de-qualquer-correcao" title="Permanent link">&para;</a></h2>
+<p><code>diagnostic/diagnostic.json</code> (produzido pelo preparador com o comando normal
+<code>axiom oracle check</code> sobre a fonte versionada) está vinculado por digests —
+sujeito, diagnóstico e recibo — a <code>diagnostic/defect_inc5.ax</code>, a mesma fonte
+entregue na pasta; o <code>diagnostic_source_sha256</code> conferido no readback é o
+SHA-256 desses bytes. A sessão parte desse diagnóstico <code>REFUTED</code>; o mesmo
+defeito também é recusado pela prévia do workspace (<code>replace_body</code> com esse
+corpo não produz plano nem move o ponteiro).</p>
 <h2 id="tarefa-da-sessao-fria-resumo-operacional">Tarefa da sessão fria (resumo operacional)<a class="headerlink" href="#tarefa-da-sessao-fria-resumo-operacional" title="Permanent link">&para;</a></h2>
 <p>Usando <code>axiom pkg workspace --root &lt;ws&gt; context --snapshot &lt;sha&gt; --target
 core@1.0.0:inc5 --budget-tokens &lt;N&gt; --json</code>, identificar a definição

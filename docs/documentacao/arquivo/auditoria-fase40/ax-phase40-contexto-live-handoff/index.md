@@ -12,25 +12,17 @@ Estado: pendente. Este documento prepara o pacote da sessão fria separada. Ele 
 
 ## O que a sessão fria recebe
 
-- Este repositório no candidato F40 corrente, com o workspace de contexto já construído e ativado (snapshot saudável de 100 cápsulas; preparação abaixo).
+Uma única entrega operacional: a pasta preparada pelo comando independente da próxima seção, contendo exatamente `workspace/` (com `policy.json` — os mesmos bytes vinculados ao lock e ao snapshot — e o snapshot saudável de 100 cápsulas ativado), `manual/workspace.md`, `diagnostic/` (fonte defeituosa versionada + diagnóstico inicial) e `tarefa.md`.
 
-- O manual público: `docs/workspace.md`.
-
-- O cenário defeituoso versionado e o diagnóstico inicial (abaixo).
-
-Nada mais: sem histórico desta sessão executora, sem resposta esperada, sem conjunto esperado de chamadores.
+Nada mais: o repositório, a suíte, o relatório, o conjunto esperado de chamadores/respostas e a autorização da proposta concreta ficam fora da pasta, do lado do avaliador. Antes de liberar a sessão, o avaliador registra fora da pasta o `policy_sha256` e o `diagnostic_source_sha256` devolvidos pelo preparador no readback do pacote movido.
 
 ## Preparação do workspace (executor, antes da sessão)
 
-A fixture versionada está em `examples/fubu_phase40/context100/` (100 cápsulas em `capsules/`, metadados em `manifest.json`; defeito em `defect_inc5.ax`, fora do manifesto). O workspace é materializado pelo mesmo caminho do gate local — publicar os 100 pacotes derivados da fixture, lock, build offline, bootstrap do snapshot — pelo comando independente `scripts/prepare_f40_cold_session.py --output <DIR>` (que publica a fixture, trava o lock, constrói o snapshot, aplica o bootstrap e copia somente workspace, manual e diagnóstico inicial para a pasta). O snapshot ativo permanece o saudável: o defeito nunca é aplicado ao workspace do agente.
+A fixture versionada está em `examples/fubu_phase40/context100/` (100 cápsulas em `capsules/`, metadados em `manifest.json`; defeito em `defect_inc5.ax`, fora do manifesto). O workspace é materializado pelo mesmo caminho do gate local — publicar os 100 pacotes derivados da fixture, lock, build offline, bootstrap do snapshot — pelo comando independente `scripts/prepare_f40_cold_session.py --output <DIR>` (que publica a fixture, trava o lock, constrói o snapshot, aplica o bootstrap e copia somente workspace, manual e diagnóstico inicial para a pasta). A preparação ocorre em staging exclusivo da invocação no pai de `<DIR>`; o pacote é verificado já movido (origem de preparação apagada) e publicado por rename somente após a verificação. Destino não vazio ou ocupado durante a preparação recusa explicitamente, sem tocar em irmãos preexistentes. O snapshot ativo permanece o saudável: o defeito nunca é aplicado ao workspace do agente.
 
-## Diagnóstico inicial (comando normal, antes de qualquer correção)
+## Diagnóstico inicial (dentro do pacote, antes de qualquer correção)
 
-```
-axiom oracle check examples/fubu_phase40/context100/defect_inc5.ax --json
-```
-
-Saída esperada do diagnóstico: `REFUTED`, cláusula `POST[0] -> (OUT == x + 5)` violada, testemunha `x=7` com `OUT = 11` observado. O mesmo defeito também é recusado pela prévia do workspace (`replace_body` com esse corpo não produz plano nem move o ponteiro).
+`diagnostic/diagnostic.json` (produzido pelo preparador com o comando normal `axiom oracle check` sobre a fonte versionada) está vinculado por digests — sujeito, diagnóstico e recibo — a `diagnostic/defect_inc5.ax`, a mesma fonte entregue na pasta; o `diagnostic_source_sha256` conferido no readback é o SHA-256 desses bytes. A sessão parte desse diagnóstico `REFUTED`; o mesmo defeito também é recusado pela prévia do workspace (`replace_body` com esse corpo não produz plano nem move o ponteiro).
 
 ## Tarefa da sessão fria (resumo operacional)
 
