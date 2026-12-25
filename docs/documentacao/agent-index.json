@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 190,
-    "documentacao": 246,
+    "archive": 191,
+    "documentacao": 247,
     "example": 38,
     "examples": 30,
     "normative": 43,
     "reference": 18,
     "study": 13,
-    "total": 289
+    "total": 290
   },
   "documents": [
     {
@@ -71,8 +71,8 @@
       "title": "llms.txt"
     },
     {
-      "approx_tokens_md": 960,
-      "bytes_md": 3936,
+      "approx_tokens_md": 1050,
+      "bytes_md": 4305,
       "headings": [
         "# Oráculo local do agente — `axiom.local-oracle.v1` (Fase 39)",
         "## Operações",
@@ -85,7 +85,7 @@
       "id": "agentes-local-oracle-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/local-oracle/index.md",
-      "sha256_md": "aa4423e17ddd63af1879a261c93b2e28ff5215edce81125b28723058ed6c147b",
+      "sha256_md": "17fdc98f5a2a20bc6db4e57cf54febe3d85cc66d9b4b76a22613009d96ea8d16",
       "source_repo_path": "docs/local-oracle.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3025,6 +3025,28 @@
       "title": "AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2)"
     },
     {
+      "approx_tokens_md": 2036,
+      "bytes_md": 8309,
+      "headings": [
+        "# F39 — Resumo autocontido ao validador (correções de descoberta/desvio)",
+        "## Ambiente e tempos (fase de correção)",
+        "## URLs consultadas na fase (HTTP via curl upfront)",
+        "## Correções aplicadas (disposição honesta)",
+        "## Rerodada F39-REPARO (describe → check → preview; 3 chamadas, 1 turno de reparo)",
+        "## Arquivos desta publicação",
+        "## Reproduzir"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-validador-resumo-20261225/index.html",
+      "id": "arquivo-auditoria-fase39-ax-phase39-validador-resumo-20261225-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-validador-resumo-20261225/index.md",
+      "sha256_md": "e592f383faa3906629f920e829157fe0db855ba3c0972665ab61e2c68e6d6ede",
+      "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-VALIDADOR_RESUMO_20261225.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "F39 — Resumo autocontido ao validador (correções de descoberta/desvio)"
+    },
+    {
       "approx_tokens_md": 2526,
       "bytes_md": 10433,
       "headings": [
@@ -3284,8 +3306,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9044,
-      "bytes_md": 36990,
+      "approx_tokens_md": 9084,
+      "bytes_md": 37156,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3293,7 +3315,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "97b587feecdf47e4829f253f5074e12075a06a92a3c999bbb3fa118139c6881c",
+      "sha256_md": "39f3505bbeaf55ce112ce900508e7f5c3e8b89ee485a626b861e1f8381f90d6c",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -3358,8 +3380,8 @@
       "title": "Contributing to AXIOM-0 (`0.9.0-alpha`)"
     },
     {
-      "approx_tokens_md": 1172,
-      "bytes_md": 4739,
+      "approx_tokens_md": 1236,
+      "bytes_md": 5005,
       "headings": [
         "# 5-Minute Quickstart",
         "## Exemplos práticos reais",
@@ -3369,7 +3391,7 @@
       "id": "comece-quickstart-index",
       "lang": "pt",
       "md_path": "documentacao/comece/quickstart/index.md",
-      "sha256_md": "a799a6495bb902d5ba618da362ba66aa5d34fe705059ff8c753d6245ef29cd19",
+      "sha256_md": "0603026df3ab474171e858e0d6503446725b92461980178d05a38b4ba61b308a",
       "source_repo_path": "docs/quickstart.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3957,7 +3979,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "be49beea714beb23e454ca268696aace080d456602bffc5a674f77ef5ea90348",
+      "sha256_md": "975058f91ce4d69dc665995060477de9d691b418dc508952e900292b5d77203f",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -5905,8 +5927,8 @@
       "title": "What PROVED means"
     },
     {
-      "approx_tokens_md": 918,
-      "bytes_md": 3676,
+      "approx_tokens_md": 984,
+      "bytes_md": 3944,
       "headings": [
         "# Quickstart",
         "## What to read first",
@@ -5916,7 +5938,7 @@
       "id": "study-quickstart",
       "lang": "en",
       "md_path": "study/quickstart.md",
-      "sha256_md": "efeded5ac48e770e115871cf8ac7989eaf0b20f464951db8fcd898e87b8aed06",
+      "sha256_md": "0e2f037d1859770c28cb010a74cc879a650ca0a479fff6524fd4547c998c9f96",
       "source_repo_path": "docs/study/quickstart.md",
       "surface": "study",
       "tier": "normative",
@@ -6140,7 +6162,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a0)"
     },
-    "counts_explained": "Two partitions of the same total (289): surfaces documentacao+study+examples=289; tiers normative+reference+archive+example=289. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (290): surfaces documentacao+study+examples=290; tiers normative+reference+archive+example=290. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {

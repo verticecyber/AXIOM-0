@@ -372,6 +372,15 @@ def run_preview(payload: Any, *, config: Optional[Dict[str, Any]] = None,
             preview={"changed_fields": changed, "candidate_sha256": cand_sha,
                      "excluded_inputs": excluded})
 
+    # Scope refusals above keep their own diagnostics. An eligible repair
+    # needs both sets of execution evidence before we run the solver.
+    missing_cases = [key for key in ("valid_cases", "regression_cases") if not task[key]]
+    if missing_cases:
+        return refuse("INVALID_REQUEST", _diag(
+            "INVALID_REQUEST:repair_cases_required", "SCHEMA", subject_sha, target,
+            "repair acceptance requires both reference and regression cases",
+            hint="missing or empty: " + ", ".join(missing_cases)))
+
     # 2. Derive exactly one replace_body op and compare ASTs.
     from .edit_algebra import _find_node, _parse_body_lines
     from .ir import emit_l1

@@ -18,27 +18,56 @@ from axiomc.local_oracle import run_check
 from axiomc.oracle_contracts import SCHEMA, sha256_text
 
 
+# This command replays the fixed Phase 39 corpus. The coverage contract
+# must be independent of the manifest being checked.
+REQUIRED_CASE_IDS = frozenset({
+    "reserve_positive",
+    "reconcile_positive",
+    "soma_01_positive",
+    "false_post_reserve",
+    "vacuous_pre_soma",
+    "reserve_inconclusive_rlimit",
+})
+
+
 def replay(corpus_dir: pathlib.Path) -> dict:
-    manifest_path = corpus_dir / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("schema") != SCHEMA or not isinstance(manifest.get("cases"), list):
+    def invalid(reason: str) -> dict:
         return {"schema": SCHEMA, "corpus": str(corpus_dir), "ok": False,
-                "cases": [], "error": "invalid manifest schema"}
+                "cases": [], "error": reason}
+
+    try:
+        manifest = json.loads((corpus_dir / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return invalid("unable to read corpus manifest")
+    if not isinstance(manifest, dict) or manifest.get("schema") != SCHEMA:
+        return invalid("invalid manifest schema")
+    cases = manifest.get("cases")
+    if not isinstance(cases, list) or any(
+        not isinstance(case, dict)
+        or not isinstance(case.get("id"), str)
+        or not isinstance(case.get("source"), str)
+        or not isinstance(case.get("expected"), dict)
+        for case in cases
+    ):
+        return invalid("invalid corpus case shape")
+    ids = [case["id"] for case in cases]
+    if len(ids) != len(REQUIRED_CASE_IDS) or set(ids) != REQUIRED_CASE_IDS:
+        return invalid("corpus must contain each of the six required F39 cases exactly once")
+
     results = []
     all_ok = True
-    for case in manifest["cases"]:
-        cid = case.get("id", "?")
+    for case in cases:
+        cid = case["id"]
         problems = []
-        rel = case.get("source", "")
-        src_path = (corpus_dir / rel).resolve()
         try:
+            src_path = (corpus_dir / case["source"]).resolve()
             src_path.relative_to(corpus_dir.resolve())
             src = src_path.read_text(encoding="utf-8")
         except Exception as exc:
             results.append({"id": cid, "ok": False, "detail": f"source unreadable: {exc}"})
             all_ok = False
             continue
-        expected = case.get("expected") or {}
+        expected = case["expected"]
         if sha256_text(src) != expected.get("subject_sha256"):
             problems.append("subject_sha256 mismatch (tampered source or manifest)")
             results.append({"id": cid, "ok": False, "detail": "; ".join(problems)})
@@ -75,6 +104,8 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
+        if "error" in report:
+            print(report["error"], file=sys.stderr)
         for case in report["cases"]:
             print(f"{case['id']}: {'OK' if case['ok'] else 'FAIL'} {case['detail']}")
         print("REPLAY", "OK" if report["ok"] else "FAILED")
