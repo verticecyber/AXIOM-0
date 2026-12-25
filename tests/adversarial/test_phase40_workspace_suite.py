@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -120,10 +121,11 @@ class _Project:
         result, rc = ws.op_publish(self.wsroot, str(pkg_dir), self.registry, self.policy)
         return result, rc
 
-    def publish_canonical(self):
+    def publish_canonical(self, base_manifest=None):
         self.results = {}
         for name in ("base", "tarifa", "venda", "lote"):
-            result, rc = self.publish(EXAMPLES / name / "package.json")
+            manifest_path = base_manifest if name == "base" and base_manifest else EXAMPLES / name / "package.json"
+            result, rc = self.publish(manifest_path)
             self.results[name] = (result, rc)
             assert rc == 0 and result["status"] == "PUBLISHED", result
         manifest = {"schema": ws.SCHEMA_WORKSPACE,
@@ -1721,26 +1723,209 @@ class TestPhase40Workspace(unittest.TestCase):
         token2 = result["result"]["token"]
         root = ws._Root(proj.wsroot)
         cur_before = root.current_path.read_bytes()
-        orig_fsync = ws._fsync_dir
+        sync = ws._fsync_dir
+        history_record = root.history / f"3-{proj.snapshot}.json"
 
-        def _flaky(path):
-            if str(path) == str(root.history):
-                raise OSError("injected history dir sync failure")
-            return orig_fsync(path)
+        def fail_history(path):
+            if path == root.history:
+                raise ws.WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                                        "injected history directory sync failure")
+            sync(path)
 
-        ws._fsync_dir = _flaky
-        try:
+        with mock.patch.object(ws, "_fsync_dir", fail_history):
+            for attempt in (1, 2):
+                with self.subTest(attempt=attempt):
+                    result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
+                    self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"), result)
+                    self.assertEqual(result["diagnostic"]["code"], "PERSISTENCE_FAILED")
+                    self.assertEqual(root.current_path.read_bytes(), cur_before)
+                    self.assertTrue(history_record.is_file())
+
+        events = []
+
+        def record_sync(path):
+            sync(path)
+            events.append(path)
+
+        with (mock.patch.object(ws, "_fsync_dir", record_sync),
+              mock.patch.object(ws, "_before_pointer_hook", lambda: events.append("rename"))):
             result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
-        finally:
-            ws._fsync_dir = orig_fsync
-        self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"), result)
-        self.assertEqual(result["diagnostic"]["code"], "PERSISTENCE_FAILED")
-        self.assertEqual(root.current_path.read_bytes(), cur_before)
-        # Retry with I/O restored completes the same transition (G3).
-        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
         self.assertEqual((rc, result["status"]), (0, "ROLLED_BACK"), result)
         self.assertEqual(result["result"]["generation"], 3)
-        self.assertTrue((root.history / f"3-{proj.snapshot}.json").is_file())
+        self.assertLess(events.index(root.history), events.index("rename"))
+        self.assertLess(events.index("rename"), events.index(root.root))
+
+    def test_candidate_artifact_retry_checks_persisted_components(self):
+        proj = self._copy()
+        proj.bootstrap()
+        callers = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _ = self._edit_proposal(proj, proj.token, callers, tag="artifact-retry")
+        plan = str(proj.base / "artifact-retry-plan.json")
+        preview, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, preview)
+        root = ws._Root(proj.wsroot)
+        pointer = root.current_path.read_bytes()
+        active = root.snapshots / proj.snapshot / "snapshot.json"
+        active_lock = root.locks / f"{proj.lock_sha}.json"
+        before = (pointer, active.read_bytes(), active_lock.read_bytes())
+        candidate_lock = ws._load_lock_from_cache(root, preview["result"]["candidate_lock_sha256"])
+        binding = next(p for p in candidate_lock["packages"] if p["name"] == "base")
+        artifact = root.artifacts / binding["artifact_sha256"]
+        candidate = preview["result"]["candidate_snapshot_sha256"]
+
+        def apply():
+            return ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+
+        with mock.patch.object(ws, "_before_pointer_hook", side_effect=OSError("injected rename interruption")) as hook:
+            result, rc = apply()
+        self.assertEqual((rc, result["diagnostic"]["code"]), (4, "PERSISTENCE_FAILED"), result)
+        hook.assert_called_once()
+        metadata = (artifact / "meta.json").read_bytes()
+        for relative, replacement, expected_code in (
+            ("sources/inc5.ax", None, "CANDIDATE_ARTIFACT_INCOMPLETE"),
+            ("artifact.bin", None, "CANDIDATE_ARTIFACT_INCOMPLETE"),
+            ("sources/inc5.ax", b"divergent source", "CANDIDATE_ARTIFACT_DIVERGED"),
+        ):
+            with self.subTest(component=relative, code=expected_code):
+                component = artifact / relative
+                original = component.read_bytes()
+                if replacement is None:
+                    component.unlink()
+                else:
+                    component.write_bytes(replacement)
+                try:
+                    result, rc = apply()
+                    self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+                    self.assertEqual(result["diagnostic"]["code"], expected_code)
+                    self.assertEqual(component.read_bytes() if component.exists() else None, replacement)
+                    self.assertEqual((artifact / "meta.json").read_bytes(), metadata)
+                    self.assertEqual((root.current_path.read_bytes(), active.read_bytes(),
+                                      active_lock.read_bytes()), before)
+                    graph, graph_rc = ws.op_graph(proj.wsroot, proj.snapshot)
+                    self.assertEqual((graph_rc, graph["status"]), (0, "GRAPH_READY"), graph)
+                finally:
+                    component.write_bytes(original)
+
+        result, rc = apply()
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"), result)
+        self.assertEqual(result["result"]["snapshot_sha256"], candidate)
+        for command, args, expected in (
+            ("graph", [], "GRAPH_READY"),
+            ("context", ["--target", "base@1.0.0:inc5", "--budget-tokens", "12000"], "CONTEXT_READY"),
+        ):
+            observed = subprocess.run(
+                [sys.executable, "-m", "axiomc.cli", "pkg", "workspace", "--root", proj.wsroot,
+                 command, "--snapshot", candidate, *args, "--json"],
+                cwd=ROOT, capture_output=True, text=True, timeout=120,
+            )
+            self.assertEqual(observed.returncode, 0, observed.stdout + observed.stderr)
+            self.assertEqual(json.loads(observed.stdout)["status"], expected)
+
+    def test_candidate_artifact_fsyncs_nested_sources_on_install_and_retry(self):
+        folder = Path(self._tmp.name) / "nested-artifact"
+        nested_package = _variant_pkg("base", folder / "base")
+        manifest_path = nested_package / "package.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        source_path = "lib/core/inc5.ax"
+        nested_path = nested_package / source_path
+        nested_path.parent.mkdir(parents=True)
+        (nested_package / manifest["sources"][0]).rename(nested_path)
+        manifest["sources"] = [source_path]
+        _write_json(manifest_path, manifest)
+        proj = _Project(folder / "project")
+        proj.publish_canonical(base_manifest=manifest_path)
+        proj.bootstrap()
+        callers = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _ = self._edit_proposal(proj, proj.token, callers, tag="nested")
+        plan = str(proj.base / "nested-plan.json")
+        preview, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, preview)
+        root = ws._Root(proj.wsroot)
+        lock = ws._load_lock_from_cache(root, preview["result"]["candidate_lock_sha256"])
+        binding = next(p for p in lock["packages"] if p["name"] == "base")
+        artifact = root.artifacts / binding["artifact_sha256"]
+        pointer = root.current_path.read_bytes()
+        sync = ws._fsync_dir
+        expected = ["sources/lib/core", "sources/lib", "sources", ".", "rename"]
+
+        def apply():
+            return ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+
+        def relative_directory(path):
+            parts = path.relative_to(root.root).parts
+            if len(parts) >= 2 and parts[0] == "artifacts":
+                if parts[1].startswith(".staging-") or parts[1] == artifact.name:
+                    return Path(*parts[2:]).as_posix()
+            return None
+
+        def fail_nested_sync(path):
+            if relative_directory(path) == "sources/lib/core":
+                raise ws.WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                                        "injected nested directory sync failure")
+            sync(path)
+
+        with mock.patch.object(ws, "_fsync_dir", fail_nested_sync):
+            failure, rc = apply()
+        self.assertEqual((rc, failure["diagnostic"]["code"]), (4, "PERSISTENCE_FAILED"), failure)
+        self.assertFalse(artifact.exists())
+        self.assertEqual(list(root.artifacts.glob(".staging-*")), [])
+        self.assertEqual(root.current_path.read_bytes(), pointer)
+
+        events = []
+
+        def trace_sync(path):
+            sync(path)
+            relative = relative_directory(path)
+            if relative is not None:
+                events.append(relative)
+
+        def interrupt_after_sync():
+            events.append("rename")
+            raise OSError("injected pointer rename interruption")
+
+        with (mock.patch.object(ws, "_fsync_dir", trace_sync),
+              mock.patch.object(ws, "_before_pointer_hook", interrupt_after_sync)):
+            failure, rc = apply()
+        self.assertEqual((rc, failure["diagnostic"]["code"]), (4, "PERSISTENCE_FAILED"), failure)
+        self.assertEqual(events, expected)
+        self.assertTrue((artifact / "sources" / source_path).is_file())
+        self.assertEqual(root.current_path.read_bytes(), pointer)
+
+        events.clear()
+        with (mock.patch.object(ws, "_fsync_dir", trace_sync),
+              mock.patch.object(ws, "_before_pointer_hook", lambda: events.append("rename"))):
+            result, rc = apply()
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"), result)
+        self.assertEqual(events, expected)
+
+    def test_lock_retry_syncs_an_already_installed_entry(self):
+        proj = self._copy()
+        proj.bootstrap()
+        callers = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _ = self._edit_proposal(proj, proj.token, callers, tag="lock-sync")
+        plan = str(proj.base / "lock-sync-plan.json")
+        root = ws._Root(proj.wsroot)
+        pointer = root.current_path.read_bytes()
+        sync = ws._fsync_dir
+        def fail_lock_sync(path):
+            if path == root.locks:
+                raise ws.WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                                        "injected lock directory sync failure")
+            sync(path)
+
+        with mock.patch.object(ws, "_fsync_dir", fail_lock_sync):
+            failure, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual((rc, failure["diagnostic"]["code"]), (4, "PERSISTENCE_FAILED"), failure)
+        self.assertFalse(Path(plan).exists())
+        lock_sha = json.loads(pp.read_bytes())["candidate_lock_sha256"]
+        lock = root.locks / f"{lock_sha}.json"
+        lock_before = lock.read_bytes()
+        with mock.patch.object(ws, "_fsync_dir", wraps=sync) as traced:
+            preview, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual((rc, preview["status"]), (0, "PREVIEW_ACCEPTED"), preview)
+        traced.assert_any_call(root.locks)
+        self.assertEqual(lock.read_bytes(), lock_before)
+        self.assertEqual(root.current_path.read_bytes(), pointer)
 
     def test_cold_prep_refusals_preserve_destination(self):
         import importlib.util as _ilu

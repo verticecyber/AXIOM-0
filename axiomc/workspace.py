@@ -1160,6 +1160,10 @@ def _store_immutable_bytes(path: Path, data: bytes, code: str = "IDENTITY_MISMAT
         if path.read_bytes() != data:
             raise WorkspaceError("IDENTITY_MISMATCH", code,
                                  f"immutable address already exists with different bytes: {path}")
+        # Existing identical bytes do not prove an earlier attempt
+        # completed its directory sync; confirm durability explicitly
+        # before the transaction references this entry.
+        _fsync_dir(path.parent)
         return
     _install_bytes_staged(path, data)
     if not path.is_file() or path.read_bytes() != data:
@@ -1630,6 +1634,7 @@ def _store_snapshot(root: _Root, snapshot: dict) -> str:
     if path.is_file():
         if path.read_bytes() != data:
             raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BYTES_DIVERGED", _diverged_cause(path, snapshot))
+        _fsync_dir(root.snapshots)
         return sha
     root.ensure()
     staging = root.snapshots / (".staging-" + sha + "-" + str(os.getpid())
@@ -1641,6 +1646,7 @@ def _store_snapshot(root: _Root, snapshot: dict) -> str:
         if path.is_file():
             if path.read_bytes() != data:
                 raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BYTES_DIVERGED", _diverged_cause(path, snapshot))
+            _fsync_dir(root.snapshots)
             return sha
         try:
             os.rename(staging, dest)
@@ -1648,6 +1654,7 @@ def _store_snapshot(root: _Root, snapshot: dict) -> str:
             if path.is_file():
                 if path.read_bytes() != data:
                     raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_BYTES_DIVERGED", _diverged_cause(path, snapshot))
+                _fsync_dir(root.snapshots)
                 return sha
             raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
                                  f"snapshot staging rename failed: {exc}")
@@ -2693,7 +2700,10 @@ def _prepare_generation_record(root: _Root, new_current: dict, operation: str) -
     written to an exclusive staging file in the same directory,
     synced, linked into place without replacing any concurrent
     winner's bytes, verified by readback, and only then is the
-    directory synced — all before the pointer rename.
+    directory synced — all before the pointer rename. On retry, an
+    identical visible record does not prove the earlier attempt synced
+    the history directory, so the existing-entry path re-confirms
+    readback and syncs the directory again before returning.
     """
     rec = {"schema": "axiom.workspace.history-entry.v1",
            "generation": new_current["generation"],
@@ -2706,6 +2716,7 @@ def _prepare_generation_record(root: _Root, new_current: dict, operation: str) -
         if existing is None or existing["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
             raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_DIVERGED",
                                  "generation record already exists with different identity")
+        _fsync_dir(root.history)
         return rec
     staging = root.history / (".staging-" + str(rec["generation"]) + "-"
                               + rec["snapshot_sha256"][:12] + "-"
@@ -2719,6 +2730,7 @@ def _prepare_generation_record(root: _Root, new_current: dict, operation: str) -
             if existing is None or existing["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
                 raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_DIVERGED",
                                      "generation record address raced with different identity")
+            _fsync_dir(root.history)
             return rec
         _fsync_dir(root.history)
     except WorkspaceError:
@@ -2812,6 +2824,57 @@ def _publish_pointer(root: _Root, new_current: dict, operation: str, previous_cu
     return None
 
 
+def _candidate_artifact_files(cand_art, binding) -> dict:
+    pkg = cand_art["pkg"]
+    files = {"manifest.json": pkg["manifest_canonical"],
+             "artifact.bin": cand_art["source_text"].encode("utf-8"),
+             "meta.json": canonical_bytes(binding)}
+    for s in pkg["sources"]:
+        body = cand_art["source_text"] if s["path"] == cand_art["source_path"] else s["text"]
+        files["sources/" + s["path"]] = body.encode("utf-8")
+    return files
+
+
+def _verify_candidate_artifact(root: _Root, binding: dict, expected: dict):
+    """Validate a candidate artifact address by its persisted bytes.
+
+    Every expected component must be present with exactly the bytes the
+    candidate derivation produced (a matching meta.json alone is only a
+    necessary condition), and the whole object must pass the normal
+    cache read path (_pkg_from_cache + _verify_cached_artifact).
+    """
+    adir = root.artifacts / binding["artifact_sha256"]
+    if not adir.is_dir():
+        raise WorkspaceError("IDENTITY_MISMATCH", "CANDIDATE_ARTIFACT_INCOMPLETE",
+                             f"candidate artifact address absent: {adir}")
+    for rel in sorted(expected):
+        path = adir / rel
+        if not path.is_file():
+            raise WorkspaceError("IDENTITY_MISMATCH", "CANDIDATE_ARTIFACT_INCOMPLETE",
+                                 "candidate artifact component missing: " + rel)
+        if path.read_bytes() != expected[rel]:
+            raise WorkspaceError("IDENTITY_MISMATCH", "CANDIDATE_ARTIFACT_DIVERGED",
+                                 "candidate artifact component diverged: " + rel)
+    try:
+        pkg = _pkg_from_cache(root, binding)
+        _verify_cached_artifact(root, binding, pkg)
+    except WorkspaceError as exc:
+        if exc.status == "IDENTITY_MISMATCH":
+            raise WorkspaceError("IDENTITY_MISMATCH", "CANDIDATE_ARTIFACT_DIVERGED",
+                                 "candidate artifact fails cached verification: " + str(exc.cause))
+        raise WorkspaceError("IDENTITY_MISMATCH", "CANDIDATE_ARTIFACT_INCOMPLETE",
+                             "candidate artifact unreadable via cache path: " + str(exc.cause))
+    return pkg
+
+
+def _sync_candidate_artifact_dirs(artifact_dir: Path, files: dict):
+    # File fsync does not persist the directory entries that reach that file.
+    # Sync the parents of all admitted components from the leaves up.
+    parents = {parent for rel in files for parent in Path(rel).parents}
+    for parent in sorted(parents, key=lambda path: (-len(path.parts), path)):
+        _fsync_dir(artifact_dir / parent)
+
+
 def _store_candidate_artifact(root: _Root, cand_art) -> dict:
     pkg = cand_art["pkg"]
     sha = cand_art["artifact_sha256"]
@@ -2824,21 +2887,39 @@ def _store_candidate_artifact(root: _Root, cand_art) -> dict:
                                                    else s["text"]).encode("utf-8"))}
                            for s in pkg["sources"]],
                "exports": pkg["manifest"]["exports"], "imports": pkg["manifest"]["imports"]}
-    if (adir / "meta.json").is_file():
-        prev = strict_loads((adir / "meta.json").read_bytes())
-        if prev != binding:
-            raise WorkspaceError("IDENTITY_MISMATCH", "IDENTITY_MISMATCH",
-                                 "candidate artifact address reused with different binding")
+    expected = _candidate_artifact_files(cand_art, binding)
+    if adir.exists():
+        _verify_candidate_artifact(root, binding, expected)
+        _sync_candidate_artifact_dirs(adir, expected)
+        _fsync_dir(root.artifacts)
         return binding
-    _write_bytes_sync(adir / "manifest.json", pkg["manifest_canonical"])
-    _write_bytes_sync(adir / "artifact.bin", cand_art["source_text"].encode("utf-8"))
-    for s in pkg["sources"]:
-        body = cand_art["source_text"] if s["path"] == cand_art["source_path"] else s["text"]
-        _write_bytes_sync(adir / "sources" / s["path"], body.encode("utf-8"))
-    _write_bytes_sync(adir / "meta.json", canonical_bytes(binding))
-    _fsync_dir(adir)
-    _fsync_dir(root.artifacts)
-    return binding
+    root.ensure()
+    staging = root.artifacts / (".staging-" + sha + "-" + str(os.getpid())
+                                + "-" + os.urandom(8).hex())
+    staging.mkdir(parents=True)
+    try:
+        for rel in sorted(expected):
+            _write_bytes_sync(staging / rel, expected[rel])
+        _sync_candidate_artifact_dirs(staging, expected)
+        for rel in sorted(expected):
+            if (staging / rel).read_bytes() != expected[rel]:
+                raise WorkspaceError("IDENTITY_MISMATCH", "CANDIDATE_ARTIFACT_DIVERGED",
+                                     "candidate artifact staging readback diverged: " + rel)
+        try:
+            os.rename(staging, adir)
+        except OSError:
+            if adir.is_dir():
+                _verify_candidate_artifact(root, binding, expected)
+                _sync_candidate_artifact_dirs(adir, expected)
+                _fsync_dir(root.artifacts)
+                return binding
+            raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                                 "candidate artifact staging rename failed")
+        _fsync_dir(root.artifacts)
+        return binding
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def op_apply(root_dir: str, plan_path: str, authorization_path: str,
@@ -2902,6 +2983,16 @@ def op_apply(root_dir: str, plan_path: str, authorization_path: str,
             _store_candidate_artifact(root, cand_art)
         cand_snap = derived["candidate_snapshot"]
         _store_snapshot(root, cand_snap)
+        # Validate the snapshot by its persisted bytes through the same
+        # loader graph/context use, against the policy and the receipts
+        # the rederived plan expects, before preparing the generation.
+        persisted_snap = _load_snapshot(root, cand_snap["snapshot_sha256"])
+        if persisted_snap["policy_sha256"] != policy_sha:
+            raise WorkspaceError("POLICY_MISMATCH", "POLICY_MISMATCH",
+                                 "persisted candidate snapshot policy mismatch")
+        if canonical_bytes(persisted_snap) != canonical_bytes(cand_snap):
+            raise WorkspaceError("IDENTITY_MISMATCH", "SNAPSHOT_PERSIST_INVALID",
+                                 "persisted candidate snapshot does not match the admitted candidate")
         new_current = {"schema": SCHEMA_CURRENT,
                        "generation": (current["generation"] + 1) if current else 1,
                        "snapshot_sha256": cand_snap["snapshot_sha256"],
