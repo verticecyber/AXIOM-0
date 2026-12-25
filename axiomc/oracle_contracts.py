@@ -96,13 +96,14 @@ def build_descriptor() -> Dict[str, Any]:
             "target": "node name incl. leading #",
             "base_sha256": "sha256 hex of the original source text",
             "scope": "implementation_only | contract_change",
-            "valid_cases": [{"input": "list[int]", "expected": "int", "note": "optional, closed keys"}],
-            "regression_cases": [{"input": "list[int]", "expected": "int", "note": "optional, closed keys"}],
+            "valid_cases": [{"input": "list[int]", "expected": "int", "note": "optional string"}],
+            "regression_cases": [{"input": "list[int]", "expected": "int", "note": "optional string"}],
         },
-        "proposal_schema": {"target": "node name incl. leading #", "source": "complete candidate source text"},
+        "proposal_schema": {"target": "must match task.target", "source": "complete candidate source text"},
         "statuses": list(FLOW_STATUSES),
         "repair": {
             "allowed_op": "replace_body (BODY/RET of the target node only)",
+            "acceptance": "formal proof and non-empty valid_cases and regression_cases, all passing",
             "frozen": ["PRE", "POST", "TEST", "IN", "OUT", "CAPS", "BUDGET", "imports", "other nodes"],
         },
     }
@@ -131,12 +132,17 @@ def _validate_cases(obj: Any) -> List[Dict[str, Any]]:
         raise OracleRequestError("INVALID_REQUEST:cases_not_list")
     out = []
     for case in obj:
-        c = _closed_keys(case, {"input", "expected"}, {"input", "expected"})
+        c = _closed_keys(case, {"input", "expected", "note"}, {"input", "expected"})
         if (not isinstance(c["input"], list)
                 or any(type(v) is not int for v in c["input"])
                 or type(c["expected"]) is not int):
             raise OracleRequestError("INVALID_REQUEST:case_shape")
-        out.append({"input": list(c["input"]), "expected": c["expected"]})
+        validated = {"input": list(c["input"]), "expected": c["expected"]}
+        if "note" in c:
+            if not isinstance(c["note"], str):
+                raise OracleRequestError("INVALID_REQUEST:case_note_not_text")
+            validated["note"] = c["note"]
+        out.append(validated)
     return out
 
 
@@ -162,6 +168,8 @@ def validate_preview_request(payload: Any) -> Dict[str, Any]:
     proposal = _closed_keys(req["proposal"], {"target", "source"}, {"target", "source"})
     if not isinstance(proposal["target"], str) or not proposal["target"].startswith("#"):
         raise OracleRequestError("INVALID_REQUEST:proposal_target")
+    if proposal["target"] != task["target"]:
+        raise OracleRequestError("INVALID_REQUEST:proposal_target_mismatch")
     if not isinstance(proposal["source"], str):
         raise OracleRequestError("INVALID_REQUEST:proposal_source_not_text")
     return {"schema": SCHEMA, "operation": "preview", "source": req["source"],

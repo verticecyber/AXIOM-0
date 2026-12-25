@@ -28,16 +28,16 @@ Uma POST falsa retorna `status: REFUTED` com `diagnostic` estruturado: código e
 
 ## Prévia de reparo (F39-REPARO)
 
-A prévia recebe o original, uma tarefa do operador (`target`, `base_sha256`, `scope`, casos de referência/regressão) e uma proposta completa. Ordem executada:
+A prévia recebe o original, uma tarefa do operador (`target`, `base_sha256`, `scope`, casos de referência/regressão) e uma proposta completa. O alvo declarado na proposta deve coincidir com o da tarefa. Cada caso admite um campo textual opcional `note`, apenas para documentação. Ordem executada:
 
 1. `base_sha256` divergente → `REVISION_MISMATCH` (nada é aplicado).
 2. Mudança fora de BODY/RET do alvo em escopo `implementation_only` → `SCOPE_VIOLATION`, **mesmo se o candidato passar isolado no verificador** (o controle B estreita a PRE excluindo `x=7` e é barrado aqui, com a entrada excluída reportada a partir do fixture da tarefa).
 3. Mudança de fronteira sob `contract_change` → `UPGRADE_REQUIRED` (upgrade é assunto da F40; nada é aprovado nem publicado).
-4. Aceito somente se derivável como **uma** operação `replace_body` (conferida por comparação de AST), com verificação formal do candidato e todos os casos verdes → `PREVIEW_ACCEPTED`. Patch aceito só é *proposto*: o payload traz o texto candidato e seu hash para revisão humana; os arquivos de entrada ficam byte-idênticos.
+4. Aceito somente se derivável como **uma** operação `replace_body` (conferida por comparação de AST), com verificação formal do candidato e execução bem-sucedida de pelo menos um caso de referência e um de regressão → `PREVIEW_ACCEPTED`. Lista ausente ou vazia impede o aceite. Patch aceito só é *proposto*: o payload traz o texto candidato e seu hash para revisão humana; os arquivos de entrada ficam byte-idênticos.
 
 ## Limites e garantia
 
 - Perfil piloto: uma cápsula pura `@core`, só `Int64`, `CAPS: []`, tier formal; imports, tipos, efeitos, inferência e múltiplos nós retornam `UNSUPPORTED`.
 - Worker descartável por pedido (subprocesso JSON, sem shell): fonte ≤ 64 KiB, envelope ≤ 128 KiB, resultado ≤ 512 KiB, parede 10 s, CPU 6 s, AS 1 GiB; entrada acima do teto é recusada antes do spawn. Isso é supervisão local, não isolamento contra código hostil no mesmo UID.
 - Solver F39: Z3 `4.13.4.0` do lock, `random_seed=0`, `rlimit=1000000`, `timeout=3000` ms por consulta (decisão medida registrada no relatório da fase: 200000 abria `UNKNOWN` na reserva). `UNKNOWN`/limite nunca vira `PROVED` (`INCONCLUSIVE` honesto).
-- O corpus reproduzível fica em `tests/fixtures/f38_f39/f39/` e roda com `python -B scripts/f39_replay.py --corpus tests/fixtures/f38_f39/f39 --json`.
+- O corpus reproduzível fica em `tests/fixtures/f38_f39/f39/` e roda com `python -B scripts/f39_replay.py --corpus tests/fixtures/f38_f39/f39 --json`. O replay exige os seis IDs canônicos, cada um exatamente uma vez, antes de comparar os sujeitos, as obrigações e os resultados.

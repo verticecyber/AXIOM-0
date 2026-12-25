@@ -192,6 +192,24 @@ class TestPhase39LocalOracle(unittest.TestCase):
             bad = tampered(mutate)
             self.assertFalse(bad["ok"], mutate.__name__)
 
+    def test_replay_requires_all_canonical_case_ids_once(self):
+        manifest = json.loads((FIX / "manifest.json").read_text(encoding="utf-8"))
+        cases = manifest["cases"]
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "manifest.json"
+            for subset in ([], cases[:-1], cases[:-1] + [cases[0]]):
+                with self.subTest(count=len(subset)):
+                    path.write_text(json.dumps({**manifest, "cases": subset}), encoding="utf-8")
+                    cli = subprocess.run(
+                        [sys.executable, "-B", str(ROOT / "scripts/f39_replay.py"),
+                         "--corpus", td, "--json"], capture_output=True, text=True,
+                        check=False, timeout=30)
+                    self.assertEqual(cli.returncode, 1, cli.stderr)
+                    report = json.loads(cli.stdout)
+                    self.assertFalse(report["ok"])
+                    self.assertEqual(report["cases"], [])
+                    self.assertIn("six required F39 cases", report["error"])
+
     def test_unknown_never_becomes_proved(self):
         res = self._check(self.reserve_src,
                           config={"rlimit": 200000, "timeout_ms": 3000, "random_seed": 0})
@@ -234,7 +252,11 @@ class TestPhase39LocalOracle(unittest.TestCase):
         a = self._preview("patch_a.json")
         self.assertEqual(a["status"], "PREVIEW_ACCEPTED")
         self.assertEqual(a["preview"]["changed_fields"], ["target.BODY"])
-        self.assertTrue(all(c["ok"] for c in a["preview"]["case_results"]))
+        cases = a["preview"]["case_results"]
+        self.assertEqual(len(cases), 5)
+        self.assertTrue(all(c["ok"] for c in cases))
+        self.assertEqual([(c["input"], c["value"]) for c in cases
+                          if c["origin"] == "regression_cases"], [([7], 12)])
         self.assertEqual(a["verification_status"], "PROVED")
 
         b = self._preview("patch_b.json")
@@ -267,6 +289,61 @@ class TestPhase39LocalOracle(unittest.TestCase):
                         "source": pa["source"].replace("CAPS: []", "CAPS: [#audit]")}
         res2 = self._preview(None, proposal_obj=caps_touched)
         self.assertIn(res2["status"], ("SCOPE_VIOLATION", "UNSUPPORTED"))
+
+    def test_repair_acceptance_needs_matching_target_and_both_case_sets(self):
+        from axiomc.mcp_server import AxiomMCPServer
+        source_path = REPARO / "original.ax"
+        source = source_path.read_text(encoding="utf-8")
+        task = json.loads((REPARO / "task.json").read_text(encoding="utf-8"))
+        proposal = json.loads((REPARO / "patch_a.json").read_text(encoding="utf-8"))
+        server = AxiomMCPServer()
+
+        def preview(task_obj, proposal_obj, tmp):
+            task_path = tmp / "task.json"
+            proposal_path = tmp / "proposal.json"
+            task_path.write_text(json.dumps(task_obj), encoding="utf-8")
+            proposal_path.write_text(json.dumps(proposal_obj), encoding="utf-8")
+            cli = subprocess.run(
+                [sys.executable, "-m", "axiomc.cli", "oracle", "preview", str(source_path),
+                 "--task", str(task_path), "--proposal", str(proposal_path), "--json"],
+                cwd=ROOT, capture_output=True, text=True, check=False, timeout=120)
+            mcp = server.handle_request({
+                "jsonrpc": "2.0", "id": 39, "method": "tools/call",
+                "params": {"name": "axiom_oracle_preview_v1",
+                           "arguments": {"schema": SCHEMA, "operation": "preview", "source": source,
+                                         "task": task_obj, "proposal": proposal_obj}}})
+            return cli.returncode, json.loads(cli.stdout), mcp["result"]["structuredContent"]
+
+        missing = {k: v for k, v in task.items() if k not in ("valid_cases", "regression_cases")}
+        cases = [
+            ("target", task, {**proposal, "target": "#wrong_target"}, "proposal_target_mismatch"),
+            ("missing", missing, proposal, "repair_cases_required"),
+            ("reference", {**task, "valid_cases": []}, proposal, "repair_cases_required"),
+            ("regression", {**task, "regression_cases": []}, proposal, "repair_cases_required"),
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            for name, task_obj, proposal_obj, diagnostic in cases:
+                with self.subTest(name=name):
+                    rc, cli, mcp = preview(task_obj, proposal_obj, tmp)
+                    self.assertEqual(rc, 2)
+                    self.assertEqual(cli, mcp)
+                    self.assertEqual(cli["status"], "INVALID_REQUEST")
+                    self.assertEqual(cli["diagnostic"]["code"], "INVALID_REQUEST:" + diagnostic)
+                    self.assertIsNone(cli["receipt"])
+            for note in ("reference provenance", 39):
+                with self.subTest(note=note):
+                    annotated = {**task, "valid_cases": [
+                        {**task["valid_cases"][0], "note": note}, *task["valid_cases"][1:]]}
+                    rc, cli, mcp = preview(annotated, proposal, tmp)
+                    self.assertEqual(cli, mcp)
+                    if isinstance(note, str):
+                        self.assertEqual(rc, 0)
+                        self.assertEqual(cli["status"], "PREVIEW_ACCEPTED")
+                        self.assertEqual(len(cli["preview"]["case_results"]), 5)
+                    else:
+                        self.assertEqual(rc, 2)
+                        self.assertEqual(cli["diagnostic"]["code"], "INVALID_REQUEST:case_note_not_text")
 
     def test_reparo_via_mcp_preview_tool(self):
         from axiomc.mcp_server import AxiomMCPServer
