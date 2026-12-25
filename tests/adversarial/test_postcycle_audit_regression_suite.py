@@ -259,7 +259,7 @@ class TestPostCycleAudit(unittest.TestCase):
             _text = read(_surf)
             self.assertNotIn("Phase 36 READY_FOR_REAUDIT", _text, _surf)
             if _surf != "AGENTS.md":
-                self.assertIn("Phase 40 PLANNED", _text, _surf)
+                self.assertIn("Phase 40 IN_PROGRESS", _text, _surf)
         # No F36-as-READY leak (the generic protocol term in prose is
         # legitimate documentation of the lifecycle, not a status).
         self.assertNotIn("36 · AX-SITE-TRUTH-AND-AI-FIRST</td><td>Single truth on the live site, AI-only surface, post-F35 hardening</td><td>READY_FOR_REAUDIT</td>", status)

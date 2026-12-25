@@ -1,0 +1,175 @@
+# Workspace multipacote — `axiom pkg workspace` (Fase 40)
+
+Superfície de projeto local e offline sobre o registry Merkle existente:
+publicação verificada de pacotes, resolução por versão exata com lock
+transitivo, composição provada de chamadas, prévia transacional de
+edição/upgrade e snapshot imutável com ponteiro atômico único.
+
+Uso: `axiom pkg workspace --root DIR <operação> [args]`. Caminhos locais
+jamais iniciam cliente HTTP nem fallback remoto; publicação e leitura
+usam apenas registry/cache locais. Um único escritor por vez e o mesmo
+filesystem Linux são premissas da transação.
+
+## Perfil piloto
+
+Uma cápsula pura por pacote: header `@core`, exatamente um `@node`,
+entradas/saída `Int64`, `CAPS: []`, orçamento explícito, sem
+imports/tipos/externs/caps/holes/infers no módulo, sem ops de
+efeito/infer/async/persistência. `CALL` só para o próprio nó ou para
+alias declarado em `imports`. Declaração fora do perfil é recusada
+(`UNSUPPORTED`, ou `EFFECTS_WIDENED` para caps/ops de efeito); não há
+suporte experimental para fazê-la passar.
+
+O vínculo é feito no linker/AST sobre o `CALL` atual: cada nó é
+renomeado para escopo estável `#<pacote>__<versão>__<nó>` e cada alias
+do manifesto é reescrito para o nome escopado do export resolvido.
+Não há busca implícita de símbolo no registry nem_symbol por nome textual:
+a identidade lógica é `pacote@versão:export` e prova/cache sempre
+carregam também artefato e fronteira.
+
+## Schemas fechados
+
+JSON estrito (chaves duplicadas recusadas). Objetos que entram em hash
+são serializados canonicamente: chaves ordenadas, separadores
+compactos, UTF-8, LF terminal.
+
+- Pacote `axiom.package.v1` (`package.json`): `schema`, `name`,
+  `version` (tripla numérica exata, sem zeros à esquerda), `sources`
+  (relativos, sem travessia/absolute/symlink para fora da raiz,
+  existentes), `exports` (nome público → nó local existente),
+  `imports` (alias → `{package,version,export}` exatos). Chave extra,
+  nome duplicado, alias que colide com o nó local, fonte ausente ou
+  export inexistente recusam. Import transitivo sem import direto
+  declarado não resolve.
+- Projeto `axiom.workspace.v1`: `schema`, `roots` (`{name,version}`
+  exatos e únicos; uma versão por nome no snapshot — divergência é
+  `VERSION_CONFLICT`, nunca a versão mais nova), `policy_sha256`
+  (SHA-256 dos bytes do arquivo de política do operador).
+- Lock `axiom.workspace.lock.v1`: `schema`, `manifest_sha256`
+  (hash canônico do manifesto de projeto), `policy_sha256`,
+  `packages` (`name`, `version`, `artifact_id`, `artifact_sha256`,
+  `manifest_sha256`, ordenados), `edges` (consumidor `{name,version}`,
+  `alias`, `package`, `version`, `export` resolvidos, ordenadas).
+  O hash do lock (sobre sua serialização canônica) vincula
+  reconstrução, proposta e recibo.
+- Snapshot `axiom.workspace.snapshot.v1`: identidade = SHA-256 de
+  `{schema,lock_sha256,policy_sha256,artifact_bindings,boundary_bindings}`
+  canônico. O arquivo armazenado acrescenta recibos formais/por aresta,
+  a política e o próprio SHA; métricas/tempo nunca entram na identidade.
+- Proposta `axiom.workspace.proposal.v1`: `schema`, `expected_current`,
+  `scope` (`implementation_only|contract_change`), `operation`
+  (`bootstrap|replace_body|upgrade_package`), `target` (símbolo lógico
+  ou `null` no bootstrap), `candidate_lock_sha256`,
+  `affected_callers`, `cases` (`{target,input,expected,kind}`,
+  kind `reference|regression`), `change` fechado por operação
+  (bootstrap: `snapshot_sha256`; replace_body: `body_lines`+`ret`;
+  upgrade: `old_version`+`new_version`).
+- Autorização `axiom.workspace.authorization.v1` (arquivo local do
+  operador, fora do canal do agente): `expected_current`,
+  `proposal_sha256`, `allowed_scope`, `policy_sha256` — os quatro
+  vínculos são conferidos. Custódia desse arquivo é hipótese explícita;
+  nenhuma assinatura/login novo é introduzida.
+- Plano `axiom.workspace.plan.v1`: proposta canônica + digest, token
+  esperado, digest da autorização, política, lock/snapshot candidatos,
+  escopo, cone (`impact_cone`), `reproved`/`reused`, casos executados e
+  resultado. Só é gravado (arquivo novo) se a prévia aceitar.
+- Corrente `axiom.workspace.current.v1`: única autoridade ativa —
+  `{generation, snapshot_sha256, previous_snapshot_sha256}`.
+- Resultado `axiom.workspace.result.v1`: `{schema,operation,status,
+  diagnostic,subject,receipt,result}` fechado para toda operação.
+
+## Cache sob `.axiom/workspace/`
+
+- `artifacts/<artifact_sha256>/`: `manifest.json` canônico,
+  `artifact.l0` (blob do registry) ou `artifact.bin` (artefato local
+  editado), cópias das fontes e `meta.json` de vínculo. Para pacote
+  publicado, `artifact_sha256` é o SHA-256 dos bytes L0 e
+  `artifact_id` é o `#pkg3_…` do registry; para artefato editado,
+  SHA-256 dos bytes da fonte candidata e `artifact_id`
+  `local-sha256:<digest>`. Bytes diferentes sob o mesmo nome-versão
+  publicado são recusados (`IDENTITY_MISMATCH`); republicação
+  byte-idêntica é idempotente. Conteúdo divergente no mesmo endereço
+  recusa — nunca vira versão alternativa.
+- `locks/<lock_sha256>.json`: locks candidatos (o passo `lock` também
+  abastece o cache a partir do registry local).
+- `snapshots/<snapshot_sha256>/snapshot.json`: snapshots imutáveis.
+- `writer.lock`: exclusão mútua entre processos (`flock`) em
+  `apply`/`rollback`; `current.json` é trocado por rename atômico no
+  mesmo filesystem, com fsync de arquivo e diretório. Artefato órfão
+  de uma falha antes do rename pode ficar para limpeza; leitores veem
+  sempre uma versão íntegra. Recusa nunca move ponteiro, lock ativo
+  nem snapshot anterior.
+
+## Operações, status e rc
+
+| Operação | Args centrais | Sucesso (rc 0) |
+|---|---|---|
+| `publish` | `--package F --registry DIR --policy F` | `PUBLISHED` |
+| `lock` | `--manifest F --registry DIR --policy F --output F` | `LOCKED` |
+| `build` | `--lock F --offline --policy F` | `BUILT` (snapshot materializado, ativo intacto) |
+| `graph` | `--snapshot SHA` | `GRAPH_READY` |
+| `context` | `--snapshot SHA --target SYM --budget-tokens N` | `CONTEXT_READY` |
+| `preview` | `--proposal F --authorization F --policy F --output F` | `PREVIEW_ACCEPTED` (grava plano novo) |
+| `apply` | `--plan F --authorization F --policy F --expected-current TOK` | `APPLIED` |
+| `rollback` | `--snapshot SHA --policy F --expected-current TOK` | `ROLLED_BACK` |
+
+Token de revisão: `generation:snapshot_sha256` (`none` no bootstrap).
+Recusas (sempre sem publicação): rc 1 `DEPENDENCY_CYCLE`,
+`VERSION_CONFLICT`, `OFFLINE_MISSING`, `IDENTITY_MISMATCH`,
+`UNRESOLVED_IMPORT`, `SCOPE_VIOLATION`, `CONE_MISMATCH`,
+`CALL_PRE_UNPROVED`, `PRE_NARROWED`, `POST_WEAKENED`,
+`EFFECTS_WIDENED`, `ABI_INCOMPATIBLE`, `ERROR_CONTRACT_CHANGED`,
+`BUDGET_CHANGED`, `CASE_MISMATCH`; rc 2 `INVALID_REQUEST`,
+`UNSUPPORTED`; rc 3 `POLICY_MISMATCH`, `REVISION_MISMATCH`;
+rc 4 `INCONCLUSIVE`, `INFRA_ERROR`.
+
+## Prova
+
+Resolução e ordem topológica precedem o solver; ciclo reporta o
+caminho fechado. Cada nó do programa linkado é verificado pelo
+verificador real em QF_BV (`random_seed=0`, `rlimit=1000000`,
+`timeout_ms=3000`, Z3 do lock); só aceita prova formal com evidência
+mintada pelo verificador. Por aresta, o recibo vincula consumidor e
+callee lógicos, alias/export, hashes de nó dos dois lados, artefato e
+fronteira do callee, política, lock, configuração do solver, digest
+SMT2 (sobre o conjunto ordenado de linhas do script), estado e motivo.
+`UNKNOWN` nunca vira verde: vira `INCONCLUSIVE`.
+
+- **Composição**: para cada chamada, o programa linkado exige
+  `hipóteses do chamador ⇒ PRE do callee` antes de usar a `POST` dele
+  (assume-guarantee do verificador existente).
+- **`replace_body`**: a edição é derivada na álgebra existente e
+  comparada por AST; qualquer campo de fronteira além de BODY/RET sob
+  `implementation_only` é `SCOPE_VIOLATION` (com entradas excluídas
+  quando observadas). O lock candidato é derivado do lock corrente com
+  o artefato editado local; cone de reversos é calculado do snapshot e
+  conferido exatamente contra `affected_callers`. Reportam-se
+  separados `impact_cone`, `reproved` (alvo + cone), `reused` (fora do
+  cone) e `executed_cases`.
+- **`upgrade_package`**: todas as exportações do pacote são comparadas
+  (assinatura idêntica, efeitos puros iguais, orçamento igual, sob
+  pena de `ABI_INCOMPATIBLE`/`EFFECTS_WIDENED`/`BUDGET_CHANGED`) e as
+  implicações `PRE_antiga ⇒ PRE_nova` e
+  `PRE_antiga ∧ POST_nova ⇒ POST_antiga` são provadas com o encoder
+  QF_BV existente. Reportam-se separadamente compatibilidade de
+  contrato, comportamento observado (casos) e ABI; migração de dados
+  não é declarada (fora de escopo, F41).
+
+## Contexto
+
+`context` usa o context pack existente (`build_context_pack`) sobre o
+programa linkado do snapshot e acrescenta definição completa do alvo,
+fontes dos chamadores do cone reverso transitivo e um exemplo
+executável, contando bytes lidos e tokens pela mesma função de
+contagem do pack (`cl100k_base` com tiktoken, ou estimador determinístico
+rotulado `cl100k_base-estimated` quando ausente — a fonte vai no
+resultado). Estouro de orçamento falha fechado, nunca trunca contrato.
+
+## Limites
+
+Registry remoto, ranges, opcionais, autoridades concorrentes, MCP novo,
+ABI nova, migração de dados e F41 estão fora. Política é arquivo local
+do operador vinculado por SHA (inclusive nos vínculos de
+autorização/plano); a sessão fria de aceite G40-CONTEXTO-LIVE não faz
+parte da entrega local sem autorização/acesso próprios — sem isso o
+gate fica pendente e a fase não é `READY_FOR_REAUDIT`.

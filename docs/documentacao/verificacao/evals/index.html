@@ -3735,6 +3735,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -7940,6 +7944,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase40/ax-phase40-000-abertura/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F40 — abertura da Fase 40 (AX-WORKSPACE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase40/ax-phase40-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F40 — relatório de execução (AX-WORKSPACE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -8320,7 +8380,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–39 CLOSED_VERIFIED · Fase 40 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/evals.md" rel="noopener">Fonte: <code>docs/evals.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–39 CLOSED_VERIFIED · Fase 40 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/evals.md" rel="noopener">Fonte: <code>docs/evals.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <h1 id="internal-fault-injection-checks-evalsrun_evalspy">Internal Fault-Injection Checks (<code>evals/run_evals.py</code>)<a class="headerlink" href="#internal-fault-injection-checks-evalsrun_evalspy" title="Permanent link">&para;</a></h1>
 <p><code>evals/run_evals.py</code> and <code>evals/run_live_llm_evals.py --backend simulated</code> are <strong>deterministic internal compiler fault-injection checks</strong> over hand-written fixture pairs (no LLM is invoked in <code>simulated</code> mode, and Python/Rust columns in legacy fixtures are static annotations rather than executed compiler runs). Pre-registered live multi-LLM evaluation was delivered in Phase 25 (<code>evals/heldout_eval.py</code>, protocol <code>AX-EVAL-PROTO-001</code>): independent held-out tasks, executed Python/Rust baselines, N&gt;=5 seeds, total-loop BPE accounting and raw JSONL logs. Live mode is fail-closed without an endpoint — simulated/internal runs emit no pass@k claim (P0-26).</p>

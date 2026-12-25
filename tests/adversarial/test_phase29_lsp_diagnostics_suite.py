@@ -405,7 +405,7 @@ class TestPhase29LspDiagnostics(unittest.TestCase):
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("AX-LSP-SMT-001", _text, _name)
             self.assertIn("c9be9b4", _text, _name)
-        self.assertIn("Fase 40 PLANNED", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 40 IN_PROGRESS", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("PINNED_TEST", _report)
         self.assertIn("A–G", _report)
