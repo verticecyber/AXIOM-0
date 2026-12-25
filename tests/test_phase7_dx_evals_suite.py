@@ -125,7 +125,8 @@ class TestAxiomPhase7DXEvals(unittest.TestCase):
         tools_r = srv.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
         self.assertGreaterEqual(len(tools_r["result"]["tools"]), 8)
         res_r = srv.handle_request({"jsonrpc": "2.0", "id": 3, "method": "resources/list", "params": {}})
-        self.assertEqual(len(res_r["result"]["resources"]), 2)
+        # primer + grammar + F39 oracle descriptor
+        self.assertEqual(len(res_r["result"]["resources"]), 3)
         primer_r = srv.handle_request({"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": "axiom://primer"}})
         self.assertIn("!AXIOM-PRIMER", primer_r["result"]["contents"][0]["text"])
 

@@ -2,6 +2,7 @@
 Bit-Precise Z3 QF_BV Formal Verifier (`axiomc/smt_verifier.py` — Phase 19 `AX-SOUND-SMT`).
 """
 import ast
+import contextvars
 from dataclasses import dataclass
 import hashlib, itertools, math, random, re, time
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -28,6 +29,14 @@ from .static_analyzer import parse_match_arms, synthesize_filled_hole_node
 from .synth import auto_pin_witness_test, compute_fault_slice
 
 MIN_FUZZ_VALID_SAMPLES = 1000
+
+# F39 (AX-LOCAL-ORACLE): optional obligation sink. When a dict sink is
+# installed via ORACLE_OBLIGATION_SINK.set(...), _CapsuleZ3Prover.check_sat
+# records every real solver query (SMT2 digest, F39 solver params,
+# result) into sink["records"] and applies the F39 solver config.
+# With no sink installed (all legacy paths) behavior is unchanged.
+ORACLE_OBLIGATION_SINK: contextvars.ContextVar = contextvars.ContextVar(
+    "axiom_oracle_obligation_sink", default=None)
 def is_accepted_verdict(status: str) -> bool: return status in ACCEPTED_VERDICTS
 
 def assurance_kind_for_result(res) -> str:
@@ -690,6 +699,7 @@ class _CapsuleZ3Prover:
         self.param_bvs = {v: z3.BitVec(v, 64) for v in int_vars}
         self.pre_clauses = list(pre_clauses); self.dec_scale = dec_scale
         self.obligations = 0; self.last_solver: Optional[z3.Solver] = None; self._fresh_id = 0
+        self._oracle_seq = 0
     def fresh_bv64(self, prefix: str) -> z3.BitVecRef:
         self._fresh_id += 1; return z3.BitVec(f"{prefix}_{self._fresh_id}", 64)
     def _remaining_timeout_ms(self) -> int:
@@ -697,10 +707,37 @@ class _CapsuleZ3Prover:
         if rem_cap <= 0: raise SMTTimeoutError(f"Exceeded capsule Z3 timeout ceiling ({Z3_CAPSULE_TIMEOUT_MS} ms)")
         return min(Z3_OBLIGATION_TIMEOUT_MS, max(1, rem_cap))
     def check_sat(self, hyps: List[z3.BoolRef], extra: Optional[z3.BoolRef] = None, extra_vars: Optional[Dict[str, z3.BitVecRef]] = None) -> Optional[Tuple[Dict[str, int], z3.ModelRef]]:
-        t_ms = self._remaining_timeout_ms(); s = z3.SolverFor("QF_BV"); s.set("timeout", t_ms)
+        sink = ORACLE_OBLIGATION_SINK.get()
+        t_ms = self._remaining_timeout_ms(); s = z3.SolverFor("QF_BV")
+        if sink is not None:
+            cfg = sink.get("config") or {}
+            rem_cap = Z3_CAPSULE_TIMEOUT_MS - int((time.perf_counter() - self.t0) * 1000.0)
+            if rem_cap <= 0: raise SMTTimeoutError(f"Exceeded capsule Z3 timeout ceiling ({Z3_CAPSULE_TIMEOUT_MS} ms)")
+            t_ms = min(int(cfg.get("timeout_ms", 3000)), rem_cap)
+            s.set("random_seed", int(cfg.get("random_seed", 0)))
+            s.set("rlimit", int(cfg.get("rlimit", 200000)))
+        s.set("timeout", t_ms)
         for h in hyps: s.add(h)
         if extra is not None: s.add(extra)
+        _smt2_sha = None
+        if sink is not None:
+            _smt2_sha = hashlib.sha256(s.to_smt2().encode("utf-8")).hexdigest()
         self.obligations += 1; self.last_solver = s; st = s.check()
+        if sink is not None:
+            _res = "sat" if st == z3.sat else ("unsat" if st == z3.unsat else "unknown")
+            sink["records"].append({
+                "seq": self._oracle_seq,
+                "node": sink.get("node"),
+                "kind": "pre_sat" if self._oracle_seq == 0 else "query",
+                "smt2_sha256": _smt2_sha,
+                "params": {"timeout_ms": t_ms,
+                           "rlimit": int((sink.get("config") or {}).get("rlimit", 200000)),
+                           "random_seed": int((sink.get("config") or {}).get("random_seed", 0)),
+                           "logic": "QF_BV"},
+                "result": _res,
+                "reason": (s.reason_unknown() or None) if _res == "unknown" else None,
+            })
+            self._oracle_seq += 1
         if (time.perf_counter() - self.t0) * 1000.0 > Z3_CAPSULE_TIMEOUT_MS: raise SMTTimeoutError(f"Exceeded capsule Z3 timeout ceiling ({Z3_CAPSULE_TIMEOUT_MS} ms)")
         if st == z3.unsat: return None
         if st == z3.sat:

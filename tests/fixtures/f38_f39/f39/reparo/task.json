@@ -1,0 +1,39 @@
+{
+  "target": "#add5",
+  "base_sha256": "0b10f3d0ccce63760cfed812c31e4e4884457006c0eb0703e878567c37643637",
+  "scope": "implementation_only",
+  "valid_cases": [
+    {
+      "input": [
+        0
+      ],
+      "expected": 5
+    },
+    {
+      "input": [
+        6
+      ],
+      "expected": 11
+    },
+    {
+      "input": [
+        8
+      ],
+      "expected": 13
+    },
+    {
+      "input": [
+        100
+      ],
+      "expected": 105
+    }
+  ],
+  "regression_cases": [
+    {
+      "input": [
+        7
+      ],
+      "expected": 12
+    }
+  ]
+}
