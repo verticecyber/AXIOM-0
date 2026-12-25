@@ -347,6 +347,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         def locked_ok(text):
             return ("CLOSED_VERIFIED" in text
                     and "Phase 37 READY_FOR_REAUDIT" not in text
+                    and "Phase 37 `READY_FOR_REAUDIT`" not in text
                     and "Fase 37 READY_FOR_REAUDIT" not in text
                     and "Phase 37 `PLANNED`" not in text)
 
@@ -375,10 +376,10 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             if row["closed"]:
                 self.assertIn(row["closed"], remediation, row)
         self.assertEqual(index["metadata"]["phase_status"]["39"], "CLOSED_VERIFIED")
-        self.assertEqual(index["metadata"]["phase_status"]["40"], "IN_PROGRESS")
+        self.assertEqual(index["metadata"]["phase_status"]["40"], "CLOSED_VERIFIED")
         self.assertIn("125a3c0d", study_status)
         self.assertIn("59123bd4", study_status)
-        self.assertIn("CLOSED_VERIFIED; Phase 40 is IN_PROGRESS", study_status)
+        self.assertIn("CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED", study_status)
         self.assertNotIn("Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT", study_status)
         # Embedded search corpus must not carry the stale status text.
         site_js = (DOCS / "study" / "site.js").read_text(encoding="utf-8")

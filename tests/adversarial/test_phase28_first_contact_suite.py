@@ -202,7 +202,7 @@ class TestPhase28FirstContact(unittest.TestCase):
             self.assertIn("7338103", _text, _name)
         self.assertTrue(_readme_rows[0].startswith(
             "| 28 · AX-FIRST-CONTACT | Executable quickstart, typed receipts, semantic-SSA examples | ✅ CLOSED_VERIFIED"))
-        self.assertIn("Fase 40 IN_PROGRESS", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 40 CLOSED_VERIFIED", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         # The archived verdict quotes the stale phrases it imposed as
         # mandatory corrections; it is evidence, not a current claim.

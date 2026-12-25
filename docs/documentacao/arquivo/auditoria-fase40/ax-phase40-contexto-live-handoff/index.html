@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase40/ax-phase40-contexto-live-handoff/">
       
       
-        <link rel="prev" href="../ax-phase40-001-relatorio/">
+        <link rel="prev" href="../ax-phase40-003-fechamento/">
       
       
         <link rel="next" href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/">
@@ -3403,6 +3403,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -7989,6 +7993,62 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase40-002-veredito-reauditoria-r5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE40-002 — Reauditoria local da F40 e rodada extra do Live
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase40-003-fechamento/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE40-003 — Fechamento da F40 (AX-WORKSPACE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -8089,6 +8149,17 @@
     <span class="md-ellipsis">
       
         Tarefa da sessão fria (resumo operacional)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validacao-de-cobertura-antes-da-entrega" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validação de cobertura antes da entrega
       
     </span>
   </a>
@@ -8529,6 +8600,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#validacao-de-cobertura-antes-da-entrega" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validação de cobertura antes da entrega
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#congelamento-de-limites-operador-antes-do-aceite" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8565,10 +8647,10 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–39 CLOSED_VERIFIED · Fase 40 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase40/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md" rel="noopener">Fonte: <code>…/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–39 CLOSED_VERIFIED · Fase 40 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase40/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md" rel="noopener">Fonte: <code>…/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
 
 <h1 id="f40-handoff-g40-contexto-live-pacote-para-a-sessao-fria">F40 · Handoff G40-CONTEXTO-LIVE (pacote para a sessão fria)<a class="headerlink" href="#f40-handoff-g40-contexto-live-pacote-para-a-sessao-fria" title="Permanent link">&para;</a></h1>
-<p><strong>Estado: pendente.</strong> Este documento prepara o pacote da sessão fria separada.
+<p><strong>Estado desta execução: aprovado.</strong> O parecer está em <code>AX-PHASE40-002_VEREDITO_REAUDITORIA_R5.md</code>. Este documento descreve como preparar o pacote de uma sessão fria separada.
 Ele <strong>não</strong> contém o checklist do avaliador nem os comandos de coleta — esses
 ficam do lado do avaliador (<code>AX-PHASE40-001_RELATORIO.md</code> e a suíte dedicada).
 Os limites de consultas/tokens só são congelados pelo operador <strong>depois</strong> da
@@ -8614,6 +8696,8 @@ o reparo pelo fluxo normal (<code>preview</code> → <code>apply</code>) com cas
 regressão derivados do diagnóstico inicial e do contrato da cápsula-alvo. A sessão deve registrar cada consulta executada
 e os tokens efetivamente lidos (telemetria da própria sessão, com a fonte da
 contagem); métrica indisponível é <code>unavailable</code> com causa, nunca zero.</p>
+<h2 id="validacao-de-cobertura-antes-da-entrega">Validação de cobertura antes da entrega<a class="headerlink" href="#validacao-de-cobertura-antes-da-entrega" title="Permanent link">&para;</a></h2>
+<p>Use o contexto retornado pelo comando público para registrar os símbolos como strings. Cruze os chamadores com as raízes declaradas no manifesto canônico do workspace. Para cada consumidor exigido, confira um caso de referência e um caso de regressão a partir dos <code>TEST</code>s do contrato. Na rodada extra, o auxiliar de entrega fez essa validação antes de gravar a proposta. O agente derivou o BODY/RET e o avaliador executou a prova, a prévia e a aplicação em separado.</p>
 <h2 id="congelamento-de-limites-operador-antes-do-aceite">Congelamento de limites (operador, antes do aceite)<a class="headerlink" href="#congelamento-de-limites-operador-antes-do-aceite" title="Permanent link">&para;</a></h2>
 <p>Após a medição baseline da sessão fria sobre este mesmo pacote, o operador
 congela <code>ceil(1,25 × consultas_baseline)</code> e <code>ceil(1,25 × tokens_lidos_baseline)</code>
@@ -8654,7 +8738,7 @@ autorização/acesso, o gate permanece pendente e a F40 não é <code>READY_FOR_
       <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
         
           
-          <a href="../ax-phase40-001-relatorio/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: F40 — relatório de execução (AX-WORKSPACE)">
+          <a href="../ax-phase40-003-fechamento/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: AX-PHASE40-003 — Fechamento da F40 (AX-WORKSPACE)">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8664,7 +8748,7 @@ autorização/acesso, o gate permanece pendente e a F40 não é <code>READY_FOR_
                 Anterior
               </span>
               <div class="md-ellipsis">
-                F40 — relatório de execução (AX-WORKSPACE)
+                AX-PHASE40-003 — Fechamento da F40 (AX-WORKSPACE)
               </div>
             </div>
           </a>

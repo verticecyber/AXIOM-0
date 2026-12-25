@@ -6,6 +6,8 @@ registrados. G40-CONTEXTO-LIVE permanece pendente da disponibilidade
 de uma sessão fria real autorizada. A promoção exige a evidência do
 gate e o parecer independente previstos no plano.
 
+**Encerramento posterior.** A rodada extra autorizada aprovou o Live e a F40 foi fechada em `AX-PHASE40-003_FECHAMENTO.md`. O estado de entrega e as tentativas abaixo são registros históricos.
+
 ## 1. Revisão e ambiente
 
 - Worktree: `/home/juan/work/AXIOM-0-f40`, branch `f40/exec`; base da fase
@@ -440,7 +442,7 @@ preparador —
 TMPDIR do executor). `git diff --check` limpo no código (EOFs corrigidos;
 o whitespace em HTML gerado é saída literal do builder).
 
-## 6. Limites e ação externa mínima
+## 6. Limites registrados à entrega
 
 - **G40-CONTEXTO-LIVE pendente.** O operador autorizou a sessão fria.
   A CLI autenticada recusou o preflight por limite de uso. Assim que

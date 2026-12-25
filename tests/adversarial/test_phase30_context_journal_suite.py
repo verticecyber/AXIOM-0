@@ -258,7 +258,7 @@ class TestPhase30UnifyHeader(unittest.TestCase):
             self.assertIn("CLOSED_VERIFIED", _text, _name)
             self.assertIn("ERR_CONTEXT_BUDGET_TOO_SMALL", _text, _name)
             self.assertIn("1ed7f85", _text, _name)
-        self.assertIn("Fase 40 IN_PROGRESS", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 40 CLOSED_VERIFIED", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("TRUNCATED", _report)
         self.assertIn("CLOSED_VERIFIED", _verdict)

@@ -10,6 +10,8 @@ html: documentacao/arquivo/auditoria-fase40/ax-phase40-001-relatorio/index.html
 
 Estado ao entregar: `IN_PROGRESS`. As rodadas R1–R5 estão registradas abaixo. O candidato R5 está em `f40/exec` com gates locais registrados. G40-CONTEXTO-LIVE permanece pendente da disponibilidade de uma sessão fria real autorizada. A promoção exige a evidência do gate e o parecer independente previstos no plano.
 
+Encerramento posterior. A rodada extra autorizada aprovou o Live e a F40 foi fechada em `AX-PHASE40-003_FECHAMENTO.md`. O estado de entrega e as tentativas abaixo são registros históricos.
+
 ## 1. Revisão e ambiente
 
 - Worktree: `/home/juan/work/AXIOM-0-f40`, branch `f40/exec`; base da fase `6623317eb90eb2280a4633e0dc45a9e018943592` (ancestral confirmada no HEAD auditado `a6ad8d32`, árvore limpa ao iniciar a rodada). Autorização de abertura registrada em `AX-PHASE40-000_ABERTURA.md`; push/PR/merge/publicação dependem de autorizações próprias.
@@ -173,7 +175,7 @@ Sequência executada sobre este HEAD (um job pesado por vez; reexecutar após o 
 
 Mutação dirigida (9 mutantes do prompt original + 4 controles R2 + 3 controles R3 + 4 controles R4 sobre o código/suíte finais, restauração conferida por SHA-256 de `axiomc/workspace.py` `60ad2c089a53…`, da suíte `522e8f4e0946…` e do preparador `8453718b3586…`): M1 fechamento transitivo, M2 identidade/política, M3 PRE de CALL, M4 PRE estreitada, M5 POST enfraquecida, M6 chamador omitido, M7 revisão, M8 publicar antes da prova, M9 `UNKNOWN` como sucesso, M10 ausência da lista completa de recibos, M11 histórico commitado depois do ponteiro (sem preparar a geração), M12 limite externo ausente, M13 baseline contada como cold, M14 registro com operação nos bytes, M15 prazo reiniciado por worker, M16 política ausente do pacote, M17 sobrescrever lock imutável, M18 avançar com histórico incompleto, M19 aceitar reparo sem alteração, M20 excluir irmão preexistente no preparador — todos os 20 detectados pelos testes nomeados na suíte F40 (logs em TMPDIR do executor). `git diff --check` limpo no código (EOFs corrigidos; o whitespace em HTML gerado é saída literal do builder).
 
-## 6. Limites e ação externa mínima
+## 6. Limites registrados à entrega
 
 - G40-CONTEXTO-LIVE pendente. O operador autorizou a sessão fria. A CLI autenticada recusou o preflight por limite de uso. Assim que houver sessão real disponível, o avaliador mede a baseline com o pacote do handoff e congela `ceil(1,25 × baseline)` (mín. 1) com recibo antes da sessão de aceite. A decisão da F39 não se aplica.
 
