@@ -50,8 +50,8 @@
       "title": "AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
     },
     {
-      "approx_tokens_md": 2630,
-      "bytes_md": 10653,
+      "approx_tokens_md": 2627,
+      "bytes_md": 10641,
       "headings": [
         "# llms.txt",
         "# AXIOM-0 — llms.txt",
@@ -64,7 +64,7 @@
       "id": "agentes-llms-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/llms/index.md",
-      "sha256_md": "7fb42daf2646c0a3afee0353b308f82ab7a09aef8560b0620abdc468e06a4277",
+      "sha256_md": "98f2f1623166540d32fc3fb3684228a5cfccdcbdece9cb6b4f784986a413dc09",
       "source_repo_path": "llms.txt",
       "surface": "documentacao",
       "tier": "normative",
