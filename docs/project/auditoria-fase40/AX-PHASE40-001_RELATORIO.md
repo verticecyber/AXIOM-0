@@ -280,8 +280,8 @@ builder final):
 | Registry (Phase 11) / Grafo (Phase 15) | rc=0 (8 testes cada por contagem estática) |
 | F26 tier fidelity | Ran 40 OK |
 | F36 site truth / F37 agent mode | Ran 9 OK / Ran 23 OK |
-| `make test` descoberta 1 (`tests/`) | **Ran 550 OK** na R2 (548 na R1, 542 na rodada inicial) |
-| `make test` descoberta 2 (`tests/adversarial/`) | **Ran 417 OK** na R2 (415 na R1, 409 na rodada inicial) |
+| `make test` descoberta 1 (`tests/`) | **Ran 554 OK** na R3 (550 na R2, 548 na R1, 542 na rodada inicial) |
+| `make test` descoberta 2 (`tests/adversarial/`) | **Ran 421 OK** na R3 (417 na R2, 415 na R1, 409 na rodada inicial) |
 | Builder strict (2× sobre o HEAD) | rc=0 nas duas; segunda com árvore limpa; 249 páginas/610 arquivos, agent-index total 294 |
 
 Mutação dirigida (9 mutantes do prompt original + 4 controles R2 + 3 controles
