@@ -362,7 +362,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         # Mutation counterproof: the gate predicate must REJECT a
         # drifted AGENTS.md (the exact friction the evaluation found).
         mutated_agents = surfaces["AGENTS.md"].replace(
-            "Phases 17-38 `CLOSED_VERIFIED`", "Phase 37 `READY_FOR_REAUDIT`")
+            "Phases 17-39 `CLOSED_VERIFIED`", "Phase 37 `READY_FOR_REAUDIT`")
         self.assertNotEqual(mutated_agents, surfaces["AGENTS.md"])
         self.assertFalse(locked_ok(mutated_agents))
         # Ledger rows agree with phase_status, REMEDIATION and study.
@@ -374,8 +374,11 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
                 self.assertIn(row["commit"][:8], study_status, row)
             if row["closed"]:
                 self.assertIn(row["closed"], remediation, row)
+        self.assertEqual(index["metadata"]["phase_status"]["39"], "CLOSED_VERIFIED")
+        self.assertEqual(index["metadata"]["phase_status"]["40"], "PLANNED")
+        self.assertIn("125a3c0d", study_status)
         self.assertIn("59123bd4", study_status)
-        self.assertIn("CLOSED_VERIFIED; Phase 39 is PLANNED", study_status)
+        self.assertIn("CLOSED_VERIFIED; Phase 40 is PLANNED", study_status)
         self.assertNotIn("Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT", study_status)
         # Embedded search corpus must not carry the stale status text.
         site_js = (DOCS / "study" / "site.js").read_text(encoding="utf-8")
@@ -603,15 +606,20 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         for expected in ("accepted example (PT)", "Quickstart", "overflow example (PT)"):
             self.assertIn(f"[{expected}](", agents)
 
-    def test_quickstart_pins_commit_venv_and_executed_primer_mcp(self):
+    def test_quickstart_measured_commit_venv_and_executed_primer_mcp(self):
         pin = "fc2d7e128b4e4f55d87d07bb8e231e7b2a772811"
         pt = (DOCS / "quickstart.md").read_text(encoding="utf-8")
         en = (DOCS / "study" / "quickstart.html").read_text(encoding="utf-8")
         for text in (pt, en):
+            # The pin survives only as measured-at provenance:
+            # no surface may instruct checking it out.
             self.assertIn(pin, text)
+            self.assertNotIn("git checkout " + pin, text)
             self.assertIn("python3 -m venv .venv", text)
-            self.assertIn("3.10", text)
-            self.assertIn("Ran 17 tests", text)
+            self.assertIn("3.11", text)
+            self.assertIn("requirements-f38-linux-x86_64-py311.lock", text)
+            self.assertIn("Ran 23 tests", text)
+        self.assertIn(">=3.11", pt)
         search_js = (DOCS / "study" / "site.js").read_bytes()
         index_line = search_js.decode("utf-8").splitlines()[0]
         prefix = "const INDEX = "
@@ -619,7 +627,8 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         index = json.loads(index_line[len(prefix):].removesuffix(";"))
         quickstart = next(item for item in index if item["slug"] == "quickstart")
         self.assertIn(pin, quickstart["body"])
-        self.assertIn("Ran 17 tests", quickstart["body"])
+        self.assertNotIn("git checkout " + pin, quickstart["body"])
+        self.assertIn("Ran 23 tests", quickstart["body"])
         revision = hashlib.sha256(search_js).hexdigest()[:10]
         self.assertIn(f"site.js?v={revision}", en)
 

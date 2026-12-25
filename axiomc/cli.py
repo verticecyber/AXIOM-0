@@ -209,6 +209,11 @@ def main(argv=None) -> int:
     p_rep.add_argument("--targets", default="c11,wasm")
     _add_policy_args(sub.add_parser("mcp"))
     _add_policy_args(sub.add_parser("lsp"))
+    p_or = sub.add_parser("oracle")
+    _or_sub = p_or.add_subparsers(dest="oracle_op", required=True)
+    _or_sub.add_parser("describe").add_argument("--json", action="store_true")
+    _p_oc = _or_sub.add_parser("check"); _p_oc.add_argument("file"); _p_oc.add_argument("--json", action="store_true")
+    _p_op = _or_sub.add_parser("preview"); _p_op.add_argument("file"); _p_op.add_argument("--proposal", required=True); _p_op.add_argument("--task", required=True); _p_op.add_argument("--json", action="store_true")
 
     args = ap.parse_args(argv)
     if args.cmd == "primer": sys.stdout.write(get_primer_text()); return 0
@@ -239,6 +244,31 @@ def main(argv=None) -> int:
         return _negotiate_main(args)
     if args.cmd == "lsp":
         AxiomLSPServer(policy=_cli_policy(args)).serve_stdio(); return 0
+    if args.cmd == "oracle":
+        from .local_oracle import cli_rc as _oracle_rc, describe as _oracle_describe
+        from .local_oracle import run_check as _oracle_check, run_preview as _oracle_preview
+        from .oracle_contracts import SCHEMA as _ORACLE_SCHEMA
+        if args.oracle_op == "describe":
+            print(json.dumps(_oracle_describe(), indent=2, ensure_ascii=False)); return 0
+        with open(args.file, "r", encoding="utf-8") as _of: _osrc = _of.read()
+        if args.oracle_op == "check":
+            _res = _oracle_check({"schema": _ORACLE_SCHEMA, "operation": "check", "source": _osrc})
+            print(json.dumps(_res, indent=2, ensure_ascii=False)); return _oracle_rc(_res)
+        try:
+            with open(args.proposal, "r", encoding="utf-8") as _pf: _prop = json.load(_pf)
+            with open(args.task, "r", encoding="utf-8") as _tf: _task = json.load(_tf)
+        except Exception as _exc:
+            _bad = {"schema": _ORACLE_SCHEMA, "operation": "preview", "status": "INVALID_REQUEST",
+                    "verification_status": None, "assurance_kind": None, "subject_sha256": None,
+                    "target": None, "receipt": None, "preview": None,
+                    "diagnostic": {"code": "INVALID_REQUEST:unreadable_json", "stage": "SCHEMA",
+                                   "source_sha256": None, "target": None, "obligation_id": None,
+                                   "span": None, "observed_reason": str(_exc), "witness": None,
+                                   "actual": None, "delta": None, "hint": None}}
+            print(json.dumps(_bad, indent=2, ensure_ascii=False)); return 2
+        _res = _oracle_preview({"schema": _ORACLE_SCHEMA, "operation": "preview", "source": _osrc,
+                                "task": _task, "proposal": _prop})
+        print(json.dumps(_res, indent=2, ensure_ascii=False)); return _oracle_rc(_res)
     if args.cmd == "query":
         entries = index_workspace(args.root)
         matched = query_capsules(entries, args.in_types, args.out_type, args.caps, args.tier, args.spec, args.hash_prefix)

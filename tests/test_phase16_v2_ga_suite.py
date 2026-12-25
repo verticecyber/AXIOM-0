@@ -201,13 +201,14 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
 
         srv = AxiomMCPServer(cache_dir=os.path.join(self.tmp_dir, "mcp_p16"))
         tools = srv.handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})["result"]["tools"]
-        self.assertEqual(len(tools), 30)
+        # 30 legacy tools + 2 F39 oracle tools (axiom_oracle_*_v1).
+        self.assertEqual(len(tools), 32)
         src = _rt(pkt_ax)
         ma = srv.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "axiom_build_aarch64", "arguments": {"source": src, "experimental_ack": True}}})["result"]["structuredContent"]
         self.assertEqual((ma["status"], ma["arch"]), ("BUILT", "aarch64-linux-elf64"))
         mt = srv.handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "axiom_transcode", "arguments": {"source": src, "to": "l0v3"}}})["result"]["structuredContent"]
         self.assertGreater(mt["l0v3_bytes"], 40)
-        print("  [P16 CLI+MCP] `build --target aarch64`, `transcode --to l0v2` & persistent MCP 30 tools verified ✓")
+        print("  [P16 CLI+MCP] `build --target aarch64`, `transcode --to l0v2` & persistent MCP 32 tools verified ✓")
 
     def test_08_v2_0_0_ga_showcase_checklist_and_release_readiness(self):
         self.assertEqual(__version__, "0.9.0a0")

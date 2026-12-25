@@ -36,9 +36,10 @@ An earlier internal baseline carried a GA label it had not earned. An external r
 | 36 · AX-SITE-TRUTH-AND-AI-FIRST | Single truth on the live site, AI-only surface, post-F35 hardening | `87422bc9` | 2026-12-21 | Closed (Verified) |
 | 37 · AX-AGENT-MODE | Agent-first documentation surfaces and clean Markdown mirrors | `59123bd4` | 2026-12-22 | Closed (Verified) |
 | 38 · AX-ADOPTION | Adoption and reproducible path | `5b2c4083` | 2026-12-23 | Closed (Verified) |
-| 39 | Local agent loop and proof provenance | — | — | Planned |
+| 39 · AX-LOCAL-ORACLE | Local agent loop and proof provenance | `125a3c0d` | 2026-12-25 | Closed (Verified) |
+| 40 | Workspace composition and upgrades | — | — | Planned |
 
-Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–38 are CLOSED_VERIFIED; Phase 39 is PLANNED. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
+Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is PLANNED. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 
 ## How to read a claim
 

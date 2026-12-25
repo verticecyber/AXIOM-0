@@ -71,7 +71,7 @@ class TestPhase36SiteTruth(unittest.TestCase):
         self.assertTrue(os.path.isfile(path))
         text = _read(path)
         self.assertGreater(len(text), 1000)
-        self.assertIn("Fases 17–38 CLOSED_VERIFIED", text)
+        self.assertIn("Fases 17–39 CLOSED_VERIFIED", text)
         self.assertNotIn("Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT", text)
         with open(os.path.join(EXAMPLES_DIR, "manifest.json"), encoding="utf-8") as fh:
             cases = json.load(fh)["cases"]
@@ -196,8 +196,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
             self.assertNotIn(stale, status)
         self.assertIn('placeholder="Search"', status)
         live = _read(os.path.join(REPO_ROOT, "docs", "llms.txt"))
-        self.assertIn("Phases 17-38 CLOSED_VERIFIED", live)
-        self.assertIn("Phase 39 PLANNED", live)
+        self.assertIn("Phases 17-39 CLOSED_VERIFIED", live)
+        self.assertIn("Phase 40 PLANNED", live)
         self.assertNotIn("Phase 36 READY_FOR_REAUDIT", live)
         self.assertNotIn("may lag", live)
         root_llms = _read(os.path.join(REPO_ROOT, "llms.txt"))

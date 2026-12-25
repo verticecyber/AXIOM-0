@@ -10,7 +10,7 @@ html: documentacao/arquivo/index.html
 
 Todos os documentos e artefatos de documentação do repositório, indexados por fonte, com o selo de cada página. Use a busca do topo para texto completo (patches e logs brutos ficam fora do índice de busca, mas estão listados e acessíveis aqui).
 
-Status atual: Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED (ledger completo: Status e remediação)
+Status atual: Fases 17–39 CLOSED_VERIFIED · Fase 40 PLANNED (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ Status atual: Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED (ledger completo:
 | Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha) | normativo | `docs/graph-typed-gbnf-pruning.md` |
 | Intent as contract.Proof as compiler. | normativo | `docs/index.md` |
 | Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF | normativo | `docs/isa-reference.md` |
+| Oráculo local do agente — axiom.local-oracle.v1 (Fase 39) | normativo | `docs/local-oracle.md` |
 | Local MCP Server, LSP & Capsule Query (0.9.0-alpha) | normativo | `docs/mcp-lsp-query.md` |
 | Multi-Theory Composition, CEGIS Synthesis & Zero-Overhead Trap-Trace (v1.2.0) | normativo | `docs/multitheory-cegis-traptrace.md` |
 | Multi-Theory Numeric Domains & Fuel-Bounded Loops (v0.9.0) | normativo | `docs/numeric-and-fuel.md` |
@@ -225,6 +226,11 @@ Status atual: Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED (ledger completo:
 | AX-PHASE38-002 — Veredito peer F38 R5 | evidência | `docs/project/auditoria-fase38/AX-PHASE38-002_VEREDITO_PEER_R5.md` |
 | AX-PHASE38-003 — Veredito peer F38 R6 (reauditoria curta de fechamento) | evidência | `docs/project/auditoria-fase38/AX-PHASE38-003_VEREDITO_PEER_R6.md` |
 | F38 — contrato da sonda fria v1 | evidência | `docs/project/auditoria-fase38/F38_COLD_PROBE_V1.md` |
+| F38/F39 — abertura da Fase 39 (AX-LOCAL-ORACLE) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-000_ABERTURA.md` |
+| F38/F39 — relatório de execução (AX-LOCAL-ORACLE) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-001_RELATORIO.md` |
+| AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-002_VEREDITO_PEER_R6.md` |
+| AX-PHASE39-003 — Fechamento da F39 (AX-LOCAL-ORACLE) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md` |
+| F39 — Resumo autocontido ao validador (correções de descoberta/desvio) | evidência | `docs/project/auditoria-fase39/AX-PHASE39-VALIDADOR_RESUMO_20261225.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |

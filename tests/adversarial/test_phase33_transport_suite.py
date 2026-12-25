@@ -772,7 +772,7 @@ class TestPhase33Transport(unittest.TestCase):
             self.assertIn("verify_peer_binding", _text, _name)
             self.assertIn("mTLS", _text, _name)
             self.assertIn("MCP", _text, _name)
-        self.assertIn("Fase 38 IN_PROGRESS", _surfaces["STATUS_LINE"])
+        self.assertIn("Fase 40 PLANNED", _surfaces["STATUS_LINE"])
         self.assertIn("CLOSED_VERIFIED", _surfaces["GOV"])
         self.assertIn("receive_frame", _surfaces["REPORT"])
         _verdict = read("docs/project/auditoria-fase33/AX-PHASE33-002_VEREDITO_PEER_R2.md")

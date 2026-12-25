@@ -1,0 +1,4 @@
+{
+  "target": "#add5",
+  "source": "!AXIOM v0.1 @core\n\n@node #add5\n  IN: [x: Int64]\n  OUT: Int64\n  CAPS: []\n  BUDGET: [Steps<=32]\n  SPEC:\n    PRE: x >= 0 AND x <= 100\n    POST: OUT == x + 6\n    TEST: [0] => 5\n    TEST: [100] => 105\n  BODY:\n    %r = ADD [x, 6]\n    RET %r\n"
+}

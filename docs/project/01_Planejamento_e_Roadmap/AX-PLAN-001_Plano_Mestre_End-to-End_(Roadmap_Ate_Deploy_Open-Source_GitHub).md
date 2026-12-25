@@ -395,7 +395,7 @@ Projeto complexo de referência: **controlador de orçamento de ferramentas MCP*
 | Fase | Estado | Entrega própria | Depende de | Proveniência na proposta |
 | --- | --- | --- | --- | --- |
 | 38 | `IN_PROGRESS` | Primeira adoção, instalação compatível e projeto de referência básico | Base atual e avaliação independente do refinamento | F38 + fatia inicial da instalação e do dogfood |
-| 39 | `PLANNED` | Ciclo local do agente, recibo de prova e corpus inicial | 38 | F39 + pin e VCs mínimos de F42 |
+| 39 | `CLOSED_VERIFIED` | Ciclo local do agente, recibo de prova e corpus inicial | 38 | F39 + pin e VCs mínimos de F42 |
 | 40 | `PLANNED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
 | 41 | `PLANNED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
 | 42 | `PLANNED` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
@@ -440,7 +440,7 @@ Use painel fixo para comparação longitudinal e conjunto reservado para avalia�
 
 ## Fase 39: Loop local do agente e proveniência mínima da prova
 
-**Estado: `PLANNED`.**
+**Estado: `CLOSED_VERIFIED`** no candidato auditado `125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69`. Juan dispensou a amostra fria de G39-FUBU. Registro: `docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md`.
 
 **Entregar.** Unificar a experiência que já usa grammar/scoped GBNF, context pack, step-check, edit e LSP, mantendo entrada por CLI e MCP. Perfil de sampler explícito e serialização de gramática estável dentro da versão. Deltas JSON versionados com código, fase, origem e span quando conhecidos, subject, obrigação, motivo observado e exemplos de diagnóstico. Patches tipados com origem, revisão esperada e escopo. Classificação distinta para refutado, orçamento atingido, operação não suportada, erro de infraestrutura e diagnóstico inconclusivo. Nenhuma heurística de atribuição de causa vira fato.
 

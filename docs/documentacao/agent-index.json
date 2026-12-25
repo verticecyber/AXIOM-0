@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 187,
-    "documentacao": 242,
+    "archive": 192,
+    "documentacao": 248,
     "example": 38,
     "examples": 30,
-    "normative": 42,
+    "normative": 43,
     "reference": 18,
     "study": 13,
-    "total": 285
+    "total": 291
   },
   "documents": [
     {
@@ -27,15 +27,15 @@
       "id": "agent-mode",
       "lang": "pt",
       "md_path": "documentacao/agent-mode/index.md",
-      "sha256_md": "9937474a9e4e1c66d2e0fe956e5ec7ddcd0b2abfa612af1147f79cd3ef6969b1",
+      "sha256_md": "ed30f8b9fe6bb241d9ccb69339b1b7f75ca263846ade0fd1c7c1e111e6e4700b",
       "source_repo_path": "scripts/agent_mode.py",
       "surface": "documentacao",
       "tier": "normative",
       "title": "Modo Agente do AXIOM-0"
     },
     {
-      "approx_tokens_md": 591,
-      "bytes_md": 2370,
+      "approx_tokens_md": 651,
+      "bytes_md": 2609,
       "headings": [
         "# AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
       ],
@@ -43,7 +43,7 @@
       "id": "agentes-agents-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/agents/index.md",
-      "sha256_md": "3ce7faf3e90758a5f189770b82fa71b4f359888c823ac7bf18ae1f12d92b0972",
+      "sha256_md": "541db6c6280fcff804f4e659720b4167a7582f7ad97ccd693e69d1796952cbd0",
       "source_repo_path": "AGENTS.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -64,11 +64,32 @@
       "id": "agentes-llms-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/llms/index.md",
-      "sha256_md": "6e24083456eefdcc49cb0c6112eb026f2ab745de35fd55a10c51fb53ecb49eca",
+      "sha256_md": "98f2f1623166540d32fc3fb3684228a5cfccdcbdece9cb6b4f784986a413dc09",
       "source_repo_path": "llms.txt",
       "surface": "documentacao",
       "tier": "normative",
       "title": "llms.txt"
+    },
+    {
+      "approx_tokens_md": 1050,
+      "bytes_md": 4305,
+      "headings": [
+        "# Oráculo local do agente — `axiom.local-oracle.v1` (Fase 39)",
+        "## Operações",
+        "## Exemplo válido",
+        "## Delta acionável",
+        "## Prévia de reparo (F39-REPARO)",
+        "## Limites e garantia"
+      ],
+      "html_path": "documentacao/agentes/local-oracle/index.html",
+      "id": "agentes-local-oracle-index",
+      "lang": "pt",
+      "md_path": "documentacao/agentes/local-oracle/index.md",
+      "sha256_md": "17fdc98f5a2a20bc6db4e57cf54febe3d85cc66d9b4b76a22613009d96ea8d16",
+      "source_repo_path": "docs/local-oracle.md",
+      "surface": "documentacao",
+      "tier": "normative",
+      "title": "Oráculo local do agente — `axiom.local-oracle.v1` (Fase 39)"
     },
     {
       "approx_tokens_md": 139,
@@ -2944,6 +2965,106 @@
       "title": "F38 — contrato da sonda fria v1"
     },
     {
+      "approx_tokens_md": 1139,
+      "bytes_md": 4626,
+      "headings": [
+        "# F38/F39 — abertura da Fase 39 (AX-LOCAL-ORACLE)",
+        "## Decisão e base",
+        "## Estado registrado na abertura",
+        "## Perfil e limites (decisões fechadas do prompt)",
+        "## Controles por gate (resumo executável)",
+        "## Decisão medida de solver (2026-12-23, para ratificação)"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-000-abertura/index.html",
+      "id": "arquivo-auditoria-fase39-ax-phase39-000-abertura-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-000-abertura/index.md",
+      "sha256_md": "93fa5e48285dce9dbe70b9a6f25d23ee54338a119d5e74aca195893d9cbdf156",
+      "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-000_ABERTURA.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "F38/F39 — abertura da Fase 39 (AX-LOCAL-ORACLE)"
+    },
+    {
+      "approx_tokens_md": 1883,
+      "bytes_md": 7699,
+      "headings": [
+        "# F38/F39 — relatório de execução (AX-LOCAL-ORACLE)",
+        "## Base, autorização e ambiente",
+        "## Decisão medida de solver (ratificação pendente de dono/peer)",
+        "## Matriz de gates",
+        "## Fronteiras honestas",
+        "## Comandos de reexecução",
+        "## Números brutos finais (ambiente desta execução)",
+        "## Correção obrigatória do peer (R2) — validação parental do resultado"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-001-relatorio/index.html",
+      "id": "arquivo-auditoria-fase39-ax-phase39-001-relatorio-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-001-relatorio/index.md",
+      "sha256_md": "77e907d3cdec76ea51b8eeb23b73b1c44f10f033b97fa08d3e6377f8a6217928",
+      "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-001_RELATORIO.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "F38/F39 — relatório de execução (AX-LOCAL-ORACLE)"
+    },
+    {
+      "approx_tokens_md": 847,
+      "bytes_md": 3486,
+      "headings": [
+        "# AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2)"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-002-veredito-peer-r6/index.html",
+      "id": "arquivo-auditoria-fase39-ax-phase39-002-veredito-peer-r6-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-002-veredito-peer-r6/index.md",
+      "sha256_md": "59699c2061558b267fc385ca31c9b828dd5e79eb2124e1d5624c99bddee785e7",
+      "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-002_VEREDITO_PEER_R6.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2)"
+    },
+    {
+      "approx_tokens_md": 624,
+      "bytes_md": 2533,
+      "headings": [
+        "# AX-PHASE39-003 — Fechamento da F39 (AX-LOCAL-ORACLE)",
+        "## Decisão do operador",
+        "## Veredito no candidato"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-003-fechamento/index.html",
+      "id": "arquivo-auditoria-fase39-ax-phase39-003-fechamento-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-003-fechamento/index.md",
+      "sha256_md": "00ae2e7e423346aaf4778d248f3b1266d111ed46292bb2717d545ce1b3a8dc5b",
+      "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "AX-PHASE39-003 — Fechamento da F39 (AX-LOCAL-ORACLE)"
+    },
+    {
+      "approx_tokens_md": 2036,
+      "bytes_md": 8309,
+      "headings": [
+        "# F39 — Resumo autocontido ao validador (correções de descoberta/desvio)",
+        "## Ambiente e tempos (fase de correção)",
+        "## URLs consultadas na fase (HTTP via curl upfront)",
+        "## Correções aplicadas (disposição honesta)",
+        "## Rerodada F39-REPARO (describe → check → preview; 3 chamadas, 1 turno de reparo)",
+        "## Arquivos desta publicação",
+        "## Reproduzir"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-validador-resumo-20261225/index.html",
+      "id": "arquivo-auditoria-fase39-ax-phase39-validador-resumo-20261225-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase39/ax-phase39-validador-resumo-20261225/index.md",
+      "sha256_md": "e592f383faa3906629f920e829157fe0db855ba3c0972665ab61e2c68e6d6ede",
+      "source_repo_path": "docs/project/auditoria-fase39/AX-PHASE39-VALIDADOR_RESUMO_20261225.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "F39 — Resumo autocontido ao validador (correções de descoberta/desvio)"
+    },
+    {
       "approx_tokens_md": 2526,
       "bytes_md": 10433,
       "headings": [
@@ -3203,8 +3324,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 8915,
-      "bytes_md": 36459,
+      "approx_tokens_md": 9116,
+      "bytes_md": 37287,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3212,7 +3333,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "dce53d5bc0921a6334191aacffd488bee3dcfa51cd14696999f78ddd97510703",
+      "sha256_md": "115d166314728da341f99f882f54d063cb0c9db434dc8f1b53240036683918b5",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -3277,8 +3398,8 @@
       "title": "Contributing to AXIOM-0 (`0.9.0-alpha`)"
     },
     {
-      "approx_tokens_md": 1172,
-      "bytes_md": 4739,
+      "approx_tokens_md": 1236,
+      "bytes_md": 5005,
       "headings": [
         "# 5-Minute Quickstart",
         "## Exemplos práticos reais",
@@ -3288,15 +3409,15 @@
       "id": "comece-quickstart-index",
       "lang": "pt",
       "md_path": "documentacao/comece/quickstart/index.md",
-      "sha256_md": "a799a6495bb902d5ba618da362ba66aa5d34fe705059ff8c753d6245ef29cd19",
+      "sha256_md": "0603026df3ab474171e858e0d6503446725b92461980178d05a38b4ba61b308a",
       "source_repo_path": "docs/quickstart.md",
       "surface": "documentacao",
       "tier": "normative",
       "title": "5-Minute Quickstart"
     },
     {
-      "approx_tokens_md": 7771,
-      "bytes_md": 31269,
+      "approx_tokens_md": 7890,
+      "bytes_md": 31748,
       "headings": [
         "# AXIOM-0",
         "## Versions at a glance",
@@ -3316,7 +3437,7 @@
       "id": "comece-readme-index",
       "lang": "pt",
       "md_path": "documentacao/comece/readme/index.md",
-      "sha256_md": "68fbc119ce475ee5ea3f0ae394ef2c94219861c354693445fde75d36cb51abad",
+      "sha256_md": "64b663f1e2ca5f06f92b1415bb985d76498e434356d95c251e92f2a892e2bca8",
       "source_repo_path": "README.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3340,8 +3461,8 @@
       "title": "Security Policy (`0.9.0-alpha` Research Preview)"
     },
     {
-      "approx_tokens_md": 19907,
-      "bytes_md": 79863,
+      "approx_tokens_md": 20058,
+      "bytes_md": 80468,
       "headings": [
         "# AXIOM-0 `v0.9.0-alpha` Adversarial Remediation Checklist (`AX-PLAN-001 v5.1`)"
       ],
@@ -3349,7 +3470,7 @@
       "id": "comece-status-index",
       "lang": "pt",
       "md_path": "documentacao/comece/status/index.md",
-      "sha256_md": "3043f412b6e35f626f12101239a0276231a7cd5f54f938e566590a1847c9b041",
+      "sha256_md": "b60035f2721bdddcdc066100f8f109f196f88114d664d5b86d363109d0b16f47",
       "source_repo_path": "REMEDIATION_STATUS_v0.9.0-alpha.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3619,8 +3740,8 @@
       "title": "AXIOM-0 pelo olhar de quem vai usar: uma IA"
     },
     {
-      "approx_tokens_md": 21774,
-      "bytes_md": 89059,
+      "approx_tokens_md": 21857,
+      "bytes_md": 89394,
       "headings": [
         "# AX-GOV-001: Padrão de Documentação Auditável e Registro Mestre (AXIOM-0)",
         "## 1. Objetivo e Princípios de Auditoria",
@@ -3635,7 +3756,7 @@
       "id": "governanca-ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0-index",
       "lang": "pt",
       "md_path": "documentacao/governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/index.md",
-      "sha256_md": "8ce6754cf8eeed4defeb38c3825e4a60c1ba6eb5f771e5328200d65652c7ca56",
+      "sha256_md": "b78aa818e91843b8fb62ec4e0b32ea20a82d5a40e4f7ca4ecbaa81a591779460",
       "source_repo_path": "docs/project/00_Governanca_e_Auditoria/AX-GOV-001_Padrao_de_Documentacao_Auditavel_e_Registro_Mestre_(AXIOM-0).md",
       "surface": "documentacao",
       "tier": "archive",
@@ -3876,7 +3997,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "de39202cbd8df1ea836a9383bca120b6f5a7e3864ee6db8b04ab290f37a168e1",
+      "sha256_md": "81ed6ca19e6f68f4102ee110bab36e111732df56f0b04ae1db59fd92fe8d5f50",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -4024,8 +4145,8 @@
       "title": "AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)"
     },
     {
-      "approx_tokens_md": 40482,
-      "bytes_md": 165860,
+      "approx_tokens_md": 40531,
+      "bytes_md": 166056,
       "headings": [
         "# AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)",
         "## 1. Ponto de Partida Consolidado (Onde Estamos Hoje)",
@@ -4072,7 +4193,7 @@
       "id": "projeto-ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github-index",
       "lang": "pt",
       "md_path": "documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/index.md",
-      "sha256_md": "5e1cce12cd018ed23e23ea0f877cd0cf0d3d1d7217f43cc8a629d100c5cc9ade",
+      "sha256_md": "a7b2d9a26b56920ec51759e02191972b08d63a1f289f69f3d21f51563f2797a9",
       "source_repo_path": "docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md",
       "surface": "documentacao",
       "tier": "archive",
@@ -5824,8 +5945,8 @@
       "title": "What PROVED means"
     },
     {
-      "approx_tokens_md": 918,
-      "bytes_md": 3676,
+      "approx_tokens_md": 984,
+      "bytes_md": 3944,
       "headings": [
         "# Quickstart",
         "## What to read first",
@@ -5835,15 +5956,15 @@
       "id": "study-quickstart",
       "lang": "en",
       "md_path": "study/quickstart.md",
-      "sha256_md": "efeded5ac48e770e115871cf8ac7989eaf0b20f464951db8fcd898e87b8aed06",
+      "sha256_md": "0e2f037d1859770c28cb010a74cc879a650ca0a479fff6524fd4547c998c9f96",
       "source_repo_path": "docs/study/quickstart.md",
       "surface": "study",
       "tier": "normative",
       "title": "Quickstart"
     },
     {
-      "approx_tokens_md": 1091,
-      "bytes_md": 4413,
+      "approx_tokens_md": 1118,
+      "bytes_md": 4522,
       "headings": [
         "# Status",
         "## How to read a claim"
@@ -5852,7 +5973,7 @@
       "id": "study-status",
       "lang": "en",
       "md_path": "study/status.md",
-      "sha256_md": "b26aaac7f5c33a9957f6b473a62eedd13d3af11e2968354f92eca1d9283b7fff",
+      "sha256_md": "74a28627e411e15f3e0b9abe6f0828856078e6fa69a99a81513ef03f146c01bd",
       "source_repo_path": "docs/study/status.md",
       "surface": "study",
       "tier": "normative",
@@ -6048,10 +6169,17 @@
           "status": "CLOSED_VERIFIED"
         },
         {
+          "closed": "2026-12-25",
+          "code": "AX-LOCAL-ORACLE",
+          "commit": "125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69",
+          "phase": 39,
+          "status": "CLOSED_VERIFIED"
+        },
+        {
           "closed": null,
           "code": null,
           "commit": null,
-          "phase": 39,
+          "phase": 40,
           "status": "PLANNED"
         }
       ],
@@ -6059,7 +6187,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a0)"
     },
-    "counts_explained": "Two partitions of the same total (285): surfaces documentacao+study+examples=285; tiers normative+reference+archive+example=285. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (291): surfaces documentacao+study+examples=291; tiers normative+reference+archive+example=291. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {
@@ -6085,7 +6213,8 @@
       "36": "CLOSED_VERIFIED",
       "37": "CLOSED_VERIFIED",
       "38": "CLOSED_VERIFIED",
-      "39": "PLANNED"
+      "39": "CLOSED_VERIFIED",
+      "40": "PLANNED"
     },
     "project": "AXIOM-0",
     "token_estimate": {
@@ -6096,5 +6225,5 @@
     }
   },
   "schema_version": 1,
-  "status": "Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED"
+  "status": "Fases 17–39 CLOSED_VERIFIED · Fase 40 PLANNED"
 }

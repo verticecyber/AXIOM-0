@@ -2513,6 +2513,8 @@
       
         
       
+        
+      
     
     
     
@@ -2573,6 +2575,34 @@
     
   
     Local MCP Server, LSP & Capsule Query (0.9.0-alpha)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agentes/local-oracle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oráculo local do agente — axiom.local-oracle.v1 (Fase 39)
   
 
     
@@ -3442,6 +3472,16 @@
       
         
           
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
         
       
         
@@ -7819,6 +7859,146 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase39/ax-phase39-000-abertura/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F38/F39 — abertura da Fase 39 (AX-LOCAL-ORACLE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase39/ax-phase39-001-relatorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F38/F39 — relatório de execução (AX-LOCAL-ORACLE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase39/ax-phase39-002-veredito-peer-r6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE39-002 — Veredito peer F39 R6 (reauditoria curta da correção R2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase39/ax-phase39-003-fechamento/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE39-003 — Fechamento da F39 (AX-LOCAL-ORACLE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase39/ax-phase39-validador-resumo-20261225/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    F39 — Resumo autocontido ao validador (correções de descoberta/desvio)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -8229,23 +8409,22 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–38 CLOSED_VERIFIED · Fase 39 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/quickstart.md" rel="noopener">Fonte: <code>docs/quickstart.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–39 CLOSED_VERIFIED · Fase 40 PLANNED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/quickstart.md" rel="noopener">Fonte: <code>docs/quickstart.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <h1 id="5-minute-quickstart">5-Minute Quickstart<a class="headerlink" href="#5-minute-quickstart" title="Permanent link">&para;</a></h1>
-<p>A versão atual requer Python 3.11 ou mais novo. O pin histórico abaixo declara Python 3.10 (<code>requires-python &gt;=3.10</code> no <code>pyproject.toml</code>). O checkout é pinado no commit <code>fc2d7e128b4e4f55d87d07bb8e231e7b2a772811</code> para as saídas abaixo reproduzirem exatamente. A suíte dedicada também requer Node.js no PATH. No Windows, ative o venv com <code>.venv\Scripts\Activate.ps1</code>.</p>
+<p>A versão atual requer Python 3.11 ou mais novo (<code>requires-python &gt;=3.11</code> no <code>pyproject.toml</code>); os lockfiles pinados miram CPython 3.11/3.12 em linux-x86_64 (<code>requirements-f38-linux-x86_64-py311.lock</code> / <code>-py312.lock</code>), e interpretadores mais novos resolvem as dependências não pinadas do <code>pyproject.toml</code> diretamente. A suíte dedicada também requer Node.js no PATH. Permaneça no checkout clonado: <strong>não</strong> faça checkout de um commit histórico para seguir esta página — as saídas abaixo foram medidas em <code>fc2d7e128b4e4f55d87d07bb8e231e7b2a772811</code>, então hashes podem diferir em checkouts mais novos; status e forma são o contrato. No Windows, use WSL ou ative o venv com <code>.venv\Scripts\Activate.ps1</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/verticecyber/AXIOM-0.git
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>AXIOM-0
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>checkout<span class="w"> </span>fc2d7e128b4e4f55d87d07bb8e231e7b2a772811
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>.<span class="w"> </span>.venv/bin/activate
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[smt,dev]"</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>axiom<span class="w"> </span>primer
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/numeric_fuel_domains/finance_settlement.ax
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>axiom<span class="w"> </span>run<span class="w"> </span>examples/numeric_fuel_domains/finance_settlement.ax<span class="w"> </span>--ints<span class="o">=</span><span class="m">100</span>.00
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>python3<span class="w"> </span>-B<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>tests.adversarial.test_phase37_agent_mode_suite
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>.<span class="w"> </span>.venv/bin/activate
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[smt,dev]"</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>axiom<span class="w"> </span>primer
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/numeric_fuel_domains/finance_settlement.ax
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>axiom<span class="w"> </span>run<span class="w"> </span>examples/numeric_fuel_domains/finance_settlement.ax<span class="w"> </span>--ints<span class="o">=</span><span class="m">100</span>.00
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>python3<span class="w"> </span>-B<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>tests.adversarial.test_phase37_agent_mode_suite
 </code></pre></div>
 <p>No exemplo financeiro, o check termina em <code>PROVED</code> e o run devolve <code>115.00</code>.</p>
-<p>Saída esperada da suíte dedicada no commit pinado (tempo varia): <code>Ran 17 tests</code> seguido de <code>OK</code>. A suíte exige Node.js no PATH (um smoke test de cópia usa <code>node</code>). Primer e handshake MCP executados:</p>
+<p>Saída esperada da suíte dedicada (tempo varia): <code>Ran 23 tests</code> seguido de <code>OK</code>. A suíte exige Node.js no PATH (um smoke test de cópia usa <code>node</code>). Primer e handshake MCP executados:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">!AXIOM</span><span class="o">-</span><span class="n">PRIMER</span><span class="w"> </span><span class="n">v0.1</span><span class="w"> </span><span class="p">(</span><span class="n">Zero</span><span class="o">-</span><span class="n">Shot</span><span class="w"> </span><span class="n">Cognitive</span><span class="w"> </span><span class="n">Bootloader</span><span class="p">)</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">AUTO</span><span class="o">-</span><span class="n">GENERATED</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="n">compiler</span><span class="w"> </span><span class="n">tables</span><span class="err">;</span><span class="w"> </span><span class="n">spec</span><span class="o">/</span><span class="n">AXIOM_PRIMER.txt</span><span class="w"> </span><span class="n">is</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">regeneration</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">axiomc.resources.generate_primer_text</span><span class="p">(),</span><span class="w"> </span><span class="n">do</span><span class="w"> </span><span class="n">not</span><span class="w"> </span><span class="n">edit</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="n">hand.</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s\n'</span><span class="w"> </span><span class="s1">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>axiom<span class="w"> </span>mcp
