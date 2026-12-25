@@ -1,211 +1,208 @@
-# F40 — relatório de execução (AX-WORKSPACE)
+# F40 — relatório de execução (AX-WORKSPACE), rodada R1
 
 **Estado ao entregar: `IN_PROGRESS`** — candidato local em `f40/exec` sobre
-`6623317eb90eb2280a4633e0dc45a9e018943592`, com o gate **G40-CONTEXTO-LIVE
-pendente** por depender de sessão fria real autorizada (ver §6). O executor não
-declara `READY_FOR_REAUDIT` enquanto esse gate obrigatório estiver aberto, e
-nenhum status de fase é promovido por este relatório.
+`a6ad8d329bb0dd6571c0173514b060b0bba41348` (rodada inicial) + commits locais de
+correção R1, com **G40-CONTEXTO-LIVE pendente** por depender de sessão fria real
+autorizada (§6). O executor não declara `READY_FOR_REAUDIT` com esse gate aberto;
+nenhum status é promovido por este relatório. Rodadas corretivas submetidas a
+revisão: **1** (esta R1 corrige os bloqueadores BF40-01…05 do parecer sobre `a6ad8d32`).
 
 ## 1. Revisão e ambiente
 
-- Worktree: `/home/juan/work/AXIOM-0-f40`, branch `f40/exec`, base
-  `6623317eb90eb2280a4633e0dc45a9e018943592` (= `origin/main` confirmado por
-  `git ls-remote` e `git fetch`; checkout principal e demais worktrees preservados).
-- Autorização expressa do operador para abertura + execução registrada em
-  `AX-PHASE40-000_ABERTURA.md`; sem push/PR/merge/publicação (autorizações próprias).
+- Worktree: `/home/juan/work/AXIOM-0-f40`, branch `f40/exec`; base da fase
+  `6623317eb90eb2280a4633e0dc45a9e018943592` (ancestral confirmada no HEAD auditado
+  `a6ad8d32`, árvore limpa ao iniciar a rodada). Autorização de abertura registrada em
+  `AX-PHASE40-000_ABERTURA.md`; push/PR/merge/publicação dependem de autorizações próprias.
 - Ambiente limpo no TMPDIR da fase (fora de `/tmp`): CPython **3.12.12** (uv, cache novo),
   `pip install --require-hashes -r requirements-f38-linux-x86_64-py312.lock` rc=0 +
   `pip install --no-deps --no-build-isolation -e .` rc=0, `pip check` limpo;
   Node **v22.24.0** standalone (SHA-256 do tarball conferido contra `SHASUMS256.txt`);
   gcc 15.2.0; Z3 4.13.4 / cryptography 44.0.0 do lock.
-- Baseline antes do primeiro diff: suíte F39 **Ran 18 OK**; replay F39 rc=0, 6/6 `match`.
-- Sessão executora: agente único, modelo Muse Ember 1.1 Free via OpenCode
-  (contagem de tokens da sessão: unavailable — o harness não expõe telemetria ao agente).
+- Baseline pré-diff da fase: suíte F39 **Ran 18 OK**; replay F39 rc=0, 6/6 `match`.
+- Sessão executora única: modelo Muse Ember 1.1 Free via OpenCode
+  (tokens da sessão: unavailable — o harness não expõe telemetria ao agente).
 
-## 2. O que foi implementado
+## 2. Implementação (rodada inicial + correções R1)
 
-- `axiomc/workspace.py` (novo): domínio do workspace — manifestos estritos com
-  rejeição de duplicatas/travessia/symlink, linker por escopo sobre o CALL atual,
-  publicação fina sobre o registry verificado (prova formal prévia do programa
-  linkado), lock transitivo por versão exata, build offline com snapshot imutável,
-  grafo/contexto sobre o snapshot, preview transacional
-  (bootstrap/replace_body/upgrade_package) e apply/rollback com `writer.lock`,
-  fsync e rename atômico do ponteiro único.
-- `axiomc/cli.py`: dispatch `axiom pkg workspace --root DIR <op>` (intercepta antes
-  do parser legado, que permanece intacto); o dispatch só traduz argumentos.
-- `docs/workspace.md`: manual da superfície, schemas, identidades, prova e limites.
-- `examples/fubu_phase40/`: projeto de referência (`base@1.0.0:inc5` `x+5`,
-  `tarifa@1.0.0:quote`, `venda@1.0.0:checkout`, `lote@1.0.0:row`, todos
-  `0 ≤ x ≤ 100`, `CAPS: []`, `Steps<=32`) e fixture de contexto
-  (`context100/`: 100 cápsulas geradas deterministamente por
-  `scripts/generate_phase40_context100.py`, com manifesto versionado).
-- `scripts/check_phase40.sh`: fluxo canônico CLI em temporário (publish×4 → lock →
-  build → graph → context → bootstrap preview/apply) + suíte dedicada; rc≠0 se
-  qualquer oráculo falhar; não altera arquivos versionados nem abre a fase.
-- `tests/adversarial/test_phase40_workspace_suite.py`: 14 testes dos gates.
-- Transição de status F40 `PLANNED → IN_PROGRESS` nas superfícies canônicas
-  (ledger `scripts/agent_mode.py`, `STATUS_LINE`/`STATUS_COMPACT`, `AGENTS.md`,
-  `README.md`, `REMEDIATION_STATUS`, `llms.txt`, study status + `site.js` com
-  revisão propagada) e asserts correspondentes nas suítes F26/F31/F36/F37 e nas
-  suítes históricas que travam a STATUS_LINE (F27–F30, F32–F35, pós-ciclo).
-- Inventário F26 (`_EXPECTED_PROVED_SITES`): 18 sítios novos do workspace/cli
-  classificados um a um (leitura/validação de vereditos do verificador real;
-  nenhum nascimento de tier neste módulo).
+- `axiomc/workspace.py`: domínio do workspace — manifestos estritos, linker por
+  escopo sobre o CALL atual, publicação fina sobre o registry, lock por versão
+  exata, build offline com snapshot imutável, grafo/contexto, prévia transacional
+  (bootstrap/replace_body/upgrade) e apply/rollback com lock de escritor.
+- `axiomc/smt_verifier.py`: sink de call-sites (contextvar, inativo por padrão)
+  registrando cada consulta real à PRE do callee no ponto de chamada.
+- `axiomc/cli.py`: dispatch `axiom pkg workspace --root DIR <op>` (parser legado intacto).
+- `docs/workspace.md` (manual), `examples/fubu_phase40/` (projeto de referência +
+  fixture de contexto de 100 cápsulas gerada deterministicamente +
+  `context100/defect_inc5.ax`), `scripts/check_phase40.sh`,
+  `scripts/generate_phase40_context100.py`, suíte dedicada
+  `tests/adversarial/test_phase40_workspace_suite.py` (20 testes).
+- Superfícies de status F40 `IN_PROGRESS` e asserts correspondentes nas suítes
+  históricas; inventário F26 ampliado para os sítios novos do workspace/verificador.
 
-## 3. Gates locais (comando → positivo / contraprova → rc/status)
+## 3. Correções R1 por bloqueador (contraprova → corrigido)
 
-### G40-RESOLVE
+### BF40-01 · Lock, grafo e armazenamento verificados
 
-- Positivo: publish×4 na ordem, lock (4 pacotes, 3 arestas), build offline
-  `BUILT`, rebuild idêntico ao mesmo snapshot
-  (`3423d1900124e992b73c94e00657d106ace440804b707d623add0b08a5690804`, lock
-  `15789d4ff4d5a41091c79840a07ca5000d1ab999431a01ca01576d4d785c45a1` no root
-  temporário do executor), republicação idempotente (`idempotent: true`).
-- Contraprovas: artefato removido com versão mais nova publicada na origem →
-  `OFFLINE_MISSING` (rc 1, nunca a versão nova); byte alterado no blob →
-  `IDENTITY_MISMATCH`; política divergente → `POLICY_MISMATCH` (rc 3); raízes com
-  duas versões → `VERSION_CONFLICT`; import de pacote não publicado e import de
-  símbolo não exportado → `UNRESOLVED_IMPORT` com a aresta no diagnóstico;
-  bytes válidos diferentes sob o mesmo nome-versão (TEST extra) →
-  `IDENTITY_MISMATCH` no vínculo, binding original preservado; ciclo A↔B no
-  preflight topológico compartilhado → `DEPENDENCY_CYCLE` com o caminho fechado.
-- Evidência: `test_lock_build_graph_canonical`,
-  `test_offline_missing_even_with_newer_available`,
-  `test_identity_tamper_and_policy_mismatch`,
-  `test_version_conflict_unresolved_and_private`,
-  `test_cycle_preflight_shared_domain`,
-  `test_publish_idempotent_and_name_version_conflict`,
-  `test_manifest_strict_rejections` (extra/duplicada/travessia/absoluto/ausente/
-  versão/export/alias/symlink).
+- O lock éNow vinculado ao manifesto canônico do workspace: o passo `lock` grava
+  `manifests/<manifest_sha256>.json` no cache e o build relê as raízes **dele**
+  (nunca da lista de pacotes do lock), rederivando fechamento, bindings e arestas
+  dos manifestos dos artefatos e comparando exatamente com o lock (omissão,
+  duplicação, excesso, versão, alias ou export divergente →
+  `IDENTITY_MISMATCH` antes de materializar). Relação de manifesto (lock) e
+  relação de CALL (recibos/grafo/cone, dos sítios linkados) são distintas e conferidas.
+- Layout aprovado: `--root` é a raiz do projeto e o estado vive em
+  `.axiom/workspace/`; snapshot carrega `policy_canonical_sha256` e sua leitura
+  revalida política (parse + digest canônico), hashes de nó, fronteiras e
+  vínculos dos recibos (lock/política/snapshot) antes de expor o objeto.
+  Bytes armazenados divergentes no mesmo endereço → `IDENTITY_MISMATCH`;
+  staging de materialização é exclusivo por tentativa (nome único por processo).
+- Contraprova do parecer (lock com 0 arestas aceito) agora recusa; novos controles:
+  aresta removida/duplicada/divergente, pacote duplicado, raízes adulteradas no
+  manifesto cacheado, artefato faltante sem fallback, duas materializações
+  concorrentes em processos CLI com o mesmo snapshot e árvore limpa.
+  Evidência: `test_lock_edges_exact_and_tamper_controls` e suítes de resolve anteriores.
 
-### G40-COMPOSE
+### BF40-02 · Prova real por sítio de CALL
 
-- Positivo: 3 arestas do projeto de referência com recibo `PROVED` formal,
-  fronteira do callee e lock vinculados em cada recibo.
-- Contraprova: caller temporário com domínio `x ≤ 101` chamando `inc5`
-  (PRE `x ≤ 100`) → publish `CALL_PRE_UNPROVED` (rc 1), testemunha `x=101`,
-  nenhum binding criado para o caller. O callee não foi enfraquecido.
-- Evidência: `test_compose_receipts_and_call_pre_gate`.
+- Instrumentado o ponto real `SMT_NODE_CALL_PRE_CHECK` em `_execute_qfbv_capsule`:
+  cada cláusula de PRE submetida ao solver gera um registro (caller/callee,
+  registrador, índice no corpo e entre CALLs, argumentos simbólicos com
+  parâmetro/tipo/expressão/digest do termo, digest das hipóteses de caminho,
+  seq e digest SMT2 da consulta capturada via obligation sink, resultado/motivo,
+  testemunha). A configuração F39 é **aplicada** ao solver via esse sink
+  (antes era só declarada no recibo).
+- Classificação pelo estágio real do delta, não pela mera presença de CALL:
+  PRE do callee refutada naquele sítio → `CALL_PRE_UNPROVED` com a aresta do
+  sítio e a testemunha da cláusula; POST do próprio caller →
+  `POST_UNPROVED` no diagnóstico com a cláusula (`POST[0]`, testemunha do
+  delta), status `INVALID_REQUEST`; `UNKNOWN`/prazo → `INCONCLUSIVE`.
+  A compatibilidade de upgrade registra as consultas efetivas (sentido,
+  resultado, configuração aplicada, testemunha) no relatório do plano.
+- Controles: 3 recibos do projeto canônico (cláusulas `unsat`, digests e
+  configuração observada conferidos); dois CALLs do mesmo par (regs `%a1`/`%a2`
+  distinguíveis); alias declarado sem CALL (presente no lock, ausente nos
+  recibos); `x=101` refutando a PRE do callee; caller com POST falsa
+  (`OUT == x + 7`, corpo/domínio idênticos) classificado como POST, não como CALL;
+  `UNKNOWN` real com rlimit reduzido em harness (consulta da reserva a `rlimit=1`).
+  Evidência: `test_call_sites_two_calls_and_unused_alias`,
+  `test_post_false_caller_classification`, `test_compose_receipts_and_call_pre_gate`.
 
-### G40-EDIT
+### BF40-03 · Escopo, impacto e casos
 
-- Positivo: bootstrap (preview+apply, geração 1) → proposal `replace_body` de
-  `inc5` para `(x+2)+3` → `PREVIEW_ACCEPTED` com cone
-  `{quote, checkout, row}`, `reproved` = alvo+cone (4), `reused` = [],
-  casos dos dois consumidores verdes → `APPLIED` geração 2 → contexto do novo
-  snapshot mostra o corpo novo → rollback ao snapshot inicial: `ROLLED_BACK`
-  geração 3, mesmo SHA, ponteiro anterior registrado.
-- Contraprovas: cone omitindo `row` → `CONE_MISMATCH` (rc 1, sem plano);
-  autorização ausente → `INVALID_REQUEST`; autorização com digest de proposta
-  divergente → `POLICY_MISMATCH` (rc 3); plano já consumido (token velho) →
-  `REVISION_MISMATCH` (rc 3); falha injetada antes do rename (hook interno de
-  teste) → `INFRA_ERROR` (rc 4) com bytes do ponteiro idênticos;
-  dois processos CLI com o mesmo plano/token → exatamente um `APPLIED` (rc 0) e
-  um `REVISION_MISMATCH` (rc 3), geração final 2.
-- Evidência: `test_edit_flow_cone_apply_rollback`,
-  `test_edit_negatives_cone_auth_persistence_writers`,
-  `test_two_writers_one_wins`.
+- Alvo localizado pelo export literal com vínculo nos dois snapshots (inexistente →
+  `TARGET_NOT_FOUND` antes de aceitar); `replace_body` compara a fronteira completa
+  por diff AST e só deriva como uma operação da álgebra existente.
+- Upgrade confere o delta completo entre locks: pacotes fora do cone idênticos,
+  raízes do manifesto canônico e arestas normalizadas só mudam por retarget de
+  versão; consumidores do cone só mudam a versão do import (fontes/fronteiras
+  idênticas) — pacote independente agregado ou corpo de chamador além do retarget
+  → `SCOPE_VIOLATION`/`UPGRADE_DELTA_OUT_OF_SCOPE`, com ponteiro/lock intactos.
+- Casos: cobertura obrigatória por **consumidor-raiz do cone** com referência e
+  regressão (`CASES_INCOMPLETE`); fixture canônica executa `0,7,100` para
+  checkout (`8,15,108`) e row (`6,13,106`).
+- Reuso real: fora do cone, um nó só é reutilizado com hash revalidado, recibos
+  de sítio no formato novo presentes e vínculos rederiváveis; nesses itens o
+  solver não é chamado (contadores no retorno do build). `reproved`/
+  `reused` vêm das chamadas efetivas ao solver e dos registros carregados,
+  não de rótulos pré-declarados. Chave de reuso adulterada (hash do registro
+  antigo divergente) força reprova.
+  Evidência: `test_scope_target_delta_and_reuse_controls`,
+  `test_upgrade_delta_independent_package_and_body_beyond_retarget`,
+  `test_edit_flow_cone_apply_rollback`, `test_context100_cone_and_defect_patch`.
 
-### G40-UPGRADE
+### BF40-04 · Histórico, rollback e durabilidade
 
-- Positivo: conjunto 1.1.0 publicado localmente (base com PRE ampliada para
-  `0 ≤ x ≤ 110`, consumidores 1.1.0), lock+build do candidato,
-  preview `contract_change` → `PREVIEW_ACCEPTED` com relatório de
-  compatibilidade (`pre_implication` e `post_implication` provadas, ABI
-  compatível, migração de dados explicitamente fora de escopo) → `APPLIED`.
-- Contraprovas separadas: PRE estreitada para `x ≤ 99` →
-  `PRE_NARROWED`, testemunha `x=100`; POST enfraquecida para `OUT >= 5`
-  (corpo correto) → `POST_WEAKENED`, testemunha `x=4, OUT=121`;
-  efeitos ampliados (`CAPS` não vazio) → `EFFECTS_WIDENED` (e o carregamento
-  do pacote também recusa caps fora do piloto); consulta real da reserva com
-  `rlimit=1, timeout_ms=1` em harness de teste → `INCONCLUSIVE`/`SMT_UNKNOWN`
-  (nunca verde — nenhum modo público de forjar solver foi introduzido);
-  preview com cone omitido → `CONE_MISMATCH` com hashes de lock/ponteiro
-  inalterados antes/depois.
-- Evidência: `test_upgrade_flow_and_boundary_negatives` (fluxo + gate de
-  compatibilidade compartilhado usado pelo preview).
+- Bootstrap é o primeiro apply e exige ausência de ativo; rollback exige ativo
+  (`NO_ACTIVE_SNAPSHOT`) e alvo no histórico aceito verificável sob a política
+  atual (`TARGET_NOT_ACCEPTED` para snapshot apenas construído;
+  `TARGET_ALREADY_ACTIVE` para o corrente). `history.json` registra as gerações
+  aceitas após o rename do ponteiro, na mesma seção crítica do escritor; roots
+  legados sem histórico contam só ponteiro+predecessor como aceitos (evidência
+  incompleta explícita, nunca promovida em silêncio).
+- Sincronização de arquivos/diretórios é tipada (`INFRA_ERROR`): falha antes do
+  rename mantém ponteiro/ativo byte-idênticos; falha depois do rename devolve
+  `DURABILITY_UNCERTAIN` com `pointer_published: true` após readback — nunca
+  sucesso durável sem sync. Rollback legítimo publica nova geração (inclusive
+  reativando SHA anterior, donde token antigo volta a recusar).
+  Evidência: `test_rollback_requires_accepted_history`,
+  subcasos de persistência/depois-do-rename em
+  `test_edit_negatives_cone_auth_persistence_writers`, dois escritores em processos.
 
-### G40-CONTEXTO (local)
+### BF40-05 · Contexto local utilizável e preparação do Live
 
-- Fixture versionada de exatamente 100 cápsulas (`core/inc5`, diretos
-  `quote_a`/`quote_b`, transitivos `checkout_a`/`checkout_b`/`row`, 94
-  independentes; arestas nomeadas do prompt), publicada e construída em
-  temporário pela suíte; bootstrap aplicado.
-- Contexto de `core@1.0.0:inc5`: cone direto `{quote_a, quote_b}`, transitivos
-  `{checkout_a, checkout_b, row}` — conjunto exato congelado pelo teste;
-  total 100 cápsulas, tokens idênticos em 4 chamadas (1 fria + 3 quentes no
-  mesmo processo; latências medidas com `perf_counter`, mediana registrada
-  pela suíte sem valor fixado), fonte de contagem no resultado
-  (`cl100k_base-estimated` neste ambiente, sem tiktoken no lock).
-  Controle negativo do avaliador: conjunto sem `row` ≠ cone retornado (recusa).
-- Candidata defeituosa com o corpo `x+4` em `x=7` recusada na prévia (sem plano);
-  patch `(x+2)+3` aceito com regressão `7→12` e aplicado.
-- Evidência: `test_context100_cone_and_defect_patch`.
-  Limite local declarado: cold/warm aqui são primeira/subsequentes chamadas no
-  mesmo processo sobre o mesmo snapshot/política — a medição de sessão fria
-  real é o gate seguinte.
+- Cenário versionado reproduzível: `context100/defect_inc5.ax` (corpo `x+4` só em
+  `x=7`, POST `x+5`) + diagnóstico inicial por comando normal acumulando as duas
+  recusas independentes — `axiom oracle check` → `REFUTED`, testemunha `x=7`,
+  `OUT=11`; prévia do workspace com esse corpo recusada sem mover o ativo.
+  O reparo esperado, os cinco chamadores e o oráculo ficam do lado do avaliador.
+- Contexto: exemplo obtido de um caso TEST válido do contrato de um chamador
+  direto (qualquer aridade, confirmado por execução); orçamento insuficiente →
+  recusa tipada `ERR_CONTEXT_BUDGET_TOO_SMALL` (o exemplo nunca é descartado
+  para caber). `tokens_read`/`read_bytes` medem o payload de leitura entregue
+  (JSON canônico de context_pack+definição+chamadores+exemplo+cone) com fonte
+  rotulada; tokens de sessão real só existem na telemetria do Live.
+- Medições locais persistidas (baseline fria + 3 frias em subprocessos novos +
+  3 quentes no mesmo processo, mesma entrada/política; arquivo
+  `context_measurements.json` da execução do executor:
+  tokens **3871** (`cl100k_base-estimated`), medianas cold **1,370s** / warm
+  **0,906s**, 404 obrigações de solver no snapshot, sha256 do arquivo
+  `483a0e2ce49dfc6cd299a42aee896743525ea58338716a86da12936eb1cbdc56`).
+  O mesmo avaliador reprova o controle negativo omitindo `row` dentro do orçamento.
+- Handoff do Live em `AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md` (pacote do agente:
+  workspace, manual e diagnóstico inicial; checklist/comandos do avaliador
+  permanecem deste lado). Sem sessão fria autorizada, limites ficam por calcular
+  e o gate permanece pendente (§6).
 
-### G40-CONTEXTO-LIVE — PENDENTE (externo)
+## 4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)
 
-Sem autorização/acesso a uma sessão fria real separada, este gate **não** foi
-executado e nenhuma métrica live é alegada. Ação mínima externa: o operador
-autoriza e disponibiliza a sessão fria (workspace + `docs/workspace.md` +
-diagnóstico inicial, sem resposta/conjunto esperado); o executor então congela
-baseline e limites `ceil(1,25 × consultas)` / `ceil(1,25 × tokens)` (mín. 1) com
-recibo registrado **antes** de liberar a tarefa de aceite. A dispensa da F39 não
-se aplica. Com este gate aberto, a fase permanece `IN_PROGRESS`.
+- **RESOLVE**: publish×4 → lock (4 pacotes/3 arestas de manifesto) → build offline
+  idêntico (snapshot `3423d190…`, lock `15789d4f…` no root temporário do executor);
+  negativos de identidade/política/versão/import/ciclo acima.
+- **COMPOSE**: 3 sítios de CALL do projeto canônico provados por cláusula com
+  recibos por sítio; contracaso `x=101` e POST-falsa classificados corretamente.
+- **EDIT**: bootstrap→replace_body `(x+2)+3`→apply→rollback com gerações 1→2→3;
+  negativas de cone/autorização/revisão/persistência/corrida acima.
+- **UPGRADE**: `base@1.1.0` (PRE `0..110`) aceito com implicações provadas e
+  relatório separado contrato/observado/ABI; negativos de PRE estreitada,
+  POST enfraquecida, efeitos, ABI/orçamento (unidade) e `UNKNOWN` real,
+  todos com hashes de ativo/lock inalterados nas recusas de prévia.
 
-## 4. Verificação final (candidato local)
+## 5. Verificação final no candidato commitado
 
-Sequência executada, um job pesado por vez (CPython 3.12.12, Node 22.24.0 no PATH):
+Sequência executada sobre este HEAD (um job pesado por vez; reexecutar após o
+builder final):
 
 | Verificação | Resultado |
 |---|---|
-| Suíte dedicada F40 | **Ran 14 OK** |
-| `scripts/check_phase40.sh` (fluxo CLI + suíte) | rc=0, `ALL GATES PASS` |
+| `scripts/check_phase40.sh` | rc=0 (fluxo CLI canônico + suíte) |
+| Suíte dedicada F40 | **Ran 20 OK** |
 | F31 edit algebra | Ran 14 OK |
-| F39 local oracle | Ran 18 OK |
-| Replay F39 (`f39_replay.py`) | rc=0, 6/6 `match` |
-| Registry (Phase 11) | rc=0 |
-| Grafo (Phase 15) | rc=0 |
+| F39 local oracle + replay | Ran 18 OK; replay 6/6 `match` |
+| Registry (Phase 11) / Grafo (Phase 15) | rc=0 (8 testes cada por contagem estática) |
 | F26 tier fidelity | Ran 40 OK |
-| F36 site truth | Ran 9 OK |
-| F37 agent mode | Ran 23 OK |
-| `make test` descoberta 1 (`tests/`) | **Ran 542 OK** (466,7s) |
-| `make test` descoberta 2 (`tests/adversarial/`) | **Ran 409 OK** (331,5s) |
-| Docs builder strict | rc=0; contagens finais no `agent-index.json` commitado (ver §5) |
+| F36 site truth / F37 agent mode | Ran 9 OK / Ran 23 OK |
+| `make test` descoberta 1 (`tests/`) | **Ran 548 OK** na R1 (542 na rodada inicial) |
+| `make test` descoberta 2 (`tests/adversarial/`) | **Ran 415 OK** na R1 (409 na rodada inicial) |
+| Builder strict (2× sobre o HEAD) | rc=0 nas duas; segunda com árvore limpa; 249 páginas/610 arquivos, agent-index total 294 |
 
-Mutação dirigida executada sobre `axiomc/workspace.py` (backup restaurado,
-SHA-256 idêntico ao final, `7aeee741f0ba9a45090ee2202c8143c5debca1845be1ab8f18c6afcbb8b0f1cb`):
+Mutação dirigida (9 mutantes do prompt original sobre o código/suíte finais,
+restauração conferida por SHA-256 `f21c2dfd…` de `axiomc/workspace.py`):
+M1 fechamento transitivo, M2 identidade/política, M3 PRE de CALL,
+M4 PRE estreitada, M5 POST enfraquecida, M6 chamador omitido,
+M7 revisão, M8 publicar antes da prova, M9 `UNKNOWN` como sucesso —
+**todos detectados** pelos testes nomeados na suíte F40 (logs em TMPDIR do
+executor, hashes no resumo da rodada). `git diff --check` limpo (EOFs corrigidos).
 
-- A — remover a checagem de cone: `test_edit_negatives…` **detecta** (FAILED).
-- B — ignorar `CALL_PRE_UNPROVED` no `_prove_linked`: `test_compose…` **detecta** (FAILED).
-- C — aceitar PRE estreitada na implicação: `test_upgrade…` **detecta** (FAILED).
+## 6. Limites e ação externa mínima
 
-As demais classes da matriz têm contraprovas nomeadas na suíte (fechamento
-transitivo/cone, identidade/política, POST enfraquecida, controle de revisão,
-publicar antes de provar, `UNKNOWN` como verde), mas não foram mutadas ao vivo
-nesta rodada além de A/B/C — o peer pode mutá-las sobre este HEAD.
-
-## 5. Docs gerados e entrega local
-
-- Builder strict sobre o candidato **incluindo este relatório**: 248 páginas-fonte,
-  608 arquivos gerados; `agent-index.json` com total **293** (archive 194),
-  fase 40 `IN_PROGRESS`. Segunda execução sobre o HEAD commitado deve deixar a
-  árvore limpa (verificado antes do commit; reauditoria pode repetir).
-- Entrega: commits locais em `f40/exec` (código/fixtures/testes; docs e gerados),
-  worktree limpo, sem push/PR/merge/publicação. Reprodução mínima:
-  `scripts/check_phase40.sh` e as suítes da tabela acima, com o ambiente do §1.
-
-## 6. Limites por gate
-
-- RESOLVE: resolução só por bindings locais já publicados; registry remoto,
-  ranges e opcionais fora de escopo por decisão do prompt.
-- COMPOSE: piloto puro `Int64`/`CAPS: []`; tipos/efeitos/erros fora do perfil
-  são recusados na fronteira, não suportados experimentalmente.
-- EDIT/UPGRADE: um escritor, mesmo filesystem; custódia do arquivo de
-  autorização é hipótese explícita do operador (sem assinatura nova).
-- CONTEXTO: medição local cold/warm em processo; **LIVE pendente** (ação externa acima).
-- Fase: `IN_PROGRESS`; `READY_FOR_REAUDIT` exige os gates obrigatórios,
-  inclusive o live salvo decisão expressa sobre a F40. Rodadas corretivas
-  submetidas a revisão até aqui: **0** (esta é a entrega inicial para revisão).
+- **G40-CONTEXTO-LIVE pendente**: sem sessão fria real autorizada não há baseline
+  live nem limites congelados; a dispensa da F39 não se aplica. Ação mínima:
+  operador autoriza/providencia a sessão (pacote do handoff), o executor congela
+  `ceil(1,25 × baseline)` (mín. 1) com recibo antes da sessão de aceite.
+- Com esse gate aberto a fase permanece `IN_PROGRESS`; `READY_FOR_REAUDIT` exige
+  todos os gates obrigatórios ou decisão expressa de Juan sobre o Live da F40.
+- Push, PR, aceite, merge e publicação (inclusive o manifesto live, que serve
+  `main`) dependem de autorizações próprias; nenhum foi executado nesta rodada.
+- Lock integral py312 aplicado no ambiente do executor (3.12.12); suíte completa
+  executada nas duas descobertas acima. Tokens da sessão executora: unavailable
+  (harness sem telemetria) — registrado, nunca zero.

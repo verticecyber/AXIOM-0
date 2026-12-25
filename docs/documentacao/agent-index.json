@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 194,
-    "documentacao": 250,
+    "archive": 195,
+    "documentacao": 251,
     "example": 38,
     "examples": 30,
     "normative": 43,
     "reference": 18,
     "study": 13,
-    "total": 293
+    "total": 294
   },
   "documents": [
     {
@@ -3085,26 +3085,47 @@
       "title": "F40 — abertura da Fase 40 (AX-WORKSPACE)"
     },
     {
-      "approx_tokens_md": 3031,
-      "bytes_md": 12447,
+      "approx_tokens_md": 3307,
+      "bytes_md": 13571,
       "headings": [
-        "# F40 — relatório de execução (AX-WORKSPACE)",
+        "# F40 — relatório de execução (AX-WORKSPACE), rodada R1",
         "## 1. Revisão e ambiente",
-        "## 2. O que foi implementado",
-        "## 3. Gates locais (comando → positivo / contraprova → rc/status)",
-        "## 4. Verificação final (candidato local)",
-        "## 5. Docs gerados e entrega local",
-        "## 6. Limites por gate"
+        "## 2. Implementação (rodada inicial + correções R1)",
+        "## 3. Correções R1 por bloqueador (contraprova → corrigido)",
+        "## 4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)",
+        "## 5. Verificação final no candidato commitado",
+        "## 6. Limites e ação externa mínima"
       ],
       "html_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-001-relatorio/index.html",
       "id": "arquivo-auditoria-fase40-ax-phase40-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-001-relatorio/index.md",
-      "sha256_md": "266145b47869389ad7d0dcb3a3db4f5ff5a26f8d3f51d94c0c2f3b6f270c9f45",
+      "sha256_md": "6090d396ac6b3bfe5cc6c903eaefd4810f1cc2366c2ca0fbb7fc515b243523ec",
       "source_repo_path": "docs/project/auditoria-fase40/AX-PHASE40-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
-      "title": "F40 — relatório de execução (AX-WORKSPACE)"
+      "title": "F40 — relatório de execução (AX-WORKSPACE), rodada R1"
+    },
+    {
+      "approx_tokens_md": 766,
+      "bytes_md": 3141,
+      "headings": [
+        "# F40 · Handoff G40-CONTEXTO-LIVE (pacote para a sessão fria)",
+        "## O que a sessão fria recebe",
+        "## Preparação do workspace (executor, antes da sessão)",
+        "## Diagnóstico inicial (comando normal, antes de qualquer correção)",
+        "## Tarefa da sessão fria (resumo operacional)",
+        "## Congelamento de limites (operador, antes do aceite)"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-contexto-live-handoff/index.html",
+      "id": "arquivo-auditoria-fase40-ax-phase40-contexto-live-handoff-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase40/ax-phase40-contexto-live-handoff/index.md",
+      "sha256_md": "ddb521cf9011f4e75e8ea13b3df930a5082b842454bad60e5a2f585ce7b773dd",
+      "source_repo_path": "docs/project/auditoria-fase40/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "F40 · Handoff G40-CONTEXTO-LIVE (pacote para a sessão fria)"
     },
     {
       "approx_tokens_md": 2526,
@@ -3366,8 +3387,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9177,
-      "bytes_md": 37539,
+      "approx_tokens_md": 9216,
+      "bytes_md": 37699,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3375,7 +3396,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "5ed5282eafd6345080110c755e13a2ee1702d02f4f017f12c19529b60efa2360",
+      "sha256_md": "e6032faacd602f40c0764ef4d1cfe22be56c1846ef296ed5ce32167f76fa8837",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -4039,7 +4060,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "37ea9ae211a329740a375bf7ae0e15625082b63c57b1fd5117dc20bf262f4615",
+      "sha256_md": "3d3cbb856ee4c33cd785cc21d0d4a3229d0408d8fc0d2ebb1b946c5e407ddd65",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6229,7 +6250,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a0)"
     },
-    "counts_explained": "Two partitions of the same total (293): surfaces documentacao+study+examples=293; tiers normative+reference+archive+example=293. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (294): surfaces documentacao+study+examples=294; tiers normative+reference+archive+example=294. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {

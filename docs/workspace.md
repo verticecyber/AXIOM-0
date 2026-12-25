@@ -5,7 +5,7 @@ publicação verificada de pacotes, resolução por versão exata com lock
 transitivo, composição provada de chamadas, prévia transacional de
 edição/upgrade e snapshot imutável com ponteiro atômico único.
 
-Uso: `axiom pkg workspace --root DIR <operação> [args]`. Caminhos locais
+Uso: `axiom pkg workspace --root DIR <operação> [args]`. `DIR` é a **raiz do projeto**; todo o estado vive em `DIR/.axiom/workspace/` (`artifacts/`, `locks/`, `snapshots/`, `manifests/`, `current.json`, `history.json`, `writer.lock`). Caminhos locais
 jamais iniciam cliente HTTP nem fallback remoto; publicação e leitura
 usam apenas registry/cache locais. Um único escritor por vez e o mesmo
 filesystem Linux são premissas da transação.
@@ -92,13 +92,28 @@ compactos, UTF-8, LF terminal.
   recusa — nunca vira versão alternativa.
 - `locks/<lock_sha256>.json`: locks candidatos (o passo `lock` também
   abastece o cache a partir do registry local).
+- `manifests/<manifest_sha256>.json`: manifesto canônico do workspace gravado
+  pelo passo `lock`; build e leituras de snapshot reverificam as raízes a
+  partir dele — o conjunto de pacotes do lock nunca vira lista de raízes.
+  Lock sem esse manifesto em cache é evidência incompleta explícita:
+  recusa com `IDENTITY_MISMATCH`, nunca promove snapshot antigo.
 - `snapshots/<snapshot_sha256>/snapshot.json`: snapshots imutáveis.
 - `writer.lock`: exclusão mútua entre processos (`flock`) em
   `apply`/`rollback`; `current.json` é trocado por rename atômico no
-  mesmo filesystem, com fsync de arquivo e diretório. Artefato órfão
-  de uma falha antes do rename pode ficar para limpeza; leitores veem
-  sempre uma versão íntegra. Recusa nunca move ponteiro, lock ativo
-  nem snapshot anterior.
+  mesmo filesystem, com fsync de arquivo e diretório. Falha de I/O é
+  tipada (`INFRA_ERROR`): antes do rename o ponteiro fica intacto;
+  depois do rename, a resposta é `DURABILITY_UNCERTAIN` com
+  `pointer_published: true` após readback — nunca sucesso durável
+  antes de sincronizar e reler. `history.json` registra as gerações
+  aceitas na mesma seção crítica do escritor (append após o rename;
+  em roots legados sem histórico, só ponteiro e predecessor contam
+  como aceitos — evidência incompleta nunca é promovida em silêncio).
+  Bootstrap é o primeiro apply e só opera sem ativo; rollback exige
+  ativo e alvo no histórico aceito verificável sob a política atual
+  (snapshot só construído recusa `TARGET_NOT_ACCEPTED`). Artefato
+  órfão de falha antes do rename pode ficar para limpeza; leitores
+  veem sempre uma versão íntegra. Recusa nunca move ponteiro, lock
+  ativo nem snapshot anterior.
 
 ## Operações, status e rc
 
@@ -126,49 +141,78 @@ rc 4 `INCONCLUSIVE`, `INFRA_ERROR`.
 ## Prova
 
 Resolução e ordem topológica precedem o solver; ciclo reporta o
-caminho fechado. Cada nó do programa linkado é verificado pelo
-verificador real em QF_BV (`random_seed=0`, `rlimit=1000000`,
-`timeout_ms=3000`, Z3 do lock); só aceita prova formal com evidência
-mintada pelo verificador. Por aresta, o recibo vincula consumidor e
-callee lógicos, alias/export, hashes de nó dos dois lados, artefato e
-fronteira do callee, política, lock, configuração do solver, digest
-SMT2 (sobre o conjunto ordenado de linhas do script), estado e motivo.
-`UNKNOWN` nunca vira verde: vira `INCONCLUSIVE`.
+caminho fechado. Cada nó do programa linkado é verificado pelo verificador real em
+QF_BV com a configuração F39 **aplicada** via obligation sink
+compartilhado (`random_seed=0`, `rlimit=1000000`, `timeout_ms=3000`,
+Z3 do lock); só aceita prova formal com evidência mintada pelo
+verificador. O ponto real de consulta à PRE do callee é instrumentado:
+cada cláusula de PRE submetida ao solver vira um registro com sítio
+inequívoco (caller/callee, registrador, índice no corpo e entre CALLs),
+argumentos simbólicos (parâmetro, tipo, expressão-fonte e digest do
+termo), digest das hipóteses de caminho, seq/digest SMT2 da consulta
+capturada, resultado/motivo e testemunha quando houver. O recibo é
+por **sítio de CALL** (não por aresta do lock): dois CALLs do mesmo par
+geram dois recibos distinguíveis, e alias declarado sem CALL não gera
+recibo. As relações de manifesto (lock) e de chamadas
+(recibos/grafo/cone) são distintas e ambas conferidas. Falha
+classificada pelo estágio real: PRE do callee refutada naquele sítio →
+`CALL_PRE_UNPROVED`; POST do próprio caller → diagnóstico
+`POST_UNPROVED` com a cláusula (status `INVALID_REQUEST`); `UNKNOWN`/prazo →
+`INCONCLUSIVE`, nunca verde.
 
 - **Composição**: para cada chamada, o programa linkado exige
   `hipóteses do chamador ⇒ PRE do callee` antes de usar a `POST` dele
   (assume-guarantee do verificador existente).
-- **`replace_body`**: a edição é derivada na álgebra existente e
-  comparada por AST; qualquer campo de fronteira além de BODY/RET sob
+- **`replace_body`**: o alvo é localizado pelo export literal e
+  vinculado ao nó no snapshot ativo e no candidato; a edição é
+  derivada na álgebra existente e comparada por AST (BODY/RET do
+  sujeito); qualquer outro campo de fronteira sob
   `implementation_only` é `SCOPE_VIOLATION` (com entradas excluídas
   quando observadas). O lock candidato é derivado do lock corrente com
-  o artefato editado local; cone de reversos é calculado do snapshot e
-  conferido exatamente contra `affected_callers`. Reportam-se
-  separados `impact_cone`, `reproved` (alvo + cone), `reused` (fora do
-  cone) e `executed_cases`.
-- **`upgrade_package`**: todas as exportações do pacote são comparadas
-  (assinatura idêntica, efeitos puros iguais, orçamento igual, sob
-  pena de `ABI_INCOMPATIBLE`/`EFFECTS_WIDENED`/`BUDGET_CHANGED`) e as
-  implicações `PRE_antiga ⇒ PRE_nova` e
-  `PRE_antiga ∧ POST_nova ⇒ POST_antiga` são provadas com o encoder
-  QF_BV existente. Reportam-se separadamente compatibilidade de
-  contrato, comportamento observado (casos) e ABI; migração de dados
-  não é declarada (fora de escopo, F41).
+  o artefato editado local; o cone reverso transitivo é calculado dos
+  recibos de sítio de CALL do snapshot e conferido exatamente contra
+  `affected_callers`. Os casos precisam cobrir cada consumidor-raiz
+  do cone com referência e regressão. O reuso é real: itens fora do
+  cone só são reutilizados com hash de nó revalidado e recibos de
+  sítio presentes no formato novo, sem nova chamada ao solver para
+  eles; `reproved` lista os símbolos efetivamente submetidos ao
+  solver e `reused` os efetivamente carregados (revinculados ao novo
+  lock/snapshot).
+- **`upgrade_package`**: o delta entre locks atual/candidato é conferido
+  por completo — pacotes, raízes do manifesto canônico e arestas — e só
+  admite versão nova do pacote alvo e dos consumidores do cone, com
+  fontes idênticas nos consumidores (retarget mecânico de import; corpo
+  ou fronteira divergente é `SCOPE_VIOLATION`). Todas as exportações do
+  pacote alvo são comparadas (assinatura idêntica, efeitos puros iguais,
+  orçamento igual, sob pena de
+  `ABI_INCOMPATIBLE`/`EFFECTS_WIDENED`/`BUDGET_CHANGED`) e as implicações
+  `PRE_antiga ⇒ PRE_nova` e `PRE_antiga ∧ POST_nova ⇒ POST_antiga` são
+  provadas com o encoder QF_BV existente, registrando cada consulta
+  efetiva (sentido, resultado, configuração, testemunha). Reportam-se
+  separadamente compatibilidade de contrato, comportamento observado
+  (casos) e ABI; migração de dados não é declarada (fora de escopo, F41).
 
 ## Contexto
 
 `context` usa o context pack existente (`build_context_pack`) sobre o
 programa linkado do snapshot e acrescenta definição completa do alvo,
-fontes dos chamadores do cone reverso transitivo e um exemplo
-executável, contando bytes lidos e tokens pela mesma função de
+fontes dos chamadores do cone reverso transitivo (calculado dos
+recibos de sítio de CALL) e um exemplo utilizável obtido de um caso
+TEST válido do contrato de um chamador direto (entrada/esperado do
+próprio contrato, qualquer aridade, confirmado por execução). O
+exemplo nunca é descartado para caber no orçamento: se o pacote
+mínimo não cabe, a resposta é recusa tipada
+`ERR_CONTEXT_BUDGET_TOO_SMALL`. `tokens_read` e `read_bytes` medem o
+payload de leitura efetivamente entregue (JSON canônico de
+`context_pack`+definição+chamadores+exemplo+cone) pela mesma função de
 contagem do pack (`cl100k_base` com tiktoken, ou estimador determinístico
 rotulado `cl100k_base-estimated` quando ausente — a fonte vai no
-resultado). Estouro de orçamento falha fechado, nunca trunca contrato.
+resultado; tokens de sessão real só existem na telemetria do Live).
 
 ## Limites
 
 Registry remoto, ranges, opcionais, autoridades concorrentes, MCP novo,
-ABI nova, migração de dados e F41 estão fora. Política é arquivo local
+ABI nova, migração de dados e F41 estão fora. Snapshot/lock sem manifesto canônico em cache é evidência incompleta explícita (`IDENTITY_MISMATCH`), nunca promovida em silêncio. Política é arquivo local
 do operador vinculado por SHA (inclusive nos vínculos de
 autorização/plano); a sessão fria de aceite G40-CONTEXTO-LIVE não faz
 parte da entrega local sem autorização/acesso próprios — sem isso o
