@@ -835,7 +835,48 @@ class TestPhase40Workspace(unittest.TestCase):
         _spec = _ilu.spec_from_file_location("f40prep", str(ROOT / "scripts" / "prepare_f40_cold_session.py"))
         _prep = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_prep)
         _cold = _prep.prepare(Path(proj.base) / "cold-session")
-        self.assertEqual(_cold["snapshot_sha256"], proj.snapshot)
+        self.assertNotEqual(_cold["snapshot_sha256"], proj.snapshot)
+        _cold_root = ws._Root(str(Path(_cold["output"]) / "workspace"))
+        _cold_snap = ws._load_snapshot(_cold_root, _cold["snapshot_sha256"])
+        self.assertEqual(
+            hashlib.sha256((Path(_cold["output"]) / "workspace" / "policy.json").read_bytes()).hexdigest(),
+            _cold_snap["policy_sha256"])
+        self.assertEqual(_cold_snap["policy_sha256"], _cold["policy_sha256"])
+        # Evaluator-side repair on the moved cold workspace: the direct body
+        # differs from the active healthy body and applies as generation 2.
+        _cold_lock = ws._load_lock_from_cache(_cold_root, _cold_snap["lock_sha256"])
+        _active_src = (EXAMPLES / "context100" / "inc5_active.ax").read_text()
+        _direct_src = _active_src.replace(
+            "%t = ADD [x, 2]" + chr(10) + "    %r = ADD [%t, 3]", "%r = ADD [x, 5]")
+        _clock2, _clsha, _csha = ws.derive_replace_body_candidate_lock(
+            _cold_lock, "core", "1.0.0", _direct_src)
+        _ccases = [
+            {"target": "quotea@1.0.0:quote_a", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "quotea@1.0.0:quote_a", "input": [7], "expected": 13, "kind": "regression"},
+            {"target": "quoteb@1.0.0:quote_b", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "quoteb@1.0.0:quote_b", "input": [7], "expected": 13, "kind": "regression"},
+            {"target": "checkouta@1.0.0:checkout_a", "input": [0], "expected": 8, "kind": "reference"},
+            {"target": "checkouta@1.0.0:checkout_a", "input": [7], "expected": 15, "kind": "regression"},
+            {"target": "checkoutb@1.0.0:checkout_b", "input": [0], "expected": 8, "kind": "reference"},
+            {"target": "checkoutb@1.0.0:checkout_b", "input": [7], "expected": 15, "kind": "regression"},
+            {"target": "rowpkg@1.0.0:row", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "rowpkg@1.0.0:row", "input": [7], "expected": 13, "kind": "regression"}]
+        _cpp, _cap, _cp2 = _proposal_auth(
+            str(Path(proj.base) / "cold-ws-root"), "1:" + _cold["snapshot_sha256"],
+            "implementation_only", "replace_body", "core@1.0.0:inc5", _clsha,
+            sorted(expected_cone), _ccases,
+            {"body_lines": ["%r = ADD [x, 5]"], "ret": "%r"}, _cold["policy_sha256"], "cold")
+        _cplan = str(Path(proj.base) / "cold-plan.json")
+        _cres, _crc = ws.op_preview(str(Path(_cold["output"]) / "workspace"), str(_cpp), str(_cap),
+                                    str(Path(_cold["output"]) / "workspace" / "policy.json"), _cplan)
+        self.assertEqual(_crc, 0, _cres)
+        self.assertNotIn(["%r = ADD [x, 5]"], [["%t = ADD [x, 2]", "%r = ADD [%t, 3]"]])
+        _cres, _crc = ws.op_apply(str(Path(_cold["output"]) / "workspace"), _cplan, str(_cap),
+                                  str(Path(_cold["output"]) / "workspace" / "policy.json"),
+                                  "1:" + _cold["snapshot_sha256"])
+        self.assertEqual((_crc, _cres["status"]), (0, "APPLIED"), _cres)
+        self.assertEqual(_cres["result"]["generation"], 2)
+        self.assertNotEqual(_cres["result"]["snapshot_sha256"], _cold["snapshot_sha256"])
         _diag = json.loads(Path(_cold["output"], "diagnostic", "diagnostic.json").read_text())
         self.assertEqual(_diag["status"], "REFUTED")
         for _rel in _cold["files"]:
@@ -1225,6 +1266,196 @@ class TestPhase40Workspace(unittest.TestCase):
             ws.LIMITS["wall_timeout_s"] = old_wall
         self.assertEqual(cm.exception.status, "INCONCLUSIVE")
         self.assertEqual(cm.exception.code, "WORKER_TIMEOUT")
+
+    def test_rollback_retry_after_interrupted_rollback(self):
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _c = self._edit_proposal(proj, proj.token, affected, tag="retry")
+        plan = str(Path(proj.base) / "retry-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"), result)
+        snap2 = result["result"]["snapshot_sha256"]
+        token2 = result["result"]["token"]
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
+        self.assertEqual((rc, result["status"]), (0, "ROLLED_BACK"), result)
+        token3 = result["result"]["token"]
+        self.assertEqual(result["result"]["generation"], 3)
+        # Interrupted rollback to snap2: failure before the pointer rename.
+        orig_hook = ws._before_pointer_hook
+
+        def _boom():
+            raise OSError("injected pre-rename failure")
+
+        ws._before_pointer_hook = _boom
+        try:
+            result, rc = ws.op_rollback(proj.wsroot, snap2, proj.policy, token3)
+        finally:
+            ws._before_pointer_hook = orig_hook
+        self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"), result)
+        cur = ws._Root(proj.wsroot).read_current()
+        self.assertEqual((cur["generation"], cur["snapshot_sha256"]), (3, proj.snapshot))
+        # A new authorized apply of the same edit converges to snap2 as G4:
+        # the prepared record has no operation bytes to collide with.
+        pp2, ap2, _c2 = self._edit_proposal(proj, token3, affected, tag="retry2")
+        plan2 = str(Path(proj.base) / "retry2-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp2), str(ap2), proj.policy, plan2)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj.wsroot, plan2, str(ap2), proj.policy, token3)
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"), result)
+        self.assertEqual(result["result"]["generation"], 4)
+        self.assertEqual(result["result"]["snapshot_sha256"], snap2)
+        rec4 = json.loads((ws._Root(proj.wsroot).history / f"4-{snap2}.json").read_text())
+        self.assertNotIn("operation", rec4)
+        # Failure while writing the candidate record (staging): pointer intact,
+        # no final record left behind, retry succeeds.
+        pp3, ap3, _c3 = self._edit_proposal(
+            proj, result["result"]["token"], affected, tag="recfail",
+            body_lines=["%u = ADD [x, 3]", "%r = ADD [%u, 2]"])
+        plan3 = str(Path(proj.base) / "recfail-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp3), str(ap3), proj.policy, plan3)
+        self.assertEqual(rc, 0, result)
+        cur_before = ws._Root(proj.wsroot).current_path.read_bytes()
+        orig_write = ws._write_bytes_sync
+
+        def _flaky_write(path, data):
+            if ".staging-" in str(path) and "history" in str(path):
+                raise OSError("injected record write failure")
+            return orig_write(path, data)
+
+        token4 = f"4:{snap2}"
+        ws._write_bytes_sync = _flaky_write
+        try:
+            result, rc = ws.op_apply(proj.wsroot, plan3, str(ap3), proj.policy, token4)
+        finally:
+            ws._write_bytes_sync = orig_write
+        self.assertEqual((rc, result["status"]), (4, "INFRA_ERROR"), result)
+        self.assertEqual(ws._Root(proj.wsroot).current_path.read_bytes(), cur_before)
+        self.assertEqual(list(ws._Root(proj.wsroot).history.glob("5-*.json")), [])
+        result, rc = ws.op_apply(proj.wsroot, plan3, str(ap3), proj.policy, token4)
+        self.assertEqual((rc, result["status"]), (0, "APPLIED"), result)
+        self.assertEqual(result["result"]["generation"], 5)
+
+    def test_legacy_history_conversion_and_incomplete(self):
+        # Complete legacy chain (history.json gen1..2, no record files) converts.
+        proj = self._copy()
+        proj.bootstrap()
+        affected = ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"]
+        pp, ap, _c = self._edit_proposal(proj, proj.token, affected, tag="legacy")
+        plan = str(Path(proj.base) / "legacy-plan.json")
+        result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy, plan)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj.wsroot, plan, str(ap), proj.policy, proj.token)
+        self.assertEqual(rc, 0, result)
+        snap2 = result["result"]["snapshot_sha256"]
+        token2 = result["result"]["token"]
+        root = ws._Root(proj.wsroot)
+        for f in root.history.glob("*.json"):
+            f.unlink()
+        entries = [{"generation": 1, "snapshot_sha256": proj.snapshot,
+                    "previous_snapshot_sha256": None, "operation": "apply"},
+                   {"generation": 2, "snapshot_sha256": snap2,
+                    "previous_snapshot_sha256": proj.snapshot, "operation": "apply"}]
+        root.history_path.write_bytes(ws.canonical_bytes(
+            {"schema": "axiom.workspace.history.v1", "entries": entries}))
+        result, rc = ws.op_rollback(proj.wsroot, proj.snapshot, proj.policy, token2)
+        self.assertEqual((rc, result["status"]), (0, "ROLLED_BACK"), result)
+        self.assertTrue((root.history / f"1-{proj.snapshot}.json").is_file())
+        self.assertTrue((root.history / f"2-{snap2}.json").is_file())
+        # Incomplete legacy: pointer at G3, history.json proves only G1.
+        proj2 = self._copy()
+        proj2.bootstrap()
+        pp2, ap2, _c2 = self._edit_proposal(proj2, proj2.token, affected, tag="legacy2")
+        plan2 = str(Path(proj2.base) / "legacy2-plan.json")
+        result, rc = ws.op_preview(proj2.wsroot, str(pp2), str(ap2), proj2.policy, plan2)
+        self.assertEqual(rc, 0, result)
+        result, rc = ws.op_apply(proj2.wsroot, plan2, str(ap2), proj2.policy, proj2.token)
+        self.assertEqual(rc, 0, result)
+        snap2b = result["result"]["snapshot_sha256"]
+        token2b = result["result"]["token"]
+        result, rc = ws.op_rollback(proj2.wsroot, proj2.snapshot, proj2.policy, token2b)
+        self.assertEqual(rc, 0, result)
+        token3b = result["result"]["token"]
+        root2 = ws._Root(proj2.wsroot)
+        for f in root2.history.glob("3-*.json"):
+            f.unlink()
+        for f in root2.history.glob("2-*.json"):
+            f.unlink()
+        root2.history_path.write_bytes(ws.canonical_bytes(
+            {"schema": "axiom.workspace.history.v1",
+             "entries": [{"generation": 1, "snapshot_sha256": proj2.snapshot,
+                          "previous_snapshot_sha256": None, "operation": "apply"}]}))
+        cur_before = root2.current_path.read_bytes()
+        result, rc = ws.op_rollback(proj2.wsroot, snap2b, proj2.policy, token3b)
+        self.assertEqual((rc, result["status"]), (1, "IDENTITY_MISMATCH"), result)
+        self.assertEqual(result["diagnostic"]["code"], "HISTORY_INCOMPLETE")
+        self.assertEqual(root2.current_path.read_bytes(), cur_before)
+
+    def test_aggregate_deadline_slices(self):
+        proj = self._copy()
+        lock_path, _lock2, l2sha = self._publish_upgraded_set(proj)
+        proj.bootstrap()
+        cases = [
+            {"target": "venda@1.1.0:checkout", "input": [0], "expected": 8, "kind": "reference"},
+            {"target": "venda@1.1.0:checkout", "input": [7], "expected": 15, "kind": "regression"},
+            {"target": "lote@1.1.0:row", "input": [0], "expected": 6, "kind": "reference"},
+            {"target": "lote@1.1.0:row", "input": [7], "expected": 13, "kind": "regression"}]
+        pp, ap, _prop = _proposal_auth(
+            proj.wsroot, proj.token, "contract_change", "upgrade_package",
+            "base@1.0.0:inc5", l2sha, ["lote@1.0.0:row", "tarifa@1.0.0:quote", "venda@1.0.0:checkout"],
+            cases, {"old_version": "1.0.0", "new_version": "1.1.0"}, proj.policy_sha, "dl")
+        fake_now = [1000.0]
+        orig_mono = ws._MONOTONIC
+        orig_run = ws._run_worker_envelope
+        seen = []
+
+        def _recording(env):
+            if env.get("kind") == "compat":
+                fake_now[0] = 1007.0
+            elif env.get("kind") == "verify":
+                fake_now[0] = 1011.0
+            seen.append((env.get("kind"), ws._deadline_remaining()))
+            return orig_run(env)
+
+        ws._MONOTONIC = lambda: fake_now[0]
+        ws._run_worker_envelope = _recording
+        try:
+            result, rc = ws.op_preview(proj.wsroot, str(pp), str(ap), proj.policy,
+                                       str(Path(proj.base) / "dl-plan.json"))
+        finally:
+            ws._MONOTONIC = orig_mono
+            ws._run_worker_envelope = orig_run
+        self.assertEqual((rc, result["status"]), (4, "INCONCLUSIVE"), result)
+        self.assertEqual(result["diagnostic"]["code"], "WORKER_TIMEOUT")
+        self.assertEqual(seen[0][0], "compat")
+        self.assertEqual(seen[0][1], 3.0)
+        self.assertEqual(seen[1][0], "verify")
+        self.assertLess(seen[1][1], 0)
+        self.assertFalse(Path(proj.base, "dl-plan.json").exists())
+
+    def test_worker_response_digest_binding(self):
+        proj = self._copy()
+        root = ws._Root(proj.wsroot)
+        pkgs = ws._resolve_closure(root, [(p["name"], p["version"]) for p in proj.lock["packages"]])
+        linked = ws._link_program(pkgs)
+        policy_obj, _sha = ws._load_policy(proj.policy)
+        orig_run = ws._run_worker_envelope
+
+        def _forged(env):
+            return {"schema": "axiom.workspace.worker.v1", "kind": "verify", "ok": True,
+                    "request_sha256": "0" * 64, "results": {}, "solver_calls": [],
+                    "call_records": []}
+
+        ws._run_worker_envelope = _forged
+        try:
+            with self.assertRaises(ws.WorkspaceError) as cm:
+                ws._verify_linked(linked, policy_obj)
+        finally:
+            ws._run_worker_envelope = orig_run
+        self.assertEqual(cm.exception.status, "INFRA_ERROR")
+        self.assertEqual(cm.exception.code, "WORKER_RESPONSE_INVALID")
 
     def test_cli_smoke(self):
         proj = self._copy()

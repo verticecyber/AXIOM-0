@@ -42,7 +42,7 @@ def prepare(output: Path) -> dict:
     (wsroot).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="axiom_f40_cold_") as td:
         td = Path(td)
-        policy = td / "policy.json"
+        policy = wsroot / "policy.json"
         policy.write_text(json.dumps(
             {"version": 1, "caps": {},
              "gate": {"min_confidence_bps": 9500, "required_bounds": []}}, indent=2) + "\n")
@@ -61,7 +61,8 @@ def prepare(output: Path) -> dict:
                 sources, exports = [], {}
                 for en in entries:
                     fname = Path(en["path"]).name
-                    shutil.copy(fixture / en["path"], pdir / fname)
+                    _src = (fixture / "inc5_active.ax") if pkg_name == "core" else (fixture / en["path"])
+                    shutil.copy(_src, pdir / fname)
                     sources.append(fname)
                     exports[en["node"].lstrip("#")] = en["node"]
                 (pdir / "package.json").write_text(json.dumps(
@@ -119,11 +120,17 @@ def prepare(output: Path) -> dict:
     out = subprocess.run([sys.executable, "-m", "axiomc.cli", "oracle", "check",
                           str(defect_src), "--json"],
                          cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+    _diag = json.loads(out.stdout)
+    if out.returncode != 1 or _diag.get("status") != "REFUTED":
+        raise SystemExit(f"diagnostic check failed rc={out.returncode}: {_diag.get('status')}")
     (diag_dir / "diagnostic.json").write_text(out.stdout, encoding="utf-8")
     (output / "tarefa.md").write_text(
         "# Tarefa (sessão fria)\n\n"
         "Workspace: `workspace/` (raiz do projeto; estado sob `workspace/.axiom/workspace/`).\n"
-        "Manual: `manual/workspace.md`. Diagnóstico inicial: `diagnostic/`.\n\n"
+        "Manual: `manual/workspace.md`. Diagnóstico inicial: `diagnostic/`.\n"
+        "Política: `workspace/policy.json` (os mesmos bytes vinculados ao lock e ao snapshot).\n"
+        "A autorização para a proposta concreta será entregue pelo avaliador fora desta pasta, "
+        "já vinculada à proposta, à política e ao token observado.\n\n"
         "Snapshot ativo: `" + snapshot + "` (token `" + token + "`).\n\n"
         "Use `axiom pkg workspace --root workspace context --snapshot " + snapshot
         + " --target core@1.0.0:inc5 --budget-tokens <N> --json` para obter "
@@ -133,11 +140,34 @@ def prepare(output: Path) -> dict:
         "consumidores afetados. Registre cada consulta executada e os tokens "
         "efetivamente lidos (fonte da contagem); métrica indisponível é "
         "`unavailable` com causa, nunca zero.\n", encoding="utf-8")
+    # Readback from a moved copy (preparation origin staging already deleted
+    # with the TemporaryDirectory above): the delivered package must work alone.
+    moved = output.with_name(output.name + ".moved")
+    if moved.exists():
+        shutil.rmtree(moved)
+    shutil.move(str(output), str(moved))
+    try:
+        wsroot_moved = moved / "workspace"
+        cur_moved = ws._Root(str(wsroot_moved)).read_current()
+        if cur_moved is None or cur_moved["snapshot_sha256"] != snapshot:
+            raise SystemExit("cold readback: active pointer mismatch after move")
+        ctx_result, ctx_rc = ws.op_context(str(wsroot_moved), snapshot, "core@1.0.0:inc5", 30000)
+        if ctx_rc != 0 or ctx_result["status"] != "CONTEXT_READY":
+            raise SystemExit(f"cold readback context failed: {ctx_result}")
+        if "%t = ADD [x, 2]" not in ctx_result["result"]["definition"]["source"]:
+            raise SystemExit("cold readback: active definition is not the versioned healthy source")
+        _pol_bytes = (wsroot_moved / "policy.json").read_bytes()
+        if hashlib.sha256(_pol_bytes).hexdigest() != policy_sha:
+            raise SystemExit("cold readback: delivered policy bytes diverge from lock policy")
+    finally:
+        if moved.exists() and not output.exists():
+            shutil.move(str(moved), str(output))
     files = sorted(str(p.relative_to(output)) for p in output.rglob("*") if p.is_file())
     for rel in files:
         low = rel.lower()
         assert not any(f in low for f in FORBIDDEN), f"forbidden evaluator material in cold folder: {rel}"
-    return {"output": str(output), "snapshot_sha256": snapshot, "token": token, "files": files}
+    return {"output": str(output), "snapshot_sha256": snapshot, "token": token,
+            "policy_sha256": policy_sha, "files": files}
 
 
 def main():

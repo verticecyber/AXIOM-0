@@ -1793,6 +1793,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
         # (F40 R1: new op_context subscript expressions are not sweep sites)
         # (see previous line)
         ('axiomc/workspace.py', 'op_publish', 'PUBLISHED', 0): 'F40 publish operation success status in the workspace result envelope; the underlying formal registry publication status is still derived in registry.py/tiers.py from SMT evidence, this literal constructs no tier status',
+        ('axiomc/workspace.py', '<module>', '<UNFOLDED_CLOSED_STRING_EXPR:module:contextvars.ContextVar>', 0): 'F40 aggregate proof deadline ContextVar declaration (default None, unbegun operations establish it lazily); constructs no status',
+        ('axiomc/workspace.py', '_prepare_generation_record', '<UNFOLDED_CLOSED_STRING_EXPR:call:str>', 0): 'F40 builds the exclusive generation-record staging filename (pid); filesystem naming only, constructs no status',
         ('axiomc/smt_verifier.py', '_CapsuleZ3Prover.check_sat', '<UNFOLDED_CLOSED_STRING_EXPR:module:re.sub>', 0): 'F40 normalizes the timeout option line to the frozen sink config before hashing the submitted SMT2; digest recording only, assigns no verdict',
         ('axiomc/smt_verifier.py', '_CapsuleZ3Prover.check_sat', '<UNFOLDED_CLOSED_STRING_EXPR:module:re.sub>', 1): 'F40 normalizes the rlimit option line to the frozen sink config before hashing the submitted SMT2; digest recording only, assigns no verdict',
         ('axiomc/smt_verifier.py', '_canonical_assert_digest._repl', '<UNFOLDED_CLOSED_STRING_EXPR:JoinedStr>', 0): 'F40 renames auxiliary solver constants by first appearance in the sorted assertion set for a canonical digest; digest construction only, constructs no status',

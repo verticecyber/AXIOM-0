@@ -20,6 +20,7 @@ Identity rules (closed choices, see docs/workspace.md):
 from __future__ import annotations
 
 import ast as _ast
+import contextvars
 import copy
 import fcntl
 import hashlib
@@ -28,6 +29,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import sys
 import tempfile
 from pathlib import Path
@@ -691,6 +693,23 @@ def _verify_linked_inprocess(linked_text: str, policy, reuse_map=None, sites=Non
     return prog, results, solver_calls, call_sink["records"]
 
 
+_MONOTONIC = time.monotonic
+_DEADLINE: contextvars.ContextVar = contextvars.ContextVar(
+    "axiom_f40_proof_deadline", default=None)
+
+
+def _begin_proof_deadline():
+    _DEADLINE.set(_MONOTONIC() + float(LIMITS["wall_timeout_s"]))
+
+
+def _deadline_remaining() -> float:
+    dl = _DEADLINE.get()
+    if dl is None:
+        _begin_proof_deadline()
+        dl = _DEADLINE.get()
+    return dl - _MONOTONIC()
+
+
 def _policy_to_dict(policy):
     if policy is None:
         return None
@@ -718,11 +737,17 @@ def _assured_formal(res) -> bool:
 
 
 def _run_worker_envelope(envelope):
+    _digest = obj_sha256({k: v for k, v in envelope.items() if k != "_request_sha256"})
+    envelope = {**envelope, "_request_sha256": _digest}
     env_bytes = canonical_bytes(envelope)
     if len(env_bytes) > LIMITS["envelope_bytes"]:
         raise WorkspaceError("INCONCLUSIVE", "WORKER_ENVELOPE_TOO_LARGE",
                              f"worker envelope exceeds {LIMITS["envelope_bytes"]} bytes")
-    wall = float(LIMITS["wall_timeout_s"])
+    _remaining = _deadline_remaining()
+    if _remaining <= 0:
+        raise WorkspaceError("INCONCLUSIVE", "WORKER_TIMEOUT",
+                             "aggregate proof deadline exhausted before worker spawn")
+    wall = min(float(LIMITS["wall_timeout_s"]), _remaining)
     argv = [sys.executable, "-B", "-m", "axiomc.workspace_worker"]
     repo_root = str(Path(__file__).resolve().parent.parent)
     with tempfile.TemporaryDirectory(prefix="axiom_f40_worker_") as td:
@@ -757,6 +782,9 @@ def _run_worker_envelope(envelope):
         raise WorkspaceError("INFRA_ERROR", "WORKER_BAD_JSON", "worker stdout was not one JSON result")
     if not isinstance(resp, dict) or resp.get("schema") != "axiom.workspace.worker.v1" or resp.get("kind") != envelope.get("kind"):
         raise WorkspaceError("INFRA_ERROR", "WORKER_BAD_RESULT", "worker response schema/kind binding invalid")
+    if resp.get("request_sha256") != _digest:
+        raise WorkspaceError("INFRA_ERROR", "WORKER_RESPONSE_INVALID",
+                             "worker response request digest mismatch")
     return resp
 
 
@@ -948,6 +976,7 @@ def _resolve_closure(root: _Root, seeds: List[Tuple[str, str]],
 
 
 def op_publish(root_dir: str, package_dir: str, registry_dir: str, policy_path: str):
+    _begin_proof_deadline()
     root = _Root(root_dir)
     try:
         policy, policy_sha = _load_policy(policy_path)
@@ -1590,6 +1619,7 @@ def _store_snapshot(root: _Root, snapshot: dict) -> str:
 
 
 def op_build(root_dir: str, lock_path: str, offline: bool, policy_path: str):
+    _begin_proof_deadline()
     root = _Root(root_dir)
     try:
         if not offline:
@@ -2408,6 +2438,7 @@ def _load_proposal_auth(proposal_path, authorization_path, policy_path):
 
 def op_preview(root_dir: str, proposal_path: str, authorization_path: str,
                policy_path: str, output_path: str):
+    _begin_proof_deadline()
     root = _Root(root_dir)
     try:
         out = Path(output_path)
@@ -2474,7 +2505,7 @@ def _read_generation_record(root: _Root, generation: int, snapshot_sha: str):
                       {"schema", "generation", "snapshot_sha256",
                        "previous_snapshot_sha256", "operation"},
                       {"schema", "generation", "snapshot_sha256",
-                       "previous_snapshot_sha256", "operation"}, "generation record")
+                       "previous_snapshot_sha256"}, "generation record")
     except (OSError, WorkspaceError) as exc:
         raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_CORRUPT",
                              f"accepted-generation record unreadable: {exc}")
@@ -2519,11 +2550,12 @@ def _legacy_history_entries(root: _Root):
 def _accepted_chain(root: _Root, current) -> list:
     """Accepted generations reachable from the pointer, newest first.
 
-    Per-generation immutable records are the evidence. Legacy roots are
-    handled explicitly: a contiguous legacy history.json plus the
+    Per-generation immutable records are the evidence; their bytes
+    depend only on (generation, snapshot, predecessor). Legacy roots
+    are handled explicitly: a contiguous legacy history.json plus the
     pointer fields forms a verifiable chain; a root with neither can
     prove only its current and predecessor generations from the pointer
-    (older generations refuse HISTORY_INCOMPLETE — nothing is fabricated).
+    (older generations refuse HISTORY_INCOMPLETE — nothing fabricated).
     """
     if current is None:
         return []
@@ -2539,7 +2571,7 @@ def _accepted_chain(root: _Root, current) -> list:
                 "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
                 f"accepted chain ended at generation {gen + 1} without predecessor proof; "
                 "recovery: restore the per-generation records from backup or accept only "
-                "the generations reachable from the pointer — do not edit state manually")
+                "the generations reachable from the pointer -- do not edit state manually")
         rec = _read_generation_record(root, gen, snap)
         incomplete = False
         if rec is None:
@@ -2548,8 +2580,8 @@ def _accepted_chain(root: _Root, current) -> list:
                 if match and match[0]["snapshot_sha256"] == snap \
                         and (not first or match[0]["previous_snapshot_sha256"] == expect_prev):
                     rec = {"generation": gen, "snapshot_sha256": snap,
-                           "previous_snapshot_sha256": expect_prev,
-                           "operation": match[0]["operation"]}
+                           "previous_snapshot_sha256": match[0]["previous_snapshot_sha256"],
+                           "operation": match[0].get("operation", "legacy")}
             if rec is None and first:
                 rec = {"generation": gen, "snapshot_sha256": snap,
                        "previous_snapshot_sha256": expect_prev,
@@ -2564,7 +2596,7 @@ def _accepted_chain(root: _Root, current) -> list:
                     "IDENTITY_MISMATCH", "HISTORY_INCOMPLETE",
                     f"missing accepted record for generation {gen} ({snap[:12]}); "
                     "recovery: restore the per-generation records from backup or accept only "
-                    "the generations reachable from the pointer — do not edit state manually")
+                    "the generations reachable from the pointer -- do not edit state manually")
         if first and rec["previous_snapshot_sha256"] != expect_prev:
             raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
                                  "record predecessor does not match pointer predecessor")
@@ -2595,10 +2627,10 @@ def _ensure_accepted_chain(root: _Root, current) -> list:
             "schema": "axiom.workspace.history-entry.v1",
             "generation": rec["generation"],
             "snapshot_sha256": rec["snapshot_sha256"],
-            "previous_snapshot_sha256": rec["previous_snapshot_sha256"],
-            "operation": rec["operation"]})
+            "previous_snapshot_sha256": rec["previous_snapshot_sha256"]})
         if path.is_file():
-            if path.read_bytes() != data:
+            existing = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+            if existing is None or existing["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
                 raise WorkspaceError("IDENTITY_MISMATCH", "HISTORY_DIVERGED",
                                      "existing generation record bytes differ")
             continue
@@ -2612,23 +2644,58 @@ def _ensure_accepted_chain(root: _Root, current) -> list:
 
 
 def _prepare_generation_record(root: _Root, new_current: dict, operation: str) -> dict:
+    """Persist the immutable generation record before the pointer moves.
+
+    Record bytes depend only on (generation, snapshot, predecessor):
+    the originating operation is attempt metadata and is never part of
+    the record identity, so a retry of the same transition through a
+    different operation converges on the same record. The record is
+    written to an exclusive staging file in the same directory,
+    synced, renamed into place, verified by readback, and only then
+    is the directory synced — all before the pointer rename.
+    """
     rec = {"schema": "axiom.workspace.history-entry.v1",
            "generation": new_current["generation"],
            "snapshot_sha256": new_current["snapshot_sha256"],
-           "previous_snapshot_sha256": new_current["previous_snapshot_sha256"],
-           "operation": operation}
+           "previous_snapshot_sha256": new_current["previous_snapshot_sha256"]}
     path = _generation_record_path(root, rec["generation"], rec["snapshot_sha256"])
     data = canonical_bytes(rec)
     if path.is_file():
-        if path.read_bytes() != data:
+        existing = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+        if existing is None or existing["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
             raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_DIVERGED",
-                                 "generation record already exists with different bytes")
-        _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+                                 "generation record already exists with different identity")
         return rec
-    _write_bytes_sync(path, data)
-    _fsync_dir(root.history)
+    staging = root.history / (".staging-" + str(rec["generation"]) + "-"
+                              + rec["snapshot_sha256"][:12] + "-"
+                              + str(os.getpid()) + "-" + os.urandom(8).hex() + ".tmp")
+    try:
+        _write_bytes_sync(staging, data)
+        try:
+            os.rename(staging, path)
+        except OSError:
+            if path.is_file():
+                existing = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
+                if existing is None or existing["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"]:
+                    raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_DIVERGED",
+                                         "generation record address raced with different identity")
+                return rec
+            raise
+        _fsync_dir(root.history)
+    except WorkspaceError:
+        raise
+    except OSError as exc:
+        raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED",
+                             f"generation record persist failed: {exc}")
+    finally:
+        if staging.exists():
+            try:
+                staging.unlink()
+            except OSError:
+                pass
     back = _read_generation_record(root, rec["generation"], rec["snapshot_sha256"])
-    if back != rec:
+    if back is None or back["previous_snapshot_sha256"] != rec["previous_snapshot_sha256"] \
+            or back["generation"] != rec["generation"] or back["snapshot_sha256"] != rec["snapshot_sha256"]:
         raise WorkspaceError("IDENTITY_MISMATCH", "GENERATION_RECORD_INVALID",
                              "generation record readback mismatch")
     return rec
@@ -2655,40 +2722,55 @@ def _atomic_pointer_replace(root: _Root, current_obj: dict):
         raise _DurabilityUncertain(current_obj, str(exc))
 
 
-def _publish_pointer(root: _Root, new_current: dict, operation: str):
+def _observed_pointer(root: _Root, new_current: dict, previous_current):
+    try:
+        observed = root.read_current()
+    except Exception:
+        return "unavailable", None, None
+    if observed == new_current:
+        return "new", observed, f"{observed['generation']}:{observed['snapshot_sha256']}"
+    if observed == previous_current:
+        tok = "none" if observed is None else f"{observed['generation']}:{observed['snapshot_sha256']}"
+        return "previous", observed, tok
+    return "unavailable", observed, None
+
+
+def _publish_pointer(root: _Root, new_current: dict, operation: str, previous_current=None):
     """The single commit point: rename the pointer, then readback.
 
     The generation record was already prepared and synced before this
     call, so no indispensable write remains after the rename. Returns
-    None on recorded success, or an INFRA_ERROR tuple when the pointer
-    moved but durability/readback is uncertain.
+    None on recorded success, or an INFRA_ERROR tuple when durability
+    or readback is uncertain, stating the observed pointer state
+    (new / previous / unavailable) without inferring publication.
     """
     token = f"{new_current['generation']}:{new_current['snapshot_sha256']}"
 
-    def _uncertain(cause):
+    def _uncertain(cause, marker, observed_tok):
         diag = _diag(WorkspaceError("INFRA_ERROR", "DURABILITY_UNCERTAIN", cause))
         return (make_result(operation, "INFRA_ERROR", subject=new_current["snapshot_sha256"],
                             diagnostic=diag,
-                            result={"pointer_published": True, "token": token,
+                            result={"pointer_published": marker == "new",
+                                    "pointer_state": marker,
+                                    "token": token,
+                                    "observed_token": observed_tok,
                                     "snapshot_sha256": new_current["snapshot_sha256"],
                                     "generation": new_current["generation"]}), 4)
 
     try:
         _atomic_pointer_replace(root, new_current)
     except _DurabilityUncertain as du:
-        return _uncertain(du.cause)
+        marker, _obs, otok = _observed_pointer(root, new_current, previous_current)
+        return _uncertain(du.cause + f"; observed pointer state: {marker}", marker, otok)
     except WorkspaceError:
         raise
     except Exception as exc:
         raise WorkspaceError("INFRA_ERROR", "PERSISTENCE_FAILED", str(exc)[:400])
-    try:
-        observed = root.read_current()
-    except WorkspaceError as exc:
-        return _uncertain("readback failed after rename: " + exc.cause)
+    marker, observed, otok = _observed_pointer(root, new_current, previous_current)
     if observed != new_current:
-        return _uncertain("readback pointer does not match the published pointer")
+        return _uncertain("readback pointer does not match the published pointer; "
+                          f"observed state: {marker}", marker, otok)
     return None
-
 
 
 def _store_candidate_artifact(root: _Root, cand_art) -> dict:
@@ -2722,6 +2804,7 @@ def _store_candidate_artifact(root: _Root, cand_art) -> dict:
 
 def op_apply(root_dir: str, plan_path: str, authorization_path: str,
              policy_path: str, expected_current: str):
+    _begin_proof_deadline()
     root = _Root(root_dir)
     lock_fd = None
     try:
@@ -2783,7 +2866,7 @@ def op_apply(root_dir: str, plan_path: str, authorization_path: str,
                        "snapshot_sha256": cand_snap["snapshot_sha256"],
                        "previous_snapshot_sha256": current["snapshot_sha256"] if current else None}
         _prepare_generation_record(root, new_current, "apply")
-        _fail_result = _publish_pointer(root, new_current, "apply")
+        _fail_result = _publish_pointer(root, new_current, "apply", previous_current=current)
         if _fail_result is not None:
             return _fail_result
         return make_result("apply", "APPLIED", subject=cand_snap["snapshot_sha256"],
@@ -2827,6 +2910,7 @@ def _load_proposal_auth_from_obj(proposal, authorization_path, policy_path):
 
 
 def op_rollback(root_dir: str, snapshot_sha: str, policy_path: str, expected_current: str):
+    _begin_proof_deadline()
     root = _Root(root_dir)
     lock_fd = None
     try:
@@ -2865,7 +2949,7 @@ def op_rollback(root_dir: str, snapshot_sha: str, policy_path: str, expected_cur
                        "snapshot_sha256": snapshot_sha,
                        "previous_snapshot_sha256": current["snapshot_sha256"]}
         _prepare_generation_record(root, new_current, "rollback")
-        fail = _publish_pointer(root, new_current, "rollback")
+        fail = _publish_pointer(root, new_current, "rollback", previous_current=current)
         if fail is not None:
             return fail
         return make_result("rollback", "ROLLED_BACK", subject=snapshot_sha,

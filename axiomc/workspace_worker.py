@@ -37,8 +37,12 @@ def main() -> int:
     _set_rlimits()
     os.environ["AXIOM_WORKSPACE_WORKER"] = "1"
     kind = "unknown"
+    _req_digest = None
     try:
         envelope = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+        from .workspace import obj_sha256 as _obj_sha
+        if isinstance(envelope, dict):
+            _req_digest = _obj_sha({k: v for k, v in envelope.items() if k != "_request_sha256"})
         kind = str(envelope.get("kind") or "unknown")
         if kind == "verify":
             from .policy import policy_from_dict
@@ -90,6 +94,7 @@ def main() -> int:
                    "cause": str(exc)[:400], "symbol": None, "edge": None, "witness": None}
         response = {"schema": "axiom.workspace.worker.v1", "kind": kind,
                     "ok": False, "error": err}
+    response["request_sha256"] = _req_digest
     sys.stdout.write(json.dumps(response, ensure_ascii=False))
     return 0
 
