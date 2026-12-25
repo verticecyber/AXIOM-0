@@ -71,8 +71,8 @@
       "title": "llms.txt"
     },
     {
-      "approx_tokens_md": 960,
-      "bytes_md": 3936,
+      "approx_tokens_md": 1050,
+      "bytes_md": 4305,
       "headings": [
         "# Oráculo local do agente — `axiom.local-oracle.v1` (Fase 39)",
         "## Operações",
@@ -85,7 +85,7 @@
       "id": "agentes-local-oracle-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/local-oracle/index.md",
-      "sha256_md": "aa4423e17ddd63af1879a261c93b2e28ff5215edce81125b28723058ed6c147b",
+      "sha256_md": "17fdc98f5a2a20bc6db4e57cf54febe3d85cc66d9b4b76a22613009d96ea8d16",
       "source_repo_path": "docs/local-oracle.md",
       "surface": "documentacao",
       "tier": "normative",

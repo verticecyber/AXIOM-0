@@ -8463,19 +8463,19 @@
 <h2 id="delta-acionavel">Delta acionável<a class="headerlink" href="#delta-acionavel" title="Permanent link">&para;</a></h2>
 <p>Uma POST falsa retorna <code>status: REFUTED</code> com <code>diagnostic</code> estruturado: código estável, estágio, testemunha concreta, valor observado e o delta completo do núcleo preservado. Exemplo medido no corpus: reserva com <code>OUT == reserved + request + 1</code> é refutada com testemunha; nunca vira <code>PROVED</code>.</p>
 <h2 id="previa-de-reparo-f39-reparo">Prévia de reparo (F39-REPARO)<a class="headerlink" href="#previa-de-reparo-f39-reparo" title="Permanent link">&para;</a></h2>
-<p>A prévia recebe o original, uma tarefa do operador (<code>target</code>, <code>base_sha256</code>, <code>scope</code>, casos de referência/regressão) e uma proposta completa. Ordem executada:</p>
+<p>A prévia recebe o original, uma tarefa do operador (<code>target</code>, <code>base_sha256</code>, <code>scope</code>, casos de referência/regressão) e uma proposta completa. O alvo declarado na proposta deve coincidir com o da tarefa. Cada caso admite um campo textual opcional <code>note</code>, apenas para documentação. Ordem executada:</p>
 <ol>
 <li><code>base_sha256</code> divergente → <code>REVISION_MISMATCH</code> (nada é aplicado).</li>
 <li>Mudança fora de BODY/RET do alvo em escopo <code>implementation_only</code> → <code>SCOPE_VIOLATION</code>, <strong>mesmo se o candidato passar isolado no verificador</strong> (o controle B estreita a PRE excluindo <code>x=7</code> e é barrado aqui, com a entrada excluída reportada a partir do fixture da tarefa).</li>
 <li>Mudança de fronteira sob <code>contract_change</code> → <code>UPGRADE_REQUIRED</code> (upgrade é assunto da F40; nada é aprovado nem publicado).</li>
-<li>Aceito somente se derivável como <strong>uma</strong> operação <code>replace_body</code> (conferida por comparação de AST), com verificação formal do candidato e todos os casos verdes → <code>PREVIEW_ACCEPTED</code>. Patch aceito só é <em>proposto</em>: o payload traz o texto candidato e seu hash para revisão humana; os arquivos de entrada ficam byte-idênticos.</li>
+<li>Aceito somente se derivável como <strong>uma</strong> operação <code>replace_body</code> (conferida por comparação de AST), com verificação formal do candidato e execução bem-sucedida de pelo menos um caso de referência e um de regressão → <code>PREVIEW_ACCEPTED</code>. Lista ausente ou vazia impede o aceite. Patch aceito só é <em>proposto</em>: o payload traz o texto candidato e seu hash para revisão humana; os arquivos de entrada ficam byte-idênticos.</li>
 </ol>
 <h2 id="limites-e-garantia">Limites e garantia<a class="headerlink" href="#limites-e-garantia" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Perfil piloto: uma cápsula pura <code>@core</code>, só <code>Int64</code>, <code>CAPS: []</code>, tier formal; imports, tipos, efeitos, inferência e múltiplos nós retornam <code>UNSUPPORTED</code>.</li>
 <li>Worker descartável por pedido (subprocesso JSON, sem shell): fonte ≤ 64 KiB, envelope ≤ 128 KiB, resultado ≤ 512 KiB, parede 10 s, CPU 6 s, AS 1 GiB; entrada acima do teto é recusada antes do spawn. Isso é supervisão local, não isolamento contra código hostil no mesmo UID.</li>
 <li>Solver F39: Z3 <code>4.13.4.0</code> do lock, <code>random_seed=0</code>, <code>rlimit=1000000</code>, <code>timeout=3000</code> ms por consulta (decisão medida registrada no relatório da fase: 200000 abria <code>UNKNOWN</code> na reserva). <code>UNKNOWN</code>/limite nunca vira <code>PROVED</code> (<code>INCONCLUSIVE</code> honesto).</li>
-<li>O corpus reproduzível fica em <code>tests/fixtures/f38_f39/f39/</code> e roda com <code>python -B scripts/f39_replay.py --corpus tests/fixtures/f38_f39/f39 --json</code>.</li>
+<li>O corpus reproduzível fica em <code>tests/fixtures/f38_f39/f39/</code> e roda com <code>python -B scripts/f39_replay.py --corpus tests/fixtures/f38_f39/f39 --json</code>. O replay exige os seis IDs canônicos, cada um exatamente uma vez, antes de comparar os sujeitos, as obrigações e os resultados.</li>
 </ul>
 
 
