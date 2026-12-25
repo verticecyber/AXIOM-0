@@ -22,10 +22,9 @@ A fixture versionada está em `examples/fubu_phase40/context100/`
 (100 cápsulas em `capsules/`, metadados em `manifest.json`; defeito em
 `defect_inc5.ax`, fora do manifesto). O workspace é materializado pelo mesmo
 caminho do gate local — publicar os 100 pacotes derivados da fixture, lock,
-build offline, bootstrap do snapshot — conforme o teste
-`test_context100_cone_and_defect_patch` em
-`tests/adversarial/test_phase40_workspace_suite.py` e o fluxo CLI de
-`scripts/check_phase40.sh`. O snapshot ativo permanece o saudável: o defeito
+build offline, bootstrap do snapshot — pelo comando independente `scripts/prepare_f40_cold_session.py --output <DIR>`
+(que publica a fixture, trava o lock, constrói o snapshot, aplica o bootstrap
+e copia somente workspace, manual e diagnóstico inicial para a pasta). O snapshot ativo permanece o saudável: o defeito
 nunca é aplicado ao workspace do agente.
 
 ## Diagnóstico inicial (comando normal, antes de qualquer correção)
@@ -45,7 +44,7 @@ Usando `axiom pkg workspace --root <ws> context --snapshot <sha> --target
 core@1.0.0:inc5 --budget-tokens <N> --json`, identificar a definição
 responsável, o cone de chamadores afetados e um exemplo utilizável, e propor
 o reparo pelo fluxo normal (`preview` → `apply`) com casos de referência e
-regressão (`7 → 12` no alvo). A sessão deve registrar cada consulta executada
+regressão derivados do diagnóstico inicial e do contrato da cápsula-alvo. A sessão deve registrar cada consulta executada
 e os tokens efetivamente lidos (telemetria da própria sessão, com a fonte da
 contagem); métrica indisponível é `unavailable` com causa, nunca zero.
 

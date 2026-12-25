@@ -16,7 +16,7 @@ Estado ao entregar: `IN_PROGRESS` — candidato local em `f40/exec` sobre `a6ad8
 
 - Ambiente limpo no TMPDIR da fase (fora de `/tmp`): CPython 3.12.12 (uv, cache novo), `pip install --require-hashes -r requirements-f38-linux-x86_64-py312.lock` rc=0 + `pip install --no-deps --no-build-isolation -e .` rc=0, `pip check` limpo; Node v22.24.0 standalone (SHA-256 do tarball conferido contra `SHASUMS256.txt`); gcc 15.2.0; Z3 4.13.4 / cryptography 44.0.0 do lock.
 
-- Baseline pré-diff da fase: suíte F39 Ran 18 OK; replay F39 rc=0, 6/6 `match`.
+- Baseline pré-diff da fase: suíte F39 Ran 18 OK; replay F39 rc=0, 6/6 `match`. A rodada R2 reexecutou a mesma baseline sobre `99a4022b` antes das correções (F39 18 OK, replay 6/6), preservando esses contratos.
 
 - Sessão executora única: modelo Muse Ember 1.1 Free via OpenCode (tokens da sessão: unavailable — o harness não expõe telemetria ao agente).
 
@@ -32,11 +32,13 @@ Estado ao entregar: `IN_PROGRESS` — candidato local em `f40/exec` sobre `a6ad8
 
 - Superfícies de status F40 `IN_PROGRESS` e asserts correspondentes nas suítes históricas; inventário F26 ampliado para os sítios novos do workspace/verificador.
 
+- `axiomc/workspace_worker.py` (R2): provas do workspace em worker descartável supervisionado por pedido (padrão F39), com validação de schema, contagens e configuração efetiva da resposta antes de qualquer uso.
+
 ## 3. Correções R1 por bloqueador (contraprova → corrigido)
 
 ### BF40-01 · Lock, grafo e armazenamento verificados
 
-- O lock éNow vinculado ao manifesto canônico do workspace: o passo `lock` grava `manifests/<manifest_sha256>.json` no cache e o build relê as raízes dele (nunca da lista de pacotes do lock), rederivando fechamento, bindings e arestas dos manifestos dos artefatos e comparando exatamente com o lock (omissão, duplicação, excesso, versão, alias ou export divergente → `IDENTITY_MISMATCH` antes de materializar). Relação de manifesto (lock) e relação de CALL (recibos/grafo/cone, dos sítios linkados) são distintas e conferidas.
+- O lock é vinculado ao manifesto canônico do workspace: o passo `lock` grava `manifests/<manifest_sha256>.json` no cache e o build relê as raízes dele (nunca da lista de pacotes do lock), rederivando fechamento, bindings e arestas dos manifestos dos artefatos e comparando exatamente com o lock (omissão, duplicação, excesso, versão, alias ou export divergente → `IDENTITY_MISMATCH` antes de materializar). Relação de manifesto (lock) e relação de CALL (recibos/grafo/cone, dos sítios linkados) são distintas e conferidas.
 
 - Layout aprovado: `--root` é a raiz do projeto e o estado vive em `.axiom/workspace/`; snapshot carrega `policy_canonical_sha256` e sua leitura revalida política (parse + digest canônico), hashes de nó, fronteiras e vínculos dos recibos (lock/política/snapshot) antes de expor o objeto. Bytes armazenados divergentes no mesmo endereço → `IDENTITY_MISMATCH`; staging de materialização é exclusivo por tentativa (nome único por processo).
 
@@ -62,7 +64,7 @@ Estado ao entregar: `IN_PROGRESS` — candidato local em `f40/exec` sobre `a6ad8
 
 ### BF40-04 · Histórico, rollback e durabilidade
 
-- Bootstrap é o primeiro apply e exige ausência de ativo; rollback exige ativo (`NO_ACTIVE_SNAPSHOT`) e alvo no histórico aceito verificável sob a política atual (`TARGET_NOT_ACCEPTED` para snapshot apenas construído; `TARGET_ALREADY_ACTIVE` para o corrente). `history.json` registra as gerações aceitas após o rename do ponteiro, na mesma seção crítica do escritor; roots legados sem histórico contam só ponteiro+predecessor como aceitos (evidência incompleta explícita, nunca promovida em silêncio).
+- Bootstrap é o primeiro apply e exige ausência de ativo; rollback exige ativo (`NO_ACTIVE_SNAPSHOT`) e alvo no histórico aceito verificável sob a política atual (`TARGET_NOT_ACCEPTED` para snapshot apenas construído; `TARGET_ALREADY_ACTIVE` para o corrente). Registros imutáveis por geração são gravados e sincronizados antes do rename, sob o lock de escritor, e a cadeia aceita é a alcançável pelo ponteiro; roots legados são convertidos sob o lock quando a cadeia é contínua e verificável, e geração sem prova devolve `HISTORY_INCOMPLETE` com a recuperação documentada (nunca promover em silêncio).
 
 - Sincronização de arquivos/diretórios é tipada (`INFRA_ERROR`): falha antes do rename mantém ponteiro/ativo byte-idênticos; falha depois do rename devolve `DURABILITY_UNCERTAIN` com `pointer_published: true` após readback — nunca sucesso durável sem sync. Rollback legítimo publica nova geração (inclusive reativando SHA anterior, donde token antigo volta a recusar). Evidência: `test_rollback_requires_accepted_history`, subcasos de persistência/depois-do-rename em `test_edit_negatives_cone_auth_persistence_writers`, dois escritores em processos.
 
@@ -72,9 +74,19 @@ Estado ao entregar: `IN_PROGRESS` — candidato local em `f40/exec` sobre `a6ad8
 
 - Contexto: exemplo obtido de um caso TEST válido do contrato de um chamador direto (qualquer aridade, confirmado por execução); orçamento insuficiente → recusa tipada `ERR_CONTEXT_BUDGET_TOO_SMALL` (o exemplo nunca é descartado para caber). `tokens_read`/`read_bytes` medem o payload de leitura entregue (JSON canônico de context_pack+definição+chamadores+exemplo+cone) com fonte rotulada; tokens de sessão real só existem na telemetria do Live.
 
-- Medições locais persistidas (baseline fria + 3 frias em subprocessos novos + 3 quentes no mesmo processo, mesma entrada/política; arquivo `context_measurements.json` da execução do executor: tokens 3871 (`cl100k_base-estimated`), medianas cold 1,370s / warm 0,906s, 404 obrigações de solver no snapshot, sha256 do arquivo `483a0e2ce49dfc6cd299a42aee896743525ea58338716a86da12936eb1cbdc56`). O mesmo avaliador reprova o controle negativo omitindo `row` dentro do orçamento.
+- Medições locais persistidas (1 baseline separada em subprocesso novo, fora das medianas, + 3 cold em subprocessos novos + 3 warm no mesmo processo, mesma entrada/política; arquivo `context_measurements.json` da execução do executor: tokens 3871 (`cl100k_base-estimated`), medianas cold 1,235s / warm 0,850s (baseline: 1,221s), 404 obrigações de solver no snapshot, sha256 do arquivo `56c19bcbfc18590b10260bc9f4f3ceb967718feb9fc39f3a0df90df21c211587`). O mesmo avaliador reprova o controle negativo omitindo `row` dentro do orçamento.
 
 - Handoff do Live em `AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md` (pacote do agente: workspace, manual e diagnóstico inicial; checklist/comandos do avaliador permanecem deste lado). Sem sessão fria autorizada, limites ficam por calcular e o gate permanece pendente (§6).
+
+### Rodada R2 (BF40-R2-01…04, sobre `99a4022b`)
+
+- BF40-R2-01 — decisão durável única: registros imutáveis por geração (`history/<generation>-<snapshot>.json`, bytes independentes de instante/tentativa) são gravados, sincronizados e validados antes do rename do ponteiro, sob o lock de escritor; o ponteiro é o único commit point e a cadeia aceita é a alcançável por ele (registro preparado fora da cadeia não conta). Falha antes do rename preserva ponteiro/cadeia byte a byte; falha de sync/readback depois do rename devolve `DURABILITY_UNCERTAIN` com readback reportado e, restaurado o I/O, o token ativo opera normalmente (rollback e novo apply sem edição manual do estado). Roots R1 são convertidos sob o lock quando a cadeia é contínua e verificável (histórico contínuo + campos do ponteiro); geração sem prova devolve `HISTORY_INCOMPLETE` com a recuperação documentada, sem fabricar aceite. Controles: falha ao persistir a geração, antes do rename e de sync após rename, dois escritores, leitor concorrente sob o lock e candidato órfão.
+
+- BF40-R2-02 — evidência completa: a leitura de snapshot exige correspondência exata de símbolos/fronteiras/nós/sítios e recibos (sem omissão/duplicata/extra), com vínculos de política (digest canônico), configuração efetiva, snapshot, caller/callee, artefato, fronteira, sítio, cláusula e digest rederivados dos artefatos; grafo/cone só são servidos após essa conferência. A admissão compara os bytes canônicos completos no endereço (inclusive corrida de dois builds); telemetria de reuso fica fora dos bytes. O mesmo snapshot construído integral ou com reuso tem os mesmos bytes. Controles: evidência íntegra (3 sítios), incompleta/duplicada recusada por build/graph/context (e preview/rollback via a mesma leitura), bytes divergentes na corrida recusados, reconstrução offline idêntica.
+
+- BF40-R2-03 — worker por pedido: as provas do workspace rodam no worker descartável supervisionado no padrão F39 (envelope/resultados com tetos, deadline cumulativo por pedido, rlimits CPU/AS, env sanitizado, cwd/TMPDIR temporários), reusando a configuração congelada (`seed 0`, `rlimit 1000000`, `timeout 3000` por consulta) sem alterar descriptor/replay da F39. A resposta é validada (schema, contagens, configuração por consulta, conjuntos de nós/sítios) antes de qualquer uso; término, exaustão ou `UNKNOWN` recusam sem publicar, pelo mapa público. Sítio sem registro não vira `PROVED` pelo status do caller: PRE ausente e sítio inalcançável são registrados como o verificador os determinou (visita sem cláusulas × nenhuma visita), sem contabilizar consulta não ocorrida. Controles: prazo externo determinístico com harness privado do worker, `UNKNOWN` real por consulta, volume agregado de 100 cápsulas sob o teto por pedido, terminação de worker/filhos conferida, recibos conferidos contra os eventos registrados (contagem/status/digest) e reuso fora do cone preservado.
+
+- BF40-R2-04 — amostras e handoff cego: baseline separada (1 chamada, fora das medianas) + 3 cold em subprocessos novos + 3 warm no mesmo processo, mesma entrada/política; o teste confere contagens por modo, separação da baseline e recalcula as medianas dos valores brutos persistidos. Pasta da sessão fria preparada por comando independente (`scripts/prepare_f40_cold_session.py`) contendo somente workspace necessário, manual e diagnóstico inicial executado; corpus de avaliação, checklist, regressão esperada, relatório e suíte ficam fora dela e a árvore preparada é conferida no teste. Cold local é denominado subprocesso; “sessão fria” fica reservado ao Live (pendente, §6).
 
 ## 4. Gates G40-RESOLVE/COMPOSE/EDIT/UPGRADE (resumo executável)
 
@@ -93,17 +105,17 @@ Sequência executada sobre este HEAD (um job pesado por vez; reexecutar após o 
 | Verificação | Resultado |
 | --- | --- |
 | `scripts/check_phase40.sh` | rc=0 (fluxo CLI canônico + suíte) |
-| Suíte dedicada F40 | Ran 20 OK |
+| Suíte dedicada F40 | Ran 22 OK na R2 (20 na R1) |
 | F31 edit algebra | Ran 14 OK |
 | F39 local oracle + replay | Ran 18 OK; replay 6/6 `match` |
 | Registry (Phase 11) / Grafo (Phase 15) | rc=0 (8 testes cada por contagem estática) |
 | F26 tier fidelity | Ran 40 OK |
 | F36 site truth / F37 agent mode | Ran 9 OK / Ran 23 OK |
-| `make test` descoberta 1 (`tests/`) | Ran 548 OK na R1 (542 na rodada inicial) |
-| `make test` descoberta 2 (`tests/adversarial/`) | Ran 415 OK na R1 (409 na rodada inicial) |
+| `make test` descoberta 1 (`tests/`) | Ran 550 OK na R2 (548 na R1, 542 na rodada inicial) |
+| `make test` descoberta 2 (`tests/adversarial/`) | Ran 417 OK na R2 (415 na R1, 409 na rodada inicial) |
 | Builder strict (2× sobre o HEAD) | rc=0 nas duas; segunda com árvore limpa; 249 páginas/610 arquivos, agent-index total 294 |
 
-Mutação dirigida (9 mutantes do prompt original sobre o código/suíte finais, restauração conferida por SHA-256 `f21c2dfd…` de `axiomc/workspace.py`): M1 fechamento transitivo, M2 identidade/política, M3 PRE de CALL, M4 PRE estreitada, M5 POST enfraquecida, M6 chamador omitido, M7 revisão, M8 publicar antes da prova, M9 `UNKNOWN` como sucesso — todos detectados pelos testes nomeados na suíte F40 (logs em TMPDIR do executor, hashes no resumo da rodada). `git diff --check` limpo (EOFs corrigidos).
+Mutação dirigida (9 mutantes do prompt original + 4 controles R2 sobre o código/suíte finais, restauração conferida por SHA-256 de `axiomc/workspace.py` `ad796f31046d…` e da suíte `fac57a7f8df6…`): M1 fechamento transitivo, M2 identidade/política, M3 PRE de CALL, M4 PRE estreitada, M5 POST enfraquecida, M6 chamador omitido, M7 revisão, M8 publicar antes da prova, M9 `UNKNOWN` como sucesso, M10 ausência da lista completa de recibos, M11 histórico commitado depois do ponteiro (sem preparar a geração), M12 limite externo ausente, M13 baseline contada como cold — todos os 13 detectados pelos testes nomeados na suíte F40 (logs em TMPDIR do executor). `git diff --check` limpo no código (EOFs corrigidos; o whitespace em HTML gerado é saída literal do builder).
 
 ## 6. Limites e ação externa mínima
 
