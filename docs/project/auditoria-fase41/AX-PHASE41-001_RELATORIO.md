@@ -1,0 +1,130 @@
+# AX-PHASE41-001 — Relatório de execução (AX-HOST-ABI)
+
+**Estado ao entregar: candidato local `READY_FOR_REAUDIT`.** A fase permanece
+`IN_PROGRESS` no ledger; o parecer independente e o aceite/merge do operador
+vêm depois. Este relatório não declara `CLOSED_VERIFIED`.
+
+## Linhagem e ambiente
+
+- Worktree `/home/juan/work/AXIOM-0-f41`, branch `f41/exec`, sobre o commit de
+  abertura `5c59dea79fbca5ea71c2dfecc7e261abef10a75b` (filho direto da base
+  promovida `ca22d0b960b4039ecadfe52a366ac4f52036497f`, árvore
+  `9b2541a788563f0bf81e926671ba21d94699a1cc`). Registro de abertura conferido
+  por SHA-256 (`21c26ec2…`). Base F39 `6623317e…` ancestral confirmada.
+- Ambiente: Linux x86_64 (WSL2), CPython 3.12.12, SQLite 3.50.4, gcc 15.2.0,
+  Node v22.24.0, Z3 4.13.4; `pip check` limpo. Um job pesado por vez; logs em
+  `/home/juan/axiom-f41-tmp` (fora da árvore).
+
+## Entrega
+
+- `axiomc/host_abi.py` — supervisor: política de host, identidade F40,
+  confinamento, regras pinadas, ledger SQLite (WAL/FULL), envelope NDJSON
+  estrito, workers/fila/deadline/cancelamento, máquina de estados, recibos
+  `axiom.host.receipt.v1`, `serve` e migração v0→v1.
+- `axiomc/host_abi_peer.py` — peer de referência em subprocesso real por
+  `socketpair(AF_UNIX, SOCK_STREAM)`, um por worker, `RLIMIT_AS` de
+  256 MiB, modos `reconcilable`/`opaque`, knobs de harness só por ambiente.
+- `axiomc/host_abi_ndjson.py` — framing compartilhado (teto de 16.384
+  bytes com LF nas duas fronteiras, parse estrito sem chaves duplicadas).
+- `axiomc/cli.py` — despacho `axiom host serve|migrate` espelhando
+  `_workspace_cli`.
+- `examples/fubu_phase41/` — políticas de exemplo, fixture `ledger_v0.sql`
+  e manifesto de casos.
+- `tests/adversarial/test_phase41_host_abi_suite.py` (18 testes),
+  `scripts/check_phase41.sh`, manual `docs/host-abi.md` (estagiado como
+  `agentes/host-abi.md` no builder).
+
+## Gates (comando, rc, esperado, observado)
+
+Gate canônico: `bash scripts/check_phase41.sh` rc 0 — log
+`bfcc11053ffd5a32dcfeeb9bb2fe2e009353730e42deb7092ae0b8d52cd1f26a`
+(materialização F40 pela CLI, prova das duas cápsulas, fluxo `k-7`,
+readbacks independentes de ledger/peer, migração do fixture e suíte 18 OK).
+
+| Gate | Caso | Esperado | Observado |
+|---|---|---|---|
+| G41-ABI positivo | `submit k-7=7` (limit 10) + `axiom check` das regras | `OK/COMPLETED`, seq 1, spent 7; recibo completo vinculado (token/snapshot/lock/políticas/regra/autoridade/limites); ambas `PROVED/SMT_PROVED` | confere; reenvio idempotente sem segunda emissão; `k-8=8` → `BUDGET_EXCEEDED` (cápsula), `k-3=3` → seq 2, spent 10 |
+| G41-ABI negativos | capability vazia; chave JSON duplicada; schema desconhecido; campo extra; `true` em amount; op inválido; amount 0/1000001; chave inválida; frame 16385; frame 16384 com padding; política F40 divergente; ACK com fingerprint trocado | recusa tipada no estágio certo, sem efeito pré-emissão; ACK inválido pós-emissão conserva reserva e `UNCERTAIN` | todos observados; após cada recusa de mensagem o servidor segue operando; ACK corrompido → `PENDING/PEER_PROTOCOL_ERROR`, efeito persistido no peer, reserva retida |
+| G41-LEDGER | 2 supervisores reais (1 worker cada), mesma raiz/política/chave `k-7`=7, barreiras explícitas (checkpoint pré-eleição nos dois + ACK retido no peer) | antes da confirmação `spent=0,reserved=7`, 1 intenção, seq 1; no fim `spent=7,reserved=0`, **um** EMIT, um efeito de 7; reenvio pós-restart preserva estado e `effect_id` | confere; `k-4` durante a reserva → `BUDGET_EXCEEDED` sem sequência/efeito; `k-7` com 8 → `KEY_CONFLICT` |
+| G41-LEDGER recusa | peer de recusa explícita (fixture nova) | `FAILED_KNOWN`, liberação única, zero efeito | `spent=0,reserved=0`, intenção `RELEASED`, peer sem efeitos; `status` posterior não libera de novo |
+| G41-RECOVERY A | corte após COMMIT `PREPARED` (SIGKILL do supervisor no checkpoint) | `resume` emite uma vez; `COMPLETED`, spent 7, 1 efeito | confere (0 EMIT no corte; 1 EMIT após retomada) |
+| G41-RECOVERY B reconcilable | peer persiste e retém ACK; supervisor morto | `LOOKUP FOUND` vinculado finaliza; sem segundo EMIT | confere: EMIT=1, LOOKUP=1, 1 efeito, `COMPLETED` |
+| G41-RECOVERY B opaque | idem, modo opaque | 2 retomadas `PENDING/UNCERTAIN`, `spent=0,reserved=7`, 1 EMIT original, 1 efeito local, **zero LOOKUP/reenvio** | confere nas duas retomadas e no `status` |
+| G41-RECOVERY C | corte após persistir confirmação, antes de finalizar | `resume` finaliza da confirmação; zero nova emissão/consulta | confere: EMIT=1, LOOKUP=0 |
+| G41-RECOVERY D | corte após COMMIT `ISSUED`, antes do write | pendência conservadora; nenhum caminho emite a partir de `ISSUED` | confere: EMIT=0 para sempre; LOOKUP conservador por retomada, reserva retida |
+| G41-BOUNDS fila | 2 slots travados no peer, 4 em espera, 5ª espera | `QUEUE_FULL` sem gravar pedido/sequência/efeito; drena ao soltar | confere: ledger só com os 2 ativos durante a espera; 6 drenados `OK` |
+| G41-BOUNDS prazo | peer sem resposta (drop) | deadline real de 5 s → `PENDING/DEADLINE_EXCEEDED` + `UNCERTAIN` | confere (4–10 s observados no harness); relógio de replay parado (tick 0) não impede o prazo de parede |
+| G41-BOUNDS cancelamento | SIGTERM com peer retido em barreira | cleanup ≤3.000 ms com reap/EOF por PID | confere: supervisor rc 0, pids do peer desaparecidos dentro do orçamento; reserva **não** liberada |
+| G41-BOUNDS memória | alocação de 257 MiB no peer | falha sob `RLIMIT_AS`, sem efeito | `REJECTED` pré-persistência do peer; `/proc/<pid>/limits` = 268435456 e log de prontidão do peer confere |
+| G41-MIGRATE | fixture v0 do prompt via `axiom host migrate`; reabrir; corromper; versão desconhecida; interrupção pré-commit | prévio (10,7,2) preservado; próxima sequência 3; novo pedido 1 → `spent=8,reserved=2`; repetir migrate idempotente; recusas deixam v0 íntegro legível | confere em todos os casos; `serve` sobre v0 → `MIGRATION_REQUIRED` |
+
+Matriz de interrupção (processos reais mortos por SIGKILL no checkpoint,
+retomada em supervisor novo, readback do peer por conexão nova em processo
+separado): A/B/C/D conferem conforme a tabela acima, com contagens de
+EMIT/LOOKUP/efeitos e saldos observados no ledger e no peer separadamente.
+
+## Mutação dirigida (10/10)
+
+Driver em `/home/juan/axiom-f41-tmp/mutation_driver41.py`; log do driver
+SHA-256 `06e4b5aaa3a7c32b25d76534bf3e142adaaed5335d08911c0288f1ac1adf9dc5`.
+Controle sem mutação executado antes (rc 0). Restauração conferida por
+SHA-256 de `axiomc/host_abi.py`
+`70c99335a34e7a56866b7e774e41ddffba3b5b8b1d4268c4f57482d2795e6feb` e de
+`axiomc/host_abi_peer.py`
+`97b1b22992f866e401ab848b348c441fb90c96856977fcc25b0008da35751fd9`.
+
+| Mutante | Detector | Observado |
+|---|---|---|
+| omitir checagem de capability | G41-ABI lista vazia | detectado (rc 1 no teste) |
+| ignorar vínculo do retorno do peer | ACK com fingerprint trocado | detectado |
+| contornar recusa da cápsula (7+4) | G41-ABI/G41-LEDGER `BUDGET_EXCEEDED` | detectado |
+| remover eleição condicional `PREPARED→ISSUED` | G41-LEDGER dois supervisores, 1 EMIT | detectado (barreira pré-eleição nos dois processos) |
+| emitir antes da intenção durável | G41-RECOVERY B: estado `ISSUED` no readback do momento da emissão | detectado |
+| reenviar após perda opaque | G41-RECOVERY B opaque: zero reenvio/LOOKUP | detectado |
+| liberar reserva em incerteza | G41-RECOVERY B opaque: `reserved=7` | detectado |
+| permitir 5ª espera em fila | G41-BOUNDS `QUEUE_FULL` | detectado |
+| omitir liberação do peer no cancelamento | G41-BOUNDS reap/EOF/prazo por PID | detectado |
+| migrar sem validar totais legados | G41-MIGRATE `reserved_amount=3` | detectado |
+
+## Regressões e descobertas
+
+- `bash scripts/check_phase40.sh` rc 0 (**35 testes**) — log
+  `e663cc534220bd66c9aa55ef5771c9f640be42b393674307eeb1e4bfeb33a33a`.
+- F31 (14), F36 (9), F37 (23, com Node no PATH), F39 (18), Phase10 (8),
+  Phase11 e Phase15: rc 0 cada.
+- Replay F39 6/6 `match`, SHA-256
+  `dfd5efaa8979621945d71ab0e074f6bda18abe71f7ac6ccf73d20808695b13d5`
+  (idêntico ao da abertura/reauditoria F40).
+- Registry/grafo: exercitados pelo fluxo CLI canônico do
+  `check_phase40.sh` e pelo materializador F40 da suíte F41.
+- `make test` descoberta 1 (`tests/`): **Ran 581 OK** (referência F40
+  promovida 563 + 18 novos da suíte F41) — log
+  `1742d308d380f3ed3acfc9eadb2e5be379732d133a16275f420014ede5f672fc`.
+- `make test` descoberta 2 (`tests/adversarial/`): **Ran 448 OK**
+  (430 + 18) — log
+  `7433ccab8de84f932b4f57cb8a5b8fb1d3b27aa14338272af524154cf91b33fc`.
+  Sem skips de gate obrigatório; divergência de Node no PATH desta sessão
+  (binário provisionado reutilizado) é registrada como ambiente, não como
+  resultado de teste.
+
+## Projeções afetadas (históricos)
+
+- **F26 sweep**: 37 entradas novas auditadas no inventário exato
+  (`host_abi.py`, `host_abi_peer.py`, `cli.py:_host_cli`): vocabulário de
+  protocolo do peer (`REJECTED`), knobs de harness por ambiente e
+  construções de spawn/parser — nenhum status de tier/verdict é construído
+  fora de `tiers.py`.
+- **F36 search index**: o teto era 2.800.000 sobre uma baseline de abertura
+  de 2.797.249 bytes (folga de 2.751). Manual + relatório navegáveis
+  obrigatórios não cabem nessa folga; o manual foi condensado e o teto foi
+  recalibrado para 2.900.000 como projeção afetada, com o tamanho final
+  conferido no build commitado. O guarda continua vinculante.
+
+## Limites da garantia
+
+Formalmente, só as cápsulas puras (`reserve_budget`, `reconcile_delta`)
+provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira
+são evidência de integração do perfil local; equivalência em serviço
+externo ou queda física de energia está fora. Pendências externas: parecer
+independente e aceite/merge do operador; push, PR e publicação não foram
+executados.
