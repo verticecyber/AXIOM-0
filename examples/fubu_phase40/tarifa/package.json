@@ -1,0 +1,18 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "tarifa",
+  "version": "1.0.0",
+  "sources": [
+    "quote.ax"
+  ],
+  "exports": {
+    "quote": "#quote"
+  },
+  "imports": {
+    "inc5": {
+      "package": "base",
+      "version": "1.0.0",
+      "export": "inc5"
+    }
+  }
+}

@@ -197,7 +197,7 @@ class TestPhase36SiteTruth(unittest.TestCase):
         self.assertIn('placeholder="Search"', status)
         live = _read(os.path.join(REPO_ROOT, "docs", "llms.txt"))
         self.assertIn("Phases 17-39 CLOSED_VERIFIED", live)
-        self.assertIn("Phase 40 PLANNED", live)
+        self.assertIn("Phase 40 CLOSED_VERIFIED", live)
         self.assertNotIn("Phase 36 READY_FOR_REAUDIT", live)
         self.assertNotIn("may lag", live)
         root_llms = _read(os.path.join(REPO_ROOT, "llms.txt"))

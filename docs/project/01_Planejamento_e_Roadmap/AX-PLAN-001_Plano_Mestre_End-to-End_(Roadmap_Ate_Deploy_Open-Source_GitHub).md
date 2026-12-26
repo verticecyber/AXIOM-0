@@ -396,7 +396,7 @@ Projeto complexo de referência: **controlador de orçamento de ferramentas MCP*
 | --- | --- | --- | --- | --- |
 | 38 | `IN_PROGRESS` | Primeira adoção, instalação compatível e projeto de referência básico | Base atual e avaliação independente do refinamento | F38 + fatia inicial da instalação e do dogfood |
 | 39 | `CLOSED_VERIFIED` | Ciclo local do agente, recibo de prova e corpus inicial | 38 | F39 + pin e VCs mínimos de F42 |
-| 40 | `PLANNED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
+| 40 | `CLOSED_VERIFIED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
 | 41 | `PLANNED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
 | 42 | `PLANNED` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
 | 43 | `PLANNED` | Piloto hospedado opcional e medição live | 39, 42 e janela própria | F43, separada do caminho de lançamento local |

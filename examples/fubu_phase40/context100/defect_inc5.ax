@@ -1,0 +1,19 @@
+!AXIOM v0.1 @core
+
+@node #inc5
+  IN: [x: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: x >= 0 AND x <= 100
+    POST: OUT == x + 5
+    TEST: [0] => 5
+    TEST: [100] => 105
+  BODY:
+    %gt = GT [x, 7]
+    %lt = LT [x, 7]
+    %ne = ADD [%gt, %lt]
+    %r1 = ADD [x, 4]
+    %adj = ADD [%r1, %ne]
+    RET %adj
