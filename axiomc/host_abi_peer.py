@@ -28,7 +28,7 @@ from .host_abi_ndjson import (FRAME_LIMIT_BYTES, FrameReader, NdjsonError,
 
 PEER_REQUEST_SCHEMA = "axiom.host.peer.request.v1"
 PEER_REPLY_SCHEMA = "axiom.host.peer.reply.v1"
-PEER_USER_VERSION = 1
+PEER_USER_VERSION = 2
 
 
 def _log(msg: str) -> None:
@@ -49,13 +49,51 @@ class PeerDb:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=FULL")
         version = self.conn.execute("PRAGMA user_version").fetchone()[0]
+        if version == 1:
+            # v1 -> v2: effects gain a surrogate id so the opaque profile
+            # can record an independent material effect per emission
+            # (no key deduplication); reconcilable keeps dedupe by key.
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                self.conn.execute("ALTER TABLE effects RENAME TO effects_v1")
+                self.conn.execute(
+                    "CREATE TABLE effects ("
+                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
+                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+                    " effect_id TEXT NOT NULL UNIQUE)")
+                self.conn.execute(
+                    "CREATE INDEX effects_by_key ON effects(key)")
+                self.conn.execute(
+                    "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+                    " SELECT key, request_sha256, amount, effect_id FROM effects_v1")
+                self.conn.execute("DROP TABLE effects_v1")
+                self.conn.execute(
+                    "CREATE TABLE IF NOT EXISTS emissions ("
+                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
+                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+                    " op TEXT NOT NULL, result_status TEXT NOT NULL)")
+                self.conn.execute(
+                    "CREATE TABLE IF NOT EXISTS meta ("
+                    " id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL)")
+                self.conn.execute(
+                    "INSERT INTO meta(id, mode) VALUES(1, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET mode=excluded.mode", (mode,))
+                self.conn.execute(f"PRAGMA user_version={PEER_USER_VERSION}")
+                self.conn.execute("COMMIT")
+            except BaseException:
+                self.conn.execute("ROLLBACK")
+                raise
+            version = PEER_USER_VERSION
         if version == 0:
             self.conn.execute("BEGIN IMMEDIATE")
             try:
                 self.conn.execute(
                     "CREATE TABLE IF NOT EXISTS effects ("
-                    " key TEXT PRIMARY KEY, request_sha256 TEXT NOT NULL,"
-                    " amount INTEGER NOT NULL, effect_id TEXT NOT NULL UNIQUE)")
+                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
+                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+                    " effect_id TEXT NOT NULL UNIQUE)")
+                self.conn.execute(
+                    "CREATE INDEX IF NOT EXISTS effects_by_key ON effects(key)")
                 self.conn.execute(
                     "CREATE TABLE IF NOT EXISTS emissions ("
                     " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
@@ -82,22 +120,36 @@ class PeerDb:
             " VALUES(?, ?, ?, ?, ?)",
             (key, request_sha256, amount, op, result_status))
 
-    def emit(self, key, request_sha256, amount):
-        """Persist the effect (deduplicated by key) before any reply.
+    def _latest_effect(self, key):
+        return self.conn.execute(
+            "SELECT request_sha256, amount, effect_id FROM effects WHERE key=?"
+            " ORDER BY id DESC LIMIT 1", (key,)).fetchone()
 
-        Returns (status, effect_id_or_None)."""
-        row = self.conn.execute(
-            "SELECT request_sha256, amount, effect_id FROM effects WHERE key=?",
-            (key,)).fetchone()
-        if row is not None:
-            if row["request_sha256"] == request_sha256 and row["amount"] == amount:
-                self.log_emission("EMIT", key, request_sha256, amount, "APPLIED")
-                return "APPLIED", row["effect_id"]
-            self.log_emission("EMIT", key, request_sha256, amount, "REJECTED")
-            return "REJECTED", None
-        effect_id = _effect_id(key, request_sha256)
+    def emit(self, key, request_sha256, amount):
+        """Persist a material effect before any reply.
+
+        Reconcilable deduplicates by key (same content returns the
+        original effect). Opaque has no lookup/idempotency offering:
+        every deliberate EMIT records an independent material effect
+        with its own identity. Returns (status, effect_id_or_None)."""
+        if self.mode == "reconcilable":
+            row = self._latest_effect(key)
+            if row is not None:
+                if row["request_sha256"] == request_sha256 and row["amount"] == amount:
+                    self.log_emission("EMIT", key, request_sha256, amount, "APPLIED")
+                    return "APPLIED", row["effect_id"]
+                self.log_emission("EMIT", key, request_sha256, amount, "REJECTED")
+                return "REJECTED", None
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            cur = self.conn.execute(
+                "INSERT INTO emissions(key, request_sha256, amount, op, result_status)"
+                " VALUES(?, ?, ?, 'EMIT', 'APPLIED')",
+                (key, request_sha256, amount))
+            emission_id = cur.lastrowid
+            digest = hashlib.sha256(
+                f"{key}\n{request_sha256}\n{emission_id}".encode("utf-8")).hexdigest()
+            effect_id = "eff-" + digest[:32]
             self.conn.execute(
                 "INSERT INTO effects(key, request_sha256, amount, effect_id)"
                 " VALUES(?, ?, ?, ?)", (key, request_sha256, amount, effect_id))
@@ -105,16 +157,13 @@ class PeerDb:
         except BaseException:
             self.conn.execute("ROLLBACK")
             raise
-        self.log_emission("EMIT", key, request_sha256, amount, "APPLIED")
         return "APPLIED", effect_id
 
     def lookup(self, key, request_sha256, amount):
         if self.mode == "opaque":
             self.log_emission("LOOKUP", key, request_sha256, amount, "UNSUPPORTED")
             return "UNSUPPORTED", None
-        row = self.conn.execute(
-            "SELECT request_sha256, amount, effect_id FROM effects WHERE key=?",
-            (key,)).fetchone()
+        row = self._latest_effect(key)
         if row is None:
             self.log_emission("LOOKUP", key, request_sha256, amount, "NOT_FOUND")
             return "NOT_FOUND", None
@@ -189,6 +238,8 @@ def main(argv=None) -> int:
     reader = FrameReader.from_fd(args.fd)
     reject_all = bool(os.environ.get("AXIOM_HOST_PEER_REJECT_ALL"))
     corrupt_ack = bool(os.environ.get("AXIOM_HOST_PEER_CORRUPT_ACK"))
+    corrupt_bool = bool(os.environ.get("AXIOM_HOST_PEER_CORRUPT_ACK_BOOL"))
+    corrupt_float = bool(os.environ.get("AXIOM_HOST_PEER_CORRUPT_ACK_FLOAT"))
     drop = bool(os.environ.get("AXIOM_HOST_PEER_DROP"))
     sleep_ms = int(os.environ.get("AXIOM_HOST_PEER_SLEEP_MS", "0") or "0")
     alloc_mib = int(os.environ.get("AXIOM_HOST_PEER_ALLOC_MIB", "0") or "0")
@@ -231,10 +282,19 @@ def main(argv=None) -> int:
                 reply = _reply(req, status, effect_id)
                 if corrupt_ack and status == "APPLIED":
                     reply["request_sha256"] = hashlib.sha256(b"corrupt-ack").hexdigest()
+                if corrupt_bool and status == "APPLIED":
+                    reply["amount"] = True
+                if corrupt_float and status == "APPLIED":
+                    reply["amount"] = float(req["amount"])
                 write_frame(args.fd, reply)
             else:  # LOOKUP
                 status, effect_id = db.lookup(req["key"], req["request_sha256"], req["amount"])
-                write_frame(args.fd, _reply(req, status, effect_id))
+                reply = _reply(req, status, effect_id)
+                if corrupt_bool and status == "FOUND":
+                    reply["amount"] = True
+                if corrupt_float and status == "FOUND":
+                    reply["amount"] = float(req["amount"])
+                write_frame(args.fd, reply)
         except BrokenPipeError:
             return 0
         except OSError as exc:

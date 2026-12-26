@@ -20,10 +20,12 @@ import hashlib
 import json
 import os
 import queue
+import select
 import selectors
 import signal
 import socket
 import sqlite3
+import stat
 import subprocess
 import sys
 import threading
@@ -337,9 +339,11 @@ class PeerSession:
     def pid(self):
         return self.proc.pid if self.proc is not None else None
 
-    def start(self) -> None:
+    def start(self, deadline_abs: float = None) -> None:
         if not self.dead:
             return
+        if self.proc is not None:
+            self._reap()
         sup = self.supervisor
         read_r, read_w = os.pipe()
         os.set_blocking(read_r, False)
@@ -359,9 +363,11 @@ class PeerSession:
         finally:
             child_sock.close()
             os.close(read_w)
-        deadline = time.monotonic() + 15.0
+        wait_deadline = time.monotonic() + 15.0
+        if deadline_abs is not None:
+            wait_deadline = min(wait_deadline, deadline_abs)
         ready = False
-        while time.monotonic() < deadline:
+        while time.monotonic() < wait_deadline:
             try:
                 if os.read(read_r, 1) == b"R":
                     ready = True
@@ -373,6 +379,8 @@ class PeerSession:
         os.close(read_r)
         if not ready:
             self._reap()
+            if deadline_abs is not None and time.monotonic() >= deadline_abs:
+                raise PeerCallError("timeout", "peer start exceeded the job deadline")
             raise HostError("BACKEND_ERROR", f"peer process failed to start (slot {self.slot})")
         self.sock = parent_sock
         self.reader = FrameReader.from_socket(parent_sock)
@@ -380,18 +388,23 @@ class PeerSession:
         print(f"host_abi peer slot={self.slot} pid={self.proc.pid} ready",
               file=sys.stderr, flush=True)
 
-    def _reap(self) -> None:
+    def _reap(self, deadline_abs: float = None) -> None:
+        def budget(default: float) -> float:
+            if deadline_abs is None:
+                return default
+            return max(0.01, min(default, deadline_abs - time.monotonic()))
+
         if self.proc is not None:
             try:
                 if self.proc.poll() is None:
                     self.proc.terminate()
                     try:
-                        self.proc.wait(timeout=0.6)
+                        self.proc.wait(timeout=budget(0.6))
                     except subprocess.TimeoutExpired:
                         self.proc.kill()
-                        self.proc.wait(timeout=2)
+                        self.proc.wait(timeout=budget(1.0))
                 else:
-                    self.proc.wait(timeout=2)
+                    self.proc.wait(timeout=budget(1.0))
             except Exception:
                 pass
             self.proc = None
@@ -404,13 +417,13 @@ class PeerSession:
         self.reader = None
         self.dead = True
 
-    def close(self) -> None:
+    def close(self, deadline_abs: float = None) -> None:
         if self.sock is not None:
             try:
                 self.sock.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
-        self._reap()
+        self._reap(deadline_abs=deadline_abs)
 
     def respawn(self) -> None:
         self.close()
@@ -426,8 +439,14 @@ class PeerSession:
         self.counter += 1
         req = {"schema": PEER_REQUEST_SCHEMA, "id": f"peer-{self.slot}-{self.counter}",
                "op": op, "key": key, "amount": amount, "request_sha256": request_sha256}
+        # Deadline and cancellation are rechecked immediately before
+        # every write: an expired job never reaches the peer.
+        if self.supervisor.stop.is_set():
+            raise PeerCallError("cancelled", "supervisor cancelled before peer write")
+        if self.supervisor.monotonic() > deadline_abs:
+            raise PeerCallError("timeout", "deadline exceeded before peer write")
         try:
-            self.sock.settimeout(0.5)
+            self.sock.settimeout(min(0.5, max(0.001, deadline_abs - self.supervisor.monotonic())))
             self.sock.sendall(canonical_bytes(req))
         except (socket.timeout, TimeoutError):
             raise PeerCallError("eof", "peer send timed out")
@@ -466,6 +485,11 @@ class PeerSession:
             bad("peer reply keys invalid")
         if reply["schema"] != PEER_REPLY_SCHEMA:
             bad("peer reply schema invalid")
+        if type(reply["id"]) is not str or type(reply["key"]) is not str \
+                or type(reply["status"]) is not str \
+                or type(reply["request_sha256"]) is not str \
+                or not is_int(reply["amount"]):
+            bad("peer reply field types invalid")
         if reply["id"] != req["id"]:
             bad("peer reply id mismatch")
         if reply["key"] != req["key"] or reply["amount"] != req["amount"] \
@@ -500,6 +524,82 @@ class ReplayClock:
             return self._n
 
 
+class _ReplyWriter(threading.Thread):
+    """Single-writer NDJSON delivery to stdout.
+
+    Producers enqueue replies without blocking on a stalled consumer;
+    this thread streams them with non-blocking writes. On cancellation
+    it abandons queued frames after a short grace, so cleanup never
+    depends on the client draining stdout. Framing (one canonical
+    line per reply) is preserved in normal operation.
+    """
+
+    def __init__(self, supervisor):
+        super().__init__(name="host-reply-writer", daemon=True)
+        self.supervisor = supervisor
+        self.queue = queue.Queue(maxsize=64)
+
+    def offer(self, obj) -> None:
+        sup = self.supervisor
+        while True:
+            try:
+                self.queue.put_nowait(obj)
+                return
+            except queue.Full:
+                if sup.stop.is_set():
+                    return  # abandon: cleanup outranks delivery
+                try:
+                    self.queue.put(obj, timeout=0.05)
+                    return
+                except queue.Full:
+                    continue
+
+    def run(self):
+        sup = self.supervisor
+        try:
+            os.set_blocking(1, False)
+        except OSError:
+            pass
+        pending = None
+        stop_since = None
+        while True:
+            if sup.stop.is_set():
+                if stop_since is None:
+                    stop_since = sup.monotonic()
+                elapsed = sup.monotonic() - stop_since
+                if elapsed > 1.0:
+                    return
+                if elapsed > 0.4 and pending is None and self.queue.empty():
+                    return
+            if pending is None:
+                try:
+                    item = self.queue.get(timeout=0.05)
+                except queue.Empty:
+                    continue
+                try:
+                    pending = memoryview(canonical_bytes(item))
+                except (NdjsonError, TypeError, ValueError):
+                    continue
+            try:
+                _r, writable, _x = select.select([], [1], [], 0.05)
+            except (OSError, ValueError):
+                return
+            if not writable:
+                continue
+            try:
+                sent = os.write(1, pending)
+            except BlockingIOError:
+                continue
+            except BrokenPipeError:
+                sup.stop.set()
+                return
+            except OSError:
+                return
+            pending = pending[sent:]
+            if len(pending) == 0:
+                pending = None
+
+
 # ---------------------------------------------------------------- supervisor
 
 class Supervisor:
@@ -517,6 +617,8 @@ class Supervisor:
             stopped=bool(os.environ.get("AXIOM_HOST_REPLAY_STOPPED")))
         self.instance = uuid.uuid4().hex
         self.stop = threading.Event()
+        self._admission_closed = threading.Event()
+        self._writer = None
         self.queue = queue.Queue(maxsize=QUEUE_WAITING)
         self.reply_lock = threading.Lock()
         self.sessions = [PeerSession(self, i) for i in range(host_policy["workers"])]
@@ -539,6 +641,8 @@ class Supervisor:
             conn.close()
         for session in self.sessions:
             session.start()
+        self._writer = _ReplyWriter(self)
+        self._writer.start()
         self._heartbeat_thread = threading.Thread(
             target=self._heartbeat_loop, name="host-heartbeat", daemon=True)
         self._heartbeat_thread.start()
@@ -549,27 +653,42 @@ class Supervisor:
             self.workers.append(t)
 
     def shutdown(self) -> None:
+        """One global budget for the whole cleanup: on cancellation all
+        joins share the 3 s window (peer reaping included) and never
+        depend on the client draining stdout; on EOF, admitted work
+        drains first within its own deadlines."""
+        started = self.monotonic()
+        eof_drain = self._admission_closed.is_set() and not self.stop.is_set()
+        reap_deadline = started + (6.5 if eof_drain else CANCEL_MS / 1000.0)
+        if eof_drain:
+            for t in self.workers:
+                t.join(timeout=max(0.0, started + 6.0 - self.monotonic()))
+        else:
+            self.stop.set()
+            for session in self.sessions:
+                if session.sock is not None:
+                    try:
+                        session.sock.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+            join_deadline = started + 1.8
+            for t in self.workers:
+                t.join(timeout=max(0.0, join_deadline - self.monotonic()))
+            # Anything still queued gets a best-effort cancel reply.
+            while True:
+                try:
+                    job = self.queue.get_nowait()
+                except queue.Empty:
+                    break
+                self._write_reply(self._reply(job, "ERROR", None, "CANCELLED",
+                                              "supervisor cancelled before admission"))
         self.stop.set()
         for session in self.sessions:
-            if session.sock is not None:
-                try:
-                    session.sock.shutdown(socket.SHUT_RDWR)
-                except OSError:
-                    pass
-        for t in self.workers:
-            t.join(timeout=2.0)
-        # Anything still queued after workers stopped gets a cancel reply.
-        while True:
-            try:
-                job = self.queue.get_nowait()
-            except queue.Empty:
-                break
-            self._write_reply(self._reply(job, "ERROR", None, "CANCELLED",
-                                          "supervisor cancelled before admission"))
-        for session in self.sessions:
-            session.close()
+            session.close(deadline_abs=reap_deadline)
         if self._heartbeat_thread is not None:
-            self._heartbeat_thread.join(timeout=1.0)
+            self._heartbeat_thread.join(timeout=0.3)
+        if self._writer is not None:
+            self._writer.join(timeout=max(0.0, reap_deadline - self.monotonic()))
 
     def _heartbeat_loop(self) -> None:
         while not self.stop.is_set():
@@ -615,6 +734,9 @@ class Supervisor:
 
     # ---- reply helpers ---------------------------------------------------
     def _write_reply(self, obj: dict) -> None:
+        if self._writer is not None:
+            self._writer.offer(obj)
+            return
         try:
             with self.reply_lock:
                 write_frame(1, obj)
@@ -704,6 +826,10 @@ class Supervisor:
             if row is not None:
                 conn.execute("COMMIT")
                 return "existing" if row["fingerprint"] == fingerprint else "conflict"
+            if self.monotonic() > job["deadline_abs"]:
+                # Expired while waiting: no row, sequence or intent is created.
+                conn.execute("ROLLBACK")
+                return "expired"
             bal = conn.execute("SELECT * FROM balance WHERE id=1").fetchone()
             limit, spent, reserved = bal["limit_amount"], bal["spent"], bal["reserved"]
             if type(limit) is not int or type(spent) is not int or type(reserved) is not int \
@@ -780,29 +906,50 @@ class Supervisor:
             raise
 
     def _finalize(self, conn, key) -> None:
+        """Consume/release the reservation exactly once, conditionally
+        on the persisted state inside the transaction. Terminal states
+        (COMPLETED, FAILED_KNOWN) return the persisted projection
+        without touching balance, intent, confirmation or sequence;
+        a subtraction beyond the reservation refuses transactionally
+        with the previous state preserved."""
         conn.execute("BEGIN IMMEDIATE")
         try:
             row = conn.execute("SELECT * FROM requests WHERE key=?", (key,)).fetchone()
             conf = conn.execute("SELECT * FROM confirmations WHERE key=?", (key,)).fetchone()
-            if row is None or conf is None or row["state"] == "COMPLETED":
+            if row is None or conf is None \
+                    or row["state"] in ("COMPLETED", "FAILED_KNOWN"):
                 conn.execute("ROLLBACK")
                 return
             bal = conn.execute("SELECT * FROM balance WHERE id=1").fetchone()
+            amount = row["amount"]
             if conf["peer_status"] == "REJECTED":
-                conn.execute(
-                    "UPDATE balance SET reserved=reserved-? WHERE id=1", (row["amount"],))
-                conn.execute(
+                if bal["reserved"] < amount:
+                    raise HostError("STATE_INVALID",
+                                    "finalize would subtract beyond the reservation")
+                cur = conn.execute(
                     "UPDATE requests SET state='FAILED_KNOWN', cause='PEER_REJECTED'"
-                    " WHERE key=?", (key,))
+                    " WHERE key=? AND state NOT IN ('COMPLETED', 'FAILED_KNOWN')", (key,))
+                if cur.rowcount != 1:
+                    conn.execute("ROLLBACK")
+                    return
+                conn.execute(
+                    "UPDATE balance SET reserved=reserved-? WHERE id=1", (amount,))
                 conn.execute(
                     "UPDATE intents SET status='RELEASED' WHERE key=?", (key,))
             else:
+                if bal["reserved"] < amount or bal["spent"] + amount > bal["limit_amount"]:
+                    raise HostError("STATE_INVALID",
+                                    "finalize would violate the ledger balance")
+                cur = conn.execute(
+                    "UPDATE requests SET state='COMPLETED', effect_id=?, cause=NULL"
+                    " WHERE key=? AND state NOT IN ('COMPLETED', 'FAILED_KNOWN')",
+                    (conf["effect_id"], key))
+                if cur.rowcount != 1:
+                    conn.execute("ROLLBACK")
+                    return
                 conn.execute(
                     "UPDATE balance SET reserved=reserved-?, spent=spent+? WHERE id=1",
-                    (row["amount"], row["amount"]))
-                conn.execute(
-                    "UPDATE requests SET state='COMPLETED', effect_id=?, cause=NULL"
-                    " WHERE key=?", (conf["effect_id"], key))
+                    (amount, amount))
                 conn.execute(
                     "UPDATE intents SET status='FULFILLED', effect_id=? WHERE key=?",
                     (conf["effect_id"], key))
@@ -884,6 +1031,11 @@ class Supervisor:
                 return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
             if row["state"] == "PREPARED":
                 self._checkpoint("before_issued_transition", key)
+                if self.monotonic() > job["deadline_abs"]:
+                    return self._state_reply(job, session, conn,
+                                             code_override="DEADLINE_EXCEEDED")
+                if self.stop.is_set():
+                    return self._state_reply(job, session, conn, code_override="CANCELLED")
                 if not self._transition_issued(conn, key):
                     continue
                 self._checkpoint("after_issued_commit", key)
@@ -898,9 +1050,22 @@ class Supervisor:
                 return self._state_reply(job, session, conn)
             return self._lookup(job, session, conn)
 
+    def _ensure_session(self, session, deadline_abs: float) -> None:
+        if session.dead:
+            session.start(deadline_abs=deadline_abs)
+
     def _emit(self, job, session, conn) -> dict:
         key = job["key"]
+        if self.stop.is_set():
+            self._mark_uncertain(conn, key, "CANCELLED")
+            return self._state_reply(job, session, conn, code_override="CANCELLED")
+        if self.monotonic() > job["deadline_abs"]:
+            # ISSUED was committed but nothing may be written now:
+            # conservative pending with zero emission in this window.
+            self._mark_uncertain(conn, key, "DEADLINE_EXCEEDED")
+            return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
         try:
+            self._ensure_session(session, job["deadline_abs"])
             reply = session.call("EMIT", key, job["amount"], job["fingerprint"],
                                  job["deadline_abs"])
         except PeerCallError as exc:
@@ -909,7 +1074,11 @@ class Supervisor:
 
     def _lookup(self, job, session, conn) -> dict:
         key = job["key"]
+        if self.monotonic() > job["deadline_abs"]:
+            self._mark_uncertain(conn, key, "DEADLINE_EXCEEDED")
+            return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
         try:
+            self._ensure_session(session, job["deadline_abs"])
             reply = session.call("LOOKUP", key, job["amount"], job["fingerprint"],
                                  job["deadline_abs"])
         except PeerCallError as exc:
@@ -928,9 +1097,26 @@ class Supervisor:
             return self._state_reply(job, session, conn, code_override="CANCELLED")
         if exc.kind == "timeout":
             self._mark_uncertain(conn, job["key"], "DEADLINE_EXCEEDED")
+            # A late reply may still arrive on this session; discard it
+            # so it can never be mistaken for the next call's answer.
+            if session.sock is not None:
+                try:
+                    session.sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+            session.dead = True
             return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
         self._mark_uncertain(conn, job["key"], "PEER_PROTOCOL_ERROR")
-        session.respawn()
+        # Session restart is lazy (next job, under its own deadline):
+        # no start/respawn path runs on a clock of its own. Closing the
+        # socket lets the peer observe EOF and exit; the process is
+        # reaped at the next start or at supervisor shutdown.
+        if session.sock is not None:
+            try:
+                session.sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+        session.dead = True
         return self._state_reply(job, session, conn, code_override="PEER_PROTOCOL_ERROR")
 
     def _handle_peer_reply(self, job, session, conn, reply) -> dict:
@@ -954,6 +1140,7 @@ class Supervisor:
                         "amount": job["amount"], "effect_id": None,
                         "status": "REJECTED", "reconcile_delta": None}
             self._persist_confirmation(conn, key, None, "REJECTED", evidence)
+            self._checkpoint("after_confirm_persist", key)
             self._finalize(conn, key)
             return self._state_reply(job, session, conn)
         # UNSUPPORTED or anything else after emission is unconfirmed.
@@ -978,6 +1165,13 @@ class Supervisor:
             if outcome == "budget":
                 return self._reply(job, "DENIED", None, "BUDGET_EXCEEDED",
                                    "reserve capsule refused the request")
+            if outcome == "expired":
+                return self._reply(job, "PENDING", None, "DEADLINE_EXCEEDED",
+                                   "deadline expired before admission to the ledger")
+            if outcome == "existing" and job["op"] == "submit":
+                # Duplicated submit is read-only: only resume drives a
+                # pre-existing intent (no transition, lookup or emission).
+                return self._state_reply(job, session, conn)
             if outcome == "new":
                 self._checkpoint("after_prepared_commit", job["key"])
             return self._drive(job, session, conn)
@@ -1002,7 +1196,7 @@ class Supervisor:
             try:
                 job = self.queue.get(timeout=0.05)
             except queue.Empty:
-                if self.stop.is_set():
+                if self.stop.is_set() or self._admission_closed.is_set():
                     return
                 continue
             if self.stop.is_set():
@@ -1010,12 +1204,12 @@ class Supervisor:
                                               "supervisor cancelled before admission"))
                 continue
             try:
-                if session.dead:
-                    session.start()
-            except HostError as exc:
-                self._write_reply(self._reply(job, "ERROR", None, exc.code, exc.message))
-                continue
-            self._write_reply(self._process(job, session))
+                reply = self._process(job, session)
+            except Exception as exc:  # a worker never dies without answering
+                print(f"host_abi worker failure: {exc!r}", file=sys.stderr, flush=True)
+                reply = self._reply(job, "ERROR", None, "BACKEND_ERROR",
+                                    f"internal failure: {exc}")
+            self._write_reply(reply)
 
     # ---- admission ---------------------------------------------------------
     def _admit_frame(self, kind: str, payload) -> None:
@@ -1103,13 +1297,25 @@ class Supervisor:
 
         signal.signal(signal.SIGINT, _on_signal)
         signal.signal(signal.SIGTERM, _on_signal)
+        if stat.S_ISREG(os.fstat(0).st_mode):
+            # Regular-file stdin (redirected NDJSON): epoll cannot watch
+            # regular files, so read frames in order until EOF, then let
+            # shutdown drain admitted work within its deadlines.
+            os.set_blocking(0, True)
+            reader = FrameReader.from_fd(0)
+            while not self.stop.is_set():
+                kind, payload = reader.next_frame()
+                if kind == "eof":
+                    break
+                self._admit_frame(kind, payload)
+            self._admission_closed.set()
+            return 0
         os.set_blocking(0, False)
         reader = FrameReader.from_fd(0)
         sel = selectors.DefaultSelector()
         sel.register(0, selectors.EVENT_READ, "stdin")
         sel.register(wake_r, selectors.EVENT_READ, "wake")
-        eof = False
-        while not self.stop.is_set() and not eof:
+        while not self.stop.is_set() and not self._admission_closed.is_set():
             try:
                 events = sel.select(timeout=0.25)
             except OSError:
@@ -1127,7 +1333,7 @@ class Supervisor:
                     if kind == "need_more":
                         break
                     if kind == "eof":
-                        eof = True
+                        self._admission_closed.set()
                         break
                     self._admit_frame(kind, payload)
                     if self.stop.is_set():
@@ -1318,6 +1524,12 @@ def serve_main(workspace_dir, workspace_policy_path, host_policy_path) -> int:
     print(f"host_abi serve ready instance={supervisor.instance} "
           f"workers={host_policy['workers']} peer_mode={host_policy['peer_mode']}",
           file=sys.stderr, flush=True)
-    rc = supervisor.serve_stdio()
-    supervisor.shutdown()
+    rc = 1
+    try:
+        rc = supervisor.serve_stdio()
+    except Exception as exc:
+        print(f"host_abi serve failure: {exc!r}", file=sys.stderr, flush=True)
+        rc = 1
+    finally:
+        supervisor.shutdown()
     return rc

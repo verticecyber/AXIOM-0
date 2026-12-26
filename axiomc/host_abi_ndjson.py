@@ -12,7 +12,7 @@ import re
 
 FRAME_LIMIT_BYTES = 16384
 
-_ID_KEY_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_ID_KEY_RE = re.compile(r"[A-Za-z0-9._-]+")
 
 
 class NdjsonError(ValueError):
@@ -51,6 +51,10 @@ def strict_parse(data: bytes):
         raise
     except (json.JSONDecodeError, RecursionError) as exc:
         raise NdjsonError(f"invalid JSON frame: {exc}")
+    except ValueError as exc:
+        # Includes the runtime digit limit for giant integer literals
+        # (e.g. a 5000-digit amount): a malformed frame, never a crash.
+        raise NdjsonError(f"invalid numeric literal in frame: {exc}")
     if not isinstance(obj, dict):
         raise NdjsonError("frame top level is not a JSON object")
     return obj
@@ -58,7 +62,7 @@ def strict_parse(data: bytes):
 
 def valid_id_or_key(value) -> bool:
     return (type(value) is str and 1 <= len(value) <= 64
-            and _ID_KEY_RE.match(value) is not None)
+            and _ID_KEY_RE.fullmatch(value) is not None)
 
 
 def is_int(value) -> bool:

@@ -1830,6 +1830,8 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/host_abi_peer.py', 'main', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'F41 reads harness-only peer behaviour knobs from the environment; configuration lookup only',
         ('axiomc/host_abi_peer.py', 'main', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 1): 'F41 reads harness-only peer behaviour knobs from the environment; configuration lookup only',
         ('axiomc/host_abi_peer.py', 'main', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 2): 'F41 reads harness-only peer behaviour knobs from the environment; configuration lookup only',
+        ('axiomc/host_abi_peer.py', 'main', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 3): 'F41 R1 reads the harness-only corrupt-ACK-boolean knob from the environment; configuration lookup only',
+        ('axiomc/host_abi_peer.py', 'main', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 4): 'F41 R1 reads the harness-only corrupt-ACK-float knob from the environment; configuration lookup only',
         ('axiomc/host_abi_peer.py', 'main', 'REJECTED', 0): 'F41 peer logs the REJECTED emission outcome when the allocation probe fails under RLIMIT_AS; emission log only, no effect persisted',
         ('axiomc/host_abi_peer.py', 'main', 'REJECTED', 1): 'F41 peer replies protocol REJECTED when the allocation probe fails before any effect; peer-protocol vocabulary only',
         ('axiomc/host_abi_peer.py', 'main', 'REJECTED', 2): 'F41 peer logs the REJECTED emission outcome in reject-all harness mode; emission log only',

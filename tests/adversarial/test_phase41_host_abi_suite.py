@@ -9,12 +9,14 @@ over socketpair(AF_UNIX, SOCK_STREAM). Crash/concurrency tests
 synchronize through explicit barrier files (peer-held EMIT replies
 and supervisor pause checkpoints), never through estimated delays.
 """
+import fcntl
 import hashlib
 import json
 import os
 import select
 import shutil
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -130,7 +132,7 @@ class _LinePump:
 
 class _Serve:
     def __init__(self, test: unittest.TestCase, wsroot: str, ws_policy: str,
-                 host_policy: str, env_extra=None):
+                 host_policy: str, env_extra=None, stdout_pipe=None):
         self.test = test
         self.wsroot = wsroot
         self.err_path = Path(test._tmp.name) / f"serve-{id(self)}.stderr"
@@ -141,15 +143,22 @@ class _Serve:
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         if env_extra:
             env.update(env_extra)
+        if stdout_pipe is None:
+            stdout_target = subprocess.PIPE
+            pump_fd = None
+        else:
+            stdout_target, pump_fd = stdout_pipe
         self.proc = subprocess.Popen(
             [sys.executable, "-B", "-m", "axiomc.cli", "host", "serve",
              "--workspace", wsroot, "--workspace-policy", ws_policy,
              "--host-policy", host_policy],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err_fh,
+            stdin=subprocess.PIPE, stdout=stdout_target, stderr=err_fh,
             cwd=str(ROOT), env=env, start_new_session=True, bufsize=0)
         test._procs.append(self.proc)
         self._err_fh = err_fh
-        self.pump = _LinePump(self.proc.stdout.fileno())
+        if pump_fd is None:
+            pump_fd = self.proc.stdout.fileno()
+        self.pump = _LinePump(pump_fd)
         self._wait_ready()
 
     def _stderr_text(self) -> str:
@@ -214,10 +223,11 @@ class _Serve:
             self.kill9()
             raise AssertionError("supervisor did not exit on stdin EOF")
         self._err_fh.close()
-        try:
-            self.proc.stdout.close()
-        except OSError:
-            pass
+        if self.proc.stdout is not None:
+            try:
+                self.proc.stdout.close()
+            except OSError:
+                pass
         return rc
 
     def kill9(self):
@@ -230,10 +240,11 @@ class _Serve:
                 pass
         self.proc.wait(timeout=10)
         self._err_fh.close()
-        try:
-            self.proc.stdout.close()
-        except OSError:
-            pass
+        if self.proc.stdout is not None:
+            try:
+                self.proc.stdout.close()
+            except OSError:
+                pass
 
 
 def _ledger_dump(wsroot: str):
@@ -357,8 +368,9 @@ class TestPhase41HostAbi(unittest.TestCase):
         path.write_text(json.dumps(obj, indent=2) + "\n")
         return str(path)
 
-    def serve(self, hp_path, env_extra=None):
-        return _Serve(self, self.wsroot, self.ws_policy, hp_path, env_extra)
+    def serve(self, hp_path, env_extra=None, stdout_pipe=None):
+        return _Serve(self, self.wsroot, self.ws_policy, hp_path, env_extra,
+                      stdout_pipe=stdout_pipe)
 
     def assert_proc_gone(self, pid, timeout=10.0):
         _wait_until(lambda: not Path(f"/proc/{pid}").exists(), timeout,
@@ -413,8 +425,8 @@ class TestPhase41HostAbi(unittest.TestCase):
         # Capsule budget refusal: 7 spent of 10, request 8 exceeds.
         sup.send(_req("r3", "submit", "k-8", 8))
         rep3 = sup.recv()
-        self.assertEqual((rep3["status"], rep3["error"]["code"]),
-                         ("DENIED", "BUDGET_EXCEEDED"), rep3)
+        self.assertEqual(rep3["status"], "DENIED", rep3)
+        self.assertEqual(rep3["error"]["code"], "BUDGET_EXCEEDED", rep3)
         sup.send(_req("r4", "submit", "k-3", 3))
         rep4 = sup.recv()
         self.assertEqual(rep4["result"]["sequence"], 2)
@@ -526,7 +538,16 @@ class TestPhase41HostAbi(unittest.TestCase):
         sup_a = self.serve(hp, env_extra=env)
         sup_b = self.serve(hp, env_extra=env)
         sup_a.send(_req("a1", "submit", "k-7", 7))
-        sup_b.send(_req("b1", "submit", "k-7", 7))
+        _wait_until(lambda: len(list(self.barrier.glob(
+            "before_issued_transition-k-7.*.ready"))) >= 1,
+            20.0, "first supervisor paused before the ISSUED election")
+        # B's duplicate submit is read-only (PREPARED projection, no drive);
+        # only its resume joins the election.
+        sup_b.send(_req("b0", "submit", "k-7", 7))
+        rep_b0 = sup_b.recv()
+        self.assertEqual(rep_b0["status"], "PENDING", rep_b0)
+        self.assertEqual(rep_b0["result"]["state"], "PREPARED")
+        sup_b.send(_req("b1", "resume", "k-7"))
         # Both supervisors reach the election checkpoint in PREPARED; the
         # conditional transition must elect exactly one emitter.
         _wait_until(lambda: len(list(self.barrier.glob(
@@ -1033,6 +1054,300 @@ class TestPhase41HostAbi(unittest.TestCase):
         self.assertEqual(json.loads(out.stdout.decode().splitlines()[0])
                          ["error"]["code"], "STATE_INVALID")
         self.assertFalse((Path(self.wsroot) / ".axiom/host/ledger.sqlite3").exists())
+
+
+    # -- R1 regressions ------------------------------------------------------
+    def test_g41_ledger_double_rejection_finalize_once(self):
+        hp = self.host_policy()
+        env_reject = {"AXIOM_HOST_PEER_REJECT_ALL": "1"}
+        sup1 = self.serve(hp, env_extra={
+            **env_reject, "AXIOM_HOST_BARRIER_DIR": str(self.barrier),
+            "AXIOM_HOST_PAUSE_AFTER_CONFIRM_PERSIST": "1"})
+        sup1.send(_req("r1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "after_confirm_persist-k-7.ready").exists(),
+                    20.0, "first supervisor paused after REJECTED confirmation")
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["requests"][0]["state"], "ISSUED")
+        self.assertEqual(dump["confirmations"][0]["peer_status"], "REJECTED")
+        self.assertEqual(dump["balance"][0]["reserved"], 7)
+        sup2 = self.serve(hp, env_extra=env_reject)
+        sup2.send(_req("r2", "resume", "k-7"))
+        rep2 = sup2.recv()
+        self.assertEqual(rep2["status"], "DENIED", rep2)
+        self.assertEqual((rep2["result"]["state"], rep2["result"]["reserved"]),
+                         ("FAILED_KNOWN", 0), rep2)
+        (self.barrier / "after_confirm_persist-k-7.release").write_text("go\n")
+        rep1 = sup1.recv()
+        self.assertEqual(rep1["status"], "DENIED", rep1)
+        self.assertEqual((rep1["result"]["state"], rep1["result"]["reserved"]),
+                         ("FAILED_KNOWN", 0), rep1)
+        self.assertEqual(sup1.close(), 0)
+        self.assertEqual(sup2.close(), 0)
+        # A following request on a normal peer is accepted (no poisoned ledger).
+        sup3 = self.serve(hp)
+        sup3.send(_req("r3", "submit", "k-next", 1))
+        rep3 = sup3.recv()
+        self.assertEqual(rep3["status"], "OK", rep3)
+        self.assertEqual(rep3["result"]["sequence"], 2)
+        self.assertEqual(sup3.close(), 0)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual((dump["balance"][0]["spent"], dump["balance"][0]["reserved"],
+                          dump["balance"][0]["next_seq"]), (1, 0, 3))
+        self.assertEqual(len([c for c in dump["confirmations"]
+                              if c["key"] == "k-7"]), 1)
+        self.assertEqual(_peer_dump(self.wsroot)["effects"][0][0], "k-next")
+
+    def test_g41_recovery_cut_d_expired_no_late_emission(self):
+        hp = self.host_policy(workers=1)
+        sup = self.serve(hp, env_extra={
+            "AXIOM_HOST_BARRIER_DIR": str(self.barrier),
+            "AXIOM_HOST_PAUSE_AFTER_ISSUED_COMMIT": "1"})
+        t0 = time.monotonic()
+        sup.send(_req("r1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "after_issued_commit-k-7.ready").exists(),
+                    20.0, "paused after ISSUED commit")
+        _wait_until(lambda: time.monotonic() >= t0 + 5.25, 15.0, "deadline passed")
+        (self.barrier / "after_issued_commit-k-7.release").write_text("go\n")
+        rep = sup.recv()
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["error"]["code"], "DEADLINE_EXCEEDED")
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        self.assertEqual(rep["result"]["reserved"], 7)
+        self.assertEqual(sup.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(peer["effects"], [])
+        self.assertEqual(_emission_counts(peer), (0, 0))
+        # Queued expiry: a job that expires waiting in the queue is
+        # never reserved (no row, sequence or intent).
+        self._reset_case()
+        hp2 = self.host_policy(workers=1, budget_limit=1000)
+        sup2 = self.serve(hp2, env_extra={
+            "AXIOM_HOST_BARRIER_DIR": str(self.barrier),
+            "AXIOM_HOST_PAUSE_AFTER_ISSUED_COMMIT": "1"})
+        sup2.send(_req("s1", "submit", "slow1", 1))
+        _wait_until(lambda: (self.barrier / "after_issued_commit-slow1.ready").exists(),
+                    20.0, "slow1 paused after ISSUED commit")
+        t_exp = time.monotonic()
+        sup2.send(_req("e2", "submit", "exp2", 1))
+        _wait_until(lambda: time.monotonic() >= t_exp + 5.25, 15.0, "exp2 deadline")
+        (self.barrier / "after_issued_commit-slow1.release").write_text("go\n")
+        replies = sup2.recv_ids({"s1", "e2"}, timeout=25.0)
+        self.assertEqual(replies["s1"]["status"], "PENDING", replies["s1"])
+        self.assertEqual(replies["s1"]["error"]["code"], "DEADLINE_EXCEEDED")
+        self.assertEqual(replies["e2"]["status"], "PENDING", replies["e2"])
+        self.assertEqual(replies["e2"]["error"]["code"], "DEADLINE_EXCEEDED")
+        self.assertIsNone(replies["e2"]["result"])
+        self.assertEqual(sup2.close(), 0)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual([r["key"] for r in dump["requests"]], ["slow1"])
+        self.assertEqual(dump["balance"][0]["next_seq"], 2)
+        self.assertEqual(_peer_dump(self.wsroot)["effects"], [])
+
+    def test_g41_bounds_cancel_stdout_saturated(self):
+        hp = self.host_policy(workers=2, budget_limit=100000)
+        read_fd, write_fd = os.pipe()
+        fcntl.fcntl(write_fd, fcntl.F_SETPIPE_SZ, 4096)
+        sup = self.serve(hp, stdout_pipe=(write_fd, read_fd))
+        os.close(write_fd)
+        peer_pids = sup.peer_pids()
+        self.assertEqual(len(peer_pids), 2)
+        for i in range(24):
+            sup.send(_req(f"sat{i}", "submit", f"sat-{i}", 1))
+
+        def saturated():
+            # Burst admission admits only 4 jobs (2 active + 2 queued at
+            # snapshot time, the rest QUEUE_FULL); once all 4 complete,
+            # every reply has been offered to the writer while the 4 KiB
+            # pipe holds only the first frames: delivery is saturated.
+            dump = _ledger_dump(self.wsroot)
+            return (bool(dump) and len(dump["requests"]) == 4
+                    and dump["balance"][0]["spent"] == 4
+                    and dump["balance"][0]["reserved"] == 0)
+        _wait_until(saturated, 20.0, "replies overflow the saturated pipe")
+        started = time.monotonic()
+        sup.proc.send_signal(signal.SIGTERM)
+        try:
+            rc = sup.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            rc = None
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 3.0)
+        self.assertEqual(rc, 0)
+        for pid in peer_pids:
+            remaining = max(0.1, 3.0 - (time.monotonic() - started))
+            self.assert_proc_gone(pid, timeout=remaining)
+        # Drain whatever framing survived: every line must parse.
+        os.set_blocking(read_fd, False)
+        data = bytearray()
+        while True:
+            try:
+                chunk = os.read(read_fd, 65536)
+            except BlockingIOError:
+                break
+            if not chunk:
+                break
+            data.extend(chunk)
+        os.close(read_fd)
+        lines = [ln for ln in bytes(data).split(b"\n") if ln]
+        self.assertGreaterEqual(len(lines), 1)
+        for ln in lines:
+            json.loads(ln)
+
+    def test_g41_submit_existing_is_readonly(self):
+        # Migrated PREPARED legacy request: duplicate submit does not drive.
+        self._write_v0()
+        proc, hp = self._migrate_cli()
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        sup = self.serve(hp)
+        sup.send(_req("m1", "submit", "legacy-pending", 2))
+        rep = sup.recv()
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["result"]["state"], "PREPARED")
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"],
+                          rep["result"]["sequence"]), (7, 2, 2))
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (0, 0))
+        sup.send(_req("m2", "submit", "legacy-pending", 2))
+        rep = sup.recv()
+        self.assertEqual(rep["result"]["state"], "PREPARED")
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (0, 0))
+        sup.send(_req("m3", "resume", "legacy-pending"))
+        rep = sup.recv()
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (9, 0))
+        self.assertEqual(sup.close(), 0)
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (1, 0))
+        # UNCERTAIN existing key: duplicate submit stays read-only too.
+        self._reset_case()
+        hp2 = self.host_policy()
+        sup2 = self.serve(hp2, env_extra={"AXIOM_HOST_PEER_CORRUPT_ACK": "1"})
+        sup2.send(_req("u1", "submit", "k-7", 7))
+        rep = sup2.recv()
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        sup2.send(_req("u2", "submit", "k-7", 7))
+        rep = sup2.recv()
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        self.assertEqual(rep["result"]["reserved"], 7)
+        self.assertEqual(sup2.close(), 0)
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (1, 0))
+
+    def test_g41_abi_boundary_hardening(self):
+        hp = self.host_policy(budget_limit=1000)
+        sup = self.serve(hp)
+        # Newline inside key/id must not validate (full-string match).
+        sup.send(_req("nl1", "submit", "k-line\n", 1))
+        rep = sup.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"], rep["id"]),
+                         ("ERROR", "BAD_REQUEST", "nl1"), rep)
+        sup.send({"schema": "axiom.host.request.v1", "id": "bad\nid",
+                  "op": "submit", "key": "k-1", "amount": 1})
+        rep = sup.recv()
+        self.assertEqual((rep["error"]["code"], rep["id"]), ("BAD_REQUEST", None), rep)
+        # Giant integer literal: typed BAD_REQUEST, next frame still served.
+        sup.send_raw(b'{"schema":"axiom.host.request.v1","id":"big1","op":"submit",'
+                     b'"key":"k-big","amount":' + b"9" * 5000 + b"}\n")
+        rep = sup.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("ERROR", "BAD_REQUEST"), rep)
+        sup.send(_req("ok1", "submit", "k-ok", 1))
+        self.assertEqual(sup.recv()["status"], "OK")
+        self.assertEqual(sup.close(), 0)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual([r["key"] for r in dump["requests"]], ["k-ok"])
+        # Regular-file stdin: frames are consumed and drained at EOF.
+        self._reset_case()
+        hp2 = self.host_policy(workers=1)
+        frames = Path(self._tmp.name) / "frames.ndjson"
+        frames.write_bytes(
+            (json.dumps(_req("f1", "submit", "k-file", 1)) + "\n"
+             + json.dumps(_req("f2", "status", "k-file")) + "\n").encode())
+        err_file = open(Path(self._tmp.name) / "file-serve.stderr", "wb")
+        with open(frames, "rb") as fin:
+            proc = subprocess.Popen(
+                [sys.executable, "-B", "-m", "axiomc.cli", "host", "serve",
+                 "--workspace", self.wsroot, "--workspace-policy", self.ws_policy,
+                 "--host-policy", hp2],
+                stdin=fin, stdout=subprocess.PIPE, stderr=err_file,
+                cwd=str(ROOT), env={**os.environ, "PYTHONPATH": str(ROOT)},
+                start_new_session=True, bufsize=0)
+            self._procs.append(proc)
+            out, _ = proc.communicate(timeout=30)
+        err_file.close()
+        self.assertEqual(proc.returncode, 0)
+        replies = {json.loads(ln)["id"]: json.loads(ln)
+                   for ln in out.decode().splitlines() if ln}
+        self.assertEqual(replies["f1"]["status"], "OK", replies)
+        self.assertEqual(replies["f1"]["result"]["state"], "COMPLETED")
+        self.assertEqual(replies["f2"]["status"], "OK", replies)
+        # ACK amount with wrong JSON type (bool / float) is invalid.
+        for env_name in ("AXIOM_HOST_PEER_CORRUPT_ACK_BOOL",
+                         "AXIOM_HOST_PEER_CORRUPT_ACK_FLOAT"):
+            self._reset_case()
+            hp3 = self.host_policy()
+            sup3 = self.serve(hp3, env_extra={env_name: "1"})
+            sup3.send(_req("t1", "submit", "k-7", 7))
+            rep = sup3.recv()
+            self.assertEqual(rep["status"], "PENDING", rep)
+            self.assertEqual(rep["error"]["code"], "PEER_PROTOCOL_ERROR")
+            self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+            self.assertEqual(rep["result"]["reserved"], 7)
+            self.assertEqual(sup3.close(), 0)
+            self.assertEqual(len(_peer_dump(self.wsroot)["effects"]), 1)
+
+    def test_g41_peer_opaque_no_dedupe_direct(self):
+        from axiomc.host_abi_ndjson import FrameReader
+        for mode, expected_statuses, expected_effects in (
+                ("reconcilable", ["APPLIED", "APPLIED", "FOUND"], 1),
+                ("opaque", ["APPLIED", "APPLIED", "UNSUPPORTED"], 2)):
+            with self.subTest(mode=mode):
+                db_path = Path(self._tmp.name) / f"direct-{mode}.sqlite3"
+                err = open(Path(self._tmp.name) / f"direct-{mode}.stderr", "wb")
+                parent, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+                ready_r, ready_w = os.pipe()
+                env = dict(os.environ)
+                env["PYTHONPATH"] = str(ROOT)
+                proc = subprocess.Popen(
+                    [sys.executable, "-B", "-m", "axiomc.host_abi_peer",
+                     "--db", str(db_path), "--mode", mode,
+                     "--fd", str(child.fileno()), "--ready-fd", str(ready_w),
+                     "--rlimit-as", "268435456"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=err, pass_fds=(child.fileno(), ready_w),
+                    cwd=str(ROOT), env=env, start_new_session=True, bufsize=0)
+                self._procs.append(proc)
+                child.close()
+                os.close(ready_w)
+                self.assertEqual(os.read(ready_r, 1), b"R")
+                os.close(ready_r)
+                parent.settimeout(15.0)
+                reader = FrameReader.from_socket(parent)
+                sha = "a" * 64
+
+                def call(op, rid):
+                    req = {"schema": "axiom.host.peer.request.v1", "id": rid,
+                           "op": op, "key": "direct-k", "amount": 7,
+                           "request_sha256": sha}
+                    parent.sendall((json.dumps(req) + "\n").encode())
+                    kind, payload = reader.next_frame()
+                    self.assertEqual(kind, "frame")
+                    return json.loads(payload)
+
+                statuses = [call("EMIT", "e1")["status"],
+                            call("EMIT", "e2")["status"],
+                            call("LOOKUP", "e3")["status"]]
+                self.assertEqual(statuses, expected_statuses)
+                parent.close()
+                proc.wait(timeout=15)
+                err.close()
+                conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+                try:
+                    count, distinct = conn.execute(
+                        "SELECT COUNT(*), COUNT(DISTINCT effect_id) FROM effects"
+                    ).fetchone()
+                finally:
+                    conn.close()
+                self.assertEqual((count, distinct),
+                                 (expected_effects, expected_effects))
 
 
 if __name__ == "__main__":

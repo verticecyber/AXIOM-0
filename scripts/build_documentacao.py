@@ -422,6 +422,7 @@ def main() -> int:
     if r.returncode != 0:
         return r.returncode
     _postprocess_html(output)
+    _compact_search_index(output)
     _write_llms_txt(output)
     _run_agent_mode(output)
     _purge_overrides(output)
@@ -783,6 +784,24 @@ _LINENO_RE = re.compile(r'<a id="__codelineno-[^"]*"[^>]*></a>')
 
 def _strip_tags(fragment: str) -> str:
     return re.sub(r"</?[A-Za-z][^>]*>", "", fragment)
+
+
+def _compact_search_index(output: Path) -> None:
+    """Reserialize the mkdocs search index with compact separators.
+
+    Same JSON object, fewer bytes: mkdocs pretty-prints the index and
+    the whitespace buys nothing at runtime. The rewrite is verified by
+    re-reading and comparing objects, so documents/tokens are unchanged
+    (F36 size guard) and repeated builds stay byte-identical.
+    """
+    path = output / "search" / "search_index.json"
+    if not path.is_file():
+        return
+    obj = json.loads(path.read_text(encoding="utf-8"))
+    data = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    path.write_bytes(data)
+    if json.loads(path.read_text(encoding="utf-8")) != obj:
+        raise SystemExit("search index compaction changed the JSON object")
 
 
 def _postprocess_html(output: Path) -> None:
