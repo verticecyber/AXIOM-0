@@ -10,7 +10,7 @@ html: documentacao/arquivo/index.html
 
 Todos os documentos e artefatos de documentação do repositório, indexados por fonte, com o selo de cada página. Use a busca do topo para texto completo (patches e logs brutos ficam fora do índice de busca, mas estão listados e acessíveis aqui).
 
-Status atual: Fases 17–39 CLOSED_VERIFIED · Fase 40 CLOSED_VERIFIED (ledger completo: Status e remediação)
+Status atual: Fases 17–40 CLOSED_VERIFIED · Fase 41 IN_PROGRESS (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
@@ -236,6 +236,7 @@ Status atual: Fases 17–39 CLOSED_VERIFIED · Fase 40 CLOSED_VERIFIED (ledger c
 | AX-PHASE40-002 — Reauditoria local da F40 e rodada extra do Live | evidência | `docs/project/auditoria-fase40/AX-PHASE40-002_VEREDITO_REAUDITORIA_R5.md` |
 | AX-PHASE40-003 — Fechamento da F40 (AX-WORKSPACE) | evidência | `docs/project/auditoria-fase40/AX-PHASE40-003_FECHAMENTO.md` |
 | F40 · Handoff G40-CONTEXTO-LIVE (pacote para a sessão fria) | evidência | `docs/project/auditoria-fase40/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md` |
+| AX-PHASE41-000 — Abertura da F41 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-000_ABERTURA.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |
