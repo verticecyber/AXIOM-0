@@ -8268,6 +8268,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r1-reauditoria-adversarial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R1 (reauditoria adversarial)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8723,6 +8734,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r1-reauditoria-adversarial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R1 (reauditoria adversarial)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9003,6 +9025,77 @@ SHA-256 de <code>axiomc/host_abi.py</code>
   recalibrado para 2.900.000 como projeção afetada, com o tamanho final
   conferido no build commitado. O guarda continua vinculante.</li>
 </ul>
+<h2 id="rodada-r1-reauditoria-adversarial">Rodada R1 (reauditoria adversarial)<a class="headerlink" href="#rodada-r1-reauditoria-adversarial" title="Permanent link">&para;</a></h2>
+<p>O parecer R1 recusou o candidato inicial (<code>FAIL</code>, oito bloqueadores
+confirmados com CLI real, processos e SQLite descartável). As correções
+abaixo foram aplicadas sobre <code>a6557db4</code> preservando os dois commits como
+histórico; cada vermelho foi reproduzido em fixture descartável e virou
+controle verde na suíte (18 → <strong>24 testes</strong>).</p>
+<ul>
+<li><strong>BF41-R1-01</strong> — <code>_finalize</code> condicional ao estado persistido na
+  transação: terminais (<code>COMPLETED</code>/<code>FAILED_KNOWN</code>) devolvem a projeção
+  sem tocar saldo/intenção/confirmação; subtração além da reserva recusa
+  com estado preservado. Controle: dois supervisores, o primeiro pausado
+  após a confirmação <code>REJECTED</code> persistida, o segundo resume
+  (<code>reserved</code> 7→0 uma vez); ao retomar, o primeiro devolve
+  <code>FAILED_KNOWN</code> com <code>reserved=0</code> (nunca −7), uma confirmação, uma
+  intenção <code>RELEASED</code>, zero efeito e pedido seguinte aceito.</li>
+<li><strong>BF41-R1-02</strong> — deadline monotônico propagado ao transporte:
+  conferido na saída da fila, nas transições pré-efeito e imediatamente
+  antes de cada escrita; start/respawn de peer preguiçoso sob o deadline
+  do job. Corte D vencido (release aos 5,25 s): pendência conservadora
+  tipada com zero EMIT/efeito após o encerramento; expiração em fila
+  termina sem linha, sequência ou intenção.</li>
+<li><strong>BF41-R1-03</strong> — entrega a stdout por thread escritora dedicada com
+  escrita não-bloqueante; cancelamento abandona a fila com orçamento
+  global único de 3.000 ms (joins compartilham o restante; reap dos
+  peers dentro da janela). Controle: pipe de 4.096 bytes saturado,
+  consumidor conectado sem ler, SIGTERM → supervisor rc 0 e peers
+  colhidos dentro do prazo; frames drenados íntegros após a saída.
+  Consumidor lendo continua coberto por toda a suíte.</li>
+<li><strong>BF41-R1-04</strong> — <code>submit</code> de chave já vinculada com mesmo payload é
+  somente leitura (sem transição, consulta ou emissão); só <code>resume</code>
+  conduz. Legado <code>PREPARED</code> migrado fica <code>PENDING/PREPARED</code> com saldo e
+  sequência intactos e zero EMIT/LOOKUP; <code>UNCERTAIN</code> idem.</li>
+<li><strong>BF41-R1-05</strong> — chave/ID com <code>fullmatch</code> (LF não valida); inteiro
+  gigante vira <code>BAD_REQUEST</code> tipado e o frame seguinte é atendido (teto
+  de dígitos da runtime preservado); ACK do peer com tipos estritos
+  antes de comparar (<code>bool</code>/<code>float</code> em amount recusam → <code>UNCERTAIN</code>
+  com reserva); stdin de arquivo regular drena no EOF dentro dos
+  deadlines; exceção de worker vira resposta tipada e o encerramento
+  está sob <code>finally</code>.</li>
+<li><strong>BF41-R1-06</strong> — peer opaque sem deduplicação: cada EMIT deliberado
+  grava efeito material independente com identidade própria (schema do
+  peer v2, com migração v1→v2); <code>LOOKUP</code> segue <code>UNSUPPORTED</code>.
+  Controle direto por socketpair: 2 EMITs idênticos → 2 efeitos em
+  opaque, 1 em reconcilable. Corte B opaque inalterado (1 EMIT
+  original, 1 efeito, zero LOOKUP/reenvio, reserva retida).</li>
+<li><strong>BF41-R1-07</strong> — o builder compacta <code>search_index.json</code> na emissão
+  (mesmo objeto JSON, verificado por releitura); o teto histórico de
+  2.800.000 bytes foi <strong>restaurado</strong> no F36 e o índice final ficou
+  abaixo dele com manual e relatório navegáveis.</li>
+<li><strong>BF41-R1-08</strong> — driver v2: preflight de compilação do mutante,
+  baseline verde obrigatório, classificação por asserção semântica
+  observada (SyntaxError/startup/<code>TypeError</code> de harness não contam),
+  diff e log por caso. Detector M3 tornado seguro (status antes de
+  <code>error</code>); M5 com readback da intenção (<code>ISSUED</code>) no momento da
+  emissão. Matriz final <strong>14/14 semanticamente detectados</strong> (10
+  originais corrigidos + 4 da rodada: segunda liberação de rejeição,
+  checagem final de prazo no envio, escrita bloqueante no
+  cancelamento, submit duplicado dirigindo). Log do driver
+  <code>b7a81ae5821b808743166c451831ef53d1cf7eade9fc71bb0658ef07e9de42ae</code>;
+  restauração por SHA-256 de <code>axiomc/host_abi.py</code>
+  <code>7297f18520cb5ab017acca10e554640211243432cf62c4c14478b3f87fdf7b7e</code>
+  e de <code>axiomc/host_abi_peer.py</code>
+  <code>78ef19ddc4d746999d06ca55889af34aeda5cd31dc1cbafeb37fd3e922737250</code>.</li>
+</ul>
+<p>Evidência R1: <code>bash scripts/check_phase41.sh</code> rc 0 (24 testes; log
+<code>c99a84b43085b22795bc05025d0b27fe22b4fc30cc3ed8dd2bf32827298bf6e9</code>);
+<code>check_phase40.sh</code> 35 OK; replay 6/6 <code>dfd5efaa…</code>; F26 40, F31 14,
+F36 9, F37 23, F39 18, Phase10 8, Phase11/15 rc 0; <code>make test</code>
+<strong>587 + 454 OK</strong> (= 563+24 e 430+24 sobre a referência promovida;
+logs <code>e8e8fbbf…</code> e <code>33b4e7c2…</code>). O inventário F26 ganhou +2 entradas
+dos knobs de ACK tipado na R1 (39 sítios F41 no total).</p>
 <h2 id="limites-da-garantia">Limites da garantia<a class="headerlink" href="#limites-da-garantia" title="Permanent link">&para;</a></h2>
 <p>Formalmente, só as cápsulas puras (<code>reserve_budget</code>, <code>reconcile_delta</code>)
 provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira

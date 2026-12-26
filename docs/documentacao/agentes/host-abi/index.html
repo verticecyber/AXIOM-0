@@ -8814,8 +8814,10 @@ externa, hosted, gravadores arbitrários, novas ops DSL.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>axiom<span class="w"> </span>host<span class="w"> </span>serve<span class="w"> </span>--workspace<span class="w"> </span>DIR<span class="w"> </span>--workspace-policy<span class="w"> </span>FILE<span class="w"> </span>--host-policy<span class="w"> </span>FILE
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>axiom<span class="w"> </span>host<span class="w"> </span>migrate<span class="w"> </span>--workspace<span class="w"> </span>DIR<span class="w"> </span>--workspace-policy<span class="w"> </span>FILE<span class="w"> </span>--host-policy<span class="w"> </span>FILE
 </code></pre></div>
-<p><code>serve</code> fala NDJSON em stdin/stdout (logs em stderr). <code>migrate</code> emite uma
-resposta NDJSON (<code>id: null</code>) e retorna 0 também quando já está na v1.</p>
+<p><code>serve</code> fala NDJSON em stdin/stdout (logs em stderr); NDJSON válido vindo
+de arquivo regular em stdin é processado e drenado no EOF dentro dos
+deadlines admitidos. <code>migrate</code> emite uma resposta NDJSON (<code>id: null</code>) e
+retorna 0 também quando já está na v1.</p>
 <h2 id="politica-e-abertura">Política e abertura<a class="headerlink" href="#politica-e-abertura" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">"schema"</span><span class="p">:</span><span class="s2">"axiom.host.policy.v1"</span><span class="p">,</span><span class="nt">"capabilities"</span><span class="p">:[</span><span class="s2">"reserve.local.v1"</span><span class="p">],</span><span class="nt">"peer_mode"</span><span class="p">:</span><span class="s2">"reconcilable"</span><span class="p">,</span><span class="nt">"workers"</span><span class="p">:</span><span class="mi">2</span><span class="p">,</span><span class="nt">"budget_limit"</span><span class="p">:</span><span class="mi">10</span><span class="p">}</span>
 </code></pre></div>
@@ -8911,10 +8913,12 @@ NDJSON. Pedido <code>{schema,id,op,key,amount,request_sha256}</code>
 <code>axiom.host.peer.reply.v1</code> com status <code>APPLIED</code>,<code>FOUND</code>,<code>NOT_FOUND</code>,
 <code>REJECTED</code>,<code>UNSUPPORTED</code>, sempre vinculada (id/chave/amount/fingerprint
 conferidos; divergência = confirmação inválida). O peer persiste o efeito
-em SQLite próprio (WAL/FULL) <strong>antes</strong> de confirmar, deduplica por chave e
-registra emissões/consultas. <code>reconcilable</code> responde <code>LOOKUP</code> por
-identidade; <code>opaque</code> responde <code>UNSUPPORTED</code> — nesse modo <code>resume</code> nunca
-consulta nem reemite incerto. <code>RLIMIT_AS</code> soft+hard = 268.435.456 bytes no
+em SQLite próprio (WAL/FULL) <strong>antes</strong> de confirmar e registra
+emissões/consultas. <code>reconcilable</code> deduplica <code>EMIT</code> por chave e responde
+<code>LOOKUP</code> por identidade; <code>opaque</code> não oferece consulta nem idempotência:
+cada <code>EMIT</code> deliberado grava um efeito material independente com
+identidade própria, <code>LOOKUP</code> responde <code>UNSUPPORTED</code> e <code>resume</code> nunca
+consulta nem reemite incerto nesse modo. <code>RLIMIT_AS</code> soft+hard = 268.435.456 bytes no
 subprocesso (257 MiB alocado pelo gate falha sem efeito).</p>
 <h2 id="ledger-e-transicoes">Ledger e transições<a class="headerlink" href="#ledger-e-transicoes" title="Permanent link">&para;</a></h2>
 <p>SQLite <code>foreign_keys=ON</code>, WAL, <code>synchronous=FULL</code>, <code>user_version=1</code>;
@@ -8926,7 +8930,10 @@ numa transação; em <code>BEGIN IMMEDIATE</code> confere-se o saldo e executa-s
 chamador; <code>-1</code> recusa sem gravar pedido/sequência. Fingerprint =
 SHA-256 do JSON canônico <code>{"amount":…,"key":…}</code>+LF (<code>id</code> fora). Mesma
 chave/payload diferente → <code>KEY_CONFLICT</code> antes de efeito ou saldo. I/O do
-peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms.</p>
+peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms, que
+é conferido de novo imediatamente antes de cada escrita e recomeça em
+nenhum retry de camada (start/respawn de peer inclusive). Trabalho que
+expira na fila termina sem linha, sequência ou intenção.</p>
 <table>
 <thead>
 <tr>
@@ -8957,8 +8964,13 @@ peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms.</p>
 </tr>
 </tbody>
 </table>
-<p><code>submit</code> existente/quando conduz e <code>resume</code> retoma pelas mesmas transições;
-<code>status</code> é leitura pura. Divergência é medida com
+<p><code>submit</code> de chave já vinculada com o mesmo payload é somente leitura
+(devolve o estado persistido sem transição, consulta ou emissão — só
+<code>resume</code> retoma intenção preexistente); payload divergente continua
+<code>KEY_CONFLICT</code>. <code>resume</code> conduz pelas transições; <code>status</code> é leitura pura.
+A finalização (consumir ou liberar a reserva) é condicional ao estado
+persistido na mesma transação: uma confirmação muda saldo e intenção uma
+vez só, inclusive na rejeição conhecida sob dois supervisores. Divergência é medida com
 <code>reconcile_delta(expected, observed)</code> sobre observação válida do peer.
 Dois supervisores na mesma raiz: unicidade é do ledger (transação + eleição
 condicional + heartbeat), não da memória. F41 só finaliza efeito confirmado
@@ -8990,7 +9002,7 @@ e só libera recusa conhecida; o resto fica pendente com reserva retida.</p>
 </tr>
 <tr>
 <td>Cancelamento</td>
-<td><code>SIGINT</code>/<code>SIGTERM</code>: para admissão, cancela fila, preserva emitidos, libera filhos/sockets em ≤3.000 ms (readback por PID)</td>
+<td><code>SIGINT</code>/<code>SIGTERM</code>: para admissão, cancela fila, preserva emitidos, libera filhos/sockets em ≤3.000 ms (readback por PID), independentemente de o cliente drenar stdout (entrega não-bloqueante por thread escritora dedicada, com abandono gracioso da fila no cancelamento)</td>
 </tr>
 <tr>
 <td>Relógios</td>

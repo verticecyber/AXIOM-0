@@ -17,7 +17,7 @@ axiom host serve --workspace DIR --workspace-policy FILE --host-policy FILE
 axiom host migrate --workspace DIR --workspace-policy FILE --host-policy FILE
 ```
 
-`serve` fala NDJSON em stdin/stdout (logs em stderr). `migrate` emite uma resposta NDJSON (`id: null`) e retorna 0 também quando já está na v1.
+`serve` fala NDJSON em stdin/stdout (logs em stderr); NDJSON válido vindo de arquivo regular em stdin é processado e drenado no EOF dentro dos deadlines admitidos. `migrate` emite uma resposta NDJSON (`id: null`) e retorna 0 também quando já está na v1.
 
 ## Política e abertura
 
@@ -53,11 +53,11 @@ Resposta `axiom.host.reply.v1`: `schema,id,status,result,error,receipt`; status 
 
 ## Peer
 
-O supervisor controla argv e spawna um peer por worker ativo (`axiomc/host_abi_peer.py`) via `socketpair(AF_UNIX, SOCK_STREAM)`, frames NDJSON. Pedido `{schema,id,op,key,amount,request_sha256}` (`axiom.host.peer.request.v1`, ops `EMIT`/`LOOKUP`); resposta `axiom.host.peer.reply.v1` com status `APPLIED`,`FOUND`,`NOT_FOUND`, `REJECTED`,`UNSUPPORTED`, sempre vinculada (id/chave/amount/fingerprint conferidos; divergência = confirmação inválida). O peer persiste o efeito em SQLite próprio (WAL/FULL) antes de confirmar, deduplica por chave e registra emissões/consultas. `reconcilable` responde `LOOKUP` por identidade; `opaque` responde `UNSUPPORTED` — nesse modo `resume` nunca consulta nem reemite incerto. `RLIMIT_AS` soft+hard = 268.435.456 bytes no subprocesso (257 MiB alocado pelo gate falha sem efeito).
+O supervisor controla argv e spawna um peer por worker ativo (`axiomc/host_abi_peer.py`) via `socketpair(AF_UNIX, SOCK_STREAM)`, frames NDJSON. Pedido `{schema,id,op,key,amount,request_sha256}` (`axiom.host.peer.request.v1`, ops `EMIT`/`LOOKUP`); resposta `axiom.host.peer.reply.v1` com status `APPLIED`,`FOUND`,`NOT_FOUND`, `REJECTED`,`UNSUPPORTED`, sempre vinculada (id/chave/amount/fingerprint conferidos; divergência = confirmação inválida). O peer persiste o efeito em SQLite próprio (WAL/FULL) antes de confirmar e registra emissões/consultas. `reconcilable` deduplica `EMIT` por chave e responde `LOOKUP` por identidade; `opaque` não oferece consulta nem idempotência: cada `EMIT` deliberado grava um efeito material independente com identidade própria, `LOOKUP` responde `UNSUPPORTED` e `resume` nunca consulta nem reemite incerto nesse modo. `RLIMIT_AS` soft+hard = 268.435.456 bytes no subprocesso (257 MiB alocado pelo gate falha sem efeito).
 
 ## Ledger e transições
 
-SQLite `foreign_keys=ON`, WAL, `synchronous=FULL`, `user_version=1`; tabelas `identity`, `balance`, `requests`, `intents` (PK pela chave: uma intenção por pedido), `confirmations`, `supervisors` (heartbeat). Reserva, chave, sequência (a partir de 1, só pedido novo admitido) e intenção entram numa transação; em `BEGIN IMMEDIATE` confere-se o saldo e executa-se `reserve_budget(limit, spent, reserved, amount)` com PRE garantida pelo chamador; `-1` recusa sem gravar pedido/sequência. Fingerprint = SHA-256 do JSON canônico `{"amount":…,"key":…}`+LF (`id` fora). Mesma chave/payload diferente → `KEY_CONFLICT` antes de efeito ou saldo. I/O do peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms.
+SQLite `foreign_keys=ON`, WAL, `synchronous=FULL`, `user_version=1`; tabelas `identity`, `balance`, `requests`, `intents` (PK pela chave: uma intenção por pedido), `confirmations`, `supervisors` (heartbeat). Reserva, chave, sequência (a partir de 1, só pedido novo admitido) e intenção entram numa transação; em `BEGIN IMMEDIATE` confere-se o saldo e executa-se `reserve_budget(limit, spent, reserved, amount)` com PRE garantida pelo chamador; `-1` recusa sem gravar pedido/sequência. Fingerprint = SHA-256 do JSON canônico `{"amount":…,"key":…}`+LF (`id` fora). Mesma chave/payload diferente → `KEY_CONFLICT` antes de efeito ou saldo. I/O do peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms, que é conferido de novo imediatamente antes de cada escrita e recomeça em nenhum retry de camada (start/respawn de peer inclusive). Trabalho que expira na fila termina sem linha, sequência ou intenção.
 
 | Estado | Regra |
 | --- | --- |
@@ -67,7 +67,7 @@ SQLite `foreign_keys=ON`, WAL, `synchronous=FULL`, `user_version=1`; tabelas `id
 | `COMPLETED` | uma transação consome a reserva, soma ao gasto, vincula o efeito e fecha a intenção; reenvio devolve o material existente. |
 | `FAILED_KNOWN` | só recusa explícita pré-efeito: libera uma vez e fecha a intenção. |
 
-`submit` existente/quando conduz e `resume` retoma pelas mesmas transições; `status` é leitura pura. Divergência é medida com `reconcile_delta(expected, observed)` sobre observação válida do peer. Dois supervisores na mesma raiz: unicidade é do ledger (transação + eleição condicional + heartbeat), não da memória. F41 só finaliza efeito confirmado e só libera recusa conhecida; o resto fica pendente com reserva retida.
+`submit` de chave já vinculada com o mesmo payload é somente leitura (devolve o estado persistido sem transição, consulta ou emissão — só `resume` retoma intenção preexistente); payload divergente continua `KEY_CONFLICT`. `resume` conduz pelas transições; `status` é leitura pura. A finalização (consumir ou liberar a reserva) é condicional ao estado persistido na mesma transação: uma confirmação muda saldo e intenção uma vez só, inclusive na rejeição conhecida sob dois supervisores. Divergência é medida com `reconcile_delta(expected, observed)` sobre observação válida do peer. Dois supervisores na mesma raiz: unicidade é do ledger (transação + eleição condicional + heartbeat), não da memória. F41 só finaliza efeito confirmado e só libera recusa conhecida; o resto fica pendente com reserva retida.
 
 ## Limites
 
@@ -77,7 +77,7 @@ SQLite `foreign_keys=ON`, WAL, `synchronous=FULL`, `user_version=1`; tabelas `id
 | Frame | 16.384 bytes com LF (16.384 passa, 16.385 recusa antes de interpretar) |
 | Memória do peer | `RLIMIT_AS` = 268.435.456 (próprio processo e `/proc/<pid>/limits`) |
 | Deadline | 5.000 ms monotônicos desde a admissão; esgotado, não emite de novo |
-| Cancelamento | `SIGINT`/`SIGTERM`: para admissão, cancela fila, preserva emitidos, libera filhos/sockets em ≤3.000 ms (readback por PID) |
+| Cancelamento | `SIGINT`/`SIGTERM`: para admissão, cancela fila, preserva emitidos, libera filhos/sockets em ≤3.000 ms (readback por PID), independentemente de o cliente drenar stdout (entrega não-bloqueante por thread escritora dedicada, com abandono gracioso da fila no cancelamento) |
 | Relógios | parede monotônico (deadline/cancel) separado do replay injetado (ticks determinísticos por admissão) |
 
 ## Migração

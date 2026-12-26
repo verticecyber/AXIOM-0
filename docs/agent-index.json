@@ -50,8 +50,8 @@
       "title": "AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
     },
     {
-      "approx_tokens_md": 2184,
-      "bytes_md": 8941,
+      "approx_tokens_md": 2430,
+      "bytes_md": 9959,
       "headings": [
         "# Host ABI (F41 AX-HOST-ABI) — manual",
         "## Comandos",
@@ -68,7 +68,7 @@
       "id": "agentes-host-abi-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/host-abi/index.md",
-      "sha256_md": "b942275ce36c522113209519894a3d1490c6e0ab4fba49b3cd776007d94e7c76",
+      "sha256_md": "4f0e0b3f5f0df359dadb2a2410d75412ee466c72a3525246b25cdc8bc500de9e",
       "source_repo_path": "docs/host-abi.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3210,8 +3210,8 @@
       "title": "AX-PHASE41-000 — Abertura da F41 (AX-HOST-ABI)"
     },
     {
-      "approx_tokens_md": 2482,
-      "bytes_md": 10135,
+      "approx_tokens_md": 3559,
+      "bytes_md": 14566,
       "headings": [
         "# AX-PHASE41-001 — Relatório de execução (AX-HOST-ABI)",
         "## Linhagem e ambiente",
@@ -3220,13 +3220,14 @@
         "## Mutação dirigida (10/10)",
         "## Regressões e descobertas",
         "## Projeções afetadas (históricos)",
+        "## Rodada R1 (reauditoria adversarial)",
         "## Limites da garantia"
       ],
       "html_path": "documentacao/arquivo/auditoria-fase41/ax-phase41-001-relatorio/index.html",
       "id": "arquivo-auditoria-fase41-ax-phase41-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase41/ax-phase41-001-relatorio/index.md",
-      "sha256_md": "307a6ab4ad56cda0ccf39cae378fc9df251fd6273c6a694f455525e357659a65",
+      "sha256_md": "2577e504b65841328d66c5a6f6d4b0ee897645a68ffb0f77252b35bf45298b9c",
       "source_repo_path": "docs/project/auditoria-fase41/AX-PHASE41-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",

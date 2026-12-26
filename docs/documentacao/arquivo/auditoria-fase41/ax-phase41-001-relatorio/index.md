@@ -90,6 +90,28 @@ Driver em `/home/juan/axiom-f41-tmp/mutation_driver41.py`; log do driver SHA-256
 
 - F36 search index: o teto era 2.800.000 sobre uma baseline de abertura de 2.797.249 bytes (folga de 2.751). Manual + relatório navegáveis obrigatórios não cabem nessa folga; o manual foi condensado e o teto foi recalibrado para 2.900.000 como projeção afetada, com o tamanho final conferido no build commitado. O guarda continua vinculante.
 
+## Rodada R1 (reauditoria adversarial)
+
+O parecer R1 recusou o candidato inicial (`FAIL`, oito bloqueadores confirmados com CLI real, processos e SQLite descartável). As correções abaixo foram aplicadas sobre `a6557db4` preservando os dois commits como histórico; cada vermelho foi reproduzido em fixture descartável e virou controle verde na suíte (18 → 24 testes).
+
+- BF41-R1-01 — `_finalize` condicional ao estado persistido na transação: terminais (`COMPLETED`/`FAILED_KNOWN`) devolvem a projeção sem tocar saldo/intenção/confirmação; subtração além da reserva recusa com estado preservado. Controle: dois supervisores, o primeiro pausado após a confirmação `REJECTED` persistida, o segundo resume (`reserved` 7→0 uma vez); ao retomar, o primeiro devolve `FAILED_KNOWN` com `reserved=0` (nunca −7), uma confirmação, uma intenção `RELEASED`, zero efeito e pedido seguinte aceito.
+
+- BF41-R1-02 — deadline monotônico propagado ao transporte: conferido na saída da fila, nas transições pré-efeito e imediatamente antes de cada escrita; start/respawn de peer preguiçoso sob o deadline do job. Corte D vencido (release aos 5,25 s): pendência conservadora tipada com zero EMIT/efeito após o encerramento; expiração em fila termina sem linha, sequência ou intenção.
+
+- BF41-R1-03 — entrega a stdout por thread escritora dedicada com escrita não-bloqueante; cancelamento abandona a fila com orçamento global único de 3.000 ms (joins compartilham o restante; reap dos peers dentro da janela). Controle: pipe de 4.096 bytes saturado, consumidor conectado sem ler, SIGTERM → supervisor rc 0 e peers colhidos dentro do prazo; frames drenados íntegros após a saída. Consumidor lendo continua coberto por toda a suíte.
+
+- BF41-R1-04 — `submit` de chave já vinculada com mesmo payload é somente leitura (sem transição, consulta ou emissão); só `resume` conduz. Legado `PREPARED` migrado fica `PENDING/PREPARED` com saldo e sequência intactos e zero EMIT/LOOKUP; `UNCERTAIN` idem.
+
+- BF41-R1-05 — chave/ID com `fullmatch` (LF não valida); inteiro gigante vira `BAD_REQUEST` tipado e o frame seguinte é atendido (teto de dígitos da runtime preservado); ACK do peer com tipos estritos antes de comparar (`bool`/`float` em amount recusam → `UNCERTAIN` com reserva); stdin de arquivo regular drena no EOF dentro dos deadlines; exceção de worker vira resposta tipada e o encerramento está sob `finally`.
+
+- BF41-R1-06 — peer opaque sem deduplicação: cada EMIT deliberado grava efeito material independente com identidade própria (schema do peer v2, com migração v1→v2); `LOOKUP` segue `UNSUPPORTED`. Controle direto por socketpair: 2 EMITs idênticos → 2 efeitos em opaque, 1 em reconcilable. Corte B opaque inalterado (1 EMIT original, 1 efeito, zero LOOKUP/reenvio, reserva retida).
+
+- BF41-R1-07 — o builder compacta `search_index.json` na emissão (mesmo objeto JSON, verificado por releitura); o teto histórico de 2.800.000 bytes foi restaurado no F36 e o índice final ficou abaixo dele com manual e relatório navegáveis.
+
+- BF41-R1-08 — driver v2: preflight de compilação do mutante, baseline verde obrigatório, classificação por asserção semântica observada (SyntaxError/startup/`TypeError` de harness não contam), diff e log por caso. Detector M3 tornado seguro (status antes de `error`); M5 com readback da intenção (`ISSUED`) no momento da emissão. Matriz final 14/14 semanticamente detectados (10 originais corrigidos + 4 da rodada: segunda liberação de rejeição, checagem final de prazo no envio, escrita bloqueante no cancelamento, submit duplicado dirigindo). Log do driver `b7a81ae5821b808743166c451831ef53d1cf7eade9fc71bb0658ef07e9de42ae`; restauração por SHA-256 de `axiomc/host_abi.py` `7297f18520cb5ab017acca10e554640211243432cf62c4c14478b3f87fdf7b7e` e de `axiomc/host_abi_peer.py` `78ef19ddc4d746999d06ca55889af34aeda5cd31dc1cbafeb37fd3e922737250`.
+
+Evidência R1: `bash scripts/check_phase41.sh` rc 0 (24 testes; log `c99a84b43085b22795bc05025d0b27fe22b4fc30cc3ed8dd2bf32827298bf6e9`); `check_phase40.sh` 35 OK; replay 6/6 `dfd5efaa…`; F26 40, F31 14, F36 9, F37 23, F39 18, Phase10 8, Phase11/15 rc 0; `make test` 587 + 454 OK (= 563+24 e 430+24 sobre a referência promovida; logs `e8e8fbbf…` e `33b4e7c2…`). O inventário F26 ganhou +2 entradas dos knobs de ACK tipado na R1 (39 sítios F41 no total).
+
 ## Limites da garantia
 
 Formalmente, só as cápsulas puras (`reserve_budget`, `reconcile_delta`) provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira são evidência de integração do perfil local; equivalência em serviço externo ou queda física de energia está fora. Pendências externas: parecer independente e aceite/merge do operador; push, PR e publicação não foram executados.
