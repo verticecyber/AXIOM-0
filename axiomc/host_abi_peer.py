@@ -1,0 +1,247 @@
+"""Reference peer process for the F41 host ABI pilot.
+
+Spawned by the supervisor over a socketpair(AF_UNIX, SOCK_STREAM); one
+peer session per active worker. The peer persists material effects in
+its own SQLite database (WAL, synchronous=FULL) BEFORE confirming EMIT,
+deduplicates EMIT by business key, and answers LOOKUP by identity in
+reconcilable mode. In opaque mode it records every emission separately
+and answers LOOKUP with UNSUPPORTED (no lookup/idempotency offering).
+
+Harness-only behaviours are selected by environment variables (never by
+ABI fields): AXIOM_HOST_PEER_REJECT_ALL, AXIOM_HOST_PEER_CORRUPT_ACK,
+AXIOM_HOST_PEER_DROP, AXIOM_HOST_PEER_SLEEP_MS, AXIOM_HOST_PEER_ALLOC_MIB,
+AXIOM_HOST_PEER_BARRIER_DIR (hold each EMIT reply until a release file
+appears; used by the gate's deterministic barriers).
+"""
+import argparse
+import hashlib
+import json
+import os
+import resource
+import sqlite3
+import sys
+import time
+
+from .host_abi_ndjson import (FRAME_LIMIT_BYTES, FrameReader, NdjsonError,
+                              canonical_bytes, is_int, strict_parse, valid_id_or_key,
+                              write_frame)
+
+PEER_REQUEST_SCHEMA = "axiom.host.peer.request.v1"
+PEER_REPLY_SCHEMA = "axiom.host.peer.reply.v1"
+PEER_USER_VERSION = 1
+
+
+def _log(msg: str) -> None:
+    print(f"host_abi_peer[{os.getpid()}] {msg}", file=sys.stderr, flush=True)
+
+
+def _effect_id(key: str, request_sha256: str) -> str:
+    digest = hashlib.sha256(f"{key}\n{request_sha256}".encode("utf-8")).hexdigest()
+    return "eff-" + digest[:32]
+
+
+class PeerDb:
+    def __init__(self, path: str, mode: str):
+        self.path = path
+        self.conn = sqlite3.connect(path, timeout=30.0, isolation_level=None)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys=ON")
+        self.conn.execute("PRAGMA journal_mode=WAL")
+        self.conn.execute("PRAGMA synchronous=FULL")
+        version = self.conn.execute("PRAGMA user_version").fetchone()[0]
+        if version == 0:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                self.conn.execute(
+                    "CREATE TABLE IF NOT EXISTS effects ("
+                    " key TEXT PRIMARY KEY, request_sha256 TEXT NOT NULL,"
+                    " amount INTEGER NOT NULL, effect_id TEXT NOT NULL UNIQUE)")
+                self.conn.execute(
+                    "CREATE TABLE IF NOT EXISTS emissions ("
+                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
+                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+                    " op TEXT NOT NULL, result_status TEXT NOT NULL)")
+                self.conn.execute(
+                    "CREATE TABLE IF NOT EXISTS meta ("
+                    " id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL)")
+                self.conn.execute(
+                    "INSERT INTO meta(id, mode) VALUES(1, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET mode=excluded.mode", (mode,))
+                self.conn.execute(f"PRAGMA user_version={PEER_USER_VERSION}")
+                self.conn.execute("COMMIT")
+            except BaseException:
+                self.conn.execute("ROLLBACK")
+                raise
+        elif version != PEER_USER_VERSION:
+            raise RuntimeError(f"unsupported peer schema version: {version}")
+        self.mode = mode
+
+    def log_emission(self, op, key, request_sha256, amount, result_status):
+        self.conn.execute(
+            "INSERT INTO emissions(key, request_sha256, amount, op, result_status)"
+            " VALUES(?, ?, ?, ?, ?)",
+            (key, request_sha256, amount, op, result_status))
+
+    def emit(self, key, request_sha256, amount):
+        """Persist the effect (deduplicated by key) before any reply.
+
+        Returns (status, effect_id_or_None)."""
+        row = self.conn.execute(
+            "SELECT request_sha256, amount, effect_id FROM effects WHERE key=?",
+            (key,)).fetchone()
+        if row is not None:
+            if row["request_sha256"] == request_sha256 and row["amount"] == amount:
+                self.log_emission("EMIT", key, request_sha256, amount, "APPLIED")
+                return "APPLIED", row["effect_id"]
+            self.log_emission("EMIT", key, request_sha256, amount, "REJECTED")
+            return "REJECTED", None
+        effect_id = _effect_id(key, request_sha256)
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            self.conn.execute(
+                "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+                " VALUES(?, ?, ?, ?)", (key, request_sha256, amount, effect_id))
+            self.conn.execute("COMMIT")
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
+        self.log_emission("EMIT", key, request_sha256, amount, "APPLIED")
+        return "APPLIED", effect_id
+
+    def lookup(self, key, request_sha256, amount):
+        if self.mode == "opaque":
+            self.log_emission("LOOKUP", key, request_sha256, amount, "UNSUPPORTED")
+            return "UNSUPPORTED", None
+        row = self.conn.execute(
+            "SELECT request_sha256, amount, effect_id FROM effects WHERE key=?",
+            (key,)).fetchone()
+        if row is None:
+            self.log_emission("LOOKUP", key, request_sha256, amount, "NOT_FOUND")
+            return "NOT_FOUND", None
+        if row["request_sha256"] == request_sha256 and row["amount"] == amount:
+            self.log_emission("LOOKUP", key, request_sha256, amount, "FOUND")
+            return "FOUND", row["effect_id"]
+        self.log_emission("LOOKUP", key, request_sha256, amount, "REJECTED")
+        return "REJECTED", None
+
+
+def _barrier_hold(key: str) -> None:
+    barrier_dir = os.environ.get("AXIOM_HOST_PEER_BARRIER_DIR")
+    if not barrier_dir:
+        return
+    keys_env = os.environ.get("AXIOM_HOST_PEER_BARRIER_KEYS", "")
+    wanted = {k for k in keys_env.split(",") if k}
+    if wanted and key not in wanted:
+        return
+    arrived = os.path.join(barrier_dir, f"peer-emit-{key}.arrived")
+    release = os.path.join(barrier_dir, f"peer-emit-{key}.release")
+    try:
+        with open(arrived, "w", encoding="utf-8") as fh:
+            fh.write("arrived\n")
+    except OSError:
+        pass
+    deadline = time.monotonic() + 120.0
+    while time.monotonic() < deadline:
+        if os.path.exists(release):
+            return
+        time.sleep(0.005)
+
+
+def _validate_request(obj):
+    if set(obj) != {"schema", "id", "op", "key", "amount", "request_sha256"}:
+        raise NdjsonError("peer request keys invalid")
+    if obj["schema"] != PEER_REQUEST_SCHEMA:
+        raise NdjsonError("peer request schema invalid")
+    if not valid_id_or_key(obj["id"]) or not valid_id_or_key(obj["key"]):
+        raise NdjsonError("peer request id/key invalid")
+    if obj["op"] not in ("EMIT", "LOOKUP"):
+        raise NdjsonError("peer request op invalid")
+    if not is_int(obj["amount"]) or not 1 <= obj["amount"] <= 1000000:
+        raise NdjsonError("peer request amount invalid")
+    sha = obj["request_sha256"]
+    if type(sha) is not str or len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
+        raise NdjsonError("peer request_sha256 invalid")
+    return obj
+
+
+def _reply(req, status, effect_id):
+    return {"schema": PEER_REPLY_SCHEMA, "id": req["id"], "status": status,
+            "key": req["key"], "amount": req["amount"],
+            "request_sha256": req["request_sha256"], "effect_id": effect_id}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="axiom host peer")
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--mode", choices=["reconcilable", "opaque"], required=True)
+    ap.add_argument("--fd", type=int, required=True)
+    ap.add_argument("--ready-fd", type=int, default=-1)
+    ap.add_argument("--rlimit-as", type=int, default=268435456)
+    args = ap.parse_args(argv)
+
+    resource.setrlimit(resource.RLIMIT_AS, (args.rlimit_as, args.rlimit_as))
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    db = PeerDb(args.db, args.mode)
+    if args.ready_fd >= 0:
+        os.write(args.ready_fd, b"R")
+        os.close(args.ready_fd)
+    _log(f"ready mode={args.mode} rlimit_as_soft={soft} rlimit_as_hard={hard}")
+    reader = FrameReader.from_fd(args.fd)
+    reject_all = bool(os.environ.get("AXIOM_HOST_PEER_REJECT_ALL"))
+    corrupt_ack = bool(os.environ.get("AXIOM_HOST_PEER_CORRUPT_ACK"))
+    drop = bool(os.environ.get("AXIOM_HOST_PEER_DROP"))
+    sleep_ms = int(os.environ.get("AXIOM_HOST_PEER_SLEEP_MS", "0") or "0")
+    alloc_mib = int(os.environ.get("AXIOM_HOST_PEER_ALLOC_MIB", "0") or "0")
+    while True:
+        kind, payload = reader.next_frame()
+        if kind == "eof":
+            return 0
+        if kind != "frame":
+            _log(f"protocol frame anomaly: {kind}")
+            return 2
+        try:
+            req = _validate_request(strict_parse(payload))
+        except NdjsonError as exc:
+            _log(f"invalid peer request: {exc}")
+            return 2
+        try:
+            if req["op"] == "EMIT":
+                if alloc_mib:
+                    try:
+                        _blob = bytearray(alloc_mib * 1024 * 1024)
+                        del _blob
+                    except MemoryError:
+                        db.log_emission("EMIT", req["key"], req["request_sha256"],
+                                        req["amount"], "REJECTED")
+                        write_frame(args.fd, _reply(req, "REJECTED", None))
+                        continue
+                if sleep_ms:
+                    time.sleep(sleep_ms / 1000.0)
+                if drop:
+                    db.log_emission("EMIT", req["key"], req["request_sha256"],
+                                    req["amount"], "DROPPED")
+                    continue
+                if reject_all:
+                    db.log_emission("EMIT", req["key"], req["request_sha256"],
+                                    req["amount"], "REJECTED")
+                    write_frame(args.fd, _reply(req, "REJECTED", None))
+                    continue
+                status, effect_id = db.emit(req["key"], req["request_sha256"], req["amount"])
+                _barrier_hold(req["key"])
+                reply = _reply(req, status, effect_id)
+                if corrupt_ack and status == "APPLIED":
+                    reply["request_sha256"] = hashlib.sha256(b"corrupt-ack").hexdigest()
+                write_frame(args.fd, reply)
+            else:  # LOOKUP
+                status, effect_id = db.lookup(req["key"], req["request_sha256"], req["amount"])
+                write_frame(args.fd, _reply(req, status, effect_id))
+        except BrokenPipeError:
+            return 0
+        except OSError as exc:
+            _log(f"peer io failure: {exc}")
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

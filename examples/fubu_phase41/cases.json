@@ -1,0 +1,11 @@
+{
+  "phase": 41,
+  "contract": "AX-HOST-ABI pilot cases; the executable gates live in tests/adversarial/test_phase41_host_abi_suite.py and scripts/check_phase41.sh",
+  "positive": {
+    "submit": {"schema": "axiom.host.request.v1", "id": "case-1", "op": "submit", "key": "k-7", "amount": 7},
+    "expected": {"status": "OK", "state": "COMPLETED", "sequence": 1, "limit": 10, "spent": 7, "reserved": 0}
+  },
+  "interruption_matrix": ["A after PREPARED commit", "B peer persisted before ACK", "C after confirmation persist", "D after ISSUED commit before write"],
+  "migration_fixture": "ledger_v0.sql",
+  "policies": ["host-policy-reconcilable.json", "host-policy-opaque.json"]
+}

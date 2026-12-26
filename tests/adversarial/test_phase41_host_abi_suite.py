@@ -1,0 +1,1039 @@
+"""Phase 41 (AX-HOST-ABI): host capability ABI, durable ledger,
+structured execution and recovery gates G41-ABI / G41-LEDGER /
+G41-RECOVERY / G41-BOUNDS / G41-MIGRATE.
+
+The supervisor under test is always the real CLI subprocess
+(`axiom host serve`) over a real F40 workspace materialized through
+the public workspace APIs, with a real peer subprocess per worker
+over socketpair(AF_UNIX, SOCK_STREAM). Crash/concurrency tests
+synchronize through explicit barrier files (peer-held EMIT replies
+and supervisor pause checkpoints), never through estimated delays.
+"""
+import hashlib
+import json
+import os
+import select
+import shutil
+import signal
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from axiomc import workspace as ws
+
+F38 = ROOT / "examples" / "fubu_phase38"
+F41_EXAMPLES = ROOT / "examples" / "fubu_phase41"
+PIN_RESERVE = "6253daf79f0b1fc4db2c4a2aae84ca9bca21386db3cd8c22119044b6b9354ef4"
+PIN_RECONCILE = "ec9a7d152dd559baa8ed611d2a583c9793c800440fd3e353638aa78d9792fc5d"
+DIGEST_POLICY = {"version": 1, "caps": {},
+                 "gate": {"min_confidence_bps": 9500, "required_bounds": []}}
+
+
+def _materialize(base: Path) -> dict:
+    """Activated F40 workspace from examples/fubu_phase40 (public APIs),
+    with the pinned F38 rules materialized under rules/."""
+    wsroot = str(base / "ws")
+    registry = str(base / "reg")
+    Path(wsroot).mkdir(parents=True, exist_ok=True)
+    Path(registry).mkdir(parents=True, exist_ok=True)
+    policy_path = base / "policy.json"
+    policy_path.write_text(json.dumps(DIGEST_POLICY, indent=2) + "\n")
+    policy_sha = hashlib.sha256(policy_path.read_bytes()).hexdigest()
+    for name in ("base", "tarifa", "venda", "lote"):
+        result, rc = ws.op_publish(
+            wsroot, str(ROOT / "examples" / "fubu_phase40" / name / "package.json"),
+            registry, str(policy_path))
+        assert rc == 0, result
+    manifest = {"schema": ws.SCHEMA_WORKSPACE,
+                "roots": [{"name": "venda", "version": "1.0.0"},
+                          {"name": "lote", "version": "1.0.0"}],
+                "policy_sha256": policy_sha}
+    mpath = base / "manifest.json"
+    mpath.write_text(json.dumps(manifest, indent=2) + "\n")
+    lock_path = base / "workspace.lock.json"
+    result, rc = ws.op_lock(wsroot, str(mpath), registry, str(policy_path), str(lock_path))
+    assert rc == 0, result
+    lock = json.loads(lock_path.read_text())
+    result, rc = ws.op_build(wsroot, str(lock_path), True, str(policy_path))
+    assert rc == 0, result
+    snap = result["result"]["snapshot_sha256"]
+    prop = {"schema": ws.SCHEMA_PROPOSAL, "expected_current": "none",
+            "scope": "implementation_only", "operation": "bootstrap", "target": None,
+            "candidate_lock_sha256": ws.obj_sha256(lock), "affected_callers": [],
+            "cases": [{"target": "venda@1.0.0:checkout", "input": [0],
+                       "expected": 8, "kind": "reference"},
+                      {"target": "venda@1.0.0:checkout", "input": [7],
+                       "expected": 15, "kind": "regression"}],
+            "change": {"snapshot_sha256": snap}}
+    auth = {"schema": ws.SCHEMA_AUTHORIZATION, "expected_current": "none",
+            "proposal_sha256": ws.obj_sha256(prop),
+            "allowed_scope": "implementation_only", "policy_sha256": policy_sha}
+    ppath, apath, plan = base / "prop.json", base / "auth.json", base / "plan.json"
+    ppath.write_text(json.dumps(prop, indent=2) + "\n")
+    apath.write_text(json.dumps(auth, indent=2) + "\n")
+    result, rc = ws.op_preview(wsroot, str(ppath), str(apath), str(policy_path), str(plan))
+    assert rc == 0, result
+    result, rc = ws.op_apply(wsroot, str(plan), str(apath), str(policy_path), "none")
+    assert rc == 0, result
+    rules = Path(wsroot) / "rules"
+    rules.mkdir(parents=True, exist_ok=True)
+    for fname, pin in (("reserve_budget.ax", PIN_RESERVE),
+                       ("reconcile_delta.ax", PIN_RECONCILE)):
+        data = (F38 / fname).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == pin
+        (rules / fname).write_bytes(data)
+    return {"wsroot": wsroot, "policy": str(policy_path),
+            "token": result["result"]["token"], "snapshot": snap,
+            "lock_sha256": ws.obj_sha256(lock), "policy_sha256": policy_sha}
+
+
+def _wait_until(predicate, timeout: float, desc: str):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(0.01)
+    raise AssertionError(f"timeout waiting for {desc}")
+
+
+class _LinePump:
+    def __init__(self, fd: int):
+        self.fd = fd
+        os.set_blocking(fd, False)
+        self.buf = bytearray()
+
+    def readline(self, timeout: float) -> bytes:
+        deadline = time.monotonic() + timeout
+        while True:
+            nl = self.buf.find(b"\n")
+            if nl >= 0:
+                line = bytes(self.buf[:nl + 1])
+                del self.buf[:nl + 1]
+                return line
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise AssertionError("timeout waiting for supervisor reply")
+            ready, _, _ = select.select([self.fd], [], [], min(remaining, 0.5))
+            if ready:
+                chunk = os.read(self.fd, 65536)
+                if not chunk:
+                    raise AssertionError("supervisor stdout reached EOF")
+                self.buf.extend(chunk)
+
+
+class _Serve:
+    def __init__(self, test: unittest.TestCase, wsroot: str, ws_policy: str,
+                 host_policy: str, env_extra=None):
+        self.test = test
+        self.wsroot = wsroot
+        self.err_path = Path(test._tmp.name) / f"serve-{id(self)}.stderr"
+        err_fh = open(self.err_path, "wb")
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT) + (os.pathsep + env["PYTHONPATH"]
+                                         if env.get("PYTHONPATH") else "")
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        if env_extra:
+            env.update(env_extra)
+        self.proc = subprocess.Popen(
+            [sys.executable, "-B", "-m", "axiomc.cli", "host", "serve",
+             "--workspace", wsroot, "--workspace-policy", ws_policy,
+             "--host-policy", host_policy],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err_fh,
+            cwd=str(ROOT), env=env, start_new_session=True, bufsize=0)
+        test._procs.append(self.proc)
+        self._err_fh = err_fh
+        self.pump = _LinePump(self.proc.stdout.fileno())
+        self._wait_ready()
+
+    def _stderr_text(self) -> str:
+        try:
+            return self.err_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+
+    def _wait_ready(self):
+        def ready():
+            if "serve ready" in self._stderr_text():
+                return True
+            if self.proc.poll() is not None:
+                raise AssertionError(
+                    f"supervisor exited rc={self.proc.returncode} before ready:\n"
+                    + self._stderr_text())
+            return False
+        _wait_until(ready, 30.0, "supervisor ready")
+
+    def peer_pids(self):
+        pids = []
+        for line in self._stderr_text().splitlines():
+            if "peer slot=" in line and "pid=" in line:
+                try:
+                    pids.append(int(line.split("pid=")[1].split()[0]))
+                except (IndexError, ValueError):
+                    pass
+        return pids
+
+    def send(self, obj: dict) -> None:
+        self.proc.stdin.write((json.dumps(obj) + "\n").encode("utf-8"))
+        self.proc.stdin.flush()
+
+    def send_raw(self, data: bytes) -> None:
+        self.proc.stdin.write(data)
+        self.proc.stdin.flush()
+
+    def recv(self, timeout: float = 20.0) -> dict:
+        return json.loads(self.pump.readline(timeout))
+
+    def recv_ids(self, ids, timeout: float = 30.0) -> dict:
+        out = {}
+        deadline = time.monotonic() + timeout
+        while set(out) != set(ids):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise AssertionError(f"timeout collecting replies {ids}, got {sorted(out)}")
+            reply = self.recv(timeout=remaining)
+            if reply.get("id") in ids:
+                out[reply["id"]] = reply
+        return out
+
+    def close(self):
+        try:
+            if self.proc.stdin and not self.proc.stdin.closed:
+                self.proc.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+        try:
+            rc = self.proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            self.kill9()
+            raise AssertionError("supervisor did not exit on stdin EOF")
+        self._err_fh.close()
+        try:
+            self.proc.stdout.close()
+        except OSError:
+            pass
+        return rc
+
+    def kill9(self):
+        try:
+            os.killpg(self.proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            try:
+                self.proc.kill()
+            except ProcessLookupError:
+                pass
+        self.proc.wait(timeout=10)
+        self._err_fh.close()
+        try:
+            self.proc.stdout.close()
+        except OSError:
+            pass
+
+
+def _ledger_dump(wsroot: str):
+    path = Path(wsroot) / ".axiom" / "host" / "ledger.sqlite3"
+    if not path.is_file():
+        return None
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        dump = {"user_version": conn.execute("PRAGMA user_version").fetchone()[0],
+                "integrity": conn.execute("PRAGMA integrity_check").fetchone()[0],
+                "balance": [dict(r) for r in conn.execute("SELECT * FROM balance")],
+                "requests": [dict(r) for r in conn.execute(
+                    "SELECT key, fingerprint, amount, sequence, state, effect_id, cause"
+                    " FROM requests ORDER BY sequence")],
+                "intents": [dict(r) for r in conn.execute(
+                    "SELECT key, status, effect_id FROM intents ORDER BY key")],
+                "confirmations": [dict(r) for r in conn.execute(
+                    "SELECT key, effect_id, peer_status FROM confirmations ORDER BY key")]}
+        return dump
+    finally:
+        conn.close()
+
+
+def _peer_dump(wsroot: str):
+    path = Path(wsroot) / ".axiom" / "host" / "peer.sqlite3"
+    if not path.is_file():
+        return {"effects": [], "emissions": []}
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        effects = conn.execute(
+            "SELECT key, amount, effect_id FROM effects ORDER BY key").fetchall()
+        emissions = conn.execute(
+            "SELECT op, result_status, key FROM emissions ORDER BY id").fetchall()
+        return {"effects": effects, "emissions": emissions}
+    finally:
+        conn.close()
+
+
+def _emission_counts(peer: dict):
+    emit = sum(1 for op, _s, _k in peer["emissions"] if op == "EMIT")
+    lookup = sum(1 for op, _s, _k in peer["emissions"] if op == "LOOKUP")
+    return emit, lookup
+
+
+def _req(rid, op, key, amount=None):
+    obj = {"schema": "axiom.host.request.v1", "id": rid, "op": op, "key": key}
+    if amount is not None:
+        obj["amount"] = amount
+    return obj
+
+
+def _run_cli(args, timeout=30.0, cwd=None):
+    return subprocess.run([sys.executable, "-B", "-m", "axiomc.cli", *args],
+                          cwd=str(cwd or ROOT), capture_output=True, text=True,
+                          timeout=timeout)
+
+
+def _serve_startup(wsroot, ws_policy, hp_path, env_extra=None):
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(ROOT)
+    if env_extra:
+        env.update(env_extra)
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "axiomc.cli", "host", "serve",
+         "--workspace", wsroot, "--workspace-policy", ws_policy,
+         "--host-policy", hp_path],
+        input=b"", capture_output=True, timeout=60, cwd=str(ROOT), env=env)
+
+
+class TestPhase41HostAbi(unittest.TestCase):
+    _template = None
+    _template_dir = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls._template_dir = tempfile.TemporaryDirectory(prefix="f41-template-")
+        cls._template = _materialize(Path(cls._template_dir.name) / "proj")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._template_dir.cleanup()
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="f41-case-")
+        self._procs = []
+        self.base = Path(self._tmp.name) / "proj"
+        shutil.copytree(Path(self._template_dir.name) / "proj", self.base)
+        self.wsroot = str(self.base / "ws")
+        self.ws_policy = str(self.base / "policy.json")
+        self.barrier = Path(self._tmp.name) / "barriers"
+        self.barrier.mkdir(parents=True, exist_ok=True)
+
+    def _reset_case(self):
+        for proc in self._procs:
+            try:
+                if proc.poll() is None:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait(timeout=10)
+            except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired):
+                pass
+        self._tmp.cleanup()
+        self.setUp()
+
+    def tearDown(self):
+        for proc in self._procs:
+            try:
+                if proc.poll() is None:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait(timeout=10)
+            except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired):
+                pass
+        self._tmp.cleanup()
+
+    def host_policy(self, label="hp", capabilities=("reserve.local.v1",),
+                    peer_mode="reconcilable", workers=2, budget_limit=10):
+        obj = {"schema": "axiom.host.policy.v1",
+               "capabilities": list(capabilities), "peer_mode": peer_mode,
+               "workers": workers, "budget_limit": budget_limit}
+        path = self.base / f"{label}.json"
+        path.write_text(json.dumps(obj, indent=2) + "\n")
+        return str(path)
+
+    def serve(self, hp_path, env_extra=None):
+        return _Serve(self, self.wsroot, self.ws_policy, hp_path, env_extra)
+
+    def assert_proc_gone(self, pid, timeout=10.0):
+        _wait_until(lambda: not Path(f"/proc/{pid}").exists(), timeout,
+                    f"process {pid} reaped")
+
+    # -- G41-ABI -----------------------------------------------------------
+    def test_g41_abi_positive_k7_and_capsule_proofs(self):
+        for fname, pin in (("reserve_budget.ax", PIN_RESERVE),
+                           ("reconcile_delta.ax", PIN_RECONCILE)):
+            rule = Path(self.wsroot) / "rules" / fname
+            self.assertEqual(hashlib.sha256(rule.read_bytes()).hexdigest(), pin)
+            out = _run_cli(["check", str(rule), "--json"], timeout=180)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertEqual(json.loads(out.stdout)["status"], "PROVED")
+        hp = self.host_policy()
+        sup = self.serve(hp)
+        sup.send(_req("r1", "submit", "k-7", 7))
+        rep = sup.recv()
+        self.assertEqual(rep["id"], "r1")
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual(rep["result"], {"key": "k-7", "sequence": 1,
+                                         "state": "COMPLETED", "amount": 7,
+                                         "limit": 10, "spent": 7, "reserved": 0,
+                                         "effect_id": rep["result"]["effect_id"]})
+        self.assertIsNotNone(rep["result"]["effect_id"])
+        rec = rep["receipt"]
+        self.assertEqual(set(rec), {
+            "schema", "workspace_token", "workspace_snapshot_sha256",
+            "workspace_lock_sha256", "workspace_policy_sha256",
+            "host_policy_sha256", "rule_sha256", "request_sha256", "sequence",
+            "state", "authority", "origin", "ownership", "bounds",
+            "wall_elapsed_ms", "replay_ticks_ms", "peer_evidence_sha256"})
+        self.assertEqual(rec["schema"], "axiom.host.receipt.v1")
+        self.assertEqual(rec["workspace_token"], self._template["token"])
+        self.assertEqual(rec["workspace_snapshot_sha256"], self._template["snapshot"])
+        self.assertEqual(rec["workspace_lock_sha256"], self._template["lock_sha256"])
+        self.assertEqual(rec["workspace_policy_sha256"], self._template["policy_sha256"])
+        self.assertEqual(rec["host_policy_sha256"],
+                         hashlib.sha256(Path(hp).read_bytes()).hexdigest())
+        self.assertEqual(rec["rule_sha256"], PIN_RESERVE)
+        self.assertEqual(rec["authority"], "reserve.local.v1")
+        self.assertEqual(rec["origin"], "local-stdio")
+        self.assertEqual(rec["sequence"], 1)
+        self.assertEqual(rec["state"], "COMPLETED")
+        self.assertIsNotNone(rec["peer_evidence_sha256"])
+        self.assertEqual(rec["bounds"]["as_bytes"], 268435456)
+        self.assertEqual(rec["bounds"]["deadline_ms"], 5000)
+        # Idempotent resubmission: same material result, no second emission.
+        sup.send(_req("r2", "submit", "k-7", 7))
+        rep2 = sup.recv()
+        self.assertEqual(rep2["result"]["effect_id"], rep["result"]["effect_id"])
+        # Capsule budget refusal: 7 spent of 10, request 8 exceeds.
+        sup.send(_req("r3", "submit", "k-8", 8))
+        rep3 = sup.recv()
+        self.assertEqual((rep3["status"], rep3["error"]["code"]),
+                         ("DENIED", "BUDGET_EXCEEDED"), rep3)
+        sup.send(_req("r4", "submit", "k-3", 3))
+        rep4 = sup.recv()
+        self.assertEqual(rep4["result"]["sequence"], 2)
+        self.assertEqual(rep4["result"]["spent"], 10)
+        self.assertEqual(sup.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(_emission_counts(peer), (2, 0))
+        self.assertEqual(sorted(e[0] for e in peer["effects"]), ["k-3", "k-7"])
+
+    def test_g41_abi_negatives(self):
+        # (a) empty capability refuses at startup before any state exists.
+        hp_empty = self.host_policy("hp-empty", capabilities=())
+        out = _serve_startup(self.wsroot, self.ws_policy, hp_empty)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        reply = json.loads(out.stdout.decode().splitlines()[0])
+        self.assertEqual((reply["status"], reply["error"]["code"], reply["id"]),
+                         ("DENIED", "CAPABILITY_DENIED", None))
+        self.assertFalse((Path(self.wsroot) / ".axiom/host/ledger.sqlite3").exists())
+        self.assertFalse((Path(self.wsroot) / ".axiom/host/peer.sqlite3").exists())
+
+        hp = self.host_policy(budget_limit=1000)
+        sup = self.serve(hp)
+        # (b) duplicate JSON key -> BAD_REQUEST id null; server survives.
+        sup.send_raw(b'{"schema":"axiom.host.request.v1","schema":"x","id":"d1",'
+                     b'"op":"submit","key":"k-1","amount":1}\n')
+        rep = sup.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"], rep["id"]),
+                         ("ERROR", "BAD_REQUEST", None), rep)
+        # (c) unknown schema version -> BAD_REQUEST with readable id.
+        sup.send({"schema": "axiom.host.request.v2", "id": "v2", "op": "submit",
+                  "key": "k-1", "amount": 1})
+        rep = sup.recv()
+        self.assertEqual((rep["error"]["code"], rep["id"]), ("BAD_REQUEST", "v2"))
+        # (d) extra field -> BAD_REQUEST.
+        bad = _req("x1", "submit", "k-1", 1); bad["path"] = "/etc/passwd"
+        sup.send(bad)
+        self.assertEqual(sup.recv()["error"]["code"], "BAD_REQUEST")
+        # (e) bool amount is not an integer.
+        sup.send_raw(b'{"schema":"axiom.host.request.v1","id":"b1","op":"submit",'
+                     b'"key":"k-1","amount":true}\n')
+        self.assertEqual(sup.recv()["error"]["code"], "BAD_REQUEST")
+        # (f) unknown op, bad amount domain, bad key, empty id.
+        sup.send({"schema": "axiom.host.request.v1", "id": "o1", "op": "explode",
+                  "key": "k-1"})
+        self.assertEqual(sup.recv()["error"]["code"], "BAD_REQUEST")
+        sup.send(_req("a0", "submit", "k-1", 0))
+        self.assertEqual(sup.recv()["error"]["code"], "BAD_REQUEST")
+        sup.send(_req("a1", "submit", "k-1", 1000001))
+        self.assertEqual(sup.recv()["error"]["code"], "BAD_REQUEST")
+        sup.send(_req("k9", "submit", "bad key!", 1))
+        self.assertEqual(sup.recv()["error"]["code"], "BAD_REQUEST")
+        # (g) frame of exactly 16384 bytes (incl LF) passes the decoder.
+        base_frame = json.dumps(_req("pad1", "submit", "k-pad", 1)).encode()
+        padded = base_frame[:-1] + b" " * (16383 - len(base_frame)) + b"}\n"
+        self.assertEqual(len(padded), 16384)
+        sup.send_raw(padded)
+        rep = sup.recv()
+        self.assertEqual(rep["status"], "OK", rep)
+        # (h) 16385-byte frame -> FRAME_TOO_LARGE, then the server still works.
+        big = base_frame[:-1] + b" " * (16384 - len(base_frame)) + b"}\n"
+        self.assertEqual(len(big), 16385)
+        sup.send_raw(big)
+        rep = sup.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"], rep["id"]),
+                         ("ERROR", "FRAME_TOO_LARGE", None), rep)
+        sup.send(_req("ok1", "submit", "k-2", 2))
+        self.assertEqual(sup.recv()["status"], "OK")
+        # (i) status/resume of unknown key.
+        sup.send(_req("s1", "status", "nope"))
+        rep = sup.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("ERROR", "KEY_NOT_FOUND"))
+        sup.send(_req("s2", "resume", "nope"))
+        self.assertEqual(sup.recv()["error"]["code"], "KEY_NOT_FOUND")
+        self.assertEqual(sup.close(), 0)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(sorted(r["key"] for r in dump["requests"]), ["k-2", "k-pad"])
+
+        # (j) diverged workspace policy at startup: refusal, ledger untouched.
+        before = _ledger_dump(self.wsroot)
+        bad_policy = self.base / "bad-policy.json"
+        bad_policy.write_text(json.dumps(
+            {"version": 1, "caps": {"x": True},
+             "gate": {"min_confidence_bps": 1, "required_bounds": []}}, indent=2) + "\n")
+        out = _serve_startup(self.wsroot, str(bad_policy), hp)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        reply = json.loads(out.stdout.decode().splitlines()[0])
+        self.assertEqual(reply["error"]["code"], "WORKSPACE_MISMATCH")
+        self.assertEqual(_ledger_dump(self.wsroot), before)
+
+    def test_g41_abi_corrupt_ack_keeps_reservation_uncertain(self):
+        hp = self.host_policy()
+        sup = self.serve(hp, env_extra={"AXIOM_HOST_PEER_CORRUPT_ACK": "1"})
+        sup.send(_req("c1", "submit", "k-7", 7))
+        rep = sup.recv()
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["error"]["code"], "PEER_PROTOCOL_ERROR")
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (0, 7))
+        self.assertEqual(sup.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(len(peer["effects"]), 1)  # peer persisted before the bad ACK
+
+    # -- G41-LEDGER ---------------------------------------------------------
+    def test_g41_ledger_two_supervisors_one_emission(self):
+        hp = self.host_policy(workers=1)
+        env = {"AXIOM_HOST_PEER_BARRIER_DIR": str(self.barrier),
+               "AXIOM_HOST_PAUSE_BEFORE_ISSUED_TRANSITION": "1"}
+        sup_a = self.serve(hp, env_extra=env)
+        sup_b = self.serve(hp, env_extra=env)
+        sup_a.send(_req("a1", "submit", "k-7", 7))
+        sup_b.send(_req("b1", "submit", "k-7", 7))
+        # Both supervisors reach the election checkpoint in PREPARED; the
+        # conditional transition must elect exactly one emitter.
+        _wait_until(lambda: len(list(self.barrier.glob(
+            "before_issued_transition-k-7.*.ready"))) >= 2,
+            20.0, "both supervisors paused before the ISSUED election")
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["requests"][0]["state"], "PREPARED")
+        self.assertEqual(dump["balance"][0]["reserved"], 7)
+        (self.barrier / "before_issued_transition-k-7.release").write_text("go\n")
+        _wait_until(lambda: (self.barrier / "peer-emit-k-7.arrived").exists(),
+                    20.0, "winner peer holding ACK at barrier")
+
+        def reserved_seen():
+            dump = _ledger_dump(self.wsroot)
+            return (dump["balance"][0]["spent"] == 0
+                    and dump["balance"][0]["reserved"] == 7
+                    and len(dump["requests"]) == 1
+                    and dump["requests"][0]["sequence"] == 1
+                    and dump["intents"][0]["status"] == "OPEN")
+        _wait_until(reserved_seen, 20.0, "single durable reservation of 7")
+        dump = _ledger_dump(self.wsroot)
+        self.assertIn(dump["requests"][0]["state"], ("PREPARED", "ISSUED"))
+        (self.barrier / "peer-emit-k-7.release").write_text("go\n")
+        rep_a = sup_a.recv()
+        rep_b = sup_b.recv()
+        self.assertEqual(rep_a["status"], "OK", rep_a)
+        self.assertEqual(rep_b["status"], "OK", rep_b)
+        self.assertEqual(rep_a["result"]["effect_id"], rep_b["result"]["effect_id"])
+        # Budget: reserved-by-completion is spent=7; a new 4 must refuse.
+        sup_b.send(_req("b2", "submit", "k-4", 4))
+        rep = sup_b.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("DENIED", "BUDGET_EXCEEDED"), rep)
+        sup_a.send(_req("a2", "submit", "k-7", 8))
+        rep = sup_a.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("DENIED", "KEY_CONFLICT"), rep)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual((dump["balance"][0]["spent"], dump["balance"][0]["reserved"],
+                          dump["balance"][0]["next_seq"]), (7, 0, 2))
+        self.assertEqual(len(dump["requests"]), 1)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(_emission_counts(peer)[0], 1)
+        self.assertEqual(peer["effects"][0][1], 7)
+        self.assertEqual(sup_a.close(), 0)
+        self.assertEqual(sup_b.close(), 0)
+        # Restart resubmission preserves state and effect without re-emitting.
+        sup_c = self.serve(hp)
+        sup_c.send(_req("c1", "submit", "k-7", 7))
+        rep = sup_c.recv()
+        self.assertEqual(rep["status"], "OK")
+        self.assertEqual(rep["result"]["effect_id"], rep_a["result"]["effect_id"])
+        self.assertEqual(sup_c.close(), 0)
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot))[0], 1)
+
+    def test_g41_ledger_peer_rejected_releases_once(self):
+        hp = self.host_policy()
+        sup = self.serve(hp, env_extra={"AXIOM_HOST_PEER_REJECT_ALL": "1"})
+        sup.send(_req("r1", "submit", "k-7", 7))
+        rep = sup.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("DENIED", "PEER_REJECTED"), rep)
+        self.assertEqual(rep["result"]["state"], "FAILED_KNOWN")
+        sup.send(_req("r2", "status", "k-7"))
+        rep = sup.recv()
+        self.assertEqual(rep["result"]["state"], "FAILED_KNOWN")
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (0, 0))
+        self.assertEqual(sup.close(), 0)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual((dump["balance"][0]["spent"], dump["balance"][0]["reserved"]),
+                         (0, 0))
+        self.assertEqual(dump["intents"][0]["status"], "RELEASED")
+        self.assertEqual(_peer_dump(self.wsroot)["effects"], [])
+
+    # -- G41-RECOVERY ---------------------------------------------------------
+    def test_g41_recovery_cut_a_after_prepared_commit(self):
+        hp = self.host_policy()
+        sup = self.serve(hp, env_extra={
+            "AXIOM_HOST_BARRIER_DIR": str(self.barrier),
+            "AXIOM_HOST_PAUSE_AFTER_PREPARED_COMMIT": "1"})
+        peer_pids = sup.peer_pids()
+        sup.send(_req("r1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "after_prepared_commit-k-7.ready").exists(),
+                    20.0, "pause after PREPARED commit")
+        sup.kill9()
+        for pid in peer_pids:
+            self.assert_proc_gone(pid)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["requests"][0]["state"], "PREPARED")
+        self.assertEqual(dump["balance"][0]["reserved"], 7)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(peer["effects"], [])
+        self.assertEqual(_emission_counts(peer), (0, 0))
+        sup2 = self.serve(hp)
+        sup2.send(_req("r2", "resume", "k-7"))
+        rep = sup2.recv()
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (7, 0))
+        self.assertEqual(sup2.close(), 0)
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (1, 0))
+
+    def _cut_b_setup(self, peer_mode):
+        hp = self.host_policy(peer_mode=peer_mode)
+        env = {"AXIOM_HOST_PEER_BARRIER_DIR": str(self.barrier)}
+        sup = self.serve(hp, env_extra=env)
+        peer_pids = sup.peer_pids()
+        sup.send(_req("r1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "peer-emit-k-7.arrived").exists(),
+                    20.0, "peer persisted effect and held ACK")
+        dump = _ledger_dump(self.wsroot)
+        # At the emission moment the ISSUED intent is already durable.
+        self.assertEqual(dump["requests"][0]["state"], "ISSUED")
+        sup.kill9()
+        for pid in peer_pids:
+            self.assert_proc_gone(pid)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["requests"][0]["state"], "ISSUED")
+        self.assertEqual(dump["confirmations"], [])
+        self.assertEqual(dump["balance"][0]["reserved"], 7)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(len(peer["effects"]), 1)
+        self.assertEqual(_emission_counts(peer), (1, 0))
+        return hp
+
+    def test_g41_recovery_cut_b_reconcilable_lookup_found(self):
+        hp = self._cut_b_setup("reconcilable")
+        sup2 = self.serve(hp)
+        sup2.send(_req("r2", "resume", "k-7"))
+        rep = sup2.recv()
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (7, 0))
+        self.assertEqual(sup2.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(_emission_counts(peer), (1, 1))  # one EMIT, one LOOKUP
+        self.assertEqual(len(peer["effects"]), 1)
+
+    def test_g41_recovery_cut_b_opaque_never_resends(self):
+        hp = self._cut_b_setup("opaque")
+        sup2 = self.serve(hp)
+        for rid in ("r2", "r3"):
+            sup2.send(_req(rid, "resume", "k-7"))
+            rep = sup2.recv()
+            self.assertEqual(rep["status"], "PENDING", rep)
+            self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+            self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (0, 7))
+        sup2.send(_req("r4", "status", "k-7"))
+        rep = sup2.recv()
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        self.assertEqual(sup2.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(_emission_counts(peer), (1, 0))  # no LOOKUP, no re-EMIT
+        self.assertEqual(len(peer["effects"]), 1)
+
+    def test_g41_recovery_cut_c_after_confirmation_persist(self):
+        hp = self.host_policy()
+        sup = self.serve(hp, env_extra={
+            "AXIOM_HOST_BARRIER_DIR": str(self.barrier),
+            "AXIOM_HOST_PAUSE_AFTER_CONFIRM_PERSIST": "1"})
+        peer_pids = sup.peer_pids()
+        sup.send(_req("r1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "after_confirm_persist-k-7.ready").exists(),
+                    20.0, "pause after confirmation persist")
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(len(dump["confirmations"]), 1)
+        self.assertEqual(dump["requests"][0]["state"], "ISSUED")
+        sup.kill9()
+        for pid in peer_pids:
+            self.assert_proc_gone(pid)
+        sup2 = self.serve(hp)
+        sup2.send(_req("r2", "resume", "k-7"))
+        rep = sup2.recv()
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (7, 0))
+        self.assertEqual(sup2.close(), 0)
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (1, 0))
+
+    def test_g41_recovery_cut_d_after_issued_before_write(self):
+        hp = self.host_policy()
+        sup = self.serve(hp, env_extra={
+            "AXIOM_HOST_BARRIER_DIR": str(self.barrier),
+            "AXIOM_HOST_PAUSE_AFTER_ISSUED_COMMIT": "1"})
+        peer_pids = sup.peer_pids()
+        sup.send(_req("r1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "after_issued_commit-k-7.ready").exists(),
+                    20.0, "pause after ISSUED commit, before first write")
+        sup.kill9()
+        for pid in peer_pids:
+            self.assert_proc_gone(pid)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["requests"][0]["state"], "ISSUED")
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(_emission_counts(peer), (0, 0))
+        sup2 = self.serve(hp)
+        for rid in ("r2", "r3"):
+            sup2.send(_req(rid, "resume", "k-7"))
+            rep = sup2.recv()
+            self.assertEqual(rep["status"], "PENDING", rep)
+            self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+            self.assertEqual(rep["result"]["reserved"], 7)
+        self.assertEqual(sup2.close(), 0)
+        # Never emitted from ISSUED: zero EMITs; each resume does one
+        # bounded conservative LOOKUP and stays pending.
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (0, 2))
+
+    # -- G41-BOUNDS -----------------------------------------------------------
+    def test_g41_bounds_queue_full_then_drain(self):
+        hp = self.host_policy(workers=2, budget_limit=1000)
+        sup = self.serve(hp, env_extra={"AXIOM_HOST_PEER_BARRIER_DIR": str(self.barrier)})
+        for i in (1, 2):
+            sup.send(_req(f"q{i}", "submit", f"k{i}", 1))
+        _wait_until(lambda: all((self.barrier / f"peer-emit-k{i}.arrived").exists()
+                                for i in (1, 2)), 20.0, "both workers held at peer")
+        for i in (3, 4, 5, 6):
+            sup.send(_req(f"q{i}", "submit", f"k{i}", 1))
+        sup.send(_req("q7", "submit", "k7", 1))
+        rep7 = sup.pump.readline(10.0)
+        reply7 = json.loads(rep7)
+        self.assertEqual(reply7["id"], "q7")
+        self.assertEqual((reply7["status"], reply7["error"]["code"]),
+                         ("DENIED", "QUEUE_FULL"), reply7)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(sorted(r["key"] for r in dump["requests"]), ["k1", "k2"])
+        for i in range(1, 7):
+            (self.barrier / f"peer-emit-k{i}.release").write_text("go\n")
+        replies = sup.recv_ids({f"q{i}" for i in range(1, 7)})
+        self.assertTrue(all(r["status"] == "OK" for r in replies.values()), replies)
+        self.assertEqual(sup.close(), 0)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual((dump["balance"][0]["spent"], dump["balance"][0]["reserved"]),
+                         (6, 0))
+        self.assertEqual(len(_peer_dump(self.wsroot)["effects"]), 6)
+
+    def test_g41_bounds_deadline_peer_silent_and_stopped_replay_clock(self):
+        hp = self.host_policy()
+        sup = self.serve(hp, env_extra={"AXIOM_HOST_PEER_DROP": "1"})
+        started = time.monotonic()
+        sup.send(_req("d1", "submit", "k-7", 7))
+        rep = sup.recv(timeout=20.0)
+        elapsed = time.monotonic() - started
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["error"]["code"], "DEADLINE_EXCEEDED")
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        self.assertEqual(rep["result"]["reserved"], 7)
+        self.assertGreaterEqual(elapsed, 4.0)
+        self.assertLess(elapsed, 10.0)
+        self.assertEqual(_peer_dump(self.wsroot)["effects"], [])
+        started = time.monotonic()
+        sup.proc.send_signal(signal.SIGTERM)
+        rc = sup.proc.wait(timeout=10)
+        cancel_elapsed = time.monotonic() - started
+        self.assertLess(cancel_elapsed, 3.0)
+        self.assertEqual(rc, 0)
+        try:
+            sup.proc.stdout.close()
+        except OSError:
+            pass
+        sup._err_fh.close()
+
+        # Stopped injected replay clock: wall deadline still fires.
+        self._reset_case()
+        hp2 = self.host_policy()
+        sup2 = self.serve(hp2, env_extra={"AXIOM_HOST_PEER_DROP": "1",
+                                          "AXIOM_HOST_REPLAY_STOPPED": "1"})
+        sup2.send(_req("d9", "submit", "k-7", 7))
+        rep = sup2.recv(timeout=20.0)
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["error"]["code"], "DEADLINE_EXCEEDED")
+        self.assertEqual(rep["receipt"]["replay_ticks_ms"], 0)
+        self.assertEqual(sup2.close(), 0)
+
+    def test_g41_bounds_cancel_reaps_peer_within_budget(self):
+        hp = self.host_policy()
+        sup = self.serve(hp, env_extra={"AXIOM_HOST_PEER_BARRIER_DIR": str(self.barrier)})
+        peer_pids = sup.peer_pids()
+        self.assertTrue(peer_pids)
+        sup.send(_req("c1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "peer-emit-k-7.arrived").exists(),
+                    20.0, "peer held at barrier")
+        started = time.monotonic()
+        sup.proc.send_signal(signal.SIGTERM)
+        rc = sup.proc.wait(timeout=10)
+        elapsed = time.monotonic() - started
+        self.assertEqual(rc, 0)
+        self.assertLess(elapsed, 3.0)
+        for pid in peer_pids:
+            self.assert_proc_gone(pid)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["balance"][0]["reserved"], 7)  # never released
+        self.assertIn(dump["requests"][0]["state"], ("ISSUED", "UNCERTAIN"))
+
+    def test_g41_bounds_peer_memory_limit(self):
+        hp = self.host_policy(workers=1)
+        sup = self.serve(hp, env_extra={"AXIOM_HOST_PEER_ALLOC_MIB": "257"})
+        peer_pids = sup.peer_pids()
+        self.assertTrue(peer_pids)
+        limits = Path(f"/proc/{peer_pids[0]}/limits").read_text()
+        as_line = [ln for ln in limits.splitlines()
+                   if ln.startswith("Max address space")][0]
+        self.assertIn("268435456", as_line)
+        self.assertIn("rlimit_as_soft=268435456", sup._stderr_text())
+        sup.send(_req("m1", "submit", "k-7", 7))
+        rep = sup.recv()
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("DENIED", "PEER_REJECTED"), rep)
+        self.assertEqual(sup.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(peer["effects"], [])
+        self.assertEqual(peer["emissions"][0][1], "REJECTED")
+
+    # -- G41-MIGRATE ------------------------------------------------------------
+    def _write_v0(self, reserved=2):
+        host_dir = Path(self.wsroot) / ".axiom" / "host"
+        host_dir.mkdir(parents=True, exist_ok=True)
+        sql = (F41_EXAMPLES / "ledger_v0.sql").read_text()
+        if reserved != 2:
+            sql = sql.replace("VALUES (10, 7, 2)", f"VALUES (10, 7, {reserved})")
+        conn = sqlite3.connect(str(host_dir / "ledger.sqlite3"))
+        try:
+            conn.executescript(sql)
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _migrate_cli(self, env_extra=None):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT)
+        if env_extra:
+            env.update(env_extra)
+        hp = self.host_policy()
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "axiomc.cli", "host", "migrate",
+             "--workspace", self.wsroot, "--workspace-policy", self.ws_policy,
+             "--host-policy", hp],
+            capture_output=True, timeout=60, cwd=str(ROOT), env=env), hp
+
+    def test_g41_migrate_v0_roundtrip_and_refusals(self):
+        hp = self.host_policy()
+        self._write_v0()
+        # serve over v0 requires explicit migration.
+        out = _serve_startup(self.wsroot, self.ws_policy, hp)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        reply = json.loads(out.stdout.decode().splitlines()[0])
+        self.assertEqual(reply["error"]["code"], "MIGRATION_REQUIRED")
+        # Migrate.
+        proc, _ = self._migrate_cli()
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        reply = json.loads(proc.stdout.decode().splitlines()[0])
+        self.assertEqual((reply["status"], reply["id"]), ("OK", None))
+        self.assertEqual(reply["result"]["migrated_from"], 0)
+        self.assertEqual(reply["result"]["next_sequence"], 3)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["user_version"], 1)
+        self.assertEqual((dump["balance"][0]["limit_amount"],
+                          dump["balance"][0]["spent"],
+                          dump["balance"][0]["reserved"],
+                          dump["balance"][0]["next_seq"]), (10, 7, 2, 3))
+        by_key = {r["key"]: r for r in dump["requests"]}
+        self.assertEqual(by_key["legacy-done"]["state"], "COMPLETED")
+        self.assertIsNone(by_key["legacy-done"]["effect_id"])
+        self.assertEqual(by_key["legacy-pending"]["state"], "PREPARED")
+        self.assertEqual(by_key["legacy-pending"]["amount"], 2)
+        # New key continues the sequence; balances move exactly once.
+        sup = self.serve(hp)
+        sup.send(_req("n1", "submit", "new-key", 1))
+        rep = sup.recv()
+        self.assertEqual(rep["result"]["sequence"], 3, rep)
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (8, 2))
+        self.assertEqual(sup.close(), 0)
+        # Repeat migrate is a no-op success.
+        before = _ledger_dump(self.wsroot)
+        proc, _ = self._migrate_cli()
+        self.assertEqual(proc.returncode, 0)
+        reply = json.loads(proc.stdout.decode().splitlines()[0])
+        self.assertIsNone(reply["result"]["migrated_from"])
+        self.assertEqual(_ledger_dump(self.wsroot), before)
+
+    def test_g41_migrate_corrupt_unknown_and_interrupted(self):
+        # Corrupt legacy totals (reserved=3) refuse and keep v0 intact.
+        self._write_v0(reserved=3)
+        proc, _ = self._migrate_cli()
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        reply = json.loads(proc.stdout.decode().splitlines()[0])
+        self.assertEqual(reply["error"]["code"], "STATE_INVALID")
+        conn = sqlite3.connect(
+            f"file:{Path(self.wsroot) / '.axiom/host/ledger.sqlite3'}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 0)
+            self.assertEqual(
+                conn.execute("SELECT limit_amount, spent_amount, reserved_amount"
+                             " FROM ledger_v0").fetchall(), [(10, 7, 3)])
+        finally:
+            conn.close()
+        # Unknown version refuses on both migrate and serve.
+        self._reset_case()
+        self._write_v0()
+        conn = sqlite3.connect(str(Path(self.wsroot) / ".axiom/host/ledger.sqlite3"))
+        conn.execute("PRAGMA user_version=99")
+        conn.commit(); conn.close()
+        proc, _ = self._migrate_cli()
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(json.loads(proc.stdout.decode().splitlines()[0])
+                         ["error"]["code"], "STATE_INVALID")
+        hp = self.host_policy()
+        out = _serve_startup(self.wsroot, self.ws_policy, hp)
+        self.assertEqual(out.returncode, 1)
+        self.assertEqual(json.loads(out.stdout.decode().splitlines()[0])
+                         ["error"]["code"], "STATE_INVALID")
+        # Interrupted migrate: pause inside the transaction, kill, v0 intact.
+        self._reset_case()
+        self._write_v0()
+        hp2 = self.host_policy()
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT)
+        env["AXIOM_HOST_BARRIER_DIR"] = str(self.barrier)
+        env["AXIOM_HOST_PAUSE_BEFORE_MIGRATE_COMMIT"] = "1"
+        proc = subprocess.Popen(
+            [sys.executable, "-B", "-m", "axiomc.cli", "host", "migrate",
+             "--workspace", self.wsroot, "--workspace-policy", self.ws_policy,
+             "--host-policy", hp2],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(ROOT),
+            env=env, start_new_session=True)
+        self._procs.append(proc)
+        _wait_until(lambda: (self.barrier / "before_migrate_commit.ready").exists(),
+                    20.0, "migrate paused inside transaction")
+        proc.send_signal(signal.SIGKILL)
+        proc.wait(timeout=10)
+        conn = sqlite3.connect(
+            f"file:{Path(self.wsroot) / '.axiom/host/ledger.sqlite3'}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 0)
+            self.assertEqual(
+                conn.execute("SELECT spent_amount, reserved_amount FROM ledger_v0").fetchall(),
+                [(7, 2)])
+            tables = {r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            self.assertNotIn("requests", tables)
+        finally:
+            conn.close()
+        proc2, _ = self._migrate_cli()
+        self.assertEqual(proc2.returncode, 0, proc2.stdout + proc2.stderr)
+        self.assertEqual(_ledger_dump(self.wsroot)["user_version"], 1)
+
+    # -- replay determinism + confinement ------------------------------------
+    def test_g41_replay_determinism_stopped_clock(self):
+        def run_sequence():
+            hp = self.host_policy()
+            sup = self.serve(hp, env_extra={"AXIOM_HOST_REPLAY_STOPPED": "1"})
+            sup.send(_req("s1", "submit", "ra", 3))
+            r1 = sup.recv()
+            sup.send(_req("s2", "submit", "rb", 4))
+            r2 = sup.recv()
+            sup.send(_req("s3", "status", "ra"))
+            r3 = sup.recv()
+            sup.send(_req("s4", "submit", "ra", 3))
+            r4 = sup.recv()
+            self.assertEqual(sup.close(), 0)
+            self.assertTrue(all(r["receipt"]["replay_ticks_ms"] == 0
+                                for r in (r1, r2, r3, r4)))
+            dump = _ledger_dump(self.wsroot)
+            projection = {
+                "replies": [(r["status"], r["result"]) for r in (r1, r2, r3, r4)],
+                "receipt_material": [
+                    {k: r["receipt"][k] for k in
+                     ("sequence", "state", "request_sha256", "peer_evidence_sha256")}
+                    for r in (r1, r2, r3, r4)],
+                "balance": (dump["balance"][0]["limit_amount"],
+                            dump["balance"][0]["spent"],
+                            dump["balance"][0]["reserved"],
+                            dump["balance"][0]["next_seq"]),
+                "requests": [(r["key"], r["amount"], r["sequence"], r["state"],
+                              r["effect_id"]) for r in dump["requests"]],
+            }
+            return projection
+
+        first = run_sequence()
+        first_wsroot = self.wsroot
+        self._reset_case()
+        second = run_sequence()
+        self.assertEqual(first, second)
+        self.assertNotEqual(first_wsroot, self.wsroot)
+
+    def test_g41_confinement_symlinks_refused(self):
+        hp = self.host_policy()
+        # Host directory as symlink.
+        elsewhere = self.base / "elsewhere-host"
+        elsewhere.mkdir()
+        os.symlink(elsewhere, Path(self.wsroot) / ".axiom" / "host",
+                   target_is_directory=True)
+        out = _serve_startup(self.wsroot, self.ws_policy, hp)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        self.assertEqual(json.loads(out.stdout.decode().splitlines()[0])
+                         ["error"]["code"], "STATE_INVALID")
+        self.assertEqual(list(elsewhere.iterdir()), [])
+        # Rule file as symlink (same bytes through the link still refuse).
+        self._reset_case()
+        hp2 = self.host_policy()
+        rule = Path(self.wsroot) / "rules" / "reserve_budget.ax"
+        target = self.base / "reserve-target.ax"
+        shutil.copy(rule, target)
+        rule.unlink()
+        os.symlink(target, rule)
+        out = _serve_startup(self.wsroot, self.ws_policy, hp2)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        self.assertEqual(json.loads(out.stdout.decode().splitlines()[0])
+                         ["error"]["code"], "STATE_INVALID")
+        self.assertFalse((Path(self.wsroot) / ".axiom/host/ledger.sqlite3").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

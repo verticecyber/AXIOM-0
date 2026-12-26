@@ -1,0 +1,1 @@
+{"schema": "axiom.host.policy.v1", "capabilities": ["reserve.local.v1"], "peer_mode": "reconcilable", "workers": 2, "budget_limit": 10}

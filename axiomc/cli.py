@@ -186,10 +186,31 @@ def _workspace_cli(rest) -> int:
     return rc
 
 
+def _host_cli(rest) -> int:
+    """Phase 41: `axiom host serve|migrate --workspace DIR --workspace-policy F --host-policy F`."""
+    from . import host_abi as _host
+    ap = argparse.ArgumentParser(prog="axiom host")
+    sub = ap.add_subparsers(dest="op", required=True)
+    p_srv = sub.add_parser("serve")
+    p_srv.add_argument("--workspace", required=True)
+    p_srv.add_argument("--workspace-policy", required=True)
+    p_srv.add_argument("--host-policy", required=True)
+    p_mig = sub.add_parser("migrate")
+    p_mig.add_argument("--workspace", required=True)
+    p_mig.add_argument("--workspace-policy", required=True)
+    p_mig.add_argument("--host-policy", required=True)
+    args = ap.parse_args(rest)
+    if args.op == "serve":
+        return _host.serve_main(args.workspace, args.workspace_policy, args.host_policy)
+    return _host.migrate_main(args.workspace, args.workspace_policy, args.host_policy)
+
+
 def main(argv=None) -> int:
     _argv = list(sys.argv[1:] if argv is None else argv)
     if _argv[:2] == ["pkg", "workspace"]:
         return _workspace_cli(_argv[2:])
+    if _argv[:1] == ["host"]:
+        return _host_cli(_argv[1:])
     ap = argparse.ArgumentParser(prog="axiom", description=f"AXIOM-0 AI-Native Language Toolchain (v{__version__})")
     ap.add_argument("-V", "--version", action="version", version=f"axiom {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)

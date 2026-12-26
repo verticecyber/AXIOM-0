@@ -329,6 +329,7 @@ def main() -> int:
     # ---- Agentes
     stage_markdown("docs/mcp-lsp-query.md", "agentes/mcp-lsp-query.md")
     stage_markdown("docs/local-oracle.md", "agentes/local-oracle.md")
+    stage_markdown("docs/host-abi.md", "agentes/host-abi.md")
     stage_markdown("AGENTS.md", "agentes/agents.md")
     stage_wrapped("llms.txt", "agentes/llms.md", "text")
 
