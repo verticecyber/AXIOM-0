@@ -1588,5 +1588,193 @@ class TestPhase41HostAbi(unittest.TestCase):
         self.assertEqual(reopened["close"](), 0)
 
 
+    # -- R3 regressions ------------------------------------------------------
+    def test_g41_bounds_persist_deadline_blocks_late_confirmation(self):
+        hp = self.host_policy(workers=1)
+        sup = self.serve(hp, env_extra={
+            "AXIOM_HOST_PEER_BARRIER_DIR": str(self.barrier)})
+        ledger_path = Path(self.wsroot) / ".axiom" / "host" / "ledger.sqlite3"
+
+        def run_leg(release_lock_at, expect_ok):
+            t0 = time.monotonic()
+            sup.send(_req("d1", "submit", "k-7", 7))
+            _wait_until(lambda: (self.barrier / "peer-emit-k-7.arrived").exists(),
+                        20.0, "peer persisted effect and held ACK")
+            ext = sqlite3.connect(str(ledger_path), isolation_level=None)
+            ext.execute("BEGIN IMMEDIATE")
+            try:
+                _wait_until(lambda: time.monotonic() >= t0 + 4.0, 15.0, "ACK release time")
+                (self.barrier / "peer-emit-k-7.release").write_text("go\n")
+                if expect_ok:
+                    _wait_until(lambda: time.monotonic() >= t0 + release_lock_at,
+                                15.0, "writer release time")
+                    ext.execute("ROLLBACK")
+                    rep = sup.recv(timeout=20.0)
+                    self.assertEqual(rep["status"], "OK", rep)
+                    self.assertEqual(rep["result"]["state"], "COMPLETED")
+                else:
+                    rep = sup.recv(timeout=20.0)
+                    self.assertEqual(rep["status"], "PENDING", rep)
+                    self.assertEqual(rep["error"]["code"], "DEADLINE_EXCEEDED")
+                    self.assertEqual(rep["result"]["state"], "ISSUED")
+                    self.assertEqual((rep["result"]["spent"],
+                                      rep["result"]["reserved"]), (0, 7))
+                    dump = _ledger_dump(self.wsroot)
+                    self.assertEqual(dump["confirmations"], [])
+                    self.assertEqual(dump["balance"][0]["spent"], 0)
+                    self.assertEqual(dump["balance"][0]["reserved"], 7)
+                    self.assertEqual(len(_peer_dump(self.wsroot)["effects"]), 1)
+                    _wait_until(lambda: time.monotonic() >= t0 + release_lock_at,
+                                15.0, "writer release time")
+                    ext.execute("ROLLBACK")
+                    dump = _ledger_dump(self.wsroot)
+                    self.assertEqual(dump["confirmations"], [])
+                    self.assertEqual((dump["balance"][0]["spent"],
+                                      dump["balance"][0]["reserved"]), (0, 7))
+            finally:
+                try:
+                    ext.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                ext.close()
+
+        run_leg(release_lock_at=6.2, expect_ok=False)
+        # Resume reconciles by LOOKUP exactly once, no second EMIT.
+        sup.send(_req("d2", "resume", "k-7"))
+        rep = sup.recv(timeout=20.0)
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (7, 0))
+        self.assertEqual(sup.close(), 0)
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (1, 1))
+        # Positive leg: writer released inside the deadline completes.
+        self._reset_case()
+        hp2 = self.host_policy(workers=1)
+        sup2 = self.serve(hp2, env_extra={
+            "AXIOM_HOST_PEER_BARRIER_DIR": str(self.barrier)})
+        # Rebind ledger path to the fresh case inside run_leg's closure
+        # via a fresh supervisor run:
+        t0 = time.monotonic()
+        sup2.send(_req("p1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "peer-emit-k-7.arrived").exists(),
+                    20.0, "peer persisted effect (positive leg)")
+        ledger2 = Path(self.wsroot) / ".axiom" / "host" / "ledger.sqlite3"
+        ext = sqlite3.connect(str(ledger2), isolation_level=None)
+        ext.execute("BEGIN IMMEDIATE")
+        _wait_until(lambda: time.monotonic() >= t0 + 4.0, 15.0, "ACK release (positive)")
+        (self.barrier / "peer-emit-k-7.release").write_text("go\n")
+        _wait_until(lambda: time.monotonic() >= t0 + 4.5, 15.0, "writer release (positive)")
+        ext.execute("ROLLBACK")
+        ext.close()
+        rep = sup2.recv(timeout=20.0)
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual(rep["result"]["state"], "COMPLETED")
+        self.assertEqual(sup2.close(), 0)
+
+    def _spawn_peer_expect_refusal(self, mode, db_path):
+        err = open(Path(self._tmp.name) / f"refusal-{len(self._procs)}.stderr", "wb")
+        parent, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+        ready_r, ready_w = os.pipe()
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT)
+        proc = subprocess.Popen(
+            [sys.executable, "-B", "-m", "axiomc.host_abi_peer",
+             "--db", str(db_path), "--mode", mode,
+             "--fd", str(child.fileno()), "--ready-fd", str(ready_w),
+             "--rlimit-as", "268435456"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=err, pass_fds=(child.fileno(), ready_w),
+            cwd=str(ROOT), env=env, start_new_session=True, bufsize=0)
+        self._procs.append(proc)
+        child.close()
+        os.close(ready_w)
+        os.set_blocking(ready_r, False)
+        deadline = time.monotonic() + 15.0
+        got = b""
+        while time.monotonic() < deadline:
+            try:
+                chunk = os.read(ready_r, 1)
+            except BlockingIOError:
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.01)
+                continue
+            if not chunk:
+                break
+            got += chunk
+            break
+        parent.close()
+        try:
+            rc = proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            rc = proc.wait(timeout=15)
+        err.close()
+        os.close(ready_r)
+        return got, rc, Path(err.name).read_text(encoding="utf-8", errors="replace")
+
+    def test_g41_peer_v2_schema_validation(self):
+        # Renamed column: v2 accepted by table names must now refuse.
+        db1 = Path(self._tmp.name) / "peer-renamed.sqlite3"
+        peer = self._spawn_direct_peer("reconcilable", db1)
+        rep = peer["call"]("EMIT", "e1", key="legacy-k", amount=7, sha="c" * 64)
+        self.assertEqual(rep["status"], "APPLIED")
+        self.assertEqual(peer["close"](), 0)
+        conn = sqlite3.connect(str(db1))
+        conn.execute("ALTER TABLE effects RENAME COLUMN effect_id TO legacy_name")
+        conn.commit(); conn.close()
+        sha_before = hashlib.sha256(db1.read_bytes()).hexdigest()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db1)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        self.assertEqual(hashlib.sha256(db1.read_bytes()).hexdigest(), sha_before)
+        conn = sqlite3.connect(f"file:{db1}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                conn.execute("SELECT key, legacy_name FROM effects").fetchall(),
+                [("legacy-k", rep["effect_id"])])
+        finally:
+            conn.close()
+        # Missing effect_id uniqueness: same layout, incompatible schema.
+        db2 = Path(self._tmp.name) / "peer-nounique.sqlite3"
+        peer2 = self._spawn_direct_peer("reconcilable", db2)
+        rep2 = peer2["call"]("EMIT", "e1", key="legacy-k", amount=7, sha="c" * 64)
+        self.assertEqual(peer2["close"](), 0)
+        conn = sqlite3.connect(str(db2))
+        conn.execute("ALTER TABLE effects RENAME TO effects_old")
+        conn.execute(
+            "CREATE TABLE effects (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " key TEXT NOT NULL, request_sha256 TEXT NOT NULL,"
+            " amount INTEGER NOT NULL, effect_id TEXT NOT NULL)")
+        conn.execute(
+            "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+            " SELECT key, request_sha256, amount, effect_id FROM effects_old")
+        conn.execute("DROP TABLE effects_old")
+        conn.commit(); conn.close()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db2)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        conn = sqlite3.connect(f"file:{db2}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                conn.execute("SELECT key, effect_id FROM effects").fetchall(),
+                [("legacy-k", rep2["effect_id"])])
+        finally:
+            conn.close()
+        # A valid v2 database reopens and serves LOOKUP FOUND.
+        db3 = Path(self._tmp.name) / "peer-valid.sqlite3"
+        peer3 = self._spawn_direct_peer("reconcilable", db3)
+        rep3 = peer3["call"]("EMIT", "e1", key="legacy-k", amount=7, sha="c" * 64)
+        self.assertEqual(peer3["close"](), 0)
+        peer4 = self._spawn_direct_peer("reconcilable", db3)
+        rep4 = peer4["call"]("LOOKUP", "e2", key="legacy-k", amount=7, sha="c" * 64)
+        self.assertEqual(rep4["status"], "FOUND")
+        self.assertEqual(rep4["effect_id"], rep3["effect_id"])
+        self.assertEqual(peer4["close"](), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

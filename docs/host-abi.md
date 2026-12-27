@@ -110,8 +110,13 @@ peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms, que
 nenhum retry de camada (start/respawn de peer inclusive). A recepção de
 um frame fragmentado consome o mesmo deadline absoluto: fragmentos
 intermediários não renovam o prazo e uma confirmação só é consumida se o
-frame completar dentro dele. Trabalho que expira na fila termina sem
-linha, sequência ou intenção.
+frame completar dentro dele. O prazo também atravessa as transições
+duráveis: cada aquisição de escrita no ledger limita a espera ao saldo
+restante e é reconferida após adquirir o lock, antes de gravar — com o
+saldo esgotado, nenhuma escrita nova é solicitada (a marcação de
+incerteza de um resultado já decidido ainda pode ser registrada se o
+lock estiver livre). Trabalho que expira na fila termina sem linha,
+sequência ou intenção.
 
 | Estado | Regra |
 |---|---|
@@ -153,7 +158,11 @@ nos legados). Interrupção → rollback ao v0 íntegro. Repetir sobre v1 é
 idempotente; `serve` sobre v0 exige migrar antes. O banco do peer é separado (schema
 v2) e sua criação/migração v1→v2 decide a versão dentro da transação de
 escrita, com releitura após adquiri-la: aberturas concorrentes convergem
-e os dados legados se preservam.
+e os dados legados se preservam. A abertura v2 valida o layout persistido
+de fato usado pelas consultas (tabelas, colunas exatas, chaves primárias
+e unicidade de `effect_id`) dentro dessa transação, antes de sinalizar
+prontidão: schema incompatível recusa com diagnóstico e rc não-zero,
+sem reparar nem mutar os dados.
 
 ## Recibo
 

@@ -60,13 +60,12 @@ class PeerDb:
                 self._create_v2_tables()
                 self._record_meta(mode)
                 self.conn.execute(f"PRAGMA user_version={PEER_USER_VERSION}")
+                self._validate_v2_layout()
             elif version == 1:
                 self._migrate_v1_to_v2(mode)
+                self._validate_v2_layout()
             elif version == PEER_USER_VERSION:
-                tables = {r[0] for r in self.conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-                if not {"effects", "emissions", "meta"}.issubset(tables):
-                    raise RuntimeError("peer schema v2 tables missing")
+                self._validate_v2_layout()
             else:
                 raise RuntimeError(f"unsupported peer schema version: {version}")
             self._pause_before_commit()
@@ -95,6 +94,43 @@ class PeerDb:
         self.conn.execute(
             "CREATE TABLE IF NOT EXISTS meta ("
             " id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL)")
+
+    def _validate_v2_layout(self) -> None:
+        """Verify the persisted v2 layout the queries actually depend
+        on: tables, exact columns, primary keys and the persisted
+        uniqueness of effect_id. Anything else refuses startup
+        without repairing or mutating the stored data."""
+        expected = {
+            "effects": ["id", "key", "request_sha256", "amount", "effect_id"],
+            "emissions": ["id", "key", "request_sha256", "amount", "op",
+                          "result_status"],
+            "meta": ["id", "mode"],
+        }
+        tables = {r[0] for r in self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        for table, cols in expected.items():
+            if table not in tables:
+                raise RuntimeError(f"peer schema v2 table missing: {table}")
+            info = self.conn.execute(f"PRAGMA table_info({table})").fetchall()
+            actual = [r[1] for r in info]
+            if actual != cols:
+                raise RuntimeError(
+                    f"peer schema v2 layout incompatible: {table} columns"
+                    f" {actual} != {cols}")
+            pk = [r[1] for r in info if r[5]]
+            if pk != ["id"]:
+                raise RuntimeError(
+                    f"peer schema v2 layout incompatible: {table} primary key {pk}")
+        unique_ok = False
+        for idx in self.conn.execute("PRAGMA index_list(effects)").fetchall():
+            if idx[2]:
+                idx_cols = [r[2] for r in self.conn.execute(
+                    f"PRAGMA index_info({idx[1]})").fetchall()]
+                if idx_cols == ["effect_id"]:
+                    unique_ok = True
+        if not unique_ok:
+            raise RuntimeError(
+                "peer schema v2 layout incompatible: effect_id uniqueness missing")
 
     def _record_meta(self, mode: str) -> None:
         self.conn.execute(
@@ -275,7 +311,11 @@ def main(argv=None) -> int:
 
     resource.setrlimit(resource.RLIMIT_AS, (args.rlimit_as, args.rlimit_as))
     soft, hard = resource.getrlimit(resource.RLIMIT_AS)
-    db = PeerDb(args.db, args.mode)
+    try:
+        db = PeerDb(args.db, args.mode)
+    except RuntimeError as exc:
+        _log(f"schema refusal: {exc}")
+        return 2
     if args.ready_fd >= 0:
         os.write(args.ready_fd, b"R")
         os.close(args.ready_fd)

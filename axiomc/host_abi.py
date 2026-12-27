@@ -72,6 +72,11 @@ WIRE_CODES = {
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+class _DeadlineExceeded(Exception):
+    """The job's absolute monotonic deadline passed at a durable
+    transition boundary; no new write may be requested."""
+
+
 class HostError(Exception):
     def __init__(self, code: str, message: str, status: str = "ERROR"):
         super().__init__(message)
@@ -718,6 +723,32 @@ class Supervisor:
     def _remaining_ms(self, deadline_abs: float) -> int:
         return max(1, int((deadline_abs - self.monotonic()) * 1000))
 
+    def _begin_immediate(self, conn, deadline_abs: float, record_outcome: bool = False) -> None:
+        """BEGIN IMMEDIATE bounded by the job's absolute deadline.
+
+        The busy wait is re-bounded from the remaining budget before
+        every durable transition (connect-time arithmetic would let a
+        late confirmation wait a full fresh budget). Effect-committing
+        transitions additionally recheck the deadline after acquiring
+        the write lock, before writing. Outcome-recording transitions
+        (marking UNCERTAIN after a failed attempt) may still record
+        when the lock is immediately available; they never wait past
+        the remaining budget for it.
+        """
+        remaining_ms = int((deadline_abs - self.monotonic()) * 1000)
+        if remaining_ms <= 0 and not record_outcome:
+            raise _DeadlineExceeded("deadline exceeded before write transaction")
+        conn.execute(f"PRAGMA busy_timeout={max(1, remaining_ms)}")
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            if self.monotonic() > deadline_abs:
+                raise _DeadlineExceeded("deadline exceeded acquiring write lock") from exc
+            raise
+        if not record_outcome and self.monotonic() > deadline_abs:
+            conn.execute("ROLLBACK")
+            raise _DeadlineExceeded("deadline exceeded after acquiring write lock")
+
     # ---- checkpoints (harness only) ------------------------------------
     def _checkpoint(self, name: str, key: str) -> None:
         env_name = f"AXIOM_HOST_PAUSE_{name.upper()}"
@@ -825,7 +856,7 @@ class Supervisor:
     def _reserve(self, job, conn):
         """Returns 'new' | 'existing' | 'conflict' | 'budget'."""
         key, amount, fingerprint = job["key"], job["amount"], job["fingerprint"]
-        conn.execute("BEGIN IMMEDIATE")
+        self._begin_immediate(conn, job["deadline_abs"])
         try:
             row = conn.execute("SELECT * FROM requests WHERE key=?", (key,)).fetchone()
             if row is not None:
@@ -865,8 +896,8 @@ class Supervisor:
                 pass
             raise
 
-    def _transition_issued(self, conn, key) -> bool:
-        conn.execute("BEGIN IMMEDIATE")
+    def _transition_issued(self, conn, key, deadline_abs) -> bool:
+        self._begin_immediate(conn, deadline_abs)
         try:
             cur = conn.execute(
                 "UPDATE requests SET state='ISSUED', owner=? WHERE key=? AND state='PREPARED'",
@@ -880,8 +911,8 @@ class Supervisor:
                 pass
             raise
 
-    def _mark_uncertain(self, conn, key, cause: str) -> None:
-        conn.execute("BEGIN IMMEDIATE")
+    def _mark_uncertain(self, conn, key, cause: str, deadline_abs) -> None:
+        self._begin_immediate(conn, deadline_abs, record_outcome=True)
         try:
             conn.execute(
                 "UPDATE requests SET state='UNCERTAIN', cause=? WHERE key=?"
@@ -894,9 +925,10 @@ class Supervisor:
                 pass
             raise
 
-    def _persist_confirmation(self, conn, key, effect_id, peer_status, evidence) -> None:
+    def _persist_confirmation(self, conn, key, effect_id, peer_status, evidence,
+                              deadline_abs) -> None:
         evidence_sha = hashlib.sha256(canonical_bytes(evidence)).hexdigest()
-        conn.execute("BEGIN IMMEDIATE")
+        self._begin_immediate(conn, deadline_abs)
         try:
             conn.execute(
                 "INSERT INTO confirmations(key, effect_id, evidence_sha256, peer_status)"
@@ -910,14 +942,14 @@ class Supervisor:
                 pass
             raise
 
-    def _finalize(self, conn, key) -> None:
+    def _finalize(self, conn, key, deadline_abs) -> None:
         """Consume/release the reservation exactly once, conditionally
         on the persisted state inside the transaction. Terminal states
         (COMPLETED, FAILED_KNOWN) return the persisted projection
         without touching balance, intent, confirmation or sequence;
         a subtraction beyond the reservation refuses transactionally
         with the previous state preserved."""
-        conn.execute("BEGIN IMMEDIATE")
+        self._begin_immediate(conn, deadline_abs)
         try:
             row = conn.execute("SELECT * FROM requests WHERE key=?", (key,)).fetchone()
             conf = conn.execute("SELECT * FROM confirmations WHERE key=?", (key,)).fetchone()
@@ -1011,7 +1043,7 @@ class Supervisor:
             if row is not None and (row["state"] in ("COMPLETED", "FAILED_KNOWN")
                                     or (conf is not None and conf["peer_status"] != "REJECTED")):
                 if conf is not None and row["state"] not in ("COMPLETED", "FAILED_KNOWN"):
-                    self._finalize(conn, key)
+                    self._finalize(conn, key, job["deadline_abs"])
                 return self._state_reply(job, None, conn)
             if self.stop.is_set():
                 return self._state_reply(job, None, conn, code_override="CANCELLED")
@@ -1028,7 +1060,7 @@ class Supervisor:
             if row["state"] in ("COMPLETED", "FAILED_KNOWN"):
                 return self._state_reply(job, session, conn)
             if conf is not None:
-                self._finalize(conn, key)
+                self._finalize(conn, key, job["deadline_abs"])
                 return self._state_reply(job, session, conn)
             if self.stop.is_set():
                 return self._state_reply(job, session, conn, code_override="CANCELLED")
@@ -1041,7 +1073,7 @@ class Supervisor:
                                              code_override="DEADLINE_EXCEEDED")
                 if self.stop.is_set():
                     return self._state_reply(job, session, conn, code_override="CANCELLED")
-                if not self._transition_issued(conn, key):
+                if not self._transition_issued(conn, key, job["deadline_abs"]):
                     continue
                 self._checkpoint("after_issued_commit", key)
                 return self._emit(job, session, conn)
@@ -1051,7 +1083,7 @@ class Supervisor:
                 continue
             if self.host_policy["peer_mode"] == "opaque":
                 if row["state"] == "ISSUED":
-                    self._mark_uncertain(conn, key, "opaque_confirmation_unavailable")
+                    self._mark_uncertain(conn, key, "opaque_confirmation_unavailable", job["deadline_abs"])
                 return self._state_reply(job, session, conn)
             return self._lookup(job, session, conn)
 
@@ -1062,12 +1094,12 @@ class Supervisor:
     def _emit(self, job, session, conn) -> dict:
         key = job["key"]
         if self.stop.is_set():
-            self._mark_uncertain(conn, key, "CANCELLED")
+            self._mark_uncertain(conn, key, "CANCELLED", job["deadline_abs"])
             return self._state_reply(job, session, conn, code_override="CANCELLED")
         if self.monotonic() > job["deadline_abs"]:
             # ISSUED was committed but nothing may be written now:
             # conservative pending with zero emission in this window.
-            self._mark_uncertain(conn, key, "DEADLINE_EXCEEDED")
+            self._mark_uncertain(conn, key, "DEADLINE_EXCEEDED", job["deadline_abs"])
             return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
         try:
             self._ensure_session(session, job["deadline_abs"])
@@ -1080,7 +1112,7 @@ class Supervisor:
     def _lookup(self, job, session, conn) -> dict:
         key = job["key"]
         if self.monotonic() > job["deadline_abs"]:
-            self._mark_uncertain(conn, key, "DEADLINE_EXCEEDED")
+            self._mark_uncertain(conn, key, "DEADLINE_EXCEEDED", job["deadline_abs"])
             return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
         try:
             self._ensure_session(session, job["deadline_abs"])
@@ -1089,19 +1121,19 @@ class Supervisor:
         except PeerCallError as exc:
             return self._peer_failure(job, session, conn, exc)
         if reply["status"] == "NOT_FOUND":
-            self._mark_uncertain(conn, key, "lookup_not_found")
+            self._mark_uncertain(conn, key, "lookup_not_found", job["deadline_abs"])
             return self._state_reply(job, session, conn)
         if reply["status"] == "FOUND":
             return self._handle_peer_reply(job, session, conn, reply)
-        self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR")
+        self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR", job["deadline_abs"])
         return self._state_reply(job, session, conn, code_override="PEER_PROTOCOL_ERROR")
 
     def _peer_failure(self, job, session, conn, exc: PeerCallError) -> dict:
         if exc.kind == "cancelled":
-            self._mark_uncertain(conn, job["key"], "CANCELLED")
+            self._mark_uncertain(conn, job["key"], "CANCELLED", job["deadline_abs"])
             return self._state_reply(job, session, conn, code_override="CANCELLED")
         if exc.kind == "timeout":
-            self._mark_uncertain(conn, job["key"], "DEADLINE_EXCEEDED")
+            self._mark_uncertain(conn, job["key"], "DEADLINE_EXCEEDED", job["deadline_abs"])
             # A late reply may still arrive on this session; discard it
             # so it can never be mistaken for the next call's answer.
             if session.sock is not None:
@@ -1111,7 +1143,7 @@ class Supervisor:
                     pass
             session.dead = True
             return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
-        self._mark_uncertain(conn, job["key"], "PEER_PROTOCOL_ERROR")
+        self._mark_uncertain(conn, job["key"], "PEER_PROTOCOL_ERROR", job["deadline_abs"])
         # Session restart is lazy (next job, under its own deadline):
         # no start/respawn path runs on a clock of its own. Closing the
         # socket lets the peer observe EOF and exit; the process is
@@ -1131,26 +1163,27 @@ class Supervisor:
             try:
                 evidence = self._peer_evidence(key, job["fingerprint"], job["amount"], reply)
             except HostError:
-                self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR")
+                self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR", job["deadline_abs"])
                 return self._state_reply(job, session, conn, code_override="PEER_PROTOCOL_ERROR")
             if evidence["reconcile_delta"] != 0:
-                self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR")
+                self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR", job["deadline_abs"])
                 return self._state_reply(job, session, conn, code_override="PEER_PROTOCOL_ERROR")
-            self._persist_confirmation(conn, key, reply["effect_id"], status, evidence)
+            self._persist_confirmation(conn, key, reply["effect_id"], status, evidence,
+                                   job["deadline_abs"])
             self._checkpoint("after_confirm_persist", key)
-            self._finalize(conn, key)
+            self._finalize(conn, key, job["deadline_abs"])
             return self._state_reply(job, session, conn)
         if status == "REJECTED":
             evidence = {"key": key, "request_sha256": job["fingerprint"],
                         "amount": job["amount"], "effect_id": None,
                         "status": "REJECTED", "reconcile_delta": None}
-            self._persist_confirmation(conn, key, None, "REJECTED", evidence)
+            self._persist_confirmation(conn, key, None, "REJECTED", evidence, job["deadline_abs"])
             self._checkpoint("after_confirm_persist", key)
-            self._finalize(conn, key)
+            self._finalize(conn, key, job["deadline_abs"])
             return self._state_reply(job, session, conn)
         # UNSUPPORTED or anything else after emission is unconfirmed.
         self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR" if status != "UNSUPPORTED"
-                             else "opaque_confirmation_unavailable")
+                             else "opaque_confirmation_unavailable", job["deadline_abs"])
         code = None if status == "UNSUPPORTED" else "PEER_PROTOCOL_ERROR"
         return self._state_reply(job, session, conn, code_override=code)
 
@@ -1180,6 +1213,19 @@ class Supervisor:
             if outcome == "new":
                 self._checkpoint("after_prepared_commit", job["key"])
             return self._drive(job, session, conn)
+        except _DeadlineExceeded:
+            # No new write may be requested past the deadline. The
+            # persisted state (possibly still ISSUED with the lock
+            # denying the UNCERTAIN recording) stays recoverable.
+            try:
+                row = conn.execute("SELECT key FROM requests WHERE key=?",
+                                   (job["key"],)).fetchone()
+            except sqlite3.Error:
+                row = None
+            if row is None:
+                return self._reply(job, "PENDING", None, "DEADLINE_EXCEEDED",
+                                   "deadline exceeded before durable admission")
+            return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
         except HostError as exc:
             return self._reply(job, exc.status, None, exc.code, exc.message)
         except sqlite3.Error as exc:
