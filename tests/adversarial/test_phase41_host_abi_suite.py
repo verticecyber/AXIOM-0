@@ -1776,5 +1776,162 @@ class TestPhase41HostAbi(unittest.TestCase):
         self.assertEqual(peer4["close"](), 0)
 
 
+    # -- R4 regressions ------------------------------------------------------
+    def test_g41_recovery_late_ack_session_discarded(self):
+        hp = self.host_policy(workers=1)
+        sup = self.serve(hp, env_extra={
+            "AXIOM_HOST_PEER_BARRIER_DIR": str(self.barrier),
+            "AXIOM_HOST_PEER_BARRIER_KEYS": "k-7"})
+        ledger_path = Path(self.wsroot) / ".axiom" / "host" / "ledger.sqlite3"
+        sup.send(_req("d1", "submit", "k-7", 7))
+        _wait_until(lambda: (self.barrier / "peer-emit-k-7.arrived").exists(),
+                    20.0, "peer persisted effect and held ACK")
+
+        def issued_seen():
+            dump = _ledger_dump(self.wsroot)
+            return (bool(dump) and dump["requests"]
+                    and dump["requests"][0]["state"] == "ISSUED")
+        _wait_until(issued_seen, 20.0, "ISSUED durable before external lock")
+        ext = sqlite3.connect(str(ledger_path), isolation_level=None)
+        ext.execute("BEGIN IMMEDIATE")
+        try:
+            rep = sup.recv(timeout=25.0)
+        finally:
+            pass
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["error"]["code"], "DEADLINE_EXCEEDED")
+        self.assertEqual(rep["result"]["state"], "ISSUED")
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (0, 7))
+        first_pid = rep["receipt"]["ownership"]["peer_pid"]
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["confirmations"], [])
+        self.assertEqual((dump["balance"][0]["spent"],
+                          dump["balance"][0]["reserved"]), (0, 7))
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(len(peer["effects"]), 1)
+        self.assertEqual(_emission_counts(peer), (1, 0))
+        ext.execute("ROLLBACK")
+        ext.close()
+        (self.barrier / "peer-emit-k-7.release").write_text("go\n")
+        sup.send(_req("n1", "submit", "k-1", 1))
+        rep2 = sup.recv(timeout=25.0)
+        self.assert_proc_gone(first_pid, timeout=15.0)
+        self.assertEqual(rep2["status"], "OK", rep2)
+        self.assertEqual(rep2["result"]["state"], "COMPLETED")
+        self.assertNotEqual(rep2["receipt"]["ownership"]["peer_pid"], first_pid)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual((dump["balance"][0]["spent"],
+                          dump["balance"][0]["reserved"]), (1, 7))
+        peer = _peer_dump(self.wsroot)
+        emits_by_key = {}
+        for op, _st, key in peer["emissions"]:
+            if op == "EMIT":
+                emits_by_key[key] = emits_by_key.get(key, 0) + 1
+        self.assertEqual(emits_by_key, {"k-7": 1, "k-1": 1})
+        sup.send(_req("n2", "resume", "k-7"))
+        rep3 = sup.recv(timeout=25.0)
+        self.assertEqual(rep3["status"], "OK", rep3)
+        self.assertEqual((rep3["result"]["spent"], rep3["result"]["reserved"]), (8, 0))
+        self.assertEqual(sup.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(len(peer["effects"]), 2)
+        self.assertEqual(_emission_counts(peer), (2, 1))
+
+    def test_g41_peer_v2_partial_index_and_legacy_refusals(self):
+        # Partial unique index does not prove global uniqueness.
+        db1 = Path(self._tmp.name) / "peer-partial.sqlite3"
+        peer = self._spawn_direct_peer("reconcilable", db1)
+        rep = peer["call"]("EMIT", "e1", key="legacy-k", amount=7, sha="c" * 64)
+        self.assertEqual(peer["close"](), 0)
+        conn = sqlite3.connect(str(db1))
+        conn.execute("ALTER TABLE effects RENAME TO effects_old")
+        conn.execute(
+            "CREATE TABLE effects (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " key TEXT NOT NULL, request_sha256 TEXT NOT NULL,"
+            " amount INTEGER NOT NULL, effect_id TEXT NOT NULL)")
+        conn.execute(
+            "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+            " SELECT key, request_sha256, amount, effect_id FROM effects_old")
+        conn.execute("DROP TABLE effects_old")
+        conn.execute(
+            "CREATE UNIQUE INDEX only_negative ON effects(effect_id)"
+            " WHERE amount < 0")
+        conn.commit(); conn.close()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db1)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        self.assertNotIn("Traceback", stderr_text)
+        conn = sqlite3.connect(f"file:{db1}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                conn.execute("SELECT key, effect_id FROM effects").fetchall(),
+                [("legacy-k", rep["effect_id"])])
+        finally:
+            conn.close()
+        # Incompatible v0 (foreign effects table) refuses controlled.
+        db2 = Path(self._tmp.name) / "peer-v0bad.sqlite3"
+        conn = sqlite3.connect(str(db2))
+        conn.execute("CREATE TABLE effects (legacy_id INTEGER PRIMARY KEY,"
+                     " preserved TEXT NOT NULL)")
+        conn.execute("INSERT INTO effects VALUES(1, 'keep-me')")
+        conn.commit(); conn.close()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db2)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        self.assertNotIn("Traceback", stderr_text)
+        conn = sqlite3.connect(f"file:{db2}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 0)
+            self.assertEqual(
+                conn.execute("SELECT legacy_id, preserved FROM effects").fetchall(),
+                [(1, "keep-me")])
+        finally:
+            conn.close()
+        # Incompatible v1 layout refuses controlled, version preserved.
+        db3 = Path(self._tmp.name) / "peer-v1bad.sqlite3"
+        conn = sqlite3.connect(str(db3))
+        conn.execute("CREATE TABLE effects (key TEXT NOT NULL, amount INTEGER NOT NULL)")
+        conn.execute("INSERT INTO effects VALUES('legacy-k', 7)")
+        conn.execute("PRAGMA user_version=1")
+        conn.commit(); conn.close()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db3)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        self.assertNotIn("Traceback", stderr_text)
+        conn = sqlite3.connect(f"file:{db3}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(
+                conn.execute("SELECT key, amount FROM effects").fetchall(),
+                [("legacy-k", 7)])
+        finally:
+            conn.close()
+        # Canonical v2: reopening serves LOOKUP FOUND and SQLite itself
+        # refuses a repeated effect_id in a rolled-back control write.
+        db4 = Path(self._tmp.name) / "peer-canonical.sqlite3"
+        peer4 = self._spawn_direct_peer("reconcilable", db4)
+        rep4 = peer4["call"]("EMIT", "e1", key="legacy-k", amount=7, sha="c" * 64)
+        self.assertEqual(peer4["close"](), 0)
+        conn = sqlite3.connect(str(db4), isolation_level=None)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(sqlite3.IntegrityError):
+                conn.execute(
+                    "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+                    " VALUES('other-k', ?, 1, ?)", ("d" * 64, rep4["effect_id"]))
+            conn.execute("ROLLBACK")
+        finally:
+            conn.close()
+        peer5 = self._spawn_direct_peer("reconcilable", db4)
+        rep5 = peer5["call"]("LOOKUP", "e2", key="legacy-k", amount=7, sha="c" * 64)
+        self.assertEqual(rep5["status"], "FOUND")
+        self.assertEqual(rep5["effect_id"], rep4["effect_id"])
+        self.assertEqual(peer5["close"](), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

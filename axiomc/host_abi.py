@@ -1128,32 +1128,33 @@ class Supervisor:
         self._mark_uncertain(conn, key, "PEER_PROTOCOL_ERROR", job["deadline_abs"])
         return self._state_reply(job, session, conn, code_override="PEER_PROTOCOL_ERROR")
 
-    def _peer_failure(self, job, session, conn, exc: PeerCallError) -> dict:
-        if exc.kind == "cancelled":
-            self._mark_uncertain(conn, job["key"], "CANCELLED", job["deadline_abs"])
-            return self._state_reply(job, session, conn, code_override="CANCELLED")
-        if exc.kind == "timeout":
-            self._mark_uncertain(conn, job["key"], "DEADLINE_EXCEEDED", job["deadline_abs"])
-            # A late reply may still arrive on this session; discard it
-            # so it can never be mistaken for the next call's answer.
-            if session.sock is not None:
-                try:
-                    session.sock.shutdown(socket.SHUT_RDWR)
-                except OSError:
-                    pass
-            session.dead = True
-            return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
-        self._mark_uncertain(conn, job["key"], "PEER_PROTOCOL_ERROR", job["deadline_abs"])
-        # Session restart is lazy (next job, under its own deadline):
-        # no start/respawn path runs on a clock of its own. Closing the
-        # socket lets the peer observe EOF and exit; the process is
-        # reaped at the next start or at supervisor shutdown.
+    @staticmethod
+    def _discard_session(session) -> None:
+        """Invalidate the transport immediately: shutdown the socket
+        (the peer observes EOF and exits) and mark the session dead.
+        Restart is lazy, at the next job under its own deadline."""
         if session.sock is not None:
             try:
                 session.sock.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
         session.dead = True
+        if session.proc is not None:
+            session.proc.poll()  # reap immediately if already exited
+
+    def _peer_failure(self, job, session, conn, exc: PeerCallError) -> dict:
+        if exc.kind in ("timeout", "eof", "invalid"):
+            # Discard first, before any ledger write: a late frame must
+            # never be readable as the next call's reply, even when
+            # recording UNCERTAIN cannot acquire the ledger in time.
+            self._discard_session(session)
+        if exc.kind == "cancelled":
+            self._mark_uncertain(conn, job["key"], "CANCELLED", job["deadline_abs"])
+            return self._state_reply(job, session, conn, code_override="CANCELLED")
+        if exc.kind == "timeout":
+            self._mark_uncertain(conn, job["key"], "DEADLINE_EXCEEDED", job["deadline_abs"])
+            return self._state_reply(job, session, conn, code_override="DEADLINE_EXCEEDED")
+        self._mark_uncertain(conn, job["key"], "PEER_PROTOCOL_ERROR", job["deadline_abs"])
         return self._state_reply(job, session, conn, code_override="PEER_PROTOCOL_ERROR")
 
     def _handle_peer_reply(self, job, session, conn, reply) -> dict:
