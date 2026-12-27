@@ -5,13 +5,13 @@
   },
   "counts": {
     "archive": 202,
-    "documentacao": 259,
+    "documentacao": 261,
     "example": 38,
     "examples": 30,
-    "normative": 44,
+    "normative": 46,
     "reference": 18,
     "study": 13,
-    "total": 302
+    "total": 304
   },
   "documents": [
     {
@@ -131,6 +131,43 @@
       "surface": "documentacao",
       "tier": "normative",
       "title": "Local MCP Server, LSP & Capsule Query (`0.9.0-alpha`)"
+    },
+    {
+      "approx_tokens_md": 1184,
+      "bytes_md": 4829,
+      "headings": [
+        "# Release candidate F42 — distribuição e compatibilidade",
+        "## Artefatos",
+        "## Política de compatibilidade por fronteira"
+      ],
+      "html_path": "documentacao/agentes/release-candidate/index.html",
+      "id": "agentes-release-candidate-index",
+      "lang": "pt",
+      "md_path": "documentacao/agentes/release-candidate/index.md",
+      "sha256_md": "cffc94ebd24221eed92a4953564f77392749280e6ba17d16648329ec7e108be0",
+      "source_repo_path": "docs/release-candidate.md",
+      "surface": "documentacao",
+      "tier": "normative",
+      "title": "Release candidate F42 — distribuição e compatibilidade"
+    },
+    {
+      "approx_tokens_md": 1129,
+      "bytes_md": 4636,
+      "headings": [
+        "# Biblioteca mínima (F42) — manual",
+        "## Catálogo",
+        "## Exemplo consumidor",
+        "## Classes de evidência"
+      ],
+      "html_path": "documentacao/agentes/stdlib/index.html",
+      "id": "agentes-stdlib-index",
+      "lang": "pt",
+      "md_path": "documentacao/agentes/stdlib/index.md",
+      "sha256_md": "be9affdaf9b1ed9e613a53064b0e1630c0851034d8d67e2afe73611834927a17",
+      "source_repo_path": "docs/stdlib.md",
+      "surface": "documentacao",
+      "tier": "normative",
+      "title": "Biblioteca mínima (F42) — manual"
     },
     {
       "approx_tokens_md": 6283,
@@ -3556,8 +3593,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9470,
-      "bytes_md": 38742,
+      "approx_tokens_md": 9513,
+      "bytes_md": 38918,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3565,7 +3602,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "d76b6997ec52a8da621b769d6d99a898510d5166b9d9b49547e5dfdbac549cd4",
+      "sha256_md": "83cfa4fb8c7cd72a01d50843342f2fd6b24d251bf85809a18d2003e326167c10",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -3641,7 +3678,7 @@
       "id": "comece-quickstart-index",
       "lang": "pt",
       "md_path": "documentacao/comece/quickstart/index.md",
-      "sha256_md": "0603026df3ab474171e858e0d6503446725b92461980178d05a38b4ba61b308a",
+      "sha256_md": "46f261b5799e8a3f80bf1f282ec968b9aabc71e250e65b1ce2cf6752fa1434cc",
       "source_repo_path": "docs/quickstart.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3669,7 +3706,7 @@
       "id": "comece-readme-index",
       "lang": "pt",
       "md_path": "documentacao/comece/readme/index.md",
-      "sha256_md": "c6a5ac01e4b7affd60a702618dede88010b0a15654c25bc28717f3b33c2d89b4",
+      "sha256_md": "4444fdaae3cd81e8d0bea58e73f3709c48a965d3b6110b48a49601f266205b6f",
       "source_repo_path": "README.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -4229,7 +4266,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "b186cec043aa581707aed93353fb00f4681200bf4590697fe48389242d09b056",
+      "sha256_md": "141102c2ae432cb0a84da4f8d23abf4d791c61b47d8cad7b7ab1ad8c0cf44bfc",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6188,7 +6225,7 @@
       "id": "study-quickstart",
       "lang": "en",
       "md_path": "study/quickstart.md",
-      "sha256_md": "0e2f037d1859770c28cb010a74cc879a650ca0a479fff6524fd4547c998c9f96",
+      "sha256_md": "7d876dca44430e8b6a3d38682ec48aaf8ab43b745f9dfe95c41fe774fb557f59",
       "source_repo_path": "docs/study/quickstart.md",
       "surface": "study",
       "tier": "normative",
@@ -6205,7 +6242,7 @@
       "id": "study-status",
       "lang": "en",
       "md_path": "study/status.md",
-      "sha256_md": "0dab71ec877d3775c0c9849832a1e2a6c2d1db498e7b7691ca6ffb0962b510a6",
+      "sha256_md": "2475d1fc68fd154d08a2e9d25b631ef2a763d173f910fadb71948c6a8d879147",
       "source_repo_path": "docs/study/status.md",
       "surface": "study",
       "tier": "normative",
@@ -6431,9 +6468,9 @@
       ],
       "spec": "SPEC v0.9 (spec/SPEC_v0.9_Semantic_Draft.md)",
       "syntax": "!AXIOM v0.1",
-      "version": "0.9.0-alpha (0.9.0a0)"
+      "version": "0.9.0-alpha (0.9.0a1)"
     },
-    "counts_explained": "Two partitions of the same total (302): surfaces documentacao+study+examples=302; tiers normative+reference+archive+example=302. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (304): surfaces documentacao+study+examples=304; tiers normative+reference+archive+example=304. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {

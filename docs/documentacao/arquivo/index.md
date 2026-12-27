@@ -260,7 +260,9 @@ Status atual: Fases 17–41 CLOSED_VERIFIED · Fase 42 IN_PROGRESS (ledger compl
 | release.yml.txt | evidência | `docs/project/ci-workflows/release.yml.txt` |
 | 5-Minute Quickstart | normativo | `docs/quickstart.md` |
 | Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha) | normativo | `docs/registry-net-replay.md` |
+| Release candidate F42 — distribuição e compatibilidade | normativo | `docs/release-candidate.md` |
 | Security & Adversarial Remediation Status (0.9.0-alpha) | normativo | `docs/security.md` |
+| Biblioteca mínima (F42) — manual | normativo | `docs/stdlib.md` |
 | Multi-Model Zero-Trust Swarm & AXIOM Lens | normativo | `docs/swarm-and-lens.md` |
 | Binary L0 v2 (AX0\\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha) | normativo | `docs/v2-l0-native-evals.md` |
 | llms.txt | normativo | `llms.txt` |

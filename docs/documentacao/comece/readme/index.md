@@ -16,7 +16,7 @@ Intent as Contract. Proof as Compiler.
 
 - Specification: SPEC v0.9 (spec/SPEC_v0.9.md)
 
-- Package: 0.9.0-alpha (`0.9.0a0`)
+- Package: 0.9.0-alpha (`0.9.0a1`)
 
 - Write a capsule
 

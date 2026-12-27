@@ -393,7 +393,7 @@ AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no
 
 ```
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 -m axiomc.cli mcp
-{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}}}
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}}}
 ```
 
 ```
@@ -451,7 +451,7 @@ An earlier internal baseline carried a GA label it had not earned. An external r
 | 41 · AX-HOST-ABI | Host capabilities, structured execution and recoverable state | `20439b94` | 2026-12-27 | Closed (Verified) |
 | 42 · AX-STDLIB-RELEASE | Minimal standard library, installation and release candidate | — | — | In Progress |
 
-Canonical status at v0.9.0-alpha (0.9.0a0): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is IN_PROGRESS. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
+Canonical status at v0.9.0-alpha (0.9.0a1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is IN_PROGRESS. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 
 ## How to read a claim
 
@@ -783,6 +783,105 @@ html: documentacao/agentes/mcp-lsp-query/index.html
 - `axiom query`: Workspace capsule index emitting compact summary cards (~110–140 characters).
 
 
+=== DOC: agentes-release-candidate-index ===
+source: docs/release-candidate.md | html: documentacao/agentes/release-candidate/index.html
+
+---
+title: Release candidate F42 — distribuição e compatibilidade
+tier: normative
+lang: pt
+source: docs/release-candidate.md
+html: documentacao/agentes/release-candidate/index.html
+---
+
+# Release candidate F42 — distribuição e compatibilidade
+
+Candidata de trabalho `axiom0 0.9.0a1` (a partir de `0.9.0a0` da base promovida). Sem tag, publicação ou push nesta entrega: artefatos locais verificáveis em `scripts/check_phase42.sh` e no pacote de evidências da rodada. Plataforma: Linux x86_64; CPython 3.11 e 3.12; C11 no caminho de aplicação do host; Wasm somente no perfil puro já existente.
+
+## Artefatos
+
+| Artefato | Conteúdo | Reprodutibilidade |
+| --- | --- | --- |
+| Wheel `axiom0-0.9.0a1-py3-none-any.whl` | pacote `axiomc` instalável, cápsulas `data/stdlib_*.ax`, runtime e exemplo instaláveis | dois builds do mesmo commit em diretórios distintos com `SOURCE_DATE_EPOCH` do commit; SHA-256 idêntico |
+| OCI `linux/amd64` (layout OCI 1.0 com metadados Docker load) | base `python:3.12-slim-bookworm` por digest + wheelhouse offline + wheel candidata; sem checkout, docs ou toolchain de build no estágio final | manifesto/config/camadas normalizados (época fixa, ordenação fixa) idênticos entre builds; executado sem rede como usuário não-root |
+| Wheelhouse | rodas das dependências de runtime dos dois locks (`requirements-runtime-py311/312.lock`), por hash | obtido uma vez por download com `--require-hashes`; installs frios `--no-index` |
+| SBOM SPDX 2.3 JSON | pacotes do wheelhouse com checksums reais + candidata com árvore-fonte | gerado de disco; verificado contra o wheelhouse |
+| Manifesto de proveniência (`axiom.release.provenance.v1`) | commit/árvore, SHA do wheel, digest OCI (manifesto/config/camadas), dependências com hashes, plataforma e recibos | verificação recalcula todos os digests; divergência de wheel, dependência ou SBOM recusa |
+
+Escopo exato de reprodutibilidade da OCI: layout OCI 1.0 e a vista compatível com Docker load gerados pelo normalizador de `scripts/release42.py` sobre o rootfs exportado (uma camada, dono/mtime normalizados para `SOURCE_DATE_EPOCH`, config fixa). O builder clássico do Docker não expõe buildx neste ambiente; a normalização fixa timestamps e ordenação. A conferência lê diretamente os descritores e blobs do arquivo OCI e compara a proveniência ao commit e à árvore.
+
+## Política de compatibilidade por fronteira
+
+| Fronteira | Versão | Leitura da versão anterior | Recusa de incompatível | Evidência |
+| --- | --- | --- | --- | --- |
+| IR `!AXIOM v0.1` | `v0.1` | inalterada na F42 | parser/LL rejeita sintaxe fora da versão | suítes existentes |
+| ABI local do host (F41) | `axiom.host.request/reply/receipt.v1` | preservada; candidata abre estado da base anterior | schema desconhecido → `BAD_REQUEST`; identidade divergente → `WORKSPACE_MISMATCH` | fluxo de compat F41→F42 do gate |
+| Wire do peer (F41) | `axiom.host.peer.request/reply.v1` | preservada | vínculo de frame divergente → `PEER_PROTOCOL_ERROR`/`UNCERTAIN` | suíte F41 |
+| Contratos do workspace (F40) | lock/snapshot/current/history inalterados | mesma leitura F40 | `IDENTITY_MISMATCH` tipado | `check_phase40.sh` |
+| Schema do ledger do host | `user_version=1` | aberto sem migração pela candidata | v0 exige `migrate`; identidade divergente recusa sem mutar | migração F41 + compat |
+| Schema do banco do peer | v2 (migração v1→v2) | lido/migrado transacionalmente | layout incompatível recusa controlada rc 2 antes da prontidão | controles R5/R6 |
+| Distribuição (novo na F42) | wheel/OCI/SBOM/proveniência `0.9.0a1` | anterior empacotada localmente da base promovida para restore | hash divergente/ausente recusa antes de confiar no artefato | G42-REPRO/COMPAT |
+
+Elegibilidade de suporte por fronteira depende da execução da linha da matriz nos dois ambientes (3.11/3.12): instalação fria fora do checkout, CLI e exemplo instalados, prova local e recibos conferidos por origem de import e `pip check`. Restore: backup verificado por SHA-256 com os escritores encerrados; hash errado recusa antes de copiar qualquer arquivo, preservando o original. Sem efeito duplicado ao reabrir o estado restaurado (leituras de ledger/peer por conexões novas).
+
+O gate exige um HEAD commitado e limpo. As duas compilações do wheel leem arquivos distintos extraídos por git archive. F42_WHEELHOUSE reutiliza um espelho local com hashes dos locks verificados. Os dois builds de imagem usam contextos distintos, rede desligada e cache desativado. Os SBOMs SPDX são vinculados às rodas efetivamente selecionadas pelo pip em cada versão de Python. A instalação fria usa os fixtures distribuídos, faz publish/lock/build offline da biblioteca no workspace e compara os seis recibos de obrigações entre ambientes.
+
+
+=== DOC: agentes-stdlib-index ===
+source: docs/stdlib.md | html: documentacao/agentes/stdlib/index.html
+
+---
+title: Biblioteca mínima (F42) — manual
+tier: normative
+lang: pt
+source: docs/stdlib.md
+html: documentacao/agentes/stdlib/index.html
+---
+
+# Biblioteca mínima (F42) — manual
+
+Cinco componentes consumidos pelo exemplo de lote instalado, com um contrato público por operação. Cápsulas puras em `axiomc/data/stdlib_*.ax` (distribuídas no wheel) executam a aritmética provada; o estado mutável vive em `axiomc/stdlib_runtime.py` (adaptador local, testado na fronteira). Erros são categorias locais da biblioteca: `BOUNDS`, `STALE_SLICE`, `FULL`, `EMPTY`, `NOT_FOUND`, `INVALID_DECIMAL`, `OVERFLOW` — nenhuma recusa altera o estado observável nem consome posição na fila/mapa.
+
+Ordem de validação em toda operação: (1) tipo (`bool` não é inteiro); (2) domínio (`BOUNDS`/`INVALID_DECIMAL`); (3) estado (`STALE_SLICE`/`FULL`/`EMPTY`/`NOT_FOUND`); (4) cápsula pura quando existe; (5) faixa do resultado (`OVERFLOW` no decimal).
+
+## Catálogo
+
+Custo = orçamento `Steps` da cápsula executada; alvo `oracle` = prova F39 pela CLI do oráculo local, `C11`/`Wasm` = smoke de execução do mesmo perfil puro.
+
+| Função | PRE | POST / resultado | Erro | Custo | Alvo |
+| --- | --- | --- | --- | --- | --- |
+| `BytesOwner(data)` | `len(data) <= 32` | dono imutável criado | `BOUNDS` | cópia ≤32 | adaptador |
+| `owner.view(offset,length)` | vivo; `0<=offset<=32`, `0<=length<=32` | vista válida sse `offset+length<=len(dono)` | `STALE_SLICE`,`BOUNDS` | `slice_range` Steps≤32 | oracle |
+| `slice.read(i)` / `slice.bytes()` | dono vivo; `0<=i<length` | byte/bytes da vista (sem cópia até `bytes()`) | `STALE_SLICE`,`BOUNDS` | O(1)/O(length) | adaptador |
+| `owner.release()` | — | dono liberado; vistas viram `STALE_SLICE` | — | O(1) | adaptador |
+| `Buffer.append(data)` | `len(data)<=32` | `used+added<=32` acrescenta; senão recusa intacto | `FULL`,`BOUNDS` | `buffer_advance` Steps≤32 | oracle |
+| `Queue.push(key,cents)` | tipos inteiros, `cents` int64 | `count<8` enfileira na cauda circular | `FULL`,`BOUNDS`,`OVERFLOW` | `queue_push` Steps≤32 | oracle |
+| `Queue.pop()` | `count>0` | FIFO estrito com wrap (head+1 mod 8) | `EMPTY` | `queue_pop` Steps≤32 | oracle |
+| `FixedMap.get(key)` | `0<=key<=2147483647` | valor ou ausência tipada | `NOT_FOUND`,`BOUNDS` | busca ≤8 | adaptador |
+| `FixedMap.put(key,cents)` | idem; `cents` int64 | ocupa/atualiza; 9ª chave recusa sem expulsão | `FULL`,`BOUNDS`,`OVERFLOW` | ≤8 | adaptador |
+| `parse_cents(text)` | gramática `-?(0\|[1-9][0-9]*)\.[0-9]{2}` | centavos int64; `-0.00` recusado | `INVALID_DECIMAL` | O(len) | adaptador |
+| `format_cents(v)` | `v` int64 | texto canônico escala 2 | `INVALID_DECIMAL`,`OVERFLOW` | O(dígitos) | adaptador |
+| `dec_add(a,b)`/`dec_sub(a,b)` | operandos int64; formal: `|a|,|b|<=4·10¹⁸` | `a±b` se cabe em int64 | `OVERFLOW`,`INVALID_DECIMAL` | cápsula Steps≤32 no domínio formal | oracle |
+
+Faixa vazia no fim (`offset == len`, `length == 0`) é vista válida; índice fora dela é `BOUNDS`. Soma de índices nunca é calculada antes de provar que cabe: `slice_range`/`buffer_advance` rejeitam por subtração do restante (`capacity-offset`) antes de somar. Decimal: sem sinal `+`, whitespace, expoente, float ou arredondamento; overflow recusa sem alterar o acumulado do chamador.
+
+## Exemplo consumidor
+
+`python -m axiomc.stdlib_example <arquivo>` lê linhas ASCII `key,decimal\n` por chunks de 32 bytes no `Buffer`, lê vistas `SliceView` do dono de cada chunk, enfileira `(key, cents)` na `Queue` circular (drenando-a ao encher, em FIFO), consolida no `FixedMap` com `dec_add` e imprime chaves ordenadas e o total:
+
+```
+1 = 2.00
+2 = -0.20
+total = 1.80
+```
+
+Linha malformada ou decimal inválido aborta com o código em stderr (ex.: `error: INVALID_DECIMAL`), saída vazia em stdout e rc 2 — nenhum total parcial é apresentado como sucesso. Sem rede e sem armazenamento permanente; a resolução do pacote/lock segue o caminho F40 normal do consumidor.
+
+## Classes de evidência
+
+Formais (cápsulas provadas pelo verificador F39, recibos vinculados à consulta real): faixa numérica de slice, avanço de comprimento do buffer, transição de índices/contagem da fila e aritmética decimal no domínio formal. Testadas na fronteira: vida útil do dono/`STALE_SLICE`, conteúdo efetivamente acumulado, operações do mapa no adaptador, execução instalada/OCI e instalação. Pós-condição falsa é refutada com testemunha pelo oráculo; entrada fora da PRE é recusada pelo runtime antes da chamada à cápsula. `UNKNOWN` ou prova vacuosa não aprovam alegação formal obrigatória.
+
+
 === DOC: comece-codigo-de-conduta-index ===
 source: CODE_OF_CONDUCT.md | html: documentacao/comece/codigo-de-conduta/index.html
 
@@ -935,7 +1034,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | axi
 ```
 
 ```
-{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}}}
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}}}
 ```
 
 ## Exemplos práticos reais
@@ -1035,7 +1134,7 @@ Intent as Contract. Proof as Compiler.
 
 - Specification: SPEC v0.9 (spec/SPEC_v0.9.md)
 
-- Package: 0.9.0-alpha (`0.9.0a0`)
+- Package: 0.9.0-alpha (`0.9.0a1`)
 
 - Write a capsule
 
