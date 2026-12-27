@@ -80,7 +80,10 @@ class PeerDb:
             if isinstance(exc, sqlite3.Error) and any(
                     s in str(exc) for s in ("no such column", "already exists",
                                             "no such table", "duplicate column",
-                                            "has no column")):
+                                            "has no column",
+                                            "UNIQUE constraint failed",
+                                            "NOT NULL constraint failed",
+                                            "CHECK constraint failed")):
                 raise RuntimeError(f"peer schema incompatible: {exc}") from exc
             raise
         self.mode = mode
@@ -102,16 +105,36 @@ class PeerDb:
             "CREATE TABLE IF NOT EXISTS meta ("
             " id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL)")
 
+    def _has_global_unique(self, table: str, column: str) -> bool:
+        """True iff a persisted unique, non-partial index over exactly
+        [column] exists. Partial, composite or expression indexes do
+        not prove global uniqueness of the column."""
+        quoted_table = '"' + table.replace('"', '""') + '"'
+        for idx in self.conn.execute(
+                f"PRAGMA index_list({quoted_table})").fetchall():
+            if idx[2] and not idx[4]:
+                quoted = '"' + str(idx[1]).replace('"', '""') + '"'
+                idx_cols = [r[2] for r in self.conn.execute(
+                    f"PRAGMA index_info({quoted})").fetchall()]
+                if idx_cols == [column]:
+                    return True
+        return False
+
     def _validate_v2_layout(self) -> None:
         """Verify the persisted v2 layout the queries actually depend
-        on: tables, exact columns, primary keys and the persisted
-        uniqueness of effect_id. Anything else refuses startup
-        without repairing or mutating the stored data."""
+        on: tables, exact columns with their declared types and
+        NOT NULL constraints (amount must be INTEGER, or SQLite would
+        hand back text for a protocol integer), primary keys and the
+        persisted global uniqueness of effect_id. Anything else
+        refuses startup without repairing or mutating stored data."""
         expected = {
-            "effects": ["id", "key", "request_sha256", "amount", "effect_id"],
-            "emissions": ["id", "key", "request_sha256", "amount", "op",
-                          "result_status"],
-            "meta": ["id", "mode"],
+            "effects": [("id", "INTEGER", 0), ("key", "TEXT", 1),
+                        ("request_sha256", "TEXT", 1), ("amount", "INTEGER", 1),
+                        ("effect_id", "TEXT", 1)],
+            "emissions": [("id", "INTEGER", 0), ("key", "TEXT", 1),
+                          ("request_sha256", "TEXT", 1), ("amount", "INTEGER", 1),
+                          ("op", "TEXT", 1), ("result_status", "TEXT", 1)],
+            "meta": [("id", "INTEGER", 0), ("mode", "TEXT", 1)],
         }
         tables = {r[0] for r in self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
@@ -119,27 +142,14 @@ class PeerDb:
             if table not in tables:
                 raise RuntimeError(f"peer schema v2 table missing: {table}")
             info = self.conn.execute(f"PRAGMA table_info({table})").fetchall()
-            actual = [r[1] for r in info]
-            if actual != cols:
+            actual = [(r[1], (r[2] or "").upper(), r[3], r[5]) for r in info]
+            want = [(name, typ, notnull, 1 if name == "id" else 0)
+                    for name, typ, notnull in cols]
+            if actual != want:
                 raise RuntimeError(
                     f"peer schema v2 layout incompatible: {table} columns"
-                    f" {actual} != {cols}")
-            pk = [r[1] for r in info if r[5]]
-            if pk != ["id"]:
-                raise RuntimeError(
-                    f"peer schema v2 layout incompatible: {table} primary key {pk}")
-        # Global uniqueness proof: a unique, non-partial index over
-        # exactly [effect_id]. Partial, composite or expression indexes
-        # do not prove the required constraint.
-        unique_ok = False
-        for idx in self.conn.execute("PRAGMA index_list(effects)").fetchall():
-            if idx[2] and not idx[4]:
-                quoted = '"' + str(idx[1]).replace('"', '""') + '"'
-                idx_cols = [r[2] for r in self.conn.execute(
-                    f"PRAGMA index_info({quoted})").fetchall()]
-                if idx_cols == ["effect_id"]:
-                    unique_ok = True
-        if not unique_ok:
+                    f" {actual} != {want}")
+        if not self._has_global_unique("effects", "effect_id"):
             raise RuntimeError(
                 "peer schema v2 layout incompatible: effect_id uniqueness missing")
 
@@ -156,15 +166,30 @@ class PeerDb:
                 f"PRAGMA table_info({table})").fetchall()]
 
         if version == 0:
-            for table in ("effects", "emissions", "meta"):
-                if table in tables:
-                    raise RuntimeError(
-                        f"peer schema v0 incompatible: unexpected table {table}")
+            # v0 creation is atomic: initialize only over an empty user
+            # schema. Any pre-existing user object (even unrelated)
+            # refuses startup with data and version preserved.
+            objects = [r[0] for r in self.conn.execute(
+                "SELECT name FROM sqlite_master"
+                " WHERE type IN ('table', 'view', 'trigger')"
+                " AND substr(name, 1, 7) <> 'sqlite_'").fetchall()]
+            if objects:
+                raise RuntimeError(
+                    f"peer schema v0 incompatible: unexpected user objects"
+                    f" {sorted(objects)}")
         elif version == 1:
             if "effects" not in tables:
                 raise RuntimeError("peer schema v1 incompatible: effects missing")
             if _cols("effects") != ["key", "request_sha256", "amount", "effect_id"]:
                 raise RuntimeError("peer schema v1 incompatible: effects layout")
+            pk = [r[1] for r in self.conn.execute(
+                "PRAGMA table_info(effects)").fetchall() if r[5]]
+            if pk != ["key"]:
+                raise RuntimeError(
+                    "peer schema v1 incompatible: effects key primary key")
+            if not self._has_global_unique("effects", "effect_id"):
+                raise RuntimeError(
+                    "peer schema v1 incompatible: effect_id uniqueness missing")
             for table, want in (
                     ("emissions", ["id", "key", "request_sha256", "amount",
                                    "op", "result_status"]),

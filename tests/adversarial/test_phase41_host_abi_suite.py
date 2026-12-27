@@ -1933,5 +1933,89 @@ class TestPhase41HostAbi(unittest.TestCase):
         self.assertEqual(peer5["close"](), 0)
 
 
+    # -- R5 regression -------------------------------------------------------
+    def test_g41_peer_schema_admission_refusals(self):
+        # v0 with an unrelated user table: refuse before any DDL.
+        db0 = Path(self._tmp.name) / "peer-v0alien.sqlite3"
+        conn = sqlite3.connect(str(db0))
+        conn.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, content TEXT)")
+        conn.execute("INSERT INTO notes VALUES(1, 'keep-me')")
+        conn.commit(); conn.close()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db0)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        self.assertNotIn("Traceback", stderr_text)
+        conn = sqlite3.connect(f"file:{db0}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 0)
+            tables = {r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            self.assertEqual(tables, {"notes"})
+            self.assertEqual(
+                conn.execute("SELECT id, content FROM notes").fetchall(),
+                [(1, "keep-me")])
+        finally:
+            conn.close()
+        # v1 without effect_id uniqueness (duplicate ids present):
+        # controlled refusal before migration, both rows preserved.
+        db1 = Path(self._tmp.name) / "peer-v1nounique.sqlite3"
+        conn = sqlite3.connect(str(db1))
+        conn.execute(
+            "CREATE TABLE effects (key TEXT PRIMARY KEY,"
+            " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+            " effect_id TEXT NOT NULL)")
+        conn.execute("INSERT INTO effects VALUES('k-a', ?, 2, 'eff-dup')", ("a" * 64,))
+        conn.execute("INSERT INTO effects VALUES('k-b', ?, 3, 'eff-dup')", ("b" * 64,))
+        conn.execute("PRAGMA user_version=1")
+        conn.commit(); conn.close()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db1)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        self.assertNotIn("Traceback", stderr_text)
+        conn = sqlite3.connect(f"file:{db1}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(
+                conn.execute("SELECT key, amount, effect_id FROM effects"
+                             " ORDER BY key").fetchall(),
+                [("k-a", 2, "eff-dup"), ("k-b", 3, "eff-dup")])
+        finally:
+            conn.close()
+        # v2 with amount declared TEXT: refusal before readiness even
+        # though names/PKs/global uniqueness all match.
+        db2 = Path(self._tmp.name) / "peer-v2text.sqlite3"
+        peer = self._spawn_direct_peer("reconcilable", db2)
+        rep = peer["call"]("EMIT", "e1", key="legacy-k", amount=2, sha="c" * 64)
+        self.assertEqual(peer["close"](), 0)
+        conn = sqlite3.connect(str(db2))
+        conn.execute("ALTER TABLE effects RENAME TO effects_old")
+        conn.execute(
+            "CREATE TABLE effects (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " key TEXT NOT NULL, request_sha256 TEXT NOT NULL,"
+            " amount TEXT NOT NULL, effect_id TEXT NOT NULL UNIQUE)")
+        conn.execute(
+            "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+            " SELECT key, request_sha256, CAST(amount AS TEXT), effect_id"
+            " FROM effects_old")
+        conn.execute("DROP TABLE effects_old")
+        conn.commit(); conn.close()
+        got, rc, stderr_text = self._spawn_peer_expect_refusal("reconcilable", db2)
+        self.assertEqual(got, b"")
+        self.assertEqual(rc, 2)
+        self.assertIn("schema refusal", stderr_text)
+        self.assertNotIn("Traceback", stderr_text)
+        conn = sqlite3.connect(f"file:{db2}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                conn.execute("SELECT key, amount, typeof(amount), effect_id"
+                             " FROM effects").fetchall(),
+                [("legacy-k", "2", "text", rep["effect_id"])])
+        finally:
+            conn.close()
+
+
 if __name__ == "__main__":
     unittest.main()

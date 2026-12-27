@@ -161,15 +161,22 @@ nos legados). Interrupção → rollback ao v0 íntegro. Repetir sobre v1 é
 idempotente; `serve` sobre v0 exige migrar antes. O banco do peer é separado (schema
 v2) e sua criação/migração v1→v2 decide a versão dentro da transação de
 escrita, com releitura após adquiri-la: aberturas concorrentes convergem
-e os dados legados se preservam. A abertura v2 valida o layout persistido
-de fato usado pelas consultas (tabelas, colunas exatas, chaves primárias
-e unicidade de `effect_id`) dentro dessa transação, antes de sinalizar
-prontidão: schema incompatível recusa com diagnóstico e rc não-zero,
-sem reparar nem mutar os dados. A unicidade exigida é global:
-um índice único não-parcial sobre exatamente `effect_id` (parcial,
-composto ou por expressão não prova). Layouts legados incompatíveis
-(v0 com tabelas alheias, v1 fora do formato) também recusam de forma
-controlada (rc 2, sem traceback), preservando dados e `user_version`.
+e os dados legados se preservam. A inicialização v0 só acontece sobre
+schema de usuário vazio (qualquer tabela/view/trigger alheio recusa,
+preservando dados e `user_version`); a migração v1 valida antes de
+qualquer DDL as restrições de que depende (chave primária `key` e
+unicidade global de `effect_id`). A abertura v2 valida o layout
+persistido de fato usado pelas consultas (tabelas, colunas exatas com
+tipos declarados e NOT NULL — `amount` inteiro, ou SQLite devolveria
+texto para um inteiro do protocolo — chaves primárias e unicidade de
+`effect_id`) dentro dessa transação, antes de sinalizar prontidão:
+schema incompatível recusa com diagnóstico e rc não-zero, sem reparar
+nem mutar os dados. A unicidade exigida é global: um índice único
+não-parcial sobre exatamente `effect_id` (parcial, composto ou por
+expressão não prova). Layouts legados incompatíveis também recusam de
+forma controlada (rc 2, sem traceback), preservando dados e
+`user_version`; erros de I/O e contenção não são reclassificados como
+incompatibilidade de schema.
 
 ## Recibo
 
