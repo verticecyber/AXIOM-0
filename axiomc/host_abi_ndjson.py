@@ -69,6 +69,14 @@ def is_int(value) -> bool:
     return type(value) is int  # bool is not an integer in this ABI
 
 
+class FrameDeadlineExceeded(TimeoutError):
+    """The absolute frame deadline passed while receiving."""
+
+
+class FrameCancelled(Exception):
+    """Cancellation was signalled while receiving a frame."""
+
+
 class FrameReader:
     """Buffered LF frame reader with a hard size cap.
 
@@ -111,11 +119,27 @@ class FrameReader:
         except BlockingIOError:
             return ("need_more", None)
 
-    def next_frame(self):
-        return self._next_frame_inner(nonblocking=False)
+    def next_frame(self, deadline_abs: float = None, clock=None, cancelled=None):
+        """Blocking read of one frame under an absolute deadline.
 
-    def _next_frame_inner(self, nonblocking: bool):
+        ``clock`` (monotonic, seconds) and ``cancelled`` (predicate)
+        are consulted before every fill and again before a completed
+        frame is consumed: intermediate fragments never renew the
+        budget. Raises FrameDeadlineExceeded / FrameCancelled.
+        """
+        return self._next_frame_inner(nonblocking=False, deadline_abs=deadline_abs,
+                                      clock=clock, cancelled=cancelled)
+
+    def _check_limits(self, deadline_abs, clock, cancelled):
+        if cancelled is not None and cancelled():
+            raise FrameCancelled("frame reception cancelled")
+        if deadline_abs is not None and clock is not None and clock() > deadline_abs:
+            raise FrameDeadlineExceeded("frame deadline exceeded")
+
+    def _next_frame_inner(self, nonblocking: bool, deadline_abs=None, clock=None,
+                          cancelled=None):
         while True:
+            self._check_limits(deadline_abs, clock, cancelled)
             nl = self._buf.find(b"\n")
             if nl >= 0:
                 total = nl + 1

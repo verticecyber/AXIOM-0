@@ -85,8 +85,10 @@ NDJSON. Pedido `{schema,id,op,key,amount,request_sha256}`
 `REJECTED`,`UNSUPPORTED`, sempre vinculada (id/chave/amount/fingerprint
 conferidos; divergência = confirmação inválida). O peer persiste o efeito
 em SQLite próprio (WAL/FULL) **antes** de confirmar e registra
-emissões/consultas. `reconcilable` deduplica `EMIT` por chave e responde
-`LOOKUP` por identidade; `opaque` não oferece consulta nem idempotência:
+emissões/consultas. `reconcilable` deduplica `EMIT` por chave dentro da
+mesma transação de escrita que grava o efeito (dois peers concorrentes
+convergem para um único efeito e ID) e responde `LOOKUP` por identidade;
+`opaque` não oferece consulta nem idempotência:
 cada `EMIT` deliberado grava um efeito material independente com
 identidade própria, `LOOKUP` responde `UNSUPPORTED` e `resume` nunca
 consulta nem reemite incerto nesse modo. `RLIMIT_AS` soft+hard = 268.435.456 bytes no
@@ -105,8 +107,11 @@ SHA-256 do JSON canônico `{"amount":…,"key":…}`+LF (`id` fora). Mesma
 chave/payload diferente → `KEY_CONFLICT` antes de efeito ou saldo. I/O do
 peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms, que
 é conferido de novo imediatamente antes de cada escrita e recomeça em
-nenhum retry de camada (start/respawn de peer inclusive). Trabalho que
-expira na fila termina sem linha, sequência ou intenção.
+nenhum retry de camada (start/respawn de peer inclusive). A recepção de
+um frame fragmentado consome o mesmo deadline absoluto: fragmentos
+intermediários não renovam o prazo e uma confirmação só é consumida se o
+frame completar dentro dele. Trabalho que expira na fila termina sem
+linha, sequência ou intenção.
 
 | Estado | Regra |
 |---|---|
@@ -145,7 +150,10 @@ e só libera recusa conhecida; o resto fica pendente com reserva retida.
 válidos, totais reconstruídos das linhas) e grava a v1 com os vínculos
 correntes numa transação, sem confirmação retroativa (`effect_id: null`
 nos legados). Interrupção → rollback ao v0 íntegro. Repetir sobre v1 é
-idempotente; `serve` sobre v0 exige migrar antes.
+idempotente; `serve` sobre v0 exige migrar antes. O banco do peer é separado (schema
+v2) e sua criação/migração v1→v2 decide a versão dentro da transação de
+escrita, com releitura após adquiri-la: aberturas concorrentes convergem
+e os dados legados se preservam.
 
 ## Recibo
 

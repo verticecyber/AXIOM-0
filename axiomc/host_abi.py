@@ -34,7 +34,8 @@ import uuid
 from pathlib import Path
 
 from . import workspace as _ws
-from .host_abi_ndjson import (FRAME_LIMIT_BYTES, FrameReader, NdjsonError,
+from .host_abi_ndjson import (FRAME_LIMIT_BYTES, FrameCancelled,
+                              FrameDeadlineExceeded, FrameReader, NdjsonError,
                               canonical_bytes, is_int, strict_parse,
                               valid_id_or_key, write_frame)
 from .lexer_parser import parse_l1
@@ -460,8 +461,12 @@ class PeerSession:
                 raise PeerCallError("timeout", "peer reply deadline exceeded")
             self.sock.settimeout(min(0.2, remaining))
             try:
-                kind, payload = self.reader.next_frame()
-            except (socket.timeout, TimeoutError, BlockingIOError):
+                kind, payload = self.reader.next_frame(
+                    deadline_abs=deadline_abs, clock=self.supervisor.monotonic,
+                    cancelled=lambda: self.supervisor.stop.is_set())
+            except FrameCancelled:
+                raise PeerCallError("cancelled", "supervisor cancelled during peer read")
+            except (FrameDeadlineExceeded, socket.timeout, TimeoutError, BlockingIOError):
                 continue
             except OSError as exc:
                 raise PeerCallError("eof", f"peer read failed: {exc}")

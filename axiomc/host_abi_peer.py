@@ -48,71 +48,88 @@ class PeerDb:
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=FULL")
-        version = self.conn.execute("PRAGMA user_version").fetchone()[0]
-        if version == 1:
-            # v1 -> v2: effects gain a surrogate id so the opaque profile
-            # can record an independent material effect per emission
-            # (no key deduplication); reconcilable keeps dedupe by key.
-            self.conn.execute("BEGIN IMMEDIATE")
-            try:
-                self.conn.execute("ALTER TABLE effects RENAME TO effects_v1")
-                self.conn.execute(
-                    "CREATE TABLE effects ("
-                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
-                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
-                    " effect_id TEXT NOT NULL UNIQUE)")
-                self.conn.execute(
-                    "CREATE INDEX effects_by_key ON effects(key)")
-                self.conn.execute(
-                    "INSERT INTO effects(key, request_sha256, amount, effect_id)"
-                    " SELECT key, request_sha256, amount, effect_id FROM effects_v1")
-                self.conn.execute("DROP TABLE effects_v1")
-                self.conn.execute(
-                    "CREATE TABLE IF NOT EXISTS emissions ("
-                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
-                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
-                    " op TEXT NOT NULL, result_status TEXT NOT NULL)")
-                self.conn.execute(
-                    "CREATE TABLE IF NOT EXISTS meta ("
-                    " id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL)")
-                self.conn.execute(
-                    "INSERT INTO meta(id, mode) VALUES(1, ?) "
-                    "ON CONFLICT(id) DO UPDATE SET mode=excluded.mode", (mode,))
+        # The schema decision is taken inside the write transaction:
+        # BEGIN IMMEDIATE serializes concurrent openers, and the
+        # version is re-read after acquiring the write lock, so a peer
+        # that waited behind a concurrent migration observes the
+        # promoted schema instead of re-running its steps.
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            version = self.conn.execute("PRAGMA user_version").fetchone()[0]
+            if version == 0:
+                self._create_v2_tables()
+                self._record_meta(mode)
                 self.conn.execute(f"PRAGMA user_version={PEER_USER_VERSION}")
-                self.conn.execute("COMMIT")
-            except BaseException:
-                self.conn.execute("ROLLBACK")
-                raise
-            version = PEER_USER_VERSION
-        if version == 0:
-            self.conn.execute("BEGIN IMMEDIATE")
+            elif version == 1:
+                self._migrate_v1_to_v2(mode)
+            elif version == PEER_USER_VERSION:
+                tables = {r[0] for r in self.conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+                if not {"effects", "emissions", "meta"}.issubset(tables):
+                    raise RuntimeError("peer schema v2 tables missing")
+            else:
+                raise RuntimeError(f"unsupported peer schema version: {version}")
+            self._pause_before_commit()
+            self.conn.execute("COMMIT")
+        except BaseException:
             try:
-                self.conn.execute(
-                    "CREATE TABLE IF NOT EXISTS effects ("
-                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
-                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
-                    " effect_id TEXT NOT NULL UNIQUE)")
-                self.conn.execute(
-                    "CREATE INDEX IF NOT EXISTS effects_by_key ON effects(key)")
-                self.conn.execute(
-                    "CREATE TABLE IF NOT EXISTS emissions ("
-                    " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
-                    " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
-                    " op TEXT NOT NULL, result_status TEXT NOT NULL)")
-                self.conn.execute(
-                    "CREATE TABLE IF NOT EXISTS meta ("
-                    " id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL)")
-                self.conn.execute(
-                    "INSERT INTO meta(id, mode) VALUES(1, ?) "
-                    "ON CONFLICT(id) DO UPDATE SET mode=excluded.mode", (mode,))
-                self.conn.execute(f"PRAGMA user_version={PEER_USER_VERSION}")
-                self.conn.execute("COMMIT")
-            except BaseException:
                 self.conn.execute("ROLLBACK")
-                raise
-        elif version != PEER_USER_VERSION:
-            raise RuntimeError(f"unsupported peer schema version: {version}")
+            except sqlite3.Error:
+                pass
+            raise
         self.mode = mode
+
+    def _create_v2_tables(self) -> None:
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS effects ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
+            " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+            " effect_id TEXT NOT NULL UNIQUE)")
+        self.conn.execute(
+            "CREATE INDEX IF NOT EXISTS effects_by_key ON effects(key)")
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS emissions ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL,"
+            " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+            " op TEXT NOT NULL, result_status TEXT NOT NULL)")
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS meta ("
+            " id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL)")
+
+    def _record_meta(self, mode: str) -> None:
+        self.conn.execute(
+            "INSERT INTO meta(id, mode) VALUES(1, ?) "
+            "ON CONFLICT(id) DO UPDATE SET mode=excluded.mode", (mode,))
+
+    def _migrate_v1_to_v2(self, mode: str) -> None:
+        # v1 -> v2: effects gain a surrogate id so the opaque profile
+        # can record an independent material effect per emission
+        # (no key deduplication); reconcilable keeps dedupe by key.
+        self.conn.execute("ALTER TABLE effects RENAME TO effects_v1")
+        self._create_v2_tables()
+        self.conn.execute(
+            "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+            " SELECT key, request_sha256, amount, effect_id FROM effects_v1")
+        self.conn.execute("DROP TABLE effects_v1")
+        self._record_meta(mode)
+        self.conn.execute(f"PRAGMA user_version={PEER_USER_VERSION}")
+
+    def _pause_before_commit(self) -> None:
+        barrier_dir = os.environ.get("AXIOM_HOST_BARRIER_DIR")
+        if not barrier_dir or not os.environ.get("AXIOM_HOST_PEER_PAUSE_MIGRATION"):
+            return
+        ready = os.path.join(barrier_dir, "peer-migration.ready")
+        release = os.path.join(barrier_dir, "peer-migration.release")
+        try:
+            with open(ready, "w", encoding="utf-8") as fh:
+                fh.write("ready\n")
+        except OSError:
+            pass
+        deadline = time.monotonic() + 120.0
+        while time.monotonic() < deadline:
+            if os.path.exists(release):
+                return
+            time.sleep(0.005)
 
     def log_emission(self, op, key, request_sha256, amount, result_status):
         self.conn.execute(
@@ -128,20 +145,31 @@ class PeerDb:
     def emit(self, key, request_sha256, amount):
         """Persist a material effect before any reply.
 
-        Reconcilable deduplicates by key (same content returns the
-        original effect). Opaque has no lookup/idempotency offering:
+        The dedupe decision and the write share one BEGIN IMMEDIATE
+        transaction: after acquiring the write lock the persisted key
+        is examined, so concurrent reconcilable EMITs converge on a
+        single effect. Opaque has no lookup/idempotency offering:
         every deliberate EMIT records an independent material effect
-        with its own identity. Returns (status, effect_id_or_None)."""
-        if self.mode == "reconcilable":
-            row = self._latest_effect(key)
-            if row is not None:
-                if row["request_sha256"] == request_sha256 and row["amount"] == amount:
-                    self.log_emission("EMIT", key, request_sha256, amount, "APPLIED")
-                    return "APPLIED", row["effect_id"]
-                self.log_emission("EMIT", key, request_sha256, amount, "REJECTED")
-                return "REJECTED", None
+        with its own identity. Each received attempt is logged with
+        its outcome. Returns (status, effect_id_or_None)."""
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            if self.mode == "reconcilable":
+                row = self._latest_effect(key)
+                if row is not None:
+                    if row["request_sha256"] == request_sha256 and row["amount"] == amount:
+                        self.conn.execute(
+                            "INSERT INTO emissions(key, request_sha256, amount, op,"
+                            " result_status) VALUES(?, ?, ?, 'EMIT', 'APPLIED')",
+                            (key, request_sha256, amount))
+                        self.conn.execute("COMMIT")
+                        return "APPLIED", row["effect_id"]
+                    self.conn.execute(
+                        "INSERT INTO emissions(key, request_sha256, amount, op,"
+                        " result_status) VALUES(?, ?, ?, 'EMIT', 'REJECTED')",
+                        (key, request_sha256, amount))
+                    self.conn.execute("COMMIT")
+                    return "REJECTED", None
             cur = self.conn.execute(
                 "INSERT INTO emissions(key, request_sha256, amount, op, result_status)"
                 " VALUES(?, ?, ?, 'EMIT', 'APPLIED')",
@@ -155,7 +183,10 @@ class PeerDb:
                 " VALUES(?, ?, ?, ?)", (key, request_sha256, amount, effect_id))
             self.conn.execute("COMMIT")
         except BaseException:
-            self.conn.execute("ROLLBACK")
+            try:
+                self.conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
             raise
         return "APPLIED", effect_id
 
@@ -213,6 +244,20 @@ def _validate_request(obj):
     return obj
 
 
+def _send_reply(fd, reply, fragment_ms: int) -> None:
+    """Write one reply frame, optionally fragmented in 5-byte pieces
+    with per-piece delays (harness knob AXIOM_HOST_PEER_FRAGMENT_MS;
+    the supervisor-side absolute deadline must still govern)."""
+    if not fragment_ms:
+        write_frame(fd, reply)
+        return
+    data = canonical_bytes(reply)
+    for i in range(0, len(data), 5):
+        os.write(fd, data[i:i + 5])
+        if i + 5 < len(data):
+            time.sleep(fragment_ms / 1000.0)
+
+
 def _reply(req, status, effect_id):
     return {"schema": PEER_REPLY_SCHEMA, "id": req["id"], "status": status,
             "key": req["key"], "amount": req["amount"],
@@ -241,6 +286,7 @@ def main(argv=None) -> int:
     corrupt_bool = bool(os.environ.get("AXIOM_HOST_PEER_CORRUPT_ACK_BOOL"))
     corrupt_float = bool(os.environ.get("AXIOM_HOST_PEER_CORRUPT_ACK_FLOAT"))
     drop = bool(os.environ.get("AXIOM_HOST_PEER_DROP"))
+    fragment_ms = int(os.environ.get("AXIOM_HOST_PEER_FRAGMENT_MS", "0") or "0")
     sleep_ms = int(os.environ.get("AXIOM_HOST_PEER_SLEEP_MS", "0") or "0")
     alloc_mib = int(os.environ.get("AXIOM_HOST_PEER_ALLOC_MIB", "0") or "0")
     while True:
@@ -264,7 +310,7 @@ def main(argv=None) -> int:
                     except MemoryError:
                         db.log_emission("EMIT", req["key"], req["request_sha256"],
                                         req["amount"], "REJECTED")
-                        write_frame(args.fd, _reply(req, "REJECTED", None))
+                        _send_reply(args.fd, _reply(req, "REJECTED", None), fragment_ms)
                         continue
                 if sleep_ms:
                     time.sleep(sleep_ms / 1000.0)
@@ -275,7 +321,7 @@ def main(argv=None) -> int:
                 if reject_all:
                     db.log_emission("EMIT", req["key"], req["request_sha256"],
                                     req["amount"], "REJECTED")
-                    write_frame(args.fd, _reply(req, "REJECTED", None))
+                    _send_reply(args.fd, _reply(req, "REJECTED", None), fragment_ms)
                     continue
                 status, effect_id = db.emit(req["key"], req["request_sha256"], req["amount"])
                 _barrier_hold(req["key"])
@@ -286,7 +332,7 @@ def main(argv=None) -> int:
                     reply["amount"] = True
                 if corrupt_float and status == "APPLIED":
                     reply["amount"] = float(req["amount"])
-                write_frame(args.fd, reply)
+                _send_reply(args.fd, reply, fragment_ms)
             else:  # LOOKUP
                 status, effect_id = db.lookup(req["key"], req["request_sha256"], req["amount"])
                 reply = _reply(req, status, effect_id)

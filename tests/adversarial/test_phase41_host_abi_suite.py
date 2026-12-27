@@ -1350,5 +1350,243 @@ class TestPhase41HostAbi(unittest.TestCase):
                                  (expected_effects, expected_effects))
 
 
+    # -- R2 regressions ------------------------------------------------------
+    def _spawn_direct_peer(self, mode, db_path, env_extra=None, wait_ready=True):
+        from axiomc.host_abi_ndjson import FrameReader
+        err = open(Path(self._tmp.name) / f"direct-{mode}-{len(self._procs)}.stderr", "wb")
+        parent, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+        ready_r, ready_w = os.pipe()
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT)
+        if env_extra:
+            env.update(env_extra)
+        proc = subprocess.Popen(
+            [sys.executable, "-B", "-m", "axiomc.host_abi_peer",
+             "--db", str(db_path), "--mode", mode,
+             "--fd", str(child.fileno()), "--ready-fd", str(ready_w),
+             "--rlimit-as", "268435456"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=err, pass_fds=(child.fileno(), ready_w),
+            cwd=str(ROOT), env=env, start_new_session=True, bufsize=0)
+        self._procs.append(proc)
+        child.close()
+        os.close(ready_w)
+        if wait_ready:
+            ready = select.select([ready_r], [], [], 15.0)
+            self.assertTrue(ready, "peer did not signal readiness")
+            self.assertEqual(os.read(ready_r, 1), b"R")
+            os.close(ready_r)
+            ready_r = None
+        parent.settimeout(20.0)
+        reader = FrameReader.from_socket(parent)
+
+        def call(op, rid, key="direct-k", amount=7, sha="a" * 64):
+            req = {"schema": "axiom.host.peer.request.v1", "id": rid,
+                   "op": op, "key": key, "amount": amount, "request_sha256": sha}
+            parent.sendall((json.dumps(req) + "\n").encode())
+            kind, payload = reader.next_frame()
+            self.assertEqual(kind, "frame")
+            return json.loads(payload)
+
+        def close():
+            try:
+                parent.close()
+            except OSError:
+                pass
+            rc = proc.wait(timeout=15)
+            err.close()
+            return rc
+
+        return {"proc": proc, "call": call, "close": close, "parent": parent,
+                "ready_r": ready_r}
+
+    def test_g41_bounds_fragmented_ack_deadline(self):
+        hp = self.host_policy(workers=1)
+        sup = self.serve(hp, env_extra={"AXIOM_HOST_PEER_FRAGMENT_MS": "160"})
+        sup.send(_req("f1", "submit", "frag-k", 1))
+        rep = sup.recv(timeout=25.0)
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["error"]["code"], "DEADLINE_EXCEEDED")
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (0, 1))
+        self.assertEqual(sup.close(), 0)
+        dump = _ledger_dump(self.wsroot)
+        self.assertEqual(dump["confirmations"], [])
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(len(peer["effects"]), 1)
+        self.assertEqual(_emission_counts(peer), (1, 0))
+        # Resume in a new session reconciles by LOOKUP, without a new EMIT.
+        sup2 = self.serve(hp)
+        sup2.send(_req("f2", "resume", "frag-k"))
+        rep = sup2.recv()
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual((rep["result"]["spent"], rep["result"]["reserved"]), (1, 0))
+        self.assertEqual(sup2.close(), 0)
+        self.assertEqual(_emission_counts(_peer_dump(self.wsroot)), (1, 1))
+        # Fragmented ACK completing inside the deadline still completes.
+        self._reset_case()
+        hp2 = self.host_policy(workers=1)
+        sup3 = self.serve(hp2, env_extra={"AXIOM_HOST_PEER_FRAGMENT_MS": "15"})
+        sup3.send(_req("f3", "submit", "frag-ok", 1))
+        rep = sup3.recv(timeout=25.0)
+        self.assertEqual(rep["status"], "OK", rep)
+        self.assertEqual(rep["result"]["state"], "COMPLETED")
+        self.assertEqual(sup3.close(), 0)
+
+    def test_g41_peer_reconcilable_concurrent_dedupe(self):
+        import threading as _threading
+        for label, sha_b, expected in (
+                ("same", "a" * 64, ("APPLIED", "APPLIED")),
+                ("divergent", "b" * 64, None)):
+            with self.subTest(case=label):
+                db_path = Path(self._tmp.name) / f"dedupe-{label}.sqlite3"
+                p1 = self._spawn_direct_peer("reconcilable", db_path)
+                p2 = self._spawn_direct_peer("reconcilable", db_path)
+
+                def _call(peer, rid, sha, out, idx):
+                    start_barrier.wait()
+                    out[idx] = peer["call"]("EMIT", rid, sha=sha)
+
+                start_barrier = _threading.Barrier(2)
+                out = [None, None]
+                threads = [
+                    _threading.Thread(target=_call, args=(p1, "e1", "a" * 64, out, 0)),
+                    _threading.Thread(target=_call, args=(p2, "e2", sha_b, out, 1)),
+                ]
+                for t in threads:
+                    t.start()
+                for t in threads:
+                    t.join(timeout=30)
+                self.assertFalse(any(t.is_alive() for t in threads))
+                self.assertEqual(p1["close"](), 0)
+                self.assertEqual(p2["close"](), 0)
+                conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+                try:
+                    effects = conn.execute(
+                        "SELECT key, amount, effect_id FROM effects").fetchall()
+                    emissions = conn.execute(
+                        "SELECT result_status FROM emissions WHERE op='EMIT'"
+                        " ORDER BY id").fetchall()
+                finally:
+                    conn.close()
+                if expected is not None:
+                    self.assertEqual(sorted(o["status"] for o in out),
+                                     ["APPLIED", "APPLIED"])
+                    self.assertEqual(out[0]["effect_id"], out[1]["effect_id"])
+                    self.assertIsNotNone(out[0]["effect_id"])
+                else:
+                    self.assertEqual(sorted(o["status"] for o in out),
+                                     ["APPLIED", "REJECTED"])
+                self.assertEqual(len(effects), 1, effects)
+                self.assertEqual(len(emissions), 2, emissions)
+
+    def _write_peer_v1(self, db_path):
+        conn = sqlite3.connect(str(db_path))
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute(
+                "CREATE TABLE effects (key TEXT PRIMARY KEY,"
+                " request_sha256 TEXT NOT NULL, amount INTEGER NOT NULL,"
+                " effect_id TEXT NOT NULL UNIQUE)")
+            conn.execute(
+                "CREATE TABLE emissions (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                " key TEXT NOT NULL, request_sha256 TEXT NOT NULL,"
+                " amount INTEGER NOT NULL, op TEXT NOT NULL,"
+                " result_status TEXT NOT NULL)")
+            conn.execute(
+                "CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK(id=1),"
+                " mode TEXT NOT NULL)")
+            conn.execute("INSERT INTO meta VALUES(1, 'reconcilable')")
+            conn.execute("INSERT INTO effects VALUES('legacy-k', ?, 7, 'eff-legacy123')",
+                         ("c" * 64,))
+            conn.execute(
+                "INSERT INTO emissions(key, request_sha256, amount, op, result_status)"
+                " VALUES('legacy-k', ?, 7, 'EMIT', 'APPLIED')", ("c" * 64,))
+            conn.execute("PRAGMA user_version=1")
+            conn.commit()
+        finally:
+            conn.close()
+
+    def test_g41_peer_migration_concurrent(self):
+        legacy_sha = "c" * 64
+        # v1 -> v2 raced by two processes on the same database. Both
+        # peers are held inside the migration transaction window (the
+        # first pauses before commit holding the write lock; the second
+        # must re-read the version after acquiring it).
+        db1 = Path(self._tmp.name) / "peer-v1race.sqlite3"
+        self._write_peer_v1(db1)
+        race_env = {"AXIOM_HOST_PEER_PAUSE_MIGRATION": "1",
+                    "AXIOM_HOST_BARRIER_DIR": str(self.barrier)}
+        p1 = self._spawn_direct_peer("reconcilable", db1, env_extra=race_env,
+                                     wait_ready=False)
+        p2 = self._spawn_direct_peer("reconcilable", db1, env_extra=race_env,
+                                     wait_ready=False)
+        _wait_until(lambda: (self.barrier / "peer-migration.ready").exists(),
+                    20.0, "first peer paused inside migration transaction")
+        (self.barrier / "peer-migration.release").write_text("go\n")
+        for peer in (p1, p2):
+            ready = select.select([peer["ready_r"]], [], [], 15.0)
+            self.assertTrue(ready, "peer did not signal readiness")
+            self.assertEqual(os.read(peer["ready_r"], 1), b"R")
+            os.close(peer["ready_r"])
+        for peer in (p1, p2):
+            rep = peer["call"]("LOOKUP", "look1", key="legacy-k", amount=7,
+                               sha=legacy_sha)
+            self.assertEqual(rep["status"], "FOUND", rep)
+            self.assertEqual(rep["effect_id"], "eff-legacy123")
+        self.assertEqual(p1["close"](), 0)
+        self.assertEqual(p2["close"](), 0)
+        conn = sqlite3.connect(f"file:{db1}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                conn.execute("SELECT key, amount, effect_id FROM effects").fetchall(),
+                [("legacy-k", 7, "eff-legacy123")])
+            self.assertGreaterEqual(
+                conn.execute("SELECT COUNT(*) FROM emissions WHERE op='EMIT'"
+                             ).fetchone()[0], 1)
+        finally:
+            conn.close()
+        # Parallel fresh (v0) initialization converges on v2.
+        db2 = Path(self._tmp.name) / "peer-v0race.sqlite3"
+        q1 = self._spawn_direct_peer("reconcilable", db2)
+        q2 = self._spawn_direct_peer("opaque", db2)
+        self.assertEqual(q1["close"](), 0)
+        self.assertEqual(q2["close"](), 0)
+        conn = sqlite3.connect(f"file:{db2}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+        finally:
+            conn.close()
+        # Interruption during migration: recoverable state by new connection.
+        db3 = Path(self._tmp.name) / "peer-migkill.sqlite3"
+        self._write_peer_v1(db3)
+        victim = self._spawn_direct_peer(
+            "reconcilable", db3,
+            env_extra={"AXIOM_HOST_PEER_PAUSE_MIGRATION": "1",
+                       "AXIOM_HOST_BARRIER_DIR": str(self.barrier)},
+            wait_ready=False)
+        _wait_until(lambda: (self.barrier / "peer-migration.ready").exists(),
+                    20.0, "peer paused inside migration transaction")
+        os.killpg(victim["proc"].pid, signal.SIGKILL)
+        victim["proc"].wait(timeout=15)
+        victim["parent"].close()
+        conn = sqlite3.connect(f"file:{db3}?mode=ro", uri=True)
+        try:
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            self.assertIn(version, (1, 2))
+            self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            rows = conn.execute(
+                "SELECT key, amount, effect_id FROM effects").fetchall()
+            self.assertEqual(rows, [("legacy-k", 7, "eff-legacy123")])
+        finally:
+            conn.close()
+        reopened = self._spawn_direct_peer("reconcilable", db3)
+        rep = reopened["call"]("LOOKUP", "look9", key="legacy-k", amount=7,
+                               sha=legacy_sha)
+        self.assertEqual(rep["status"], "FOUND", rep)
+        self.assertEqual(reopened["close"](), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
