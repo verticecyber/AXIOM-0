@@ -75,8 +75,8 @@
       "title": "Host ABI (F41 AX-HOST-ABI) — manual"
     },
     {
-      "approx_tokens_md": 2674,
-      "bytes_md": 10833,
+      "approx_tokens_md": 2714,
+      "bytes_md": 10996,
       "headings": [
         "# llms.txt",
         "# AXIOM-0 — llms.txt",
@@ -89,7 +89,7 @@
       "id": "agentes-llms-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/llms/index.md",
-      "sha256_md": "5bdceda5eba3224d1e134f0796ac9a5ef0c942295e2fc94617a6ab292bb06560",
+      "sha256_md": "428be1fc4a6e76e174f3b28616cc948ea9d9dbd03507f60b33a09f9ab4028e88",
       "source_repo_path": "llms.txt",
       "surface": "documentacao",
       "tier": "normative",
