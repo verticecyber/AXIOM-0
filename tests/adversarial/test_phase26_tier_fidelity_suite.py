@@ -1804,6 +1804,7 @@ class TestPhase26TierFidelity(unittest.TestCase):
         ('axiomc/host_abi.py', 'PeerSession.start', '<UNFOLDED_CLOSED_STRING_EXPR:call:str>', 1): 'F41 builds peer spawn argv strings (child fd); process-spawn argument construction only',
         ('axiomc/host_abi.py', 'PeerSession.start', '<UNFOLDED_CLOSED_STRING_EXPR:call:str>', 2): 'F41 builds peer spawn argv strings (ready fd); process-spawn argument construction only',
         ('axiomc/host_abi.py', 'PeerSession.start', '<UNFOLDED_CLOSED_STRING_EXPR:module:FrameReader.from_socket>', 0): 'F41 wraps the supervisor end of the peer socketpair for NDJSON framing; socket construction only',
+        ('axiomc/host_abi.py', 'PeerSession.start', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.read>', 0): 'F41 R6 reads the peer readiness byte from the dedicated pipe, distinguishing EOF-before-ready from an open-but-silent descriptor; readiness handshake only, constructs no status',
         ('axiomc/host_abi.py', 'Supervisor.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 0): 'F41 reads the harness-only stopped-replay-clock environment knob; configuration lookup only',
         ('axiomc/host_abi.py', 'Supervisor.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 1): 'F41 reads the harness-only barrier-directory environment knob; configuration lookup only',
         ('axiomc/host_abi.py', 'Supervisor.__init__', '<UNFOLDED_CLOSED_STRING_EXPR:module:os.environ.get>', 2): 'F41 reads the harness-only peer barrier-directory alias environment knob; configuration lookup only',

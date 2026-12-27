@@ -375,9 +375,12 @@ class PeerSession:
         ready = False
         while time.monotonic() < wait_deadline:
             try:
-                if os.read(read_r, 1) == b"R":
+                chunk = os.read(read_r, 1)
+                if chunk == b"R":
                     ready = True
                     break
+                if chunk == b"":
+                    break  # EOF before readiness: peer closed the pipe
             except BlockingIOError:
                 if self.proc.poll() is not None:
                     break

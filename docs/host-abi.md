@@ -92,7 +92,11 @@ convergem para um único efeito e ID) e responde `LOOKUP` por identidade;
 cada `EMIT` deliberado grava um efeito material independente com
 identidade própria, `LOOKUP` responde `UNSUPPORTED` e `resume` nunca
 consulta nem reemite incerto nesse modo. `RLIMIT_AS` soft+hard = 268.435.456 bytes no
-subprocesso (257 MiB alocado pelo gate falha sem efeito).
+subprocesso (257 MiB alocado pelo gate falha sem efeito). A prontidão do
+peer é um byte no descritor dedicado: EOF antes dele encerra a espera
+imediatamente como falha de abertura (`BACKEND_ERROR`), com processos
+e descritores liberados; um descritor aberto sem dados continua sujeito
+ao prazo real de espera.
 
 ## Ledger e transições
 

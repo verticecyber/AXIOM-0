@@ -2017,5 +2017,144 @@ class TestPhase41HostAbi(unittest.TestCase):
             conn.close()
 
 
+    # -- R6 closing verification: readiness EOF --------------------------------
+    def test_g41_peer_readiness_eof_and_open_descriptor(self):
+        hp = self.host_policy(workers=1)
+        # Generate canonical state through a normal opening, then close.
+        sup = self.serve(hp)
+        sup.send(_req("g1", "submit", "k-7", 7))
+        self.assertEqual(sup.recv()["status"], "OK")
+        self.assertEqual(sup.close(), 0)
+        peer_path = Path(self.wsroot) / ".axiom" / "host" / "peer.sqlite3"
+        ledger_before = _ledger_dump(self.wsroot)
+        # Cold leg: corrupt peer copy (unsupported version) -> the peer
+        # exits without R; startup must fail fast on EOF, not burn the
+        # whole readiness window.
+        conn = sqlite3.connect(str(peer_path))
+        conn.execute("PRAGMA user_version=163")
+        conn.commit(); conn.close()
+        started = time.monotonic()
+        out = _serve_startup(self.wsroot, self.ws_policy, hp)
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 5.0)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        reply = json.loads(out.stdout.decode().splitlines()[0])
+        self.assertEqual((reply["status"], reply["error"]["code"]),
+                         ("ERROR", "BACKEND_ERROR"), reply)
+        self.assertEqual(_ledger_dump(self.wsroot), ledger_before)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(len(peer["effects"]), 1)
+        # Restore the valid version for the respawn leg.
+        conn = sqlite3.connect(str(peer_path))
+        conn.execute("PRAGMA user_version=2")
+        conn.commit(); conn.close()
+        sup2 = self.serve(hp)
+        sup2.send(_req("g2", "status", "k-7"))
+        self.assertEqual(sup2.recv()["status"], "OK")
+        # Respawn leg: kill the live peer, corrupt its database version,
+        # and submit: the replacement session must fail fast on EOF
+        # without emitting or changing k-7's completed state.
+        peer_pid = sup2.peer_pids()[0]
+        os.kill(peer_pid, signal.SIGKILL)
+
+        def _gone_or_zombie():
+            stat_path = Path(f"/proc/{peer_pid}/stat")
+            if not stat_path.exists():
+                return True
+            try:
+                return stat_path.read_text().split()[2] == "Z"
+            except OSError:
+                return True
+        _wait_until(_gone_or_zombie, 10.0, "killed peer exited")
+        conn = sqlite3.connect(str(peer_path))
+        conn.execute("PRAGMA user_version=163")
+        conn.commit(); conn.close()
+        started = time.monotonic()
+        sup2.send(_req("g3", "submit", "k-8", 1))
+        rep = sup2.recv(timeout=20.0)
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 4.0)
+        # First attempt hits the dead session socket (eof): the request
+        # is recorded UNCERTAIN with its reservation, no emission.
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("PENDING", "PEER_PROTOCOL_ERROR"), rep)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual([e[0] for e in peer["effects"]], ["k-7"])
+        dump = _ledger_dump(self.wsroot)
+        states = {r["key"]: r["state"] for r in dump["requests"]}
+        self.assertEqual(states["k-7"], "COMPLETED")
+        # The respawn attempt itself now meets EOF before readiness on
+        # the corrupted database: fast BACKEND_ERROR, state preserved.
+        started = time.monotonic()
+        sup2.send(_req("g4", "resume", "k-8"))
+        rep = sup2.recv(timeout=20.0)
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 4.0)
+        self.assertEqual((rep["status"], rep["error"]["code"]),
+                         ("ERROR", "BACKEND_ERROR"), rep)
+        dump = _ledger_dump(self.wsroot)
+        states = {r["key"]: r["state"] for r in dump["requests"]}
+        self.assertEqual(states["k-8"], "UNCERTAIN")
+        # Restore the version; resume conservatively reconciles without EMIT.
+        conn = sqlite3.connect(str(peer_path))
+        conn.execute("PRAGMA user_version=2")
+        conn.commit(); conn.close()
+        sup2.send(_req("g5", "resume", "k-8"))
+        rep = sup2.recv(timeout=25.0)
+        self.assertEqual(rep["status"], "PENDING", rep)
+        self.assertEqual(rep["result"]["state"], "UNCERTAIN")
+        self.assertEqual(sup2.close(), 0)
+        peer = _peer_dump(self.wsroot)
+        self.assertEqual(_emission_counts(peer), (1, 1))
+        # Open-descriptor leg: a peer paused before readiness (alive,
+        # pipe open, no data) keeps the supervisor legitimately waiting
+        # until the real deadline; releasing it lets startup complete.
+        self._reset_case()
+        hp2 = self.host_policy(workers=1)
+        # Normal opening first so the supervisor ledger exists; then the
+        # peer database is replaced by a v1 fixture whose migration the
+        # peer will pause inside (descriptor open, no readiness byte).
+        pre = self.serve(hp2)
+        pre_peer_db = Path(self.wsroot) / ".axiom" / "host" / "peer.sqlite3"
+        self.assertEqual(pre.close(), 0)
+        host_dir = Path(self.wsroot) / ".axiom" / "host"
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(pre_peer_db) + suffix).unlink(missing_ok=True)
+        self._write_peer_v1(pre_peer_db)
+        err_file = open(Path(self._tmp.name) / "paused-serve.stderr", "wb")
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT)
+        env["AXIOM_HOST_PEER_PAUSE_MIGRATION"] = "1"
+        env["AXIOM_HOST_BARRIER_DIR"] = str(self.barrier)
+        proc = subprocess.Popen(
+            [sys.executable, "-B", "-m", "axiomc.cli", "host", "serve",
+             "--workspace", self.wsroot, "--workspace-policy", self.ws_policy,
+             "--host-policy", hp2],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err_file,
+            cwd=str(ROOT), env=env, start_new_session=True, bufsize=0)
+        self._procs.append(proc)
+        _wait_until(lambda: (self.barrier / "peer-migration.ready").exists(),
+                    20.0, "peer paused before readiness, descriptor open")
+        time.sleep(2.0)
+        self.assertIsNone(proc.poll())
+        readable, _, _ = select.select([proc.stdout.fileno()], [], [], 0.2)
+        self.assertFalse(readable, "supervisor answered before readiness")
+        (self.barrier / "peer-migration.release").write_text("go\n")
+        proc.stdin.write((json.dumps(_req("w1", "submit", "k-8", 1)) + "\n").encode())
+        proc.stdin.flush()
+        line = proc.stdout.readline()
+        self.assertTrue(line, "no reply after readiness release")
+        rep = json.loads(line)
+        self.assertEqual(rep["status"], "OK", rep)
+        proc.stdin.close()
+        self.assertEqual(proc.wait(timeout=20), 0)
+        err_file.close()
+        conn = sqlite3.connect(f"file:{host_dir / 'peer.sqlite3'}?mode=ro", uri=True)
+        try:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+        finally:
+            conn.close()
+
+
 if __name__ == "__main__":
     unittest.main()
