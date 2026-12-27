@@ -103,6 +103,13 @@ for minor in 311 312; do
   (cd "$run_dir" && uv pip check --python "$venv/bin/python" \
       > "$EVIDENCE/logs/pipcheck$minor.log" 2>&1) \
     || fail "pip check $minor failed"
+  "$venv/bin/python" -B - "$(dirname "$origin")" <<'PY311'
+import ast
+from pathlib import Path
+import sys
+for path in Path(sys.argv[1]).rglob("*.py"):
+    ast.parse(path.read_text(encoding="utf-8"), str(path))
+PY311
   installed_data="$(dirname "$origin")/data"
   for fixture in input expected negative; do
     cp "$installed_data/stdlib-example-$fixture.txt" "$run_dir/$fixture.txt"
