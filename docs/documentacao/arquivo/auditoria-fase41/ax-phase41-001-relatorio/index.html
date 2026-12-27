@@ -8290,6 +8290,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r3-terceira-reauditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R3 (terceira reauditoria)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8767,6 +8778,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r3-terceira-reauditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R3 (terceira reauditoria)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9159,6 +9181,40 @@ pré-transação e decisão de migração por versão lida fora da
 transação), com preflight de compilação, baseline verde, diff/log
 por caso e restauração por SHA-256 (<code>host_abi.py 8270e9ab…</code>,
 <code>host_abi_peer.py 49f8ab27…</code>; log do driver <code>9f5056fa…</code>).</p>
+<h2 id="rodada-r3-terceira-reauditoria">Rodada R3 (terceira reauditoria)<a class="headerlink" href="#rodada-r3-terceira-reauditoria" title="Permanent link">&para;</a></h2>
+<p>O parecer R3 recusou o candidato R2 (<code>FAIL</code>, dois bloqueadores). Correções
+sobre <code>609f8f4a</code>, preservando o histórico:</p>
+<ul>
+<li><strong>BF41-R3-01</strong> — o deadline monotônico agora atravessa as transições
+  duráveis: cada <code>BEGIN IMMEDIATE</code> do pedido tem a espera limitada ao
+  saldo restante (recalculado por transição, não no <code>_process</code>) e é
+  reconferido após adquirir o lock, antes de gravar. Com o saldo
+  esgotado, nenhuma escrita nova é solicitada; a marcação de incerteza
+  de um resultado já decidido ainda pode ser registrada com o lock
+  livre. Controle: ACK recebido aos ~4,0 s com o lock do ledger segurado
+  por conexão externa até 6,2 s → resposta <code>PENDING/DEADLINE_EXCEEDED</code>
+  ainda com o escritor bloqueado, <code>ISSUED</code> preservado, <code>spent=0</code>,
+  <code>reserved=7</code>, zero confirmações e um efeito no peer, inclusive após
+  soltar o lock; <code>resume</code> conclui uma vez por <code>LOOKUP FOUND</code> mantendo
+  um só EMIT. Liberação do escritor dentro do prazo conclui normalmente.</li>
+<li><strong>BF41-R3-02</strong> — a abertura v2 do peer valida o layout persistido de
+  fato usado (tabelas, colunas exatas, chaves primárias e unicidade de
+  <code>effect_id</code>) dentro da transação de decisão, antes de emitir <code>R</code>:
+  coluna renomeada e ausência de unicidade recusam com diagnóstico de
+  schema, rc 2 e dados/versão preservados (SHA do banco inalterado).
+  Criação v0, migração v1→v2, reabertura válida e concorrência seguem
+  verdes.</li>
+</ul>
+<p>Evidência R3: <code>bash scripts/check_phase41.sh</code> rc 0 (29 testes; log
+<code>891096f2f82c7ecc52be085d96b0c952b2abca999a14308478d2b08a5942d471</code>);
+<code>check_phase40.sh</code> 35 OK; replay 6/6 <code>dfd5efaa…</code>; F26 40, F31 14,
+F36 9 (índice compactado sob o teto histórico), F37 23, F39 18,
+Phase10 8, Phase11/15 rc 0; <code>make test</code> <strong>592 + 459 OK</strong> (logs
+<code>cb723bfe…</code> e <code>0b4e4d03…</code>). Matriz de mutação v4: <strong>19/19
+semanticamente detectados</strong> (17 anteriores + timeout fixo após ACK e
+aceitação de v2 por nomes), restauração por SHA-256 de
+<code>axiomc/host_abi.py</code> <code>9f7a06da…</code> e de <code>axiomc/host_abi_peer.py</code>
+<code>547225c7…</code> (log do driver <code>930ea7f3…</code>).</p>
 <h2 id="limites-da-garantia">Limites da garantia<a class="headerlink" href="#limites-da-garantia" title="Permanent link">&para;</a></h2>
 <p>Formalmente, só as cápsulas puras (<code>reserve_budget</code>, <code>reconcile_delta</code>)
 provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira

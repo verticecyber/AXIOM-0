@@ -50,8 +50,8 @@
       "title": "AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
     },
     {
-      "approx_tokens_md": 2559,
-      "bytes_md": 10495,
+      "approx_tokens_md": 2714,
+      "bytes_md": 11138,
       "headings": [
         "# Host ABI (F41 AX-HOST-ABI) — manual",
         "## Comandos",
@@ -68,7 +68,7 @@
       "id": "agentes-host-abi-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/host-abi/index.md",
-      "sha256_md": "e2d0da9e5656345a6bf6428222e8d06df6b52517b6560d49864bb6c8edcfec5b",
+      "sha256_md": "76379fa73ffd8045a370f56906b8a38fc72693334bdcb4ba831ca517df210905",
       "source_repo_path": "docs/host-abi.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3210,8 +3210,8 @@
       "title": "AX-PHASE41-000 — Abertura da F41 (AX-HOST-ABI)"
     },
     {
-      "approx_tokens_md": 4178,
-      "bytes_md": 17136,
+      "approx_tokens_md": 4676,
+      "bytes_md": 19192,
       "headings": [
         "# AX-PHASE41-001 — Relatório de execução (AX-HOST-ABI)",
         "## Linhagem e ambiente",
@@ -3222,13 +3222,14 @@
         "## Projeções afetadas (históricos)",
         "## Rodada R1 (reauditoria adversarial)",
         "## Rodada R2 (segunda reauditoria)",
+        "## Rodada R3 (terceira reauditoria)",
         "## Limites da garantia"
       ],
       "html_path": "documentacao/arquivo/auditoria-fase41/ax-phase41-001-relatorio/index.html",
       "id": "arquivo-auditoria-fase41-ax-phase41-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase41/ax-phase41-001-relatorio/index.md",
-      "sha256_md": "d5d2c4e4f9cb59988be04e683fd36137ee55ec7b903ac03ffd10f9c4e2247c75",
+      "sha256_md": "a8493fe20672a949dc5a9f28d520d829c7c406393534a1d1818bf54726e3f45c",
       "source_repo_path": "docs/project/auditoria-fase41/AX-PHASE41-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",

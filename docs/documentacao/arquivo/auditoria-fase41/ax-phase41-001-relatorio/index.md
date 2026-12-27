@@ -124,6 +124,16 @@ O parecer R2 recusou o candidato R1 (`FAIL`, três bloqueadores com processos re
 
 Evidência R2: `bash scripts/check_phase41.sh` rc 0 (27 testes; log `c29af71b4eb7b3f31b9b0fa4e37e79d6a1a8cb75239b45f968223461c5cc9151`); `check_phase40.sh` 35 OK; replay 6/6 `dfd5efaa…`; F26 40 (inventário +4 sítios R2 e −1 obsoleto do `emit` reescrito), F31 14, F36 9 (teto histórico de 2.800.000 mantido, índice compactado pelo builder), F37 23, F39 18, Phase10 8, Phase11/15 rc 0; `make test` 590 + 457 OK (= 563+27 e 430+27; logs `64878a31…` e `a9492692…`). Matriz de mutação v3: 17/17 semanticamente detectados (14 anteriores + 3 da R2: leitura que renova timeout por fragmento, consulta de dedupe pré-transação e decisão de migração por versão lida fora da transação), com preflight de compilação, baseline verde, diff/log por caso e restauração por SHA-256 (`host_abi.py 8270e9ab…`, `host_abi_peer.py 49f8ab27…`; log do driver `9f5056fa…`).
 
+## Rodada R3 (terceira reauditoria)
+
+O parecer R3 recusou o candidato R2 (`FAIL`, dois bloqueadores). Correções sobre `609f8f4a`, preservando o histórico:
+
+- BF41-R3-01 — o deadline monotônico agora atravessa as transições duráveis: cada `BEGIN IMMEDIATE` do pedido tem a espera limitada ao saldo restante (recalculado por transição, não no `_process`) e é reconferido após adquirir o lock, antes de gravar. Com o saldo esgotado, nenhuma escrita nova é solicitada; a marcação de incerteza de um resultado já decidido ainda pode ser registrada com o lock livre. Controle: ACK recebido aos ~4,0 s com o lock do ledger segurado por conexão externa até 6,2 s → resposta `PENDING/DEADLINE_EXCEEDED` ainda com o escritor bloqueado, `ISSUED` preservado, `spent=0`, `reserved=7`, zero confirmações e um efeito no peer, inclusive após soltar o lock; `resume` conclui uma vez por `LOOKUP FOUND` mantendo um só EMIT. Liberação do escritor dentro do prazo conclui normalmente.
+
+- BF41-R3-02 — a abertura v2 do peer valida o layout persistido de fato usado (tabelas, colunas exatas, chaves primárias e unicidade de `effect_id`) dentro da transação de decisão, antes de emitir `R`: coluna renomeada e ausência de unicidade recusam com diagnóstico de schema, rc 2 e dados/versão preservados (SHA do banco inalterado). Criação v0, migração v1→v2, reabertura válida e concorrência seguem verdes.
+
+Evidência R3: `bash scripts/check_phase41.sh` rc 0 (29 testes; log `891096f2f82c7ecc52be085d96b0c952b2abca999a14308478d2b08a5942d471`); `check_phase40.sh` 35 OK; replay 6/6 `dfd5efaa…`; F26 40, F31 14, F36 9 (índice compactado sob o teto histórico), F37 23, F39 18, Phase10 8, Phase11/15 rc 0; `make test` 592 + 459 OK (logs `cb723bfe…` e `0b4e4d03…`). Matriz de mutação v4: 19/19 semanticamente detectados (17 anteriores + timeout fixo após ACK e aceitação de v2 por nomes), restauração por SHA-256 de `axiomc/host_abi.py` `9f7a06da…` e de `axiomc/host_abi_peer.py` `547225c7…` (log do driver `930ea7f3…`).
+
 ## Limites da garantia
 
 Formalmente, só as cápsulas puras (`reserve_budget`, `reconcile_delta`) provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira são evidência de integração do perfil local; equivalência em serviço externo ou queda física de energia está fora. Pendências externas: parecer independente e aceite/merge do operador; push, PR e publicação não foram executados.
