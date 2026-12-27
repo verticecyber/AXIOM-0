@@ -3915,6 +3915,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -8316,6 +8320,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase41/ax-phase41-002-veredito-reauditoria-r6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE41-002 — Veredito local de reauditoria R6 (AX-HOST-ABI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase41/ax-phase41-003-fechamento/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE41-003 — Fechamento da F41 (AX-HOST-ABI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -8803,7 +8863,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–40 CLOSED_VERIFIED · Fase 41 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/host-abi.md" rel="noopener">Fonte: <code>docs/host-abi.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–41 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/host-abi.md" rel="noopener">Fonte: <code>docs/host-abi.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <h1 id="host-abi-f41-ax-host-abi-manual">Host ABI (F41 AX-HOST-ABI) — manual<a class="headerlink" href="#host-abi-f41-ax-host-abi-manual" title="Permanent link">&para;</a></h1>
 <p>Piloto local: capability, execução estruturada e estado recuperável sobre
@@ -8921,7 +8981,11 @@ convergem para um único efeito e ID) e responde <code>LOOKUP</code> por identid
 cada <code>EMIT</code> deliberado grava um efeito material independente com
 identidade própria, <code>LOOKUP</code> responde <code>UNSUPPORTED</code> e <code>resume</code> nunca
 consulta nem reemite incerto nesse modo. <code>RLIMIT_AS</code> soft+hard = 268.435.456 bytes no
-subprocesso (257 MiB alocado pelo gate falha sem efeito).</p>
+subprocesso (257 MiB alocado pelo gate falha sem efeito). A prontidão do
+peer é um byte no descritor dedicado: EOF antes dele encerra a espera
+imediatamente como falha de abertura (<code>BACKEND_ERROR</code>), com processos
+e descritores liberados; um descritor aberto sem dados continua sujeito
+ao prazo real de espera.</p>
 <h2 id="ledger-e-transicoes">Ledger e transições<a class="headerlink" href="#ledger-e-transicoes" title="Permanent link">&para;</a></h2>
 <p>SQLite <code>foreign_keys=ON</code>, WAL, <code>synchronous=FULL</code>, <code>user_version=1</code>;
 tabelas <code>identity</code>, <code>balance</code>, <code>requests</code>, <code>intents</code> (PK pela chave: uma

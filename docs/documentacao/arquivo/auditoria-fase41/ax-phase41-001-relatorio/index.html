@@ -16,7 +16,7 @@
         <link rel="prev" href="../ax-phase41-000-abertura/">
       
       
-        <link rel="next" href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/">
+        <link rel="next" href="../ax-phase41-002-veredito-reauditoria-r6/">
       
       
         
@@ -3433,6 +3433,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -8323,6 +8327,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r6-verificacao-de-prontidao-e-fechamento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R6 (verificação de prontidão e fechamento)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8337,6 +8352,62 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase41-002-veredito-reauditoria-r6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE41-002 — Veredito local de reauditoria R6 (AX-HOST-ABI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ax-phase41-003-fechamento/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE41-003 — Fechamento da F41 (AX-HOST-ABI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -8833,6 +8904,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r6-verificacao-de-prontidao-e-fechamento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R6 (verificação de prontidão e fechamento)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8869,7 +8951,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–40 CLOSED_VERIFIED · Fase 41 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase41/AX-PHASE41-001_RELATORIO.md" rel="noopener">Fonte: <code>…/AX-PHASE41-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–41 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-fase41/AX-PHASE41-001_RELATORIO.md" rel="noopener">Fonte: <code>…/AX-PHASE41-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
 
 <h1 id="ax-phase41-001-relatorio-de-execucao-ax-host-abi">AX-PHASE41-001 — Relatório de execução (AX-HOST-ABI)<a class="headerlink" href="#ax-phase41-001-relatorio-de-execucao-ax-host-abi" title="Permanent link">&para;</a></h1>
 <p><strong>Estado ao entregar: candidato local <code>READY_FOR_REAUDIT</code>.</strong> A fase permanece
@@ -9330,6 +9412,40 @@ tipada na origem legada e aceitação de afinidade incompatível), com
 preflight, baseline verde, diff/log por caso e restauração por
 SHA-256 (<code>host_abi.py efd11a8f…</code>, <code>host_abi_peer.py 506ef3c0…</code>; log
 do driver <code>af1e2034…</code>).</p>
+<h2 id="rodada-r6-verificacao-de-prontidao-e-fechamento">Rodada R6 (verificação de prontidão e fechamento)<a class="headerlink" href="#rodada-r6-verificacao-de-prontidao-e-fechamento" title="Permanent link">&para;</a></h2>
+<p>A reauditoria R6 deu <strong>PASS</strong> no candidato <code>2f4030f3</code> (BF41-R5-01
+resolvido; gate 32/32, mutação 25/25, F36 9/9, replay 6/6, builds
+idênticos), deixando fora do veredito apenas o controle de EOF na
+prontidão do peer, inconclusivo na preparação da R5. A ordem de
+fechamento do operador exigiu liquidá-lo nesta execução.</p>
+<ul>
+<li><strong>Verificação executada (nova regressão)</strong>: peer real com
+  <code>user_version=163</code> encerra o descritor de prontidão sem enviar <code>R</code>.
+  Na abertura a frio, o supervisor sai com <code>BACKEND_ERROR</code> em menos de
+  5 s (não consome a janela de prontidão), sem criar pedido, saldo
+  reservado, intenção, confirmação ou efeito. No respawn em serviço
+  pronto (peer morto pelo harness e banco corrompido), a primeira
+  chamada falha no socket descartado (<code>PENDING/PEER_PROTOCOL_ERROR</code>,
+  <code>UNCERTAIN</code> com reserva) e a tentativa de respawn encontra EOF →
+  <code>BACKEND_ERROR</code> rápido, sem EMIT nem alteração do pedido concluído;
+  restaurada a versão, <code>resume</code> reconcilia conservadoramente sem novo
+  EMIT. Descritor aberto sem dados (peer pausado na migração) segue
+  aguardando legitimamente até ser liberado e então conclui.</li>
+<li><strong>Correção mínima</strong>: <code>PeerSession.start</code> distingue EOF (<code>b""</code>) de
+  descritor aberto sem dados — EOF antes de <code>R</code> quebra a espera
+  imediatamente como falha conhecida de abertura; os demais caminhos
+  (deadline absoluto, restart preguiçoso, descarte de sessão,
+  cancelamento) inalterados. Mutante M26 reintroduz a espera cega e é
+  detectado pela asserção temporal do controle.</li>
+<li><strong>Evidência</strong>: gate F41 <strong>33 testes</strong> rc 0; mutação <strong>26/26</strong>
+  semanticamente detectados (driver <code>4865bdac…</code>, restaurações
+  <code>host_abi.py 64d57143…</code>/<code>host_abi_peer.py 506ef3c0…</code>);
+  <code>check_phase40.sh</code> 35 OK; replay 6/6 <code>dfd5efaa…</code>; F26 40, F31 14,
+  F36 9, F37 23, F39 18, Phase10 8, Phase11/15 rc 0; <code>make test</code>
+  <strong>596 + 463 OK</strong>. O fechamento formal está em
+  <code>AX-PHASE41-003_FECHAMENTO.md</code> (veredito portável em
+  <code>AX-PHASE41-002_VEREDITO_REAUDITORIA_R6.md</code>).</li>
+</ul>
 <h2 id="limites-da-garantia">Limites da garantia<a class="headerlink" href="#limites-da-garantia" title="Permanent link">&para;</a></h2>
 <p>Formalmente, só as cápsulas puras (<code>reserve_budget</code>, <code>reconcile_delta</code>)
 provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira
@@ -9389,13 +9505,13 @@ executados.</p>
         
         
           
-          <a href="../../auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções">
+          <a href="../ax-phase41-002-veredito-reauditoria-r6/" class="md-footer__link md-footer__link--next" aria-label="Próximo: AX-PHASE41-002 — Veredito local de reauditoria R6 (AX-HOST-ABI)">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções
+                AX-PHASE41-002 — Veredito local de reauditoria R6 (AX-HOST-ABI)
               </div>
             </div>
             <div class="md-footer__button md-icon">

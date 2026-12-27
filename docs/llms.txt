@@ -1,7 +1,7 @@
 # AXIOM-0 — llms.txt
 
-Status: Fases 17–40 CLOSED_VERIFIED · Fase 41 IN_PROGRESS
-Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 IN_PROGRESS.
+Status: Fases 17–41 CLOSED_VERIFIED
+Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED.
 Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 
 ## Ordem de leitura
@@ -60,4 +60,4 @@ Comando de negociação do protocolo: axiom negotiate <proposal>.
 - PROVED significa prova formal executada conforme o contrato da fase.
 - O manifesto informa tier e integridade; hash não prova correção semântica.
 - Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.
-- Fase 41 IN_PROGRESS no perfil local de capacidades e recuperação.
+- Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).

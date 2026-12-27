@@ -347,6 +347,41 @@ preflight, baseline verde, diff/log por caso e restauração por
 SHA-256 (`host_abi.py efd11a8f…`, `host_abi_peer.py 506ef3c0…`; log
 do driver `af1e2034…`).
 
+## Rodada R6 (verificação de prontidão e fechamento)
+
+A reauditoria R6 deu **PASS** no candidato `2f4030f3` (BF41-R5-01
+resolvido; gate 32/32, mutação 25/25, F36 9/9, replay 6/6, builds
+idênticos), deixando fora do veredito apenas o controle de EOF na
+prontidão do peer, inconclusivo na preparação da R5. A ordem de
+fechamento do operador exigiu liquidá-lo nesta execução.
+
+- **Verificação executada (nova regressão)**: peer real com
+  `user_version=163` encerra o descritor de prontidão sem enviar `R`.
+  Na abertura a frio, o supervisor sai com `BACKEND_ERROR` em menos de
+  5 s (não consome a janela de prontidão), sem criar pedido, saldo
+  reservado, intenção, confirmação ou efeito. No respawn em serviço
+  pronto (peer morto pelo harness e banco corrompido), a primeira
+  chamada falha no socket descartado (`PENDING/PEER_PROTOCOL_ERROR`,
+  `UNCERTAIN` com reserva) e a tentativa de respawn encontra EOF →
+  `BACKEND_ERROR` rápido, sem EMIT nem alteração do pedido concluído;
+  restaurada a versão, `resume` reconcilia conservadoramente sem novo
+  EMIT. Descritor aberto sem dados (peer pausado na migração) segue
+  aguardando legitimamente até ser liberado e então conclui.
+- **Correção mínima**: `PeerSession.start` distingue EOF (`b""`) de
+  descritor aberto sem dados — EOF antes de `R` quebra a espera
+  imediatamente como falha conhecida de abertura; os demais caminhos
+  (deadline absoluto, restart preguiçoso, descarte de sessão,
+  cancelamento) inalterados. Mutante M26 reintroduz a espera cega e é
+  detectado pela asserção temporal do controle.
+- **Evidência**: gate F41 **33 testes** rc 0; mutação **26/26**
+  semanticamente detectados (driver `4865bdac…`, restaurações
+  `host_abi.py 64d57143…`/`host_abi_peer.py 506ef3c0…`);
+  `check_phase40.sh` 35 OK; replay 6/6 `dfd5efaa…`; F26 40, F31 14,
+  F36 9, F37 23, F39 18, Phase10 8, Phase11/15 rc 0; `make test`
+  **596 + 463 OK**. O fechamento formal está em
+  `AX-PHASE41-003_FECHAMENTO.md` (veredito portável em
+  `AX-PHASE41-002_VEREDITO_REAUDITORIA_R6.md`).
+
 ## Limites da garantia
 
 Formalmente, só as cápsulas puras (`reserve_budget`, `reconcile_delta`)

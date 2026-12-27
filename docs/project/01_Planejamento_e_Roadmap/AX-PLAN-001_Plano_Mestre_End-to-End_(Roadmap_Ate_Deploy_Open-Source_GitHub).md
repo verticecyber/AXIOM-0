@@ -468,7 +468,7 @@ Use painel fixo para comparação longitudinal e conjunto reservado para avalia�
 
 ## Fase 41: Capabilities, execução estruturada e estado recuperável
 
-**Estado: `IN_PROGRESS`.** Abertura autorizada sobre `ca22d0b960b4039ecadfe52a366ac4f52036497f` em `f41/exec`. Escopo e baseline em `docs/project/auditoria-fase41/AX-PHASE41-000_ABERTURA.md`.
+**Estado: `CLOSED_VERIFIED`.** Fechamento local sobre o PASS R6 em `2f4030f3ace8ce9545c3c6eace41ad8ae209c1ab` com a correção de prontidão EOF em `20439b94e7dbfce684de226444167ed9ea399df2`; registro em `docs/project/auditoria-fase41/AX-PHASE41-003_FECHAMENTO.md`.
 
 **Entregar.** ABI de host versionada com modo de erro, origem do dado, ownership e tetos de memória e contagem. Primeiro perfil real: stdin/stdout ou adaptador local de processo, relógio monotônico injetado e persistência confinada ao workspace da aplicação. Acrescentar rede com destinos declarados quando exigida pelo piloto, usando a infraestrutura existente. O operador fornece recursos com ciclo de vida explícito: quem abre, encerra, libera e como um cancelamento atravessa a fronteira. Tempo de parede, deadlines e relógio injetado são variáveis auditáveis separadas. Use a sequência determinística como insumo de replay e uma fonte de entropia própria do host para operações em produção.
 
