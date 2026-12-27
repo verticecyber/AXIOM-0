@@ -314,6 +314,39 @@ preflight, baseline verde, diff/log por caso e restauração por
 SHA-256 (`host_abi.py efd11a8f…`, `host_abi_peer.py 221a8a2f…`; log
 do driver `76775ee1…`).
 
+## Rodada R5 (quinta reauditoria)
+
+O parecer R5 recusou o candidato R4 (`FAIL`, admissão de banco
+incompatível do peer). Correções sobre `7689603d`, preservando o histórico:
+
+- **BF41-R5-01** — a inicialização v0 só acontece sobre schema de
+  usuário vazio: qualquer objeto de usuário persistido (`notes`, views,
+  triggers) recusa antes de qualquer DDL, preservando dados e
+  `user_version`. A migração v1 valida antes de promover as restrições
+  de que depende (PK `key` e unicidade global de `effect_id`); falhas
+  de integridade ligadas à migração viram diagnóstico de schema
+  controlado após rollback, sem reclassificar I/O/contenção. A v2
+  valida também tipos declarados e NOT NULL das colunas de que as
+  consultas dependem (`effects.amount INTEGER` ⇔ inteiro no protocolo,
+  nunca texto), mantendo PKs e a unicidade global não-parcial.
+  Regressões com peer real: v0 alheio (somente `notes` após a recusa),
+  v1 sem unicidade com IDs duplicados (duas linhas preservadas), v2 com
+  `amount TEXT` (efeito/histórico preservados, sem aceitar trabalho),
+  além dos casos R3/R4 e do positivo canônico com `LOOKUP FOUND` e
+  rejeição SQLite de ID repetido em transação revertida.
+
+Evidência R5: `bash scripts/check_phase41.sh` rc 0 (32 testes; log
+`7100971d725f71c916d7a75a95b42eba6ce600610e963776707b237cf7c888fd`);
+`check_phase40.sh` 35 OK; replay 6/6 `dfd5efaa…`; F26 40, F31 14,
+F36 9 (índice sob o teto histórico), F37 23, F39 18, Phase10 8,
+Phase11/15 rc 0; `make test` **595 + 462 OK** (logs `38cd36dd…` e
+`950b19e9…`). Matriz de mutação v6: **25/25 semanticamente
+detectados** (22 anteriores + aceitação de v0 alheio, perda da recusa
+tipada na origem legada e aceitação de afinidade incompatível), com
+preflight, baseline verde, diff/log por caso e restauração por
+SHA-256 (`host_abi.py efd11a8f…`, `host_abi_peer.py 506ef3c0…`; log
+do driver `af1e2034…`).
+
 ## Limites da garantia
 
 Formalmente, só as cápsulas puras (`reserve_budget`, `reconcile_delta`)

@@ -8312,6 +8312,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r5-quinta-reauditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R5 (quinta reauditoria)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8811,6 +8822,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r5-quinta-reauditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R5 (quinta reauditoria)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9277,6 +9299,37 @@ detectados</strong> (19 anteriores + descarte tardio de sessão, aceite de
 preflight, baseline verde, diff/log por caso e restauração por
 SHA-256 (<code>host_abi.py efd11a8f…</code>, <code>host_abi_peer.py 221a8a2f…</code>; log
 do driver <code>76775ee1…</code>).</p>
+<h2 id="rodada-r5-quinta-reauditoria">Rodada R5 (quinta reauditoria)<a class="headerlink" href="#rodada-r5-quinta-reauditoria" title="Permanent link">&para;</a></h2>
+<p>O parecer R5 recusou o candidato R4 (<code>FAIL</code>, admissão de banco
+incompatível do peer). Correções sobre <code>7689603d</code>, preservando o histórico:</p>
+<ul>
+<li><strong>BF41-R5-01</strong> — a inicialização v0 só acontece sobre schema de
+  usuário vazio: qualquer objeto de usuário persistido (<code>notes</code>, views,
+  triggers) recusa antes de qualquer DDL, preservando dados e
+  <code>user_version</code>. A migração v1 valida antes de promover as restrições
+  de que depende (PK <code>key</code> e unicidade global de <code>effect_id</code>); falhas
+  de integridade ligadas à migração viram diagnóstico de schema
+  controlado após rollback, sem reclassificar I/O/contenção. A v2
+  valida também tipos declarados e NOT NULL das colunas de que as
+  consultas dependem (<code>effects.amount INTEGER</code> ⇔ inteiro no protocolo,
+  nunca texto), mantendo PKs e a unicidade global não-parcial.
+  Regressões com peer real: v0 alheio (somente <code>notes</code> após a recusa),
+  v1 sem unicidade com IDs duplicados (duas linhas preservadas), v2 com
+  <code>amount TEXT</code> (efeito/histórico preservados, sem aceitar trabalho),
+  além dos casos R3/R4 e do positivo canônico com <code>LOOKUP FOUND</code> e
+  rejeição SQLite de ID repetido em transação revertida.</li>
+</ul>
+<p>Evidência R5: <code>bash scripts/check_phase41.sh</code> rc 0 (32 testes; log
+<code>7100971d725f71c916d7a75a95b42eba6ce600610e963776707b237cf7c888fd</code>);
+<code>check_phase40.sh</code> 35 OK; replay 6/6 <code>dfd5efaa…</code>; F26 40, F31 14,
+F36 9 (índice sob o teto histórico), F37 23, F39 18, Phase10 8,
+Phase11/15 rc 0; <code>make test</code> <strong>595 + 462 OK</strong> (logs <code>38cd36dd…</code> e
+<code>950b19e9…</code>). Matriz de mutação v6: <strong>25/25 semanticamente
+detectados</strong> (22 anteriores + aceitação de v0 alheio, perda da recusa
+tipada na origem legada e aceitação de afinidade incompatível), com
+preflight, baseline verde, diff/log por caso e restauração por
+SHA-256 (<code>host_abi.py efd11a8f…</code>, <code>host_abi_peer.py 506ef3c0…</code>; log
+do driver <code>af1e2034…</code>).</p>
 <h2 id="limites-da-garantia">Limites da garantia<a class="headerlink" href="#limites-da-garantia" title="Permanent link">&para;</a></h2>
 <p>Formalmente, só as cápsulas puras (<code>reserve_budget</code>, <code>reconcile_delta</code>)
 provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira
