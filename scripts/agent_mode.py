@@ -478,6 +478,7 @@ PHASE_LEDGER = [
     {"phase": 38, "code": "AX-ADOPTION", "status": "CLOSED_VERIFIED", "commit": "5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060", "closed": "2026-12-23"},
     {"phase": 39, "code": "AX-LOCAL-ORACLE", "status": "CLOSED_VERIFIED", "commit": "125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69", "closed": "2026-12-25"},
     {"phase": 40, "code": "AX-WORKSPACE", "status": "CLOSED_VERIFIED", "commit": "b692956ff34642652219223289e48b850f399d4d", "closed": "2026-12-25"},
+    {"phase": 41, "code": "AX-HOST-ABI", "status": "CLOSED_VERIFIED", "commit": "20439b94e7dbfce684de226444167ed9ea399df2", "closed": "2026-12-27"},
 ]
 
 
@@ -656,7 +657,7 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
-        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED.",
+        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",
@@ -697,6 +698,7 @@ def build_router_txt(status_compact: str) -> str:
         "- PROVED significa prova formal executada conforme o contrato da fase.",
         "- O manifesto informa tier e integridade; hash não prova correção semântica.",
         "- Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.",
+        "- Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).",
         "",
     ])
     return "\n".join(lines)

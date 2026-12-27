@@ -10,7 +10,7 @@ html: documentacao/arquivo/index.html
 
 Todos os documentos e artefatos de documentação do repositório, indexados por fonte, com o selo de cada página. Use a busca do topo para texto completo (patches e logs brutos ficam fora do índice de busca, mas estão listados e acessíveis aqui).
 
-Status atual: Fases 17–39 CLOSED_VERIFIED · Fase 40 CLOSED_VERIFIED (ledger completo: Status e remediação)
+Status atual: Fases 17–41 CLOSED_VERIFIED (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
@@ -27,6 +27,7 @@ Status atual: Fases 17–39 CLOSED_VERIFIED · Fase 40 CLOSED_VERIFIED (ledger c
 | Internal Fault-Injection Checks (evals/runevals.py) | normativo | `docs/evals.md` |
 | Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha) | normativo | `docs/ffi-and-wasm.md` |
 | Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha) | normativo | `docs/graph-typed-gbnf-pruning.md` |
+| Host ABI (F41 AX-HOST-ABI) — manual | normativo | `docs/host-abi.md` |
 | Intent as contract.Proof as compiler. | normativo | `docs/index.md` |
 | Frozen v0.1 ISA, Bidirectional L2 & Scoped GBNF | normativo | `docs/isa-reference.md` |
 | Oráculo local do agente — axiom.local-oracle.v1 (Fase 39) | normativo | `docs/local-oracle.md` |
@@ -236,6 +237,10 @@ Status atual: Fases 17–39 CLOSED_VERIFIED · Fase 40 CLOSED_VERIFIED (ledger c
 | AX-PHASE40-002 — Reauditoria local da F40 e rodada extra do Live | evidência | `docs/project/auditoria-fase40/AX-PHASE40-002_VEREDITO_REAUDITORIA_R5.md` |
 | AX-PHASE40-003 — Fechamento da F40 (AX-WORKSPACE) | evidência | `docs/project/auditoria-fase40/AX-PHASE40-003_FECHAMENTO.md` |
 | F40 · Handoff G40-CONTEXTO-LIVE (pacote para a sessão fria) | evidência | `docs/project/auditoria-fase40/AX-PHASE40-CONTEXTO_LIVE_HANDOFF.md` |
+| AX-PHASE41-000 — Abertura da F41 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-000_ABERTURA.md` |
+| AX-PHASE41-001 — Relatório de execução (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-001_RELATORIO.md` |
+| AX-PHASE41-002 — Veredito local de reauditoria R6 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-002_VEREDITO_REAUDITORIA_R6.md` |
+| AX-PHASE41-003 — Fechamento da F41 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-003_FECHAMENTO.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |

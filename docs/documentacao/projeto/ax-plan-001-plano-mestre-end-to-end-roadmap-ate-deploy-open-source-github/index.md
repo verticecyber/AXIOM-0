@@ -681,10 +681,10 @@ Projeto complexo de referência: controlador de orçamento de ferramentas MCP, c
 
 | Fase | Estado | Entrega própria | Depende de | Proveniência na proposta |
 | --- | --- | --- | --- | --- |
-| 38 | `IN_PROGRESS` | Primeira adoção, instalação compatível e projeto de referência básico | Base atual e avaliação independente do refinamento | F38 + fatia inicial da instalação e do dogfood |
+| 38 | `CLOSED_VERIFIED` | Primeira adoção, instalação compatível e projeto de referência básico | Base atual e avaliação independente do refinamento | F38 + fatia inicial da instalação e do dogfood |
 | 39 | `CLOSED_VERIFIED` | Ciclo local do agente, recibo de prova e corpus inicial | 38 | F39 + pin e VCs mínimos de F42 |
 | 40 | `CLOSED_VERIFIED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
-| 41 | `PLANNED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
+| 41 | `CLOSED_VERIFIED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
 | 42 | `PLANNED` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
 | 43 | `PLANNED` | Piloto hospedado opcional e medição live | 39, 42 e janela própria | F43, separada do caminho de lançamento local |
 | 44 | `PLANNED` | Dois pilotos de projeto e aceite técnico da v1 | 42 | F44, com dogfood incremental desde a F38 |
@@ -746,7 +746,7 @@ Limite de 5 rodadas. Cortáveis: síntese automática de lemas e mais adaptadore
 
 ## Fase 40: Workspace multipacote, composição e atualização
 
-Estado: `PLANNED`.
+Estado: `CLOSED_VERIFIED`. Candidato reauditorado `b692956ff34642652219223289e48b850f399d4d`, promovido como `ca22d0b960b4039ecadfe52a366ac4f52036497f` em `main` pelo PR #4. Registro em `docs/project/auditoria-fase40/AX-PHASE40-003_FECHAMENTO.md`.
 
 Entregar. Manifesto declarativo, lock transitivo, imports explícitos, namespace de símbolos estável, grafo de dependências e diagnóstico de ciclo. Edições do agente por transação de workspace: calcular impacto, selecionar cone, checar pré-condições e publicar um snapshot atômico. Reuso offline de artefatos verificados, verificando identidade e política. Não criar um comando novo para cada operação se `graph`, `pkg`, `context` e `edit` puderem convergir sob uma interface de projeto.
 
@@ -760,7 +760,7 @@ Limite de 5 rodadas. Cortáveis: registry público multiusuário, dependências 
 
 ## Fase 41: Capabilities, execução estruturada e estado recuperável
 
-Estado: `PLANNED`.
+Estado: `CLOSED_VERIFIED`. Fechamento local sobre o PASS R6 em `2f4030f3ace8ce9545c3c6eace41ad8ae209c1ab` com a correção de prontidão EOF em `20439b94e7dbfce684de226444167ed9ea399df2`; registro em `docs/project/auditoria-fase41/AX-PHASE41-003_FECHAMENTO.md`.
 
 Entregar. ABI de host versionada com modo de erro, origem do dado, ownership e tetos de memória e contagem. Primeiro perfil real: stdin/stdout ou adaptador local de processo, relógio monotônico injetado e persistência confinada ao workspace da aplicação. Acrescentar rede com destinos declarados quando exigida pelo piloto, usando a infraestrutura existente. O operador fornece recursos com ciclo de vida explícito: quem abre, encerra, libera e como um cancelamento atravessa a fronteira. Tempo de parede, deadlines e relógio injetado são variáveis auditáveis separadas. Use a sequência determinística como insumo de replay e uma fonte de entropia própria do host para operações em produção.
 

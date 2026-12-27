@@ -71,7 +71,7 @@ class TestPhase36SiteTruth(unittest.TestCase):
         self.assertTrue(os.path.isfile(path))
         text = _read(path)
         self.assertGreater(len(text), 1000)
-        self.assertIn("Fases 17–39 CLOSED_VERIFIED", text)
+        self.assertIn("Fases 17–41 CLOSED_VERIFIED", text)
         self.assertNotIn("Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT", text)
         with open(os.path.join(EXAMPLES_DIR, "manifest.json"), encoding="utf-8") as fh:
             cases = json.load(fh)["cases"]
@@ -181,6 +181,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
     def test_search_index_small_and_tokenized(self):
         path = os.path.join(SITE_DIR, "search", "search_index.json")
         size = os.path.getsize(path)
+        # F41 R1: the builder now emits the index compactly serialized
+        # (same JSON object, fewer bytes), restoring the historical cap.
         self.assertLess(size, 2800000, f"search_index.json is {size} bytes")
         index = _read(path)
         for token in ("casos_de_uso", "journal_exemplo", "#h3_",

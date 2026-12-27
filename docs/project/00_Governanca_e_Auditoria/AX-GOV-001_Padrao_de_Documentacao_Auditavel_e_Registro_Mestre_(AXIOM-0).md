@@ -227,3 +227,5 @@ Nota de Entrega da Fase 37 (AX-AGENT-MODE): estado à entrega READY_FOR_REAUDIT;
 - Nota de fechamento da Fase 39 (25/12/2026): `CLOSED_VERIFIED` no candidato auditado `125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69`, com os quatro controles corretivos revalidados e a amostra fria de G39-FUBU dispensada por Juan. Fase 40 `PLANNED`. Decisão e evidências em `docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md`.
 
 - Nota de fechamento local da Fase 40 (2026-12-25): `CLOSED_VERIFIED` no candidato auditado `b692956ff34642652219223289e48b850f399d4d`, com reauditoria independente e G40-CONTEXTO-LIVE aprovado nos limites originais. A decisão do operador está em `docs/project/auditoria-fase40/AX-PHASE40-003_FECHAMENTO.md`. Fases 41–44 `PLANNED`.
+
+- Promoção da Fase 40 e abertura da Fase 41 (2026-12-26). PR #4 promoveu a árvore reauditorada a `ca22d0b960b4039ecadfe52a366ac4f52036497f` em `main`. A Fase 41 está `IN_PROGRESS` sobre a base promovida, com abertura em `docs/project/auditoria-fase41/AX-PHASE41-000_ABERTURA.md`.
