@@ -521,7 +521,7 @@ def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
                 "normative tier spans study and documentacao). Never sum surfaces+tiers together."
             ),
             "canonical_status": {
-                "version": "0.9.0-alpha (0.9.0a0)",
+                "version": "0.9.0-alpha (0.9.0a1)",
                 "syntax": "!AXIOM v0.1",
                 "spec": "SPEC v0.9 (spec/SPEC_v0.9_Semantic_Draft.md)",
                 "phases": PHASE_LEDGER,

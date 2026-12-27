@@ -17,7 +17,7 @@
 
 - Syntax: !AXIOM v0.1
 - Specification: SPEC v0.9 ([spec/SPEC_v0.9.md](spec/SPEC_v0.9.md))
-- Package: 0.9.0-alpha (`0.9.0a0`)
+- Package: 0.9.0-alpha (`0.9.0a1`)
 
 1. Write a capsule
 2. Ask for a check — `./axiom check <file>.ax`

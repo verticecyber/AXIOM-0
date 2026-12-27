@@ -238,7 +238,7 @@ class TestAxiomPhase15GraphGBNFPrune(unittest.TestCase):
         print("  [P15 MCP+CLI] Persistent MCP 21 tools (graph_open/upsert/impact/commit + step_check) & CLI E2E ✓")
 
     def test_08_phase15_showcase_and_v1_3_0_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a0")
+        self.assertEqual(__version__, "0.9.0a1")
         from examples.graph_workspace.run_phase15_showcase import run_showcase
         res = run_showcase()
         self.assertEqual((res["total_nodes"], res["body_reverified"], res["prune_status"]), (55, 1, "PRUNE_UNSAT_DEAD_BRANCH"))

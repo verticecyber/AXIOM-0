@@ -1,0 +1,12 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "stdlib42_decimal_add",
+  "version": "1.0.0",
+  "sources": [
+    "stdlib_decimal_add.ax"
+  ],
+  "exports": {
+    "stdlib_decimal_add": "#decimal_add"
+  },
+  "imports": {}
+}

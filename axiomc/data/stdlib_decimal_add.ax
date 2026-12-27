@@ -1,0 +1,16 @@
+!AXIOM v0.1 @core
+
+@node #decimal_add
+  IN: [a: Int64, b: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: a >= -4000000000000000000 AND a <= 4000000000000000000 AND b >= -4000000000000000000 AND b <= 4000000000000000000
+    POST: OUT == a + b
+    TEST: [120, 80] => 200
+    TEST: [-20, 0] => -20
+    TEST: [4000000000000000000, 4000000000000000000] => 8000000000000000000
+  BODY:
+    %r = ADD [a, b]
+    RET %r

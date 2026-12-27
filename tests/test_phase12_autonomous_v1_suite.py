@@ -230,7 +230,7 @@ class TestAxiomPhase12AutonomousV1(unittest.TestCase):
         print("  [P12 CLI+MCP] `build --target x86_64`, `build-compiler`, `emit-wgsl/cuda` & MCP 14 tools verified ✓")
 
     def test_08_phase12_showcase_and_v1_0_0_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a0")
+        self.assertEqual(__version__, "0.9.0a1")
         from examples.autonomous_v1.run_phase12_showcase import run_showcase
         res = run_showcase()
         self.assertLess(res["native_bin_bytes"], 20 * 1024 * 1024)

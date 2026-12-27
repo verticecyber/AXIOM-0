@@ -144,7 +144,7 @@ class TestPhase28FirstContact(unittest.TestCase):
         self.assertIn("Syntax: !AXIOM v0.1", section)
         self.assertIn("Specification: SPEC v0.9", section)
         self.assertIn("Package: 0.9.0-alpha", section)
-        self.assertIn("0.9.0a0", section)
+        self.assertIn("0.9.0a1", section)
         self.assertIn("Write a capsule", section)
         self.assertIn("Ask for a check", section)
         self.assertIn("Interpret the result", section)

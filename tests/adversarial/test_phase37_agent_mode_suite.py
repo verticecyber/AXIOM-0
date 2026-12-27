@@ -340,7 +340,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
     def test_canonical_status_ledger_agrees_across_locked_surfaces(self):
         index = self.index
         canonical = index["metadata"]["canonical_status"]
-        self.assertEqual(canonical["version"], "0.9.0-alpha (0.9.0a0)")
+        self.assertEqual(canonical["version"], "0.9.0-alpha (0.9.0a1)")
         remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
         study_status = (DOCS / "study" / "status.html").read_text(encoding="utf-8")
 
@@ -655,9 +655,9 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             cwd=str(ROOT), input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n',
             capture_output=True, text=True, timeout=120)
         self.assertEqual(mcp.returncode, 0, mcp.stderr)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', mcp.stdout)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', pt)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', en)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', mcp.stdout)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', pt)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', en)
 
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(

@@ -391,7 +391,7 @@ class TestAxiomPhase13AlgebraicData(unittest.TestCase):
         print("  [P13 CLI+MCP] `axiom infer-gbnf` & persistent MCP 15 tools (`axiom_infer_gbnf`) verified ✓")
 
     def test_08_phase13_showcase_and_v1_1_0_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a0")
+        self.assertEqual(__version__, "0.9.0a1")
         from examples.structured_data_infer.run_phase13_showcase import run_showcase
         res = run_showcase()
         self.assertEqual(res["nested_fields"], [693, 77, 770])

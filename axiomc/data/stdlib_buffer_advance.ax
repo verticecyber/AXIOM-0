@@ -1,0 +1,21 @@
+!AXIOM v0.1 @core
+
+@node #buffer_advance
+  IN: [used: Int64, added: Int64, capacity: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: used >= 0 AND used <= 32 AND added >= 0 AND added <= 32 AND capacity >= 0 AND capacity <= 32
+    POST: (used + added <= capacity AND OUT == used + added) OR (used + added > capacity AND OUT == -1)
+    TEST: [0, 0, 32] => 0
+    TEST: [30, 2, 32] => 32
+    TEST: [30, 3, 32] => -1
+  BODY:
+    %remain = SUB [capacity, used]
+    %over = GT [added, %remain]
+    %sum = ADD [used, added]
+    %mask = SUB [1, %over]
+    %acc = MUL [%sum, %mask]
+    %out = SUB [%acc, %over]
+    RET %out

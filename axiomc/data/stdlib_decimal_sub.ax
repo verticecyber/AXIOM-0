@@ -1,0 +1,16 @@
+!AXIOM v0.1 @core
+
+@node #decimal_sub
+  IN: [a: Int64, b: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: a >= -4000000000000000000 AND a <= 4000000000000000000 AND b >= -4000000000000000000 AND b <= 4000000000000000000
+    POST: OUT == a - b
+    TEST: [200, 80] => 120
+    TEST: [-20, 30] => -50
+    TEST: [-4000000000000000000, 4000000000000000000] => -8000000000000000000
+  BODY:
+    %r = SUB [a, b]
+    RET %r

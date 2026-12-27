@@ -1,0 +1,12 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "stdlib42_decimal_sub",
+  "version": "1.0.0",
+  "sources": [
+    "stdlib_decimal_sub.ax"
+  ],
+  "exports": {
+    "stdlib_decimal_sub": "#decimal_sub"
+  },
+  "imports": {}
+}
