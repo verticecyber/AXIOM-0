@@ -8279,6 +8279,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r2-segunda-reauditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R2 (segunda reauditoria)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8745,6 +8756,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodada-r2-segunda-reauditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rodada R2 (segunda reauditoria)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limites-da-garantia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9096,6 +9118,47 @@ F36 9, F37 23, F39 18, Phase10 8, Phase11/15 rc 0; <code>make test</code>
 <strong>587 + 454 OK</strong> (= 563+24 e 430+24 sobre a referência promovida;
 logs <code>e8e8fbbf…</code> e <code>33b4e7c2…</code>). O inventário F26 ganhou +2 entradas
 dos knobs de ACK tipado na R1 (39 sítios F41 no total).</p>
+<h2 id="rodada-r2-segunda-reauditoria">Rodada R2 (segunda reauditoria)<a class="headerlink" href="#rodada-r2-segunda-reauditoria" title="Permanent link">&para;</a></h2>
+<p>O parecer R2 recusou o candidato R1 (<code>FAIL</code>, três bloqueadores com
+processos reais e SQLite compartilhado). Correções sobre <code>5c0f7f1f</code>,
+preservando as oito correções R1; suíte dedicada 24 → <strong>27 testes</strong>.</p>
+<ul>
+<li><strong>BF41-R2-01</strong> — o deadline absoluto agora atravessa a recepção do
+  frame: <code>FrameReader.next_frame</code> recebe deadline/cancelamento e os
+  confere antes de cada leitura e antes de consumir o frame completo;
+  fragmentos intermediários nunca renovam o prazo. ACK fragmentado em
+  peças de 5 bytes com o LF após o deadline →
+  <code>PENDING/DEADLINE_EXCEEDED</code>, pedido <code>UNCERTAIN</code> com reserva retida,
+  nenhuma confirmação gravada, sessão descartada; <code>resume</code> reconcilia
+  por <code>LOOKUP FOUND</code> sem novo EMIT. Fragmentação dentro do prazo
+  continua <code>COMPLETED</code>; corte D vencido segue com zero emissão.</li>
+<li><strong>BF41-R2-02</strong> — deduplicação reconcilable decidida dentro da mesma
+  transação de escrita que grava o efeito: dois peers concorrentes no
+  mesmo SQLite devolvem o mesmo <code>effect_id</code> com um único efeito e duas
+  emissões registradas; conteúdo divergente na mesma chave recebe
+  <code>REJECTED</code> sem efeito adicional. Opaque mantém duas materializações
+  independentes e <code>LOOKUP=UNSUPPORTED</code>.</li>
+<li><strong>BF41-R2-03</strong> — a decisão de schema do peer (criação v0 e migração
+  v1→v2) é tomada dentro da transação de escrita, com releitura da
+  versão após adquiri-la; aberturas concorrentes convergem (rc 0 nos
+  dois processos, <code>user_version=2</code>, ID legado preservado, <code>LOOKUP
+  FOUND</code> em cada processo). Interrupção pré-commit deixa o estado
+  anterior recuperável por conexão nova. O ledger do supervisor e sua
+  migração explícita permanecem sob os controles R1.</li>
+</ul>
+<p>Evidência R2: <code>bash scripts/check_phase41.sh</code> rc 0 (27 testes; log
+<code>c29af71b4eb7b3f31b9b0fa4e37e79d6a1a8cb75239b45f968223461c5cc9151</code>);
+<code>check_phase40.sh</code> 35 OK; replay 6/6 <code>dfd5efaa…</code>; F26 40 (inventário
++4 sítios R2 e −1 obsoleto do <code>emit</code> reescrito), F31 14, F36 9 (teto
+histórico de 2.800.000 mantido, índice compactado pelo builder),
+F37 23, F39 18, Phase10 8, Phase11/15 rc 0; <code>make test</code> <strong>590 + 457
+OK</strong> (= 563+27 e 430+27; logs <code>64878a31…</code> e <code>a9492692…</code>). Matriz de
+mutação v3: <strong>17/17 semanticamente detectados</strong> (14 anteriores + 3 da
+R2: leitura que renova timeout por fragmento, consulta de dedupe
+pré-transação e decisão de migração por versão lida fora da
+transação), com preflight de compilação, baseline verde, diff/log
+por caso e restauração por SHA-256 (<code>host_abi.py 8270e9ab…</code>,
+<code>host_abi_peer.py 49f8ab27…</code>; log do driver <code>9f5056fa…</code>).</p>
 <h2 id="limites-da-garantia">Limites da garantia<a class="headerlink" href="#limites-da-garantia" title="Permanent link">&para;</a></h2>
 <p>Formalmente, só as cápsulas puras (<code>reserve_budget</code>, <code>reconcile_delta</code>)
 provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira

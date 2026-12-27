@@ -112,6 +112,18 @@ O parecer R1 recusou o candidato inicial (`FAIL`, oito bloqueadores confirmados 
 
 Evidência R1: `bash scripts/check_phase41.sh` rc 0 (24 testes; log `c99a84b43085b22795bc05025d0b27fe22b4fc30cc3ed8dd2bf32827298bf6e9`); `check_phase40.sh` 35 OK; replay 6/6 `dfd5efaa…`; F26 40, F31 14, F36 9, F37 23, F39 18, Phase10 8, Phase11/15 rc 0; `make test` 587 + 454 OK (= 563+24 e 430+24 sobre a referência promovida; logs `e8e8fbbf…` e `33b4e7c2…`). O inventário F26 ganhou +2 entradas dos knobs de ACK tipado na R1 (39 sítios F41 no total).
 
+## Rodada R2 (segunda reauditoria)
+
+O parecer R2 recusou o candidato R1 (`FAIL`, três bloqueadores com processos reais e SQLite compartilhado). Correções sobre `5c0f7f1f`, preservando as oito correções R1; suíte dedicada 24 → 27 testes.
+
+- BF41-R2-01 — o deadline absoluto agora atravessa a recepção do frame: `FrameReader.next_frame` recebe deadline/cancelamento e os confere antes de cada leitura e antes de consumir o frame completo; fragmentos intermediários nunca renovam o prazo. ACK fragmentado em peças de 5 bytes com o LF após o deadline → `PENDING/DEADLINE_EXCEEDED`, pedido `UNCERTAIN` com reserva retida, nenhuma confirmação gravada, sessão descartada; `resume` reconcilia por `LOOKUP FOUND` sem novo EMIT. Fragmentação dentro do prazo continua `COMPLETED`; corte D vencido segue com zero emissão.
+
+- BF41-R2-02 — deduplicação reconcilable decidida dentro da mesma transação de escrita que grava o efeito: dois peers concorrentes no mesmo SQLite devolvem o mesmo `effect_id` com um único efeito e duas emissões registradas; conteúdo divergente na mesma chave recebe `REJECTED` sem efeito adicional. Opaque mantém duas materializações independentes e `LOOKUP=UNSUPPORTED`.
+
+- BF41-R2-03 — a decisão de schema do peer (criação v0 e migração v1→v2) é tomada dentro da transação de escrita, com releitura da versão após adquiri-la; aberturas concorrentes convergem (rc 0 nos dois processos, `user_version=2`, ID legado preservado, `LOOKUP FOUND` em cada processo). Interrupção pré-commit deixa o estado anterior recuperável por conexão nova. O ledger do supervisor e sua migração explícita permanecem sob os controles R1.
+
+Evidência R2: `bash scripts/check_phase41.sh` rc 0 (27 testes; log `c29af71b4eb7b3f31b9b0fa4e37e79d6a1a8cb75239b45f968223461c5cc9151`); `check_phase40.sh` 35 OK; replay 6/6 `dfd5efaa…`; F26 40 (inventário +4 sítios R2 e −1 obsoleto do `emit` reescrito), F31 14, F36 9 (teto histórico de 2.800.000 mantido, índice compactado pelo builder), F37 23, F39 18, Phase10 8, Phase11/15 rc 0; `make test` 590 + 457 OK (= 563+27 e 430+27; logs `64878a31…` e `a9492692…`). Matriz de mutação v3: 17/17 semanticamente detectados (14 anteriores + 3 da R2: leitura que renova timeout por fragmento, consulta de dedupe pré-transação e decisão de migração por versão lida fora da transação), com preflight de compilação, baseline verde, diff/log por caso e restauração por SHA-256 (`host_abi.py 8270e9ab…`, `host_abi_peer.py 49f8ab27…`; log do driver `9f5056fa…`).
+
 ## Limites da garantia
 
 Formalmente, só as cápsulas puras (`reserve_budget`, `reconcile_delta`) provadas pela CLI. Crash, concorrência de SQLite, cancelamento e fronteira são evidência de integração do perfil local; equivalência em serviço externo ou queda física de energia está fora. Pendências externas: parecer independente e aceite/merge do operador; push, PR e publicação não foram executados.

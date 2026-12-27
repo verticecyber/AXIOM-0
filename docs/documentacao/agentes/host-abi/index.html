@@ -8914,8 +8914,10 @@ NDJSON. Pedido <code>{schema,id,op,key,amount,request_sha256}</code>
 <code>REJECTED</code>,<code>UNSUPPORTED</code>, sempre vinculada (id/chave/amount/fingerprint
 conferidos; divergência = confirmação inválida). O peer persiste o efeito
 em SQLite próprio (WAL/FULL) <strong>antes</strong> de confirmar e registra
-emissões/consultas. <code>reconcilable</code> deduplica <code>EMIT</code> por chave e responde
-<code>LOOKUP</code> por identidade; <code>opaque</code> não oferece consulta nem idempotência:
+emissões/consultas. <code>reconcilable</code> deduplica <code>EMIT</code> por chave dentro da
+mesma transação de escrita que grava o efeito (dois peers concorrentes
+convergem para um único efeito e ID) e responde <code>LOOKUP</code> por identidade;
+<code>opaque</code> não oferece consulta nem idempotência:
 cada <code>EMIT</code> deliberado grava um efeito material independente com
 identidade própria, <code>LOOKUP</code> responde <code>UNSUPPORTED</code> e <code>resume</code> nunca
 consulta nem reemite incerto nesse modo. <code>RLIMIT_AS</code> soft+hard = 268.435.456 bytes no
@@ -8932,8 +8934,11 @@ SHA-256 do JSON canônico <code>{"amount":…,"key":…}</code>+LF (<code>id</co
 chave/payload diferente → <code>KEY_CONFLICT</code> antes de efeito ou saldo. I/O do
 peer só após o commit; esperas consomem o mesmo deadline de 5.000 ms, que
 é conferido de novo imediatamente antes de cada escrita e recomeça em
-nenhum retry de camada (start/respawn de peer inclusive). Trabalho que
-expira na fila termina sem linha, sequência ou intenção.</p>
+nenhum retry de camada (start/respawn de peer inclusive). A recepção de
+um frame fragmentado consome o mesmo deadline absoluto: fragmentos
+intermediários não renovam o prazo e uma confirmação só é consumida se o
+frame completar dentro dele. Trabalho que expira na fila termina sem
+linha, sequência ou intenção.</p>
 <table>
 <thead>
 <tr>
@@ -9015,7 +9020,10 @@ e só libera recusa conhecida; o resto fica pendente com reserva retida.</p>
 válidos, totais reconstruídos das linhas) e grava a v1 com os vínculos
 correntes numa transação, sem confirmação retroativa (<code>effect_id: null</code>
 nos legados). Interrupção → rollback ao v0 íntegro. Repetir sobre v1 é
-idempotente; <code>serve</code> sobre v0 exige migrar antes.</p>
+idempotente; <code>serve</code> sobre v0 exige migrar antes. O banco do peer é separado (schema
+v2) e sua criação/migração v1→v2 decide a versão dentro da transação de
+escrita, com releitura após adquiri-la: aberturas concorrentes convergem
+e os dados legados se preservam.</p>
 <h2 id="recibo">Recibo<a class="headerlink" href="#recibo" title="Permanent link">&para;</a></h2>
 <p>Com chave admitida: <code>axiom.host.receipt.v1</code> com <code>workspace_token</code>,
 <code>workspace_snapshot_sha256</code>, <code>workspace_lock_sha256</code>,
