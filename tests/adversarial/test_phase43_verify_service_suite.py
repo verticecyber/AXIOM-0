@@ -348,7 +348,15 @@ class TestPhase43VerifyService(unittest.TestCase):
         exact = json.dumps(big, sort_keys=True).encode() + b"\n"
         self.assertEqual(len(exact), 131073)
         expect(raw=exact, code="FRAME_TOO_LARGE")
-        self.assertEqual(len(cases), 9)
+        # padding inside another field: only the frame gate can refuse
+        # this as FRAME_TOO_LARGE (a parse-first server would say BAD_REQUEST)
+        big_cred = dict(base, credential="")
+        encoded = json.dumps(big_cred, sort_keys=True).encode()
+        big_cred["credential"] = "c" * (131073 - 1 - len(encoded))
+        exact_cred = json.dumps(big_cred, sort_keys=True).encode() + b"\n"
+        self.assertEqual(len(exact_cred), 131073)
+        expect(raw=exact_cred, code="FRAME_TOO_LARGE")
+        self.assertEqual(len(cases), 10)
         metrics = self.svc.metrics()
         self.assertEqual(metrics["counters"]["workers_spawned_total"], 0)
         self.assertEqual(metrics["counters"]["admitted_total"], 0)
