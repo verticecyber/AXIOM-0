@@ -3403,8 +3403,8 @@
       "title": "AX-PHASE43-000 — Abertura do piloto privado de verificação"
     },
     {
-      "approx_tokens_md": 1716,
-      "bytes_md": 6988,
+      "approx_tokens_md": 1760,
+      "bytes_md": 7166,
       "headings": [
         "# AX-PHASE43-001 — Relatório da candidata AX-VERIFY-SERVICE",
         "## O que foi entregue",
@@ -3416,7 +3416,7 @@
       "id": "arquivo-auditoria-fase43-ax-phase43-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-fase43/ax-phase43-001-relatorio/index.md",
-      "sha256_md": "90760bb455dbd14eb22bcbc5d2a77f9db61864c35329af4c9fd1b48d8b6d1cd5",
+      "sha256_md": "5c913c869e6e0e0235f2ce105fd174cf997dc4b2419a8cdc99f4a9652c6358d8",
       "source_repo_path": "docs/project/auditoria-fase43/AX-PHASE43-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",

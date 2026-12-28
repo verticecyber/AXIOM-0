@@ -78,11 +78,14 @@ F37 `f880d57684eb632e7858fadee82df48b8272aee35961c1e7a4396d78d2a932e9`.
 `make test` (duas descobertas): **631 + 498 OK** no candidato,
 log `374dcd5c8b68087574cfb4168089435f4b73b24014a6a09373cd9e5392e3f5bf`.
 Site: dois builds strict pelo gerador do projeto com manifestos
-idênticos (638 arquivos, manifesto
+idênticos (638 arquivos no candidato, manifesto
 `9103c948e281a7537cdce9ecb4814e27c6d6c235ef21c4018ad380ee8a0a32c8`),
 índice de busca de 2.755.362 bytes
-(`25bb7647c9a61e1c9ce06622bd89825e5bb80e81608202ec27e8562ef7bd6e21`),
-abaixo do teto de 2.800.000; whitespace limpo em log separado.
+(`25bb7647c9a61e1c9ce06622bd89825e5bb80e81608202ec27e8562ef7bd6e21`)
+no candidato; no HEAD documental (que regenera o site com este
+relatório) são 640 arquivos e índice abaixo do mesmo teto de
+2.800.000, conferidos em checkout limpo contra a árvore
+commitada. Whitespace limpo em log separado.
 Matriz de mutação 12/12 com asserções semânticas e restauração
 por SHA-256: manifesto
 `eedd742164cb2566d16edb25040e9597784c6f704e428b0824f80ecb7a4b7db5`.
