@@ -480,6 +480,8 @@ PHASE_LEDGER = [
     {"phase": 40, "code": "AX-WORKSPACE", "status": "CLOSED_VERIFIED", "commit": "b692956ff34642652219223289e48b850f399d4d", "closed": "2026-12-25"},
     {"phase": 41, "code": "AX-HOST-ABI", "status": "CLOSED_VERIFIED", "commit": "20439b94e7dbfce684de226444167ed9ea399df2", "closed": "2026-12-27"},
     {"phase": 42, "code": "AX-STDLIB-RELEASE", "status": "CLOSED_VERIFIED", "commit": "217ffcf439e484fe07b1d933cf36f440df8cd64b", "closed": "2026-12-28"},
+    {"phase": 43, "code": "AX-VERIFY-SERVICE", "status": "IN_PROGRESS", "commit": None, "closed": None},
+    {"phase": 44, "code": "F44", "status": "PLANNED", "commit": None, "closed": None},
 ]
 
 
@@ -658,7 +660,7 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
-        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phases 43–44 PLANNED.",
+        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 IN_PROGRESS. Phase 44 PLANNED.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",
@@ -700,7 +702,7 @@ def build_router_txt(status_compact: str) -> str:
         "- O manifesto informa tier e integridade; hash não prova correção semântica.",
         "- Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.",
         "- Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).",
-        "- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fases 43–44 PLANNED.",
+        "- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 IN_PROGRESS no piloto privado autorizado sobre F42 promovida em 59b76566. Fase 44 PLANNED.",
         "",
     ])
     return "\n".join(lines)
