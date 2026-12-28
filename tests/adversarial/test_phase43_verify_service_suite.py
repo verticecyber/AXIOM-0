@@ -930,6 +930,8 @@ class TestPhase43VerifyService(unittest.TestCase):
         _out, err = proc.communicate(timeout=15)
         self.assertEqual(proc.returncode, 2)
         self.assertIn(b"SOCKET_IN_USE", err)
+        self.assertTrue(self.svc.socket_path.exists(),
+                        "foreign cleanup must not remove the live socket")
         after = self.svc.socket_path.stat()
         self.assertEqual((before.st_dev, before.st_ino), (after.st_dev, after.st_ino))
         # original service untouched and answering
@@ -1076,7 +1078,7 @@ class TestPhase43VerifyService(unittest.TestCase):
 
         rc, out = run_live(admission_obj(), transport=empty_transport)
         self.assertEqual(rc, 2)
-        self.assertEqual(out["reason"], "endpoint_unavailable_or_incoherent")
+        self.assertEqual(out.get("reason"), "endpoint_unavailable_or_incoherent")
         self.assertEqual(calls["n"], 1)
         self.assertEqual(out["attempts"], 0)
         # incoherent probe also blocks
