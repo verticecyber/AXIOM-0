@@ -81,7 +81,10 @@ class _Client:
 class Phase43Supervisor:
     """One supervisor subprocess with generated keys/credentials."""
 
-    def __init__(self, base: Path, *, disable_purge: bool = False, suffix: str = ""):
+    def __init__(self, base: Path, *, disable_purge: bool = False, suffix: str = "",
+                 deadline_s=None, result_ttl_s=None):
+        self.deadline_s = deadline_s
+        self.result_ttl_s = result_ttl_s
         self.base = base
         self.dir = base / f"svc{suffix}"
         self.state_dir = self.dir / "state"
@@ -136,6 +139,8 @@ class Phase43Supervisor:
             " _test_barrier_dir=os.environ.get('VS_BARRIER') or None,"
             " _window_clock=(lambda: float(os.environ['VS_FIXED_EPOCH']))"
             " if os.environ.get('VS_FIXED_EPOCH') else None,"
+            " _deadline_s=float(os.environ['VS_DEADLINE_S']) if os.environ.get('VS_DEADLINE_S') else None,"
+            " _result_ttl_s=float(os.environ['VS_RESULT_TTL']) if os.environ.get('VS_RESULT_TTL') else None,"
             " _disable_purge=os.environ.get('VS_DISABLE_PURGE') == '1'))\n",
             encoding="utf-8")
         self.launcher = launcher
@@ -151,6 +156,10 @@ class Phase43Supervisor:
         env["VS_BARRIER"] = str(self.barrier_dir)
         env["VS_DISABLE_PURGE"] = "1" if self.disable_purge else "0"
         env["VS_FIXED_EPOCH"] = "1700000100.0"  # frozen aligned quota window
+        if self.deadline_s is not None:
+            env["VS_DEADLINE_S"] = str(self.deadline_s)
+        if self.result_ttl_s is not None:
+            env["VS_RESULT_TTL"] = str(self.result_ttl_s)
         env["PYTHONPATH"] = f"{ROOT}{os.pathsep}{FIX}"
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         return env
@@ -524,8 +533,10 @@ class TestPhase43VerifyService(unittest.TestCase):
         child_pid = self.svc.wait_child(task_id)
         done = self.svc.poll(self.svc.cred_a, "PA", task_id, want="TIMEOUT", timeout=20.0)
         self.assertEqual(done["result"]["reason"], "DEADLINE_EXCEEDED")
-        self.assertGreaterEqual(done["result"]["elapsed_ms"], 11_000)
-        self.assertLessEqual(done["result"]["elapsed_ms"], 14_000)
+        # dispatched immediately: effective cap is the 10 s worker wall
+        # cap, below the 12 s global deadline from admission
+        self.assertGreaterEqual(done["result"]["elapsed_ms"], 9_000)
+        self.assertLessEqual(done["result"]["elapsed_ms"], 11_500)
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline and _pid_alive(child_pid):
             time.sleep(0.05)
@@ -756,14 +767,17 @@ class TestPhase43VerifyService(unittest.TestCase):
         self.assertFalse(out["empirical_claim"])
 
         def admission(**over):
+            from evals.run_phase43_live import corpus_manifest_sha256
+
             doc = {
                 "schema": "axiom.phase43-live-admission.v1", "approved": True,
                 "backend": "ollama", "model": "m", "snapshot": "snap-1",
                 "endpoint": "http://127.0.0.1:9/v1",
                 "window_start_utc": "2000-01-01T00:00:00Z",
                 "window_end_utc": "2999-01-01T00:00:00Z",
-                "max_requests": 500, "max_cost": 10, "currency": "USD",
-                "provider_retention": "none",
+                "max_requests": 500, "max_cost": 100.0, "max_cost_per_call": 0.01,
+                "currency": "USD", "provider_retention": "none",
+                "corpus_manifest_sha256": corpus_manifest_sha256(),
             }
             doc.update(over)
             path = self.tmp / "live-admission.json"
@@ -813,6 +827,404 @@ class TestPhase43VerifyService(unittest.TestCase):
         r = self.svc.submit(self.svc.cred_a, "PA", "prof-2", "not axiom at all")
         done = self.svc.poll(self.svc.cred_a, "PA", r["result"]["task_id"])
         self.assertEqual(done["result"]["result"]["status"], "REFUTED")
+
+    # ------------------------------------------------------- R1 regressions
+    def test_fifo_head_blocks_later_pair_until_released(self):
+        barrier = _variant("proved.ax", "vs_barrier")
+        t1 = self.svc.submit(self.svc.cred_a, "PA", "fifo-a1", barrier)["result"]["task_id"]
+        self.svc.wait_started(t1)
+        t2 = self.svc.submit(self.svc.cred_a, "PA", "fifo-a2", barrier)["result"]["task_id"]
+        t3 = self.svc.submit(self.svc.cred_b, "PB", "fifo-b1", barrier)["result"]["task_id"]
+        time.sleep(0.6)
+        st = self.svc.status(self.svc.cred_b, "PB", t3)
+        self.assertEqual(st["result"]["state"], "QUEUED")  # head-of-line blocks
+        self.assertNotIn(f"{t3}.started", self.svc.started_files())
+        order = []
+        self.svc.release_barrier()
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline and len(order) < 3:
+            for name in self.svc.started_files():
+                if name not in order:
+                    order.append(name)
+            time.sleep(0.02)
+        # t1 was already started; the queued head (t2) starts before t3
+        self.assertLess(order.index(f"{t2}.started"), order.index(f"{t3}.started"))
+        for tid, cred, proj in [(t1, self.svc.cred_a, "PA"), (t2, self.svc.cred_a, "PA"),
+                                (t3, self.svc.cred_b, "PB")]:
+            self.assertEqual(self.svc.poll(cred, proj, tid)["result"]["state"], "FINISHED")
+
+    def test_fifo_head_cancel_unblocks_next(self):
+        barrier = _variant("proved.ax", "vs_barrier")
+        t1 = self.svc.submit(self.svc.cred_a, "PA", "fxc-a1", barrier)["result"]["task_id"]
+        self.svc.wait_started(t1)
+        t2 = self.svc.submit(self.svc.cred_a, "PA", "fxc-a2", barrier)["result"]["task_id"]
+        t3 = self.svc.submit(self.svc.cred_b, "PB", "fxc-b1", barrier)["result"]["task_id"]
+        time.sleep(0.4)
+        self.assertNotIn(f"{t3}.started", self.svc.started_files())
+        self.svc.cancel(self.svc.cred_a, "PA", t2)
+        self.svc.wait_started(t3, timeout=10.0)
+        self.svc.release_barrier()
+        self.assertEqual(self.svc.poll(self.svc.cred_b, "PB", t3)["result"]["state"], "FINISHED")
+
+    def test_fifo_head_expires_then_next_starts(self):
+        svc2 = Phase43Supervisor(self.tmp, suffix="-fifoexp", deadline_s=3.0)
+        svc2.start()
+        try:
+            barrier = _variant("proved.ax", "vs_barrier")
+            t1 = svc2.submit(svc2.cred_a, "PA", "fxe-a1", barrier)["result"]["task_id"]
+            svc2.wait_started(t1)
+            t2 = svc2.submit(svc2.cred_a, "PA", "fxe-a2", barrier)["result"]["task_id"]
+            time.sleep(2.0)  # t3's own 3 s deadline lands after t2 expires
+            t3 = svc2.submit(svc2.cred_b, "PB", "fxe-b1", barrier)["result"]["task_id"]
+            st2 = svc2.poll(svc2.cred_a, "PA", t2, want="TIMEOUT", timeout=10.0)
+            self.assertEqual(st2["result"]["reason"], "DEADLINE_EXCEEDED")
+            svc2.wait_started(t3, timeout=10.0)
+            svc2.release_barrier()
+        finally:
+            svc2.release_barrier()
+            svc2.stop()
+
+    def test_deadline_after_queue_wait_uses_global_saldo(self):
+        barrier = _variant("proved.ax", "vs_barrier")
+        sleepy = _variant("proved.ax", "vs_child")
+        t1 = self.svc.submit(self.svc.cred_a, "PA", "dq-a1", barrier)["result"]["task_id"]
+        t2 = self.svc.submit(self.svc.cred_b, "PB", "dq-b1", barrier)["result"]["task_id"]
+        self.svc.wait_started(t1)
+        self.svc.wait_started(t2)
+        tq = self.svc.submit(self.svc.cred_a, "PC", "dq-a2", sleepy)["result"]["task_id"]
+        time.sleep(3.0)
+        self.svc.release_barrier()
+        done = self.svc.poll(self.svc.cred_a, "PC", tq, want="TIMEOUT", timeout=20.0)
+        # dispatched ~3 s after admission: cap is the remaining global
+        # saldo (~9 s), not a fresh 10 s on top of the wait
+        self.assertGreaterEqual(done["result"]["elapsed_ms"], 11_000)
+        self.assertLessEqual(done["result"]["elapsed_ms"], 13_000)
+
+    def test_rlimit_precondition_and_service_refusal(self):
+        import resource as _resource
+        from unittest import mock
+
+        from axiomc import verify_service_worker as worker
+
+        with mock.patch.object(_resource, "setrlimit",
+                               side_effect=PermissionError("denied")):
+            with self.assertRaises(worker.RlimitError):
+                worker._set_rlimits()
+            self.assertEqual(worker.main(), 4)
+        r = self.svc.submit(self.svc.cred_a, "PA", "rlim-1",
+                            _variant("proved.ax", "vs_rlimitfail"))
+        done = self.svc.poll(self.svc.cred_a, "PA", r["result"]["task_id"])
+        self.assertEqual((done["result"]["state"], done["result"]["reason"]),
+                         ("FAILED", "WORKER_ERROR"))
+        self.assertIsNone(done["result"]["result"])
+
+    def test_socket_ownership_foreign_instance_refused(self):
+        before = self.svc.socket_path.stat()
+        other = Phase43Supervisor(self.tmp, suffix="-foreign")
+        env = other.env()
+        env["VS_SOCKET"] = str(self.svc.socket_path)
+        env["VS_STATE"] = str(other.state_dir)
+        proc = subprocess.Popen(
+            [sys.executable, "-B", str(other.launcher)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        _out, err = proc.communicate(timeout=15)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn(b"SOCKET_IN_USE", err)
+        after = self.svc.socket_path.stat()
+        self.assertEqual((before.st_dev, before.st_ino), (after.st_dev, after.st_ino))
+        # original service untouched and answering
+        r = self.svc.submit(self.svc.cred_a, "PA", "own-1", _load_source("proved.ax"))
+        self.assertIsNone(r["error"])
+        self.svc.poll(self.svc.cred_a, "PA", r["result"]["task_id"])
+
+    def test_socket_path_regular_file_refused_untouched(self):
+        target = self.tmp / "occupied.sock"
+        target.write_text("not a socket", encoding="utf-8")
+        other = Phase43Supervisor(self.tmp, suffix="-regfile")
+        env = other.env()
+        env["VS_SOCKET"] = str(target)
+        proc = subprocess.Popen(
+            [sys.executable, "-B", str(other.launcher)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        _out, err = proc.communicate(timeout=15)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn(b"PATH_OCCUPIED", err)
+        self.assertEqual(target.read_text(encoding="utf-8"), "not a socket")
+
+    def test_expired_result_purged_by_maintenance(self):
+        # unit-level: an already-expired RAM result is swept by
+        # purge_expired(force=True) even with no old durable row
+        from axiomc.verify_service import Supervisor, load_config
+
+        cfg = load_config(self.svc.config_path)
+        state = self.tmp / "unit-state"
+        state.mkdir(parents=True, exist_ok=True)
+        sup = Supervisor(cfg, state, self.tmp / "unit.sock")
+        sup._init_db()
+        sup.results_mem["ab" * 16] = ({"status": "VERIFIED"}, time.monotonic() - 1.0)
+        sup.purge_expired(force=True)
+        self.assertNotIn("ab" * 16, sup.results_mem)
+        # idle integration: result disappears after TTL with no requests
+        svc2 = Phase43Supervisor(self.tmp, suffix="-ttl", result_ttl_s=1.0)
+        svc2.start()
+        try:
+            r = svc2.submit(svc2.cred_a, "PA", "ttl-1", _load_source("proved.ax"))
+            tid = r["result"]["task_id"]
+            done = svc2.poll(svc2.cred_a, "PA", tid)
+            self.assertIsNotNone(done["result"]["result"])
+            time.sleep(2.0)
+            after = svc2.status(svc2.cred_a, "PA", tid)
+            self.assertIsNone(after["result"]["result"])
+            self.assertEqual(len(after["result"]["receipts"]), 2)
+            self.assertIsNotNone(after["result"]["result_sha256"])
+        finally:
+            svc2.stop()
+
+    def test_config_digest_binds_key_and_survives_reorder(self):
+        from axiomc.verify_service import load_config
+
+        cfg1 = load_config(self.svc.config_path)
+        other = Phase43Supervisor(self.tmp, suffix="-otherkey")
+        cfg2 = load_config(other.config_path)
+        self.assertNotEqual(cfg1.config_sha256, cfg2.config_sha256)
+        # reorder principals and projects: digest must be identical
+        import shutil as _shutil
+
+        secrets_doc = json.loads((self.svc.dir / "secrets.json").read_text())
+        creds = list(reversed(secrets_doc["credentials"]))
+        for c in creds:
+            c["projects"] = list(reversed(c["projects"]))
+        alt = self.tmp / "altcfg"
+        alt.mkdir(exist_ok=True)
+        alt_secrets = alt / "secrets.json"
+        alt_secrets.write_text(json.dumps(
+            {"schema": "axiom.verify-service.secrets.v1", "credentials": creds}))
+        os.chmod(alt_secrets, 0o600)
+        alt_config = alt / "config.json"
+        alt_config.write_text(json.dumps({
+            "schema": "axiom.verify-service.config.v1", "key_id": "f43-test-key-1",
+            "signing_key_file": str(self.svc.dir / "signing.pem"),
+            "secrets_file": str(alt_secrets)}))
+        _shutil.copy(self.svc.dir / "signing.pem", alt / "signing.pem")
+        os.chmod(alt / "signing.pem", 0o600)
+        cfg3 = load_config(alt_config)
+        self.assertEqual(cfg1.config_sha256, cfg3.config_sha256)
+
+    def test_config_rotation_preserves_admission_digest(self):
+        barrier = _variant("proved.ax", "vs_barrier")
+        r = self.svc.submit(self.svc.cred_a, "PA", "rot-1", barrier)
+        task_id = r["result"]["task_id"]
+        admission = r["result"]["receipts"][0]
+        self.svc.wait_started(task_id)
+        self.svc.proc.send_signal(signal.SIGKILL)
+        self.svc.proc.wait(timeout=5)
+        # rotate the signing key under the same key_id, then restart
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import (
+            Encoding, NoEncryption, PrivateFormat)
+
+        new_key = Ed25519PrivateKey.generate()
+        signing = self.svc.dir / "signing.pem"
+        signing.write_bytes(new_key.private_bytes(
+            Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()))
+        os.chmod(signing, 0o600)
+        self.svc.start()
+        st = self.svc.status(self.svc.cred_a, "PA", task_id)
+        self.assertEqual(st["result"]["state"], "FAILED")
+        self.assertEqual(st["result"]["reason"], "INTERRUPTED")
+        terminal = st["result"]["receipts"][1]
+        self.assertEqual(terminal["config_sha256"], admission["config_sha256"])
+
+    def test_live_offline_mechanics(self):
+        import contextlib
+        import io
+
+        from evals import run_phase43_live as live
+
+        def admission_obj(**over):
+            doc = {
+                "schema": "axiom.phase43-live-admission.v1", "approved": True,
+                "backend": "ollama", "model": "m", "snapshot": "snap-1",
+                "endpoint": "http://127.0.0.1:9/v1",
+                "window_start_utc": "2000-01-01T00:00:00Z",
+                "window_end_utc": "2999-01-01T00:00:00Z",
+                "max_requests": 500, "max_cost": 100.0, "max_cost_per_call": 0.01,
+                "currency": "USD", "provider_retention": "none",
+                "corpus_manifest_sha256": live.corpus_manifest_sha256(),
+            }
+            doc.update(over)
+            return doc
+
+        def run_live(doc=None, raw=None, transport=None):
+            path = self.tmp / "live-admission.json"
+            if raw is not None:
+                path.write_text(raw, encoding="utf-8")
+            else:
+                path.write_text(json.dumps(doc), encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = live.main(["--admission", str(path)], _transport=transport)
+            return rc, json.loads(buf.getvalue())
+
+        proved_src = _load_source("proved.ax")
+        # empty probe blocks held-out after exactly one call
+        calls = {"n": 0}
+
+        def empty_transport(prompt, seed, arm):
+            calls["n"] += 1
+            return ""
+
+        rc, out = run_live(admission_obj(), transport=empty_transport)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out["reason"], "endpoint_unavailable_or_incoherent")
+        self.assertEqual(calls["n"], 1)
+        self.assertEqual(out["attempts"], 0)
+        # incoherent probe also blocks
+        calls["n"] = 0
+
+        def garbage_transport(prompt, seed, arm):
+            calls["n"] += 1
+            return "not a program"
+
+        rc, out = run_live(admission_obj(), transport=garbage_transport)
+        self.assertEqual(rc, 2)
+        self.assertEqual(calls["n"], 1)
+        # coherent probe, garbage held-out: completed without claim
+        calls["n"] = 0
+
+        def probe_then_garbage(prompt, seed, arm):
+            calls["n"] += 1
+            return proved_src if calls["n"] == 1 else "garbage"
+
+        rc, out = run_live(admission_obj(), transport=probe_then_garbage)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out["status"], "COMPLETED_NO_CLAIM")
+        self.assertFalse(out["empirical_claim"])
+        self.assertGreater(out["transport_calls"], 1)
+        # budget must cover probe + design (121): 120 is not enough, zero calls
+        calls["n"] = 0
+        rc, out = run_live(admission_obj(max_requests=120), transport=empty_transport)
+        self.assertEqual(out["reason"], "insufficient_request_budget_for_design")
+        self.assertEqual(calls["n"], 0)
+        # unverifiable per-call cost: zero calls
+        rc, out = run_live(admission_obj(max_cost_per_call=None),
+                           transport=empty_transport)
+        self.assertEqual(out["reason"], "cost_unverifiable")
+        self.assertEqual(calls["n"], 0)
+        # non-finite total cost in raw JSON: strict refusal, zero calls
+        raw = json.dumps(admission_obj()).replace("100.0", "Infinity")
+        rc, out = run_live(raw=raw, transport=empty_transport)
+        self.assertEqual(out["reason"], "live_admission_unreadable")
+        self.assertEqual(calls["n"], 0)
+        # expired window and corpus mismatch: zero calls
+        rc, out = run_live(admission_obj(window_end_utc="2000-06-01T00:00:00Z"),
+                           transport=empty_transport)
+        self.assertEqual(out["reason"], "admission_window_not_current")
+        rc, out = run_live(admission_obj(corpus_manifest_sha256="0" * 64),
+                           transport=empty_transport)
+        self.assertEqual(out["reason"], "corpus_manifest_mismatch")
+        self.assertEqual(calls["n"], 0)
+
+    def test_frame_fragmentation_same_classification(self):
+        proved = _load_source("proved.ax")
+        obj = {"schema": REQ_SCHEMA, "id": "frag-1", "op": "submit",
+               "project_id": "PA", "credential": self.svc.cred_a, "source": proved}
+        payload = json.dumps(obj, sort_keys=True).encode() + b"\n"
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(15)
+        sock.connect(str(self.svc.socket_path))
+        try:
+            for i in range(len(payload)):
+                sock.sendall(payload[i:i + 1])
+            buf = bytearray()
+            while b"\n" not in buf:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                buf.extend(chunk)
+        finally:
+            sock.close()
+        resp = json.loads(bytes(buf))
+        self.assertIsNone(resp["error"], resp)
+        self.svc.poll(self.svc.cred_a, "PA", resp["result"]["task_id"])
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(15)
+        sock.connect(str(self.svc.socket_path))
+        try:
+            sock.sendall(b"\xff")
+            time.sleep(0.05)
+            sock.sendall(b"\xfe\n")
+            buf = bytearray()
+            while b"\n" not in buf:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                buf.extend(chunk)
+        finally:
+            sock.close()
+        self.assertEqual(json.loads(bytes(buf))["error"], "BAD_REQUEST")
+
+    def test_write_deadline_bounded_under_pressure(self):
+        from axiomc import verify_service as vsvc
+        from axiomc.verify_service import Supervisor, load_config
+
+        cfg = load_config(self.svc.config_path)
+        sup = Supervisor(cfg, self.tmp / "unit-state2", self.tmp / "unit2.sock")
+        a, b = socket.socketpair()
+        a.setblocking(False)
+        filled = 0
+        try:
+            while True:
+                filled += a.send(b"x" * 65536)
+        except BlockingIOError:
+            pass
+        self.assertGreater(filled, 0)
+        old = vsvc.WRITE_DEADLINE_S
+        vsvc.WRITE_DEADLINE_S = 0.2
+        try:
+            started = time.monotonic()
+            ok = sup._send(a, b"y" * 4096)
+            elapsed = time.monotonic() - started
+        finally:
+            vsvc.WRITE_DEADLINE_S = old
+            a.close()
+            b.close()
+        self.assertFalse(ok)
+        self.assertLess(elapsed, 2.0)
+
+    def test_gate_receipt_is_valid_json(self):
+        if os.environ.get("AXIOM_F43_INNER_GATE"):
+            self.skipTest("nested gate run")
+        import hashlib as _hashlib
+
+        evidence = self.tmp / "gate-evidence"
+        env = dict(os.environ)
+        env["F43_EVIDENCE"] = str(evidence)
+        env["PYTHON"] = sys.executable
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        proc = subprocess.run(
+            ["bash", "scripts/check_phase43.sh"], cwd=str(ROOT),
+            capture_output=True, text=True, timeout=600, env=env)
+        status = json.loads((evidence / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(status["schema"], "axiom.phase43-gate.v1")
+        self.assertEqual(status["head"], subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=str(ROOT),
+            capture_output=True, text=True).stdout.strip())
+        for step in status["steps"]:
+            target = evidence / step["log"]
+            self.assertTrue(target.is_file(), step)
+            self.assertEqual(
+                _hashlib.sha256(target.read_bytes()).hexdigest(),
+                step["log_sha256"], step)
+        live_steps = [s for s in status["steps"] if s["name"] == "live-unavailable"]
+        if status["result"] == "PASS":
+            self.assertEqual(live_steps[0]["classification"], "UNAVAILABLE")
+            self.assertEqual(live_steps[0]["observed_rc"], 2)
+        else:
+            # dirty tree: gate stops at clean-tree with a valid FAIL receipt
+            self.assertEqual(status["steps"][0]["classification"], "FAIL")
+        if status["result"] == "PASS":
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_public_fixtures_truth_sheet(self):
         doc = json.loads((FIX / "public-cases.json").read_text(encoding="utf-8"))

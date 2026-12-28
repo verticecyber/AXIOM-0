@@ -120,6 +120,8 @@ def validate_payload(p: Dict[str, Any]) -> None:
     if not isinstance(digests, list) or len(digests) > 512 or any(
             not isinstance(d, str) or not _HEX64.match(d) for d in digests):
         raise ReceiptError("RECEIPT_OBLIGATION_DIGESTS")
+    if len(canonical_bytes(p)) > 65_536:
+        raise ReceiptError("RECEIPT_TOO_LARGE")
     if p["kind"] == "admission":
         if p["state"] != "QUEUED" or p["reason"] is not None or p["finished_utc"] is not None:
             raise ReceiptError("RECEIPT_ADMISSION_SHAPE")
@@ -131,12 +133,29 @@ def validate_payload(p: Dict[str, Any]) -> None:
         if p["state"] not in _TERMINAL_STATES:
             raise ReceiptError("RECEIPT_TERMINAL_STATE")
         _check_ts(p["finished_utc"])
+        if p["finished_utc"] < p["admitted_utc"]:
+            raise ReceiptError("RECEIPT_TIME_ORDER")
         if p["reason"] not in _TERMINAL_REASONS:
             raise ReceiptError("RECEIPT_TERMINAL_REASON")
         if p["quota_charge"] != 0:
             raise ReceiptError("RECEIPT_TERMINAL_CHARGE")
         if p["result_sha256"] is None and digests:
             raise ReceiptError("RECEIPT_RESULT_BINDING")
+        if p["state"] == "FINISHED":
+            if p["result_sha256"] is None or p["reason"] != "COMPLETED":
+                raise ReceiptError("RECEIPT_FINISHED_BINDING")
+        elif p["state"] == "CANCELED":
+            if p["result_sha256"] is not None or digests \
+                    or p["reason"] not in ("CANCELED", "SHUTDOWN"):
+                raise ReceiptError("RECEIPT_CANCELED_BINDING")
+        elif p["state"] == "TIMEOUT":
+            if p["result_sha256"] is not None or digests \
+                    or p["reason"] not in ("TIMEOUT", "DEADLINE_EXCEEDED"):
+                raise ReceiptError("RECEIPT_TIMEOUT_BINDING")
+        elif p["state"] == "FAILED":
+            if p["result_sha256"] is not None or digests \
+                    or p["reason"] not in ("INTERRUPTED", "WORKER_ERROR"):
+                raise ReceiptError("RECEIPT_FAILED_BINDING")
     if p["quota_charge"] not in (0, 1) or not _is_int(p["quota_charge"]):
         raise ReceiptError("RECEIPT_QUOTA_CHARGE")
 

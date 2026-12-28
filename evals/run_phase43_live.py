@@ -2,18 +2,26 @@
 
 Fail-closed: without a complete, frozen operator admission (exact
 backend/model/snapshot, exact endpoint, validity window, request
-budget covering the full design, cost ceiling and provider-retention
-declaration) this entry returns ``UNAVAILABLE`` with rc 2 and makes
+budget covering the probe plus the full design, a verifiable
+per-call cost ceiling whose worst case fits the total budget,
+provider-retention declaration and the held-out corpus manifest
+digest) this entry returns ``UNAVAILABLE`` with rc 2 and makes
 zero empirical attempts. A simulated transport is never classified
-as live. When admission is complete, one cold-process probe (primer
-+ one public task, no canned answer) precedes the held-out protocol
-run through the existing adapters; probe failures also yield
-``UNAVAILABLE`` rather than any fallback.
+as live. With complete admission, a cold-process probe (primer +
+one public task, graded in the probe process) must produce a
+coherent, profile-valid AXIOM program before the held-out protocol
+runs; probe failures also yield ``UNAVAILABLE``. Every transport
+call (probe included) reserves its worst-case cost and one request
+slot before it is sent.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
+import os
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,9 +31,17 @@ ADMISSION_SCHEMA = "axiom.phase43-live-admission.v1"
 _FIELDS = {
     "schema", "approved", "backend", "model", "snapshot", "endpoint",
     "window_start_utc", "window_end_utc", "max_requests", "max_cost",
-    "currency", "provider_retention",
+    "max_cost_per_call", "currency", "provider_retention",
+    "corpus_manifest_sha256",
 }
 _LIVE_BACKENDS = {"llamacpp", "ollama", "openai"}
+SEEDS = (0, 1, 2, 3, 4)
+ARMS = ("axiom", "python", "rust")
+MAX_ATTEMPTS = 2
+
+
+class BudgetExhausted(RuntimeError):
+    pass
 
 
 def _unavailable(reason: str, **extra) -> int:
@@ -45,9 +61,60 @@ def _parse_ts(text):
     if not isinstance(text, str):
         return None
     try:
-        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
     except ValueError:
         return None
+    return dt if dt.tzinfo is not None else None
+
+
+def _strict_loads(text: str):
+    def no_dups(pairs):
+        obj = {}
+        for k, v in pairs:
+            if k in obj:
+                raise ValueError("duplicate_key")
+            obj[k] = v
+        return obj
+
+    def no_const(_name):
+        raise ValueError("non_json_constant")
+
+    return json.loads(text, object_pairs_hook=no_dups, parse_constant=no_const)
+
+
+def corpus_manifest_sha256() -> str:
+    """Digest over the canonical held-out corpus (evaluator custody)."""
+    from evals.heldout_eval import heldout_tasks
+
+    entries = []
+    for t in heldout_tasks():
+        payload = {
+            "task_id": t.task_id, "title": t.title,
+            "instruction": t.instruction, "node_name": t.node_name,
+            "sloppy_axiom": t.sloppy_axiom,
+            "reference_axiom": t.reference_axiom,
+            "python_ref": t.python_ref, "rust_ref": t.rust_ref,
+            "vectors": [list(v) for v in t.vectors],
+        }
+        canon = json.dumps(payload, sort_keys=True, ensure_ascii=False,
+                           separators=(",", ":")).encode("utf-8")
+        entries.append({"task_id": t.task_id,
+                        "sha256": hashlib.sha256(canon).hexdigest()})
+    canon = json.dumps(entries, sort_keys=True, ensure_ascii=False,
+                       separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(canon).hexdigest()
+
+
+def required_requests() -> int:
+    from evals.heldout_eval import heldout_tasks
+
+    # probe (1) + tasks x arms x seeds x attempts, worst case
+    return 1 + len(heldout_tasks()) * len(ARMS) * len(SEEDS) * MAX_ATTEMPTS
+
+
+def _finite_positive_money(value) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float)) \
+        and math.isfinite(value) and value > 0
 
 
 def validate_admission(doc):
@@ -77,16 +144,77 @@ def validate_admission(doc):
         return None, "admission_window_not_current"
     if type(doc["max_requests"]) is not int or doc["max_requests"] <= 0:
         return None, "admission_max_requests"
-    if isinstance(doc["max_cost"], bool) or not isinstance(doc["max_cost"], (int, float)) \
-            or not doc["max_cost"] > 0:
+    if not _finite_positive_money(doc["max_cost"]):
         return None, "admission_max_cost"
+    if not _finite_positive_money(doc.get("max_cost_per_call")):
+        return None, "cost_unverifiable"
     if not isinstance(doc["currency"], str) or len(doc["currency"]) != 3 \
             or not doc["currency"].isalpha():
         return None, "admission_currency"
+    if not isinstance(doc["corpus_manifest_sha256"], str) \
+            or doc["corpus_manifest_sha256"] != corpus_manifest_sha256():
+        return None, "corpus_manifest_mismatch"
     return doc, None
 
 
-def main(argv=None) -> int:
+def _probe_prompt() -> str:
+    from axiomc.resources import get_primer_text
+
+    return (
+        get_primer_text()
+        + "\n--- TASK ---\nWrite a complete AXIOM-0 @core program for "
+          "#soma_limitada (a,b in [0,1000000] -> sum in [0,2000000]).\n"
+          "Reply with ONLY the complete program.\n")
+
+
+def _grade_probe_response(text: str) -> bool:
+    """Coherent probe: parses, is inside the pure pilot profile and
+    the F39 oracle proves it (VERIFIED). Anything else is incoherent."""
+    if not text or not text.strip():
+        return False
+    try:
+        from axiomc.lexer_parser import parse_l1
+        from axiomc.oracle_contracts import profile_problems
+        from axiomc.local_oracle import run_check
+
+        prog = parse_l1(text)
+        if profile_problems(prog):
+            return False
+        result = run_check({"schema": "axiom.local-oracle.v1",
+                            "operation": "check", "source": text})
+        return result.get("status") == "VERIFIED"
+    except Exception:
+        return False
+
+
+def _cold_probe_main() -> int:
+    """Runs in a fresh subprocess: one transport call, graded here."""
+    from evals.run_live_llm_evals import _call_live_llm
+
+    prompt = sys.stdin.read()
+    try:
+        text = _call_live_llm(
+            os.environ["AXIOM_F43_PROBE_BACKEND"],
+            os.environ["AXIOM_F43_PROBE_ENDPOINT"],
+            os.environ["AXIOM_F43_PROBE_MODEL"],
+            prompt, gbnf=None, seed=0, temperature=0.0)
+    except Exception as exc:
+        print(json.dumps({"ok": False, "reason": f"transport_error:{type(exc).__name__}"}))
+        return 2
+    ok = _grade_probe_response(text)
+    print(json.dumps({
+        "ok": ok,
+        "reason": "probe_ok" if ok else "probe_incoherent",
+        "response_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "response_chars": len(text),
+    }))
+    return 0 if ok else 2
+
+
+def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["--cold-probe"]:
+        return _cold_probe_main()
     ap = argparse.ArgumentParser(description="Phase 43 live evaluation (fail-closed)")
     ap.add_argument("--admission", default="", help="frozen live admission JSON")
     ap.add_argument("--log", default="")
@@ -95,57 +223,111 @@ def main(argv=None) -> int:
     if not args.admission:
         return _unavailable("live_admission_missing")
     try:
-        doc = json.loads(Path(args.admission).read_text(encoding="utf-8"))
+        doc = _strict_loads(Path(args.admission).read_text(encoding="utf-8"))
     except Exception:
         return _unavailable("live_admission_unreadable")
     admission, reason = validate_admission(doc)
     if admission is None:
         return _unavailable(reason)
 
-    from evals.heldout_eval import heldout_tasks, run_heldout_eval
-    from evals.run_live_llm_evals import _call_live_llm
-
-    required = len(heldout_tasks()) * 3 * 5 * 2  # tasks x arms x seeds x attempts
+    required = required_requests()
     if admission["max_requests"] < required:
         return _unavailable(
             "insufficient_request_budget_for_design",
             required_requests=required,
             approved_requests=admission["max_requests"])
+    if admission["max_cost_per_call"] * required > admission["max_cost"]:
+        return _unavailable(
+            "cost_ceiling_unverifiable_for_design",
+            required_requests=required,
+            approved_max_cost=admission["max_cost"],
+            max_cost_per_call=admission["max_cost_per_call"])
 
-    calls = {"count": 0}
+    from evals.heldout_eval import run_heldout_eval
+    from evals.run_live_llm_evals import _call_live_llm
 
-    def transport(prompt, seed, arm):
-        calls["count"] += 1
-        if calls["count"] > admission["max_requests"]:
-            raise RuntimeError("request_budget_exceeded")
+    state = {"calls": 0, "reserved_cost": 0.0}
+
+    def reserve():
+        if state["calls"] + 1 > admission["max_requests"]:
+            raise BudgetExhausted("request_budget_exceeded")
+        cost = state["reserved_cost"] + admission["max_cost_per_call"]
+        if cost > admission["max_cost"]:
+            raise BudgetExhausted("cost_budget_exceeded")
+        state["calls"] += 1
+        state["reserved_cost"] = cost
+
+    def http_transport(prompt, seed, arm):
+        reserve()
         return _call_live_llm(admission["backend"], admission["endpoint"],
                               admission["model"], prompt, gbnf=None,
                               seed=seed, temperature=0.0)
 
-    # Cold-process probe: primer + one public task, no canned answer.
-    try:
-        from axiomc.resources import get_primer_text
+    transport = _transport or http_transport
 
-        probe_prompt = (
-            get_primer_text()
-            + "\n--- TASK ---\nWrite a complete AXIOM-0 @core program for "
-              "#soma_limitada (a,b in [0,1000000] -> sum in [0,2000000]).\n"
-              "Reply with ONLY the complete program.\n")
-        transport(probe_prompt, 0, "axiom")
-    except Exception:
+    # Cold-process probe (production) or injected probe transport (tests):
+    # exactly one reserved call, graded before any held-out attempt.
+    try:
+        reserve()
+    except BudgetExhausted:
+        return _unavailable("budget_exhausted_before_probe")
+    probe_calls = 1
+    if _transport is None and _probe_transport is None:
+        env = dict(os.environ)
+        env["AXIOM_F43_PROBE_BACKEND"] = admission["backend"]
+        env["AXIOM_F43_PROBE_ENDPOINT"] = admission["endpoint"]
+        env["AXIOM_F43_PROBE_MODEL"] = admission["model"]
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", "evals.run_phase43_live", "--cold-probe"],
+                input=_probe_prompt(), capture_output=True, text=True,
+                timeout=180, env=env)
+            verdict = json.loads(proc.stdout.strip().splitlines()[-1])
+            probe_ok = proc.returncode == 0 and verdict.get("ok") is True
+            probe_reason = verdict.get("reason", "probe_failed")
+        except Exception as exc:
+            probe_ok, probe_reason = False, f"probe_error:{type(exc).__name__}"
+    else:
+        probe_transport = _probe_transport or _transport
+        try:
+            text = probe_transport(_probe_prompt(), 0, "axiom")
+            probe_ok = _grade_probe_response(text)
+            probe_reason = "probe_ok" if probe_ok else "probe_incoherent"
+        except BudgetExhausted:
+            return _unavailable("budget_exhausted", probe_calls=probe_calls,
+                                transport_calls=state["calls"])
+        except Exception as exc:
+            probe_ok, probe_reason = False, f"transport_error:{type(exc).__name__}"
+    if not probe_ok:
         return _unavailable(
             "endpoint_unavailable_or_incoherent",
             backend=admission["backend"], model=admission["model"],
-            snapshot=admission["snapshot"], probe_attempts=1)
+            snapshot=admission["snapshot"], probe_attempts=1,
+            probe_calls=probe_calls, probe_reason=probe_reason)
+
+    # Revalidate the frozen admission immediately before sending held-out work.
+    _again, reason = validate_admission(admission)
+    if _again is None:
+        return _unavailable(reason, probe_calls=probe_calls)
+
+    def counting_transport(prompt, seed, arm):
+        if _transport is None:
+            return http_transport(prompt, seed, arm)
+        reserve()
+        return _transport(prompt, seed, arm)
 
     try:
         report = run_heldout_eval(
-            transport, seeds=(0, 1, 2, 3, 4), arms=("axiom", "python", "rust"),
-            log_path=args.log or None, max_attempts=2,
+            counting_transport, seeds=SEEDS, arms=ARMS,
+            log_path=args.log or None, max_attempts=MAX_ATTEMPTS,
             backend=admission["backend"], model=admission["model"])
+    except BudgetExhausted:
+        return _unavailable("budget_exhausted", probe_calls=probe_calls,
+                            transport_calls=state["calls"],
+                            reserved_cost=state["reserved_cost"])
     except Exception:
-        return _unavailable("live_run_failed", probe_attempts=1,
-                            transport_calls=calls["count"])
+        return _unavailable("live_run_failed", probe_calls=probe_calls,
+                            transport_calls=state["calls"])
     out = {
         "schema": "axiom.phase43-live-report.v1",
         "status": "COMPLETED" if report.get("empirical_claim") else "COMPLETED_NO_CLAIM",
@@ -153,13 +335,17 @@ def main(argv=None) -> int:
         "backend": admission["backend"],
         "model": admission["model"],
         "snapshot": admission["snapshot"],
-        "transport_calls": calls["count"],
-        "required_requests": required,
+        "probe_calls": probe_calls,
+        "transport_calls": state["calls"],
+        "planned_calls": required,
         "approved_max_requests": admission["max_requests"],
         "approved_max_cost": admission["max_cost"],
+        "max_cost_per_call": admission["max_cost_per_call"],
+        "reserved_cost_worst_case": state["reserved_cost"],
         "currency": admission["currency"],
         "cost_observed": "UNAVAILABLE",
         "provider_retention": admission["provider_retention"],
+        "corpus_manifest_sha256": admission["corpus_manifest_sha256"],
         "protocol_report": report,
     }
     print(json.dumps(out, sort_keys=True, ensure_ascii=False))

@@ -43,7 +43,13 @@ axiom service serve --config config.json --socket srv.sock --state-dir state/
 - O supervisor imprime uma linha JSON `SERVING` quando publica o
   socket. `SIGTERM`/`SIGINT` encerram fila e workers (grupo de
   processos) com teto de 3 s a partir do sinal, inclusive com cliente
-  que não drena a saída; tarefas em voo viram `CANCELED/SHUTDOWN`.
+  que não drena a saída e sob espera de persistência (timeouts de
+  DB limitados ao saldo do orçamento); tarefas em voo viram
+  `CANCELED/SHUTDOWN`. Cada instância registra a identidade
+  (device/inode) do socket que adquiriu e o cleanup remove somente
+  esse recurso: uma inicialização recusada (socket de outra
+  instância, caminho ocupado por arquivo regular) nunca altera
+  recurso alheio.
 - Reinício (inclusive após `SIGKILL`) marca pedidos não terminais
   como `FAILED/INTERRUPTED`, conserva identidade e quotas, emite o
   recibo terminal e **nunca reexecuta** tarefas.
@@ -87,8 +93,16 @@ worker; colisão com fonte diferente é `IDENTITY_MISMATCH`.
 | por par principal+projeto | 1 ativo, 2 esperando |
 | admissões por principal | 8 por janela alinhada UTC de 60 s |
 | admissões por projeto | 5 por janela alinhada UTC de 60 s |
-| deadline absoluto desde a admissão | 12 s (fila + spawn + espera + leitura; teto F39 de 10 s prevalece no saldo) |
-| worker | processo novo por tarefa, CWD temporário exclusivo, env mínimo, CPU 6 s, endereço 1 GiB, stderr 16 KiB |
+| deadline absoluto desde a admissão | 12 s (fila + spawn + escrita + leitura + validação/publicação) |
+| teto do worker | menor saldo entre o deadline global e 10 s contados do despacho |
+| worker | processo novo por tarefa, CWD temporário exclusivo, env mínimo, CPU 6 s, endereço 1 GiB, core dumps desligados, stderr descartado sem persistência |
+
+A fila é FIFO global estrita: só a cabeça é elegível a despacho;
+se o par da cabeça estiver ocupado, os demais aguardam sua
+liberação, cancelamento ou expiração — nunca há ultrapassagem.
+Falha ao instalar os rlimits do worker é pré-condição recusada
+sem executar a prova. A captura da saída do worker impõe o teto
+durante a leitura, nunca apenas depois de acumular bytes.
 
 Estados: `QUEUED → RUNNING → FINISHED|FAILED|CANCELED|TIMEOUT` e
 `QUEUED → CANCELED|TIMEOUT`. `FINISHED` não implica `VERIFIED`: o
@@ -106,6 +120,17 @@ sem `signature` (chaves ordenadas, separadores compactos,
 `ensure_ascii=False`, NaN/Infinity recusados) prefixado pelo
 domínio literal `axiom.verify-service.receipt.v1` + NUL.
 
+O `config_sha256` vincula a configuração efetiva: `key_id` e o
+fingerprint da chave pública de assinatura (sem segredo), a
+configuração do oráculo F39 e sua revisão de codificação, os
+limites do serviço, as janelas de retenção e o vínculo não secreto
+principal→projetos, em forma canônica estável sob reordenação
+equivalente. Trocar o par de chaves sob o mesmo `key_id` muda o
+digest. Recibos preservam o digest da admissão mesmo após rotação
+de chave e restart; a política de rotação é manter as chaves
+públicas históricas dos operadores para verificar recibos antigos
+(o `key_id` identifica a chave lógica do recibo).
+
 ```bash
 axiom service verify-receipt --receipt recibo.json --public-key public.b64
 ```
@@ -118,15 +143,23 @@ do tempo de fila.
 ## Retenção
 
 Persistido com retenção zero: fonte, payload, AST, SMT2, resposta
-bruta, dumps, core, credenciais e stderr do worker. Em SQLite
-(`WAL`, `FULL`, esquema v1) ficam só recibos e metadados mínimos de
-admissão (identidade, digests, tempos, CPU, estados) por 24 h; o
-expurgo é transacional, com checkpoint/truncamento do WAL e
-`VACUUM`. O resultado F39 íntegro vive só em memória por até 120 s
-no mesmo processo. `metrics-snapshot.json` no estado guarda
-contadores agregados sem IDs (admitidos, concluídos, rejeitados por
-motivo, cancelados, picos, p50/p95 de espera/execução/CPU) por até
-24 h. Sem backup automático, exportador externo ou telemetria.
+bruta, dumps, core (desligado no worker), credenciais e stderr do
+worker (descartado diretamente, sem arquivo temporário). Em
+SQLite (`WAL`, `FULL`, esquema v1) ficam só recibos e metadados
+mínimos de admissão (identidade, digests, tempos, CPU, estados)
+por 24 h; o expurgo é transacional, com checkpoint/truncamento
+do WAL e `VACUUM`. Uma thread de manutenção periódica, durante a
+ociosidade e sem novas requisições, expira resultados em memória
+(120 s), linhas além de 24 h e o snapshot de métricas vencido.
+O resultado F39 íntegro vive só em memória por até 120 s no mesmo
+processo; depois resta apenas o recibo. `metrics-snapshot.json`
+no estado guarda contadores agregados sem IDs (admitidos,
+concluídos, rejeitados por motivo, cancelados, picos, p50/p95 de
+espera/execução/CPU, amostras limitadas) por até 24 h. Sem backup
+automático, exportador externo ou telemetria. Com o supervisor
+parado, o expurgo é disparado na próxima subida (antes do bind)
+ou por `purge_expired` sob controle do operador no diretório de
+estado autorizado.
 
 ## Avaliação live
 

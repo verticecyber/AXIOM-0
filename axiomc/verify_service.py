@@ -21,6 +21,7 @@ import secrets
 import selectors
 import signal
 import socket
+import stat
 import sqlite3
 import subprocess
 import sys
@@ -46,7 +47,8 @@ MAX_REQUEST_BYTES = 131_072
 MAX_SOURCE_BYTES = 65_536
 MAX_RESULT_BYTES = 524_288
 MAX_RESPONSE_BYTES = 1_048_576
-WORKER_OUTPUT_CAP = 600 * 1024
+WORKER_OUTPUT_CAP = MAX_RESULT_BYTES + 32 * 1024
+WORKER_WALL_CAP_S = 10.0
 MAX_CONNECTIONS = 8
 READ_DEADLINE_S = 2.0
 WRITE_DEADLINE_S = 2.0
@@ -89,8 +91,49 @@ class Refusal(Exception):
         self.code = code
 
 
-def config_digest(key_id: str) -> str:
-    payload = {"schema": CONFIG_SCHEMA, "key_id": key_id, "limits": _SERVICE_LIMITS}
+def config_digest(key_id: str, public_key_fingerprint: str,
+                  principals: List[PrincipalEntry]) -> str:
+    """Canonical digest of the *effective* configuration.
+
+    Binds the logical key id, the signing public-key fingerprint
+    (secret-free), the F39 oracle configuration and encoding
+    revision, the service limits, retention/result windows and the
+    non-secret principal->projects binding. Lists are sorted so an
+    equivalent reordering keeps the digest stable; changing the
+    key pair under the same key_id changes it.
+    """
+    from . import __version__ as _cli_version
+    from .oracle_contracts import ENCODING_REVISION, SCHEMA as ORACLE_SCHEMA
+    from .oracle_contracts import SOLVER_CONFIG
+
+    payload = {
+        "schema": CONFIG_SCHEMA,
+        "receipt_schema": receipt_mod.RECEIPT_SCHEMA,
+        "cli_version": _cli_version,
+        "key_id": key_id,
+        "public_key_fingerprint": public_key_fingerprint,
+        "oracle": {
+            "schema": ORACLE_SCHEMA,
+            "encoding_revision": ENCODING_REVISION,
+            "solver": dict(SOLVER_CONFIG),
+            "f39_limits": {
+                "source_bytes": F39_LIMITS["source_bytes"],
+                "envelope_bytes": F39_LIMITS["envelope_bytes"],
+                "result_bytes": F39_LIMITS["result_bytes"],
+                "wall_timeout_s": F39_LIMITS["wall_timeout_s"],
+                "cpu_seconds": F39_LIMITS["cpu_seconds"],
+                "address_space_bytes": F39_LIMITS["address_space_bytes"],
+            },
+            "worker_wall_cap_s": WORKER_WALL_CAP_S,
+        },
+        "limits": _SERVICE_LIMITS,
+        "retention_hours": RETENTION_HOURS,
+        "result_memory_ttl_s": RESULT_MEMORY_TTL_S,
+        "principals": [
+            {"principal_id": e.principal_id, "projects": sorted(e.projects)}
+            for e in sorted(principals, key=lambda e: e.principal_id)
+        ],
+    }
     return hashlib.sha256(receipt_mod.canonical_bytes(payload)).hexdigest()
 
 
@@ -214,7 +257,10 @@ def load_config(config_path) -> SupervisorConfig:
         seen_principals.add(pid)
         seen_creds.add(cred)
         entries.append(PrincipalEntry(pid, cred, tuple(projects)))
-    return SupervisorConfig(key_id, config_digest(key_id), private_key, entries, path)
+    fingerprint = hashlib.sha256(
+        private_key.public_key().public_bytes_raw()).hexdigest()
+    return SupervisorConfig(key_id, config_digest(key_id, fingerprint, entries),
+                            private_key, entries, path)
 
 
 @dataclass
@@ -234,6 +280,9 @@ class TaskMem:
     shutdown_requested: bool = False
     worker_pid: Optional[int] = None
     started_monotonic: Optional[float] = None
+    seq: int = 0
+    config_sha256: str = ""
+    worker_deadline_monotonic: Optional[float] = None
 
 
 _SCHEMA_SQL = """
@@ -279,10 +328,20 @@ class Supervisor:
     def __init__(self, config: SupervisorConfig, state_dir: Path, socket_path: Path,
                  *, worker_module: str = "axiomc.verify_service_worker",
                  test_barrier_dir: Optional[str] = None,
-                 disable_purge: bool = False, window_clock=None):
-        # window_clock is a test-only injection (frozen aligned-window
-        # epoch); production serve_main leaves it at the wall clock.
+                 disable_purge: bool = False, window_clock=None,
+                 deadline_s: float = GLOBAL_DEADLINE_S,
+                 result_ttl_s: float = RESULT_MEMORY_TTL_S):
+        # window_clock/deadline_s/result_ttl_s are test-only injections
+        # (frozen quota window, shortened deadlines/TTL); production
+        # serve_main leaves the contracted defaults untouched.
         self._window_clock = window_clock or time.time
+        self._deadline_s = float(deadline_s)
+        self._result_ttl_s = float(result_ttl_s)
+        self._seq = 0
+        self._metrics_lock = threading.Lock()
+        self._socket_acquired = False
+        self._socket_identity: Optional[Tuple[int, int]] = None
+        self._maintenance_thread: Optional[threading.Thread] = None
         self.config = config
         self.state_dir = Path(state_dir)
         self.socket_path = Path(socket_path)
@@ -306,9 +365,10 @@ class Supervisor:
             "connections_rejected_total": 0, "workers_spawned_total": 0,
         }
         self.rejected_by_reason: Dict[str, int] = {}
-        self._wait_ms: List[int] = []
-        self._exec_ms: List[int] = []
-        self._cpu_ms: List[int] = []
+        from collections import deque as _deque
+        self._wait_ms = _deque(maxlen=4096)
+        self._exec_ms = _deque(maxlen=4096)
+        self._cpu_ms = _deque(maxlen=4096)
         self._peak_active = 0
         self._peak_queued = 0
         self._listener: Optional[socket.socket] = None
@@ -316,12 +376,21 @@ class Supervisor:
 
     # ------------------------------------------------------------------ db
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0, isolation_level=None)
+        # DB waits are bounded by the remaining shutdown budget once
+        # shutdown starts; otherwise a short 2 s ceiling applies.
+        if self.shutdown_started is not None:
+            budget = max(0.1, self.shutdown_started + SHUTDOWN_BUDGET_S
+                         - time.monotonic())
+            timeout = min(0.5, budget)
+        else:
+            timeout = 2.0
+        conn = sqlite3.connect(str(self.db_path), timeout=timeout,
+                               isolation_level=None)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=FULL")
         conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("PRAGMA busy_timeout=10000")
+        conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
         return conn
 
     def _init_db(self) -> None:
@@ -363,7 +432,7 @@ class Supervisor:
     def _make_receipt(self, kind, task_id, request_id, principal_id, project_id,
                       source_sha256, state, reason, admitted_utc, finished_utc,
                       elapsed_ms, quota_charge, worker_cpu_ms, result_sha256,
-                      obligations):
+                      obligations, config_sha256=None):
         payload = {
             "schema": receipt_mod.RECEIPT_SCHEMA,
             "key_id": self.config.key_id,
@@ -372,7 +441,7 @@ class Supervisor:
             "principal_id": principal_id,
             "project_id": project_id,
             "source_sha256": source_sha256,
-            "config_sha256": self.config.config_sha256,
+            "config_sha256": config_sha256 or self.config.config_sha256,
             "kind": kind,
             "state": state,
             "reason": reason,
@@ -425,6 +494,11 @@ class Supervisor:
             return 0
         now_mono = time.monotonic()
         with self.lock:
+            # RAM results expire on their own clock, independently of
+            # whether any durable row is old enough to purge.
+            for tid in [t for t, (_v, exp) in self.results_mem.items()
+                        if now_mono > exp]:
+                self.results_mem.pop(tid, None)
             if not force and now_mono - self._last_purge_mono < 0.5:
                 return 0
             self._last_purge_mono = now_mono
@@ -450,10 +524,21 @@ class Supervisor:
                     if tid not in live:
                         self.results_mem.pop(tid, None)
                 self._write_metrics_snapshot()
+            snapshot = self.state_dir / "metrics-snapshot.json"
+            try:
+                if snapshot.exists() and time.time() - snapshot.stat().st_mtime \
+                        > RETENTION_HOURS * 3600:
+                    snapshot.unlink()
+            except OSError:
+                pass
             return int(deleted or 0)
 
     # ---------------------------------------------------------------- metrics
     def _write_metrics_snapshot(self) -> None:
+        with self._metrics_lock:
+            self._write_metrics_snapshot_locked()
+
+    def _write_metrics_snapshot_locked(self) -> None:
         try:
             data = {
                 "schema": "axiom.verify-service.metrics.v1",
@@ -470,7 +555,7 @@ class Supervisor:
                                   "total": sum(self._cpu_ms),
                                   "p50": _pct(self._cpu_ms, 50), "p95": _pct(self._cpu_ms, 95)},
             }
-            tmp = self.state_dir / f".metrics-{os.getpid()}.tmp"
+            tmp = self.state_dir / f".metrics-{os.getpid()}-{threading.get_ident()}.tmp"
             tmp.write_text(json.dumps(data, sort_keys=True) + "\n", encoding="utf-8")
             os.chmod(tmp, 0o600)
             os.replace(tmp, self.state_dir / "metrics-snapshot.json")
@@ -505,7 +590,7 @@ class Supervisor:
             "terminal", task.task_id, task.request_id, task.principal_id,
             task.project_id, task.source_sha256, state, reason,
             task.admitted_utc, finished_utc, elapsed, 0, worker_cpu_ms,
-            result_sha, obligations)
+            result_sha, obligations, config_sha256=task.config_sha256 or None)
         conn = self._connect()
         try:
             cur = conn.execute(
@@ -525,13 +610,17 @@ class Supervisor:
         task.reason = reason
         task.source = None
         if state == "FINISHED" and result is not None:
-            self.results_mem[task.task_id] = (result, now_mono + RESULT_MEMORY_TTL_S)
+            self.results_mem[task.task_id] = (result, now_mono + self._result_ttl_s)
         if task.started_monotonic is not None:
             self._exec_ms.append(elapsed - max(0, int((task.started_monotonic - task.admitted_monotonic) * 1000)))
         if worker_cpu_ms is not None:
             self._cpu_ms.append(int(worker_cpu_ms))
-        self.metrics["finished_total"] += 1
-        if state == "CANCELED":
+        # terminal tasks leave the scheduler immediately; the durable
+        # row + receipts remain the record (source already cleared)
+        self.tasks.pop(task.task_id, None)
+        if state == "FINISHED":
+            self.metrics["finished_total"] += 1
+        elif state == "CANCELED":
             self.metrics["canceled_total"] += 1
         elif state == "TIMEOUT":
             self.metrics["timeout_total"] += 1
@@ -561,7 +650,8 @@ class Supervisor:
             terminal = self._make_receipt(
                 "terminal", row["task_id"], row["request_id"], row["principal_id"],
                 row["project_id"], row["source_sha256"], "FAILED", "INTERRUPTED",
-                row["admitted_utc"], now_text, elapsed, 0, None, None, [])
+                row["admitted_utc"], now_text, elapsed, 0, None, None, [],
+                config_sha256=row["config_sha256"])
             conn = self._connect()
             try:
                 conn.execute(
@@ -623,12 +713,14 @@ class Supervisor:
                 row = self._fetch_task(conn, task_id)
             finally:
                 conn.close()
+            self._seq += 1
             task = TaskMem(
                 task_id=task_id, request_id=request_id,
                 principal_id=principal.principal_id, project_id=project_id,
                 source_sha256=source_sha, source=source,
                 admitted_utc=admitted_text, admitted_monotonic=admitted_mono,
-                deadline_monotonic=admitted_mono + GLOBAL_DEADLINE_S)
+                deadline_monotonic=admitted_mono + self._deadline_s,
+                seq=self._seq, config_sha256=self.config.config_sha256)
             self.tasks[task_id] = task
             self.metrics["admitted_total"] += 1
             queued, _active = self._counts_locked()
@@ -688,15 +780,17 @@ class Supervisor:
                         self._finish_locked(t, "TIMEOUT", "DEADLINE_EXCEEDED")
                     running_pairs = {(t.principal_id, t.project_id)
                                      for t in self.tasks.values() if t.state == "RUNNING"}
-                    for candidate in self.tasks.values():
-                        if candidate.state != "QUEUED":
-                            continue
-                        if (candidate.principal_id, candidate.project_id) in running_pairs:
-                            continue
-                        if candidate.shutdown_requested:
-                            continue
-                        task = candidate
-                        break
+                    # Strict global FIFO: only the head of the queue is
+                    # eligible. If its pair is busy, dispatch waits for
+                    # the head to run, cancel or expire — no skipping.
+                    queued = sorted(
+                        (t for t in self.tasks.values() if t.state == "QUEUED"),
+                        key=lambda t: t.seq)
+                    if queued:
+                        candidate = queued[0]
+                        if (candidate.principal_id, candidate.project_id) not in running_pairs \
+                                and not candidate.shutdown_requested:
+                            task = candidate
                     if task is not None:
                         break
                     self.cond.wait(timeout=0.05)
@@ -704,6 +798,9 @@ class Supervisor:
                     return
                 task.state = "RUNNING"
                 task.started_monotonic = time.monotonic()
+                task.worker_deadline_monotonic = min(
+                    task.deadline_monotonic,
+                    task.started_monotonic + WORKER_WALL_CAP_S)
                 conn = self._connect()
                 try:
                     conn.execute(
@@ -774,9 +871,10 @@ class Supervisor:
             "project_id": task.project_id,
             "source": source,
             "source_sha256": task.source_sha256,
-            "config_sha256": self.config.config_sha256,
-            "deadline_monotonic": task.deadline_monotonic,
+            "config_sha256": task.config_sha256 or self.config.config_sha256,
+            "deadline_monotonic": task.worker_deadline_monotonic or task.deadline_monotonic,
         }
+        effective_deadline = task.worker_deadline_monotonic or task.deadline_monotonic
         if self.test_barrier_dir:
             envelope["test_barrier_dir"] = self.test_barrier_dir
         env_bytes = receipt_mod.canonical_bytes(envelope)
@@ -787,19 +885,20 @@ class Supervisor:
         out_buf = bytearray()
         too_large = False
         terminated: Optional[Tuple[str, int, Optional[int]]] = None
-        stderr_fh = tempfile.TemporaryFile()
         tmp_ctx = tempfile.TemporaryDirectory(prefix=f"vs-{task.task_id[:8]}-")
         td = tmp_ctx.name
         try:
             proc = subprocess.Popen(
                 [sys.executable, "-B", "-m", self.worker_module],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=stderr_fh, cwd=td, env=self._sanitized_env(td),
+                # stderr is discarded directly: no raw worker stderr is
+                # ever persisted, even transiently, during execution.
+                stderr=subprocess.DEVNULL, cwd=td,
+                env=self._sanitized_env(td),
                 start_new_session=True, close_fds=True)
         except OSError:
             with self.lock:
                 self._finish_locked(task, "FAILED", "WORKER_ERROR")
-            stderr_fh.close()
             tmp_ctx.cleanup()
             return
         task.worker_pid = proc.pid
@@ -836,7 +935,7 @@ class Supervisor:
                 terminated = self._kill_group(proc.pid)
                 outcome_state, outcome_reason = "CANCELED", "SHUTDOWN"
                 break
-            if time.monotonic() >= task.deadline_monotonic:
+            if time.monotonic() >= effective_deadline:
                 terminated = self._kill_group(proc.pid)
                 outcome_state, outcome_reason = "TIMEOUT", "DEADLINE_EXCEEDED"
                 break
@@ -891,9 +990,10 @@ class Supervisor:
         elif task.shutdown_requested or self.stop_event.is_set():
             if outcome_state != "TIMEOUT":
                 outcome_state, outcome_reason = "CANCELED", "SHUTDOWN"
-        elif not too_large and time.monotonic() >= task.deadline_monotonic \
+        elif not too_large and time.monotonic() >= effective_deadline \
                 and outcome_state not in ("CANCELED", "TIMEOUT"):
-            # a result arriving at/after the absolute deadline is discarded
+            # a result arriving at/after the effective worker deadline
+            # (min of global 12 s saldo and the 10 s worker cap) is discarded
             outcome_state, outcome_reason = "TIMEOUT", "DEADLINE_EXCEEDED"
         if outcome_state == "FAILED" and outcome_reason == "WORKER_ERROR" and not too_large:
             # validate the worker wrapper + F39 result binding
@@ -911,7 +1011,7 @@ class Supervisor:
                     and wrapper.get("principal_id") == task.principal_id
                     and wrapper.get("project_id") == task.project_id
                     and wrapper.get("source_sha256") == task.source_sha256
-                    and wrapper.get("config_sha256") == self.config.config_sha256):
+                    and wrapper.get("config_sha256") == (task.config_sha256 or self.config.config_sha256)):
                 candidate = wrapper.get("result")
                 if isinstance(candidate, dict) and _validate_worker_result(
                         candidate, task.source_sha256):
@@ -921,12 +1021,6 @@ class Supervisor:
                             outcome_state, outcome_reason = "FINISHED", "COMPLETED"
                     except Exception:
                         result = None
-        try:
-            stderr_fh.seek(0)
-            stderr_fh.read(F39_LIMITS["stderr_bytes"])  # capped, discarded
-        except Exception:
-            pass
-        stderr_fh.close()
         tmp_ctx.cleanup()
         task.worker_pid = None
         with self.lock:
@@ -1102,15 +1196,21 @@ class Supervisor:
                 self.metrics["timeout_total"] = by_state.get("TIMEOUT", 0)
             self.purge_expired(force=True)
             if self.socket_path.exists():
-                # The state lock is already held, so a leftover socket file
-                # can only belong to a dead holder of this same state.
+                existing = self.socket_path.stat()
+                if not stat.S_ISSOCK(existing.st_mode):
+                    # a regular file/directory is never ours to remove
+                    print(json.dumps({"status": "REFUSED", "error": "PATH_OCCUPIED"},
+                                     sort_keys=True), file=sys.stderr, flush=True)
+                    return 2
+                # The state lock is already held, so a leftover socket
+                # file can only belong to a dead holder of this same
+                # state; a live listener means another instance owns it.
                 probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
                 try:
                     probe.connect(str(self.socket_path))
                 except OSError:
                     self.socket_path.unlink()
                 else:
-                    probe.close()
                     print(json.dumps({"status": "REFUSED", "error": "SOCKET_IN_USE"},
                                      sort_keys=True), file=sys.stderr, flush=True)
                     return 2
@@ -1122,6 +1222,9 @@ class Supervisor:
             listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             listener.bind(str(self.socket_path))
             os.chmod(self.socket_path, 0o600)
+            bound = self.socket_path.stat()
+            self._socket_identity = (bound.st_dev, bound.st_ino)
+            self._socket_acquired = True
             listener.settimeout(0.2)
             listener.listen(32)
             self._listener = listener
@@ -1132,6 +1235,9 @@ class Supervisor:
                 t = threading.Thread(target=self._runner_loop, daemon=True)
                 t.start()
                 self._runners.append(t)
+            self._maintenance_thread = threading.Thread(
+                target=self._maintenance_loop, daemon=True)
+            self._maintenance_thread.start()
             with self.lock:
                 self._write_metrics_snapshot()
             print(json.dumps({"status": "SERVING", "socket": str(self.socket_path),
@@ -1149,6 +1255,15 @@ class Supervisor:
             try:
                 lock_fh.close()
             except OSError:
+                pass
+
+    def _maintenance_loop(self) -> None:
+        """Idle retention: expire RAM results and durable rows by clock,
+        with no new requests required."""
+        while not self.stop_event.wait(timeout=0.25):
+            try:
+                self.purge_expired()
+            except Exception:
                 pass
 
     def _accept_loop(self, listener: socket.socket) -> None:
@@ -1185,7 +1300,9 @@ class Supervisor:
                     task.shutdown_requested = True
             self.cond.notify_all()
         deadline = max(self.shutdown_started + SHUTDOWN_BUDGET_S - 0.2, time.monotonic() + 0.2)
-        for t in self._runners:
+        for t in [*self._runners, self._maintenance_thread]:
+            if t is None:
+                continue
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
@@ -1203,8 +1320,13 @@ class Supervisor:
             except OSError:
                 pass
         try:
-            if self.socket_path.exists():
-                self.socket_path.unlink()
+            # cleanup releases only the socket this instance acquired,
+            # identified by (device, inode) recorded at bind time
+            if self._socket_acquired and self._socket_identity is not None \
+                    and self.socket_path.exists():
+                current = self.socket_path.stat()
+                if (current.st_dev, current.st_ino) == self._socket_identity:
+                    self.socket_path.unlink()
         except OSError:
             pass
         with self.lock:
@@ -1212,7 +1334,8 @@ class Supervisor:
 
 
 def serve_main(config_path, socket_path, state_dir, *, _worker_module=None,
-               _test_barrier_dir=None, _disable_purge=False, _window_clock=None) -> int:
+               _test_barrier_dir=None, _disable_purge=False, _window_clock=None,
+               _deadline_s=None, _result_ttl_s=None) -> int:
     try:
         config = load_config(config_path)
     except ServiceError as exc:
@@ -1223,7 +1346,9 @@ def serve_main(config_path, socket_path, state_dir, *, _worker_module=None,
         config, Path(state_dir), Path(socket_path),
         worker_module=_worker_module or "axiomc.verify_service_worker",
         test_barrier_dir=_test_barrier_dir,
-        disable_purge=_disable_purge, window_clock=_window_clock)
+        disable_purge=_disable_purge, window_clock=_window_clock,
+        deadline_s=GLOBAL_DEADLINE_S if _deadline_s is None else _deadline_s,
+        result_ttl_s=RESULT_MEMORY_TTL_S if _result_ttl_s is None else _result_ttl_s)
     return supervisor.serve()
 
 

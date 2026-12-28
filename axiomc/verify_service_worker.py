@@ -34,7 +34,17 @@ def _strict_loads(raw: bytes):
     return json.loads(raw.decode("utf-8"), object_pairs_hook=no_dups)
 
 
+class RlimitError(RuntimeError):
+    """Typed precondition failure: no proof runs without rlimits."""
+
+
 def _set_rlimits() -> None:
+    """Precondition for entering the oracle; failure is typed and fatal.
+
+    CPU and address-space limits come from the F39 table and core
+    dumps are disabled (RLIMIT_CORE 0). Any failure raises
+    ``RlimitError`` and the caller must refuse without executing.
+    """
     try:
         import resource
 
@@ -44,8 +54,9 @@ def _set_rlimits() -> None:
         addr = int(LIMITS["address_space_bytes"])
         resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
         resource.setrlimit(resource.RLIMIT_AS, (addr, addr))
-    except Exception:
-        pass
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    except Exception as exc:
+        raise RlimitError(f"RLIMIT_FAILED:{type(exc).__name__}") from exc
 
 
 def _barrier_wait(envelope) -> None:
@@ -113,7 +124,11 @@ def run_envelope(envelope) -> dict:
 
 
 def main() -> int:
-    _set_rlimits()
+    try:
+        _set_rlimits()
+    except RlimitError as exc:
+        print(f"verify worker refused: {exc}", file=sys.stderr)
+        return 4
     raw = sys.stdin.buffer.read()
     try:
         envelope = _strict_loads(raw)

@@ -45,6 +45,9 @@ def main() -> int:
             (root / f"{envelope['task_id']}.childpid").write_text(str(child.pid), encoding="utf-8")
         time.sleep(120)
         return 0
+    if "vs_rlimitfail" in source:
+        print("RLIMIT_FAILED:PermissionError", file=sys.stderr, flush=True)
+        return 4
     if "vs_crash" in source:
         print("fake crash marker on stderr", file=sys.stderr, flush=True)
         return 3
