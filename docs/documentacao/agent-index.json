@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 206,
-    "documentacao": 265,
+    "archive": 207,
+    "documentacao": 266,
     "example": 38,
     "examples": 30,
     "normative": 46,
     "reference": 18,
     "study": 13,
-    "total": 308
+    "total": 309
   },
   "documents": [
     {
@@ -3403,6 +3403,26 @@
       "title": "AX-PHASE43-000 — Abertura do piloto privado de verificação"
     },
     {
+      "approx_tokens_md": 1716,
+      "bytes_md": 6988,
+      "headings": [
+        "# AX-PHASE43-001 — Relatório da candidata AX-VERIFY-SERVICE",
+        "## O que foi entregue",
+        "## Gates sintéticos (evidência)",
+        "## Avaliação live",
+        "## Limites e pendências"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase43/ax-phase43-001-relatorio/index.html",
+      "id": "arquivo-auditoria-fase43-ax-phase43-001-relatorio-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase43/ax-phase43-001-relatorio/index.md",
+      "sha256_md": "90760bb455dbd14eb22bcbc5d2a77f9db61864c35329af4c9fd1b48d8b6d1cd5",
+      "source_repo_path": "docs/project/auditoria-fase43/AX-PHASE43-001_RELATORIO.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "AX-PHASE43-001 — Relatório da candidata AX-VERIFY-SERVICE"
+    },
+    {
       "approx_tokens_md": 2526,
       "bytes_md": 10433,
       "headings": [
@@ -3662,8 +3682,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9647,
-      "bytes_md": 39473,
+      "approx_tokens_md": 9681,
+      "bytes_md": 39613,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3671,7 +3691,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "fc4e954df913b84c7d38c766620738038317bb6eb740c2cc75106a84513a619c",
+      "sha256_md": "4a698a3018265f0bf82143fb225dc49b11636913c3a1c8018135fdf4e93a7135",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -4335,7 +4355,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "261ad9de611368aaa9d6a643245655b1ee9bf793aff6a73f0a7e1e252418c761",
+      "sha256_md": "0dbb0a727e9b67dc7dd40a77cba424f69f61cbb8e06f81a24fdb2d85a230617e",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6553,7 +6573,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a1)"
     },
-    "counts_explained": "Two partitions of the same total (308): surfaces documentacao+study+examples=308; tiers normative+reference+archive+example=308. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (309): surfaces documentacao+study+examples=309; tiers normative+reference+archive+example=309. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {
