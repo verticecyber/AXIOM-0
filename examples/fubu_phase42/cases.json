@@ -1,0 +1,9 @@
+{
+  "phase": 42,
+  "contract": "batch consolidation over the minimal stdlib; executable gates in tests/adversarial/test_phase42_stdlib_release_suite.py and scripts/check_phase42.sh",
+  "positive_fixture": "input.txt",
+  "expected_output": "expected.txt",
+  "negative_fixture": "negative.txt",
+  "negative_expected": {"exit": 2, "stderr_contains": "INVALID_DECIMAL", "stdout_empty": true},
+  "run": "python -m axiomc.stdlib_example examples/fubu_phase42/input.txt"
+}

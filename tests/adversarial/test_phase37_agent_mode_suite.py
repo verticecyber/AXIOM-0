@@ -340,7 +340,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
     def test_canonical_status_ledger_agrees_across_locked_surfaces(self):
         index = self.index
         canonical = index["metadata"]["canonical_status"]
-        self.assertEqual(canonical["version"], "0.9.0-alpha (0.9.0a0)")
+        self.assertEqual(canonical["version"], "0.9.0-alpha (0.9.0a1)")
         remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
         study_status = (DOCS / "study" / "status.html").read_text(encoding="utf-8")
 
@@ -378,13 +378,16 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertEqual(index["metadata"]["phase_status"]["39"], "CLOSED_VERIFIED")
         self.assertEqual(index["metadata"]["phase_status"]["40"], "CLOSED_VERIFIED")
         self.assertEqual(index["metadata"]["phase_status"]["41"], "CLOSED_VERIFIED")
+        self.assertEqual(index["metadata"]["phase_status"]["42"], "CLOSED_VERIFIED")
         self.assertIn("125a3c0d", study_status)
         self.assertIn("59123bd4", study_status)
         self.assertIn("CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED", study_status)
         self.assertIn("Phase 41 is CLOSED_VERIFIED.", study_status)
+        self.assertIn("Phase 42 is CLOSED_VERIFIED.", study_status)
         self.assertNotIn("Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT", study_status)
         # Embedded search corpus must not carry the stale status text.
         site_js = (DOCS / "study" / "site.js").read_text(encoding="utf-8")
+        self.assertIn("Phase 42 is CLOSED_VERIFIED.", site_js)
         self.assertNotIn("corrective round 3 in progress", site_js)
         self.assertNotIn("Fuzz requires an output property Planned", site_js)
         self.assertIn("59123bd4", site_js)
@@ -652,9 +655,9 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             cwd=str(ROOT), input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n',
             capture_output=True, text=True, timeout=120)
         self.assertEqual(mcp.returncode, 0, mcp.stderr)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', mcp.stdout)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', pt)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a0"}', en)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', mcp.stdout)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', pt)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', en)
 
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(

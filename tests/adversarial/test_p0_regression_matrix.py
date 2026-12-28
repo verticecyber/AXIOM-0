@@ -91,7 +91,7 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         self.assertNotIn("116/116", readme)
         self.assertNotIn("v2.0.0 GA", readme)
         self.assertIn("-fsanitize=address,undefined", ci_yml)
-        self.assertEqual(__version__, "0.9.0a0")
+        self.assertEqual(__version__, "0.9.0a1")
 
     def test_P0_30_quarantine_notice_and_experimental_target_gate(self):
         """P0-30 / Phase 17: Pre-release quarantine documented; experimental targets blocked without flag."""

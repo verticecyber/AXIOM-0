@@ -10,7 +10,7 @@ html: documentacao/arquivo/index.html
 
 Todos os documentos e artefatos de documentação do repositório, indexados por fonte, com o selo de cada página. Use a busca do topo para texto completo (patches e logs brutos ficam fora do índice de busca, mas estão listados e acessíveis aqui).
 
-Status atual: Fases 17–41 CLOSED_VERIFIED (ledger completo: Status e remediação)
+Status atual: Fases 17–42 CLOSED_VERIFIED · Fases 43–44 PLANNED (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
@@ -241,6 +241,10 @@ Status atual: Fases 17–41 CLOSED_VERIFIED (ledger completo: Status e remediaç
 | AX-PHASE41-001 — Relatório de execução (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-001_RELATORIO.md` |
 | AX-PHASE41-002 — Veredito local de reauditoria R6 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-002_VEREDITO_REAUDITORIA_R6.md` |
 | AX-PHASE41-003 — Fechamento da F41 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-003_FECHAMENTO.md` |
+| AX-PHASE42-000 — Abertura da F42 (AX-STDLIB-RELEASE) | evidência | `docs/project/auditoria-fase42/AX-PHASE42-000_ABERTURA.md` |
+| AX-PHASE42-001 — Relatório da candidata AX-STDLIB-RELEASE | evidência | `docs/project/auditoria-fase42/AX-PHASE42-001_RELATORIO.md` |
+| AX-PHASE42-002 — Parecer independente da F42 | evidência | `docs/project/auditoria-fase42/AX-PHASE42-002_VEREDITO_INDEPENDENTE.md` |
+| AX-PHASE42-003 — Fechamento da F42 | evidência | `docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |
@@ -259,7 +263,9 @@ Status atual: Fases 17–41 CLOSED_VERIFIED (ledger completo: Status e remediaç
 | release.yml.txt | evidência | `docs/project/ci-workflows/release.yml.txt` |
 | 5-Minute Quickstart | normativo | `docs/quickstart.md` |
 | Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha) | normativo | `docs/registry-net-replay.md` |
+| Release candidate F42 — distribuição e compatibilidade | normativo | `docs/release-candidate.md` |
 | Security & Adversarial Remediation Status (0.9.0-alpha) | normativo | `docs/security.md` |
+| Biblioteca mínima (F42) — manual | normativo | `docs/stdlib.md` |
 | Multi-Model Zero-Trust Swarm & AXIOM Lens | normativo | `docs/swarm-and-lens.md` |
 | Binary L0 v2 (AX0\\x02), axiom-native Subset & Experimental Targets (0.9.0-alpha) | normativo | `docs/v2-l0-native-evals.md` |
 | llms.txt | normativo | `llms.txt` |

@@ -1,0 +1,12 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "stdlib42_buffer_advance",
+  "version": "1.0.0",
+  "sources": [
+    "stdlib_buffer_advance.ax"
+  ],
+  "exports": {
+    "stdlib_buffer_advance": "#buffer_advance"
+  },
+  "imports": {}
+}

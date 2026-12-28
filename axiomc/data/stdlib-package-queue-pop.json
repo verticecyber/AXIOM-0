@@ -1,0 +1,12 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "stdlib42_queue_pop",
+  "version": "1.0.0",
+  "sources": [
+    "stdlib_queue_pop.ax"
+  ],
+  "exports": {
+    "stdlib_queue_pop": "#queue_pop"
+  },
+  "imports": {}
+}

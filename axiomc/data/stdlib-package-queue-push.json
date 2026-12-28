@@ -1,0 +1,12 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "stdlib42_queue_push",
+  "version": "1.0.0",
+  "sources": [
+    "stdlib_queue_push.ax"
+  ],
+  "exports": {
+    "stdlib_queue_push": "#queue_push"
+  },
+  "imports": {}
+}

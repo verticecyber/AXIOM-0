@@ -742,7 +742,7 @@ def _run_worker_envelope(envelope):
     env_bytes = canonical_bytes(envelope)
     if len(env_bytes) > LIMITS["envelope_bytes"]:
         raise WorkspaceError("INCONCLUSIVE", "WORKER_ENVELOPE_TOO_LARGE",
-                             f"worker envelope exceeds {LIMITS["envelope_bytes"]} bytes")
+                             f"worker envelope exceeds {LIMITS['envelope_bytes']} bytes")
     _remaining = _deadline_remaining()
     if _remaining <= 0:
         raise WorkspaceError("INCONCLUSIVE", "WORKER_TIMEOUT",
@@ -773,7 +773,7 @@ def _run_worker_envelope(envelope):
             raise WorkspaceError("INFRA_ERROR", "WORKER_SPAWN_FAILED", str(exc))
     if len(out or b"") > LIMITS["result_bytes"]:
         raise WorkspaceError("INCONCLUSIVE", "WORKER_RESULT_TOO_LARGE",
-                             f"worker result exceeds {LIMITS["result_bytes"]} bytes")
+                             f"worker result exceeds {LIMITS['result_bytes']} bytes")
     if proc.returncode != 0:
         raise WorkspaceError("INFRA_ERROR", "WORKER_FAILED", f"worker exited rc={proc.returncode}")
     try:

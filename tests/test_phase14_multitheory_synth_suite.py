@@ -206,7 +206,7 @@ class TestAxiomPhase14MultiTheorySynth(unittest.TestCase):
         print("  [P14 CLI+MCP] `axiom synth` & persistent MCP 16 tools (`axiom_synth`) verified ✓")
 
     def test_08_phase14_showcase_and_v1_2_0_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a0")
+        self.assertEqual(__version__, "0.9.0a1")
         from examples.multitheory_synth.run_phase14_showcase import run_showcase
         res = run_showcase()
         self.assertEqual((res["hybrid_c11"], res["hybrid_wasm"]), (28160, 28160))

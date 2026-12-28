@@ -1,0 +1,12 @@
+{
+  "schema": "axiom.package.v1",
+  "name": "stdlib42_slice_range",
+  "version": "1.0.0",
+  "sources": [
+    "stdlib_slice_range.ax"
+  ],
+  "exports": {
+    "stdlib_slice_range": "#slice_range"
+  },
+  "imports": {}
+}

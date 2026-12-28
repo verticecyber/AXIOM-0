@@ -1,0 +1,23 @@
+!AXIOM v0.1 @core
+
+@node #queue_pop
+  IN: [head: Int64, count: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: head >= 0 AND head <= 7 AND count >= 0 AND count <= 8
+    POST: (count > 0 AND head < 7 AND OUT == head + 1) OR (count > 0 AND head == 7 AND OUT == 0) OR (count == 0 AND OUT == -1)
+    TEST: [0, 1] => 1
+    TEST: [7, 8] => 0
+    TEST: [5, 0] => -1
+  BODY:
+    %empty = EQ [count, 0]
+    %last = EQ [head, 7]
+    %inc = ADD [head, 1]
+    %mask1 = SUB [1, %last]
+    %wrapped = MUL [%inc, %mask1]
+    %mask2 = SUB [1, %empty]
+    %acc = MUL [%wrapped, %mask2]
+    %out = SUB [%acc, %empty]
+    RET %out
