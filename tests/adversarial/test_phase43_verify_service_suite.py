@@ -898,7 +898,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         # dispatched ~3 s after admission: cap is the remaining global
         # saldo (~9 s), not a fresh 10 s on top of the wait
         self.assertGreaterEqual(done["result"]["elapsed_ms"], 11_000)
-        self.assertLessEqual(done["result"]["elapsed_ms"], 13_000)
+        self.assertLessEqual(done["result"]["elapsed_ms"], 12_500)
 
     def test_rlimit_precondition_and_service_refusal(self):
         import resource as _resource
