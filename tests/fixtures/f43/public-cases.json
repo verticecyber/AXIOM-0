@@ -1,0 +1,12 @@
+{
+  "schema": "axiom.phase43.public-cases.v1",
+  "cases": [
+    {"name": "proved", "source": "sources/proved.ax", "expected_f39_status": "VERIFIED"},
+    {"name": "refuted", "source": "sources/refuted.ax", "expected_f39_status": "REFUTED"},
+    {"name": "unsupported", "source": "sources/unsupported.ax", "expected_f39_status": "UNSUPPORTED"}
+  ],
+  "principals": {
+    "A": {"principal_id": "principal-a", "projects": ["PA", "PC"]},
+    "B": {"principal_id": "principal-b", "projects": ["PB", "PC"]}
+  }
+}
