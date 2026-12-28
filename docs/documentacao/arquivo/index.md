@@ -242,6 +242,7 @@ Status atual: Fases 17–41 CLOSED_VERIFIED · Fase 42 IN_PROGRESS (ledger compl
 | AX-PHASE41-002 — Veredito local de reauditoria R6 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-002_VEREDITO_REAUDITORIA_R6.md` |
 | AX-PHASE41-003 — Fechamento da F41 (AX-HOST-ABI) | evidência | `docs/project/auditoria-fase41/AX-PHASE41-003_FECHAMENTO.md` |
 | AX-PHASE42-000 — Abertura da F42 (AX-STDLIB-RELEASE) | evidência | `docs/project/auditoria-fase42/AX-PHASE42-000_ABERTURA.md` |
+| AX-PHASE42-001 — Relatório da candidata AX-STDLIB-RELEASE | evidência | `docs/project/auditoria-fase42/AX-PHASE42-001_RELATORIO.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |

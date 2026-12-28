@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/</loc>
-         <lastmod>2026-12-27</lastmod>
+         <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/agents/</loc>
@@ -34,7 +34,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/</loc>
-         <lastmod>2026-12-27</lastmod>
+         <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/indice-projeto/</loc>
@@ -667,6 +667,10 @@
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase42/ax-phase42-000-abertura/</loc>
          <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase42/ax-phase42-001-relatorio/</loc>
+         <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/</loc>
