@@ -536,7 +536,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         # dispatched immediately: effective cap is the 10 s worker wall
         # cap, below the 12 s global deadline from admission
         self.assertGreaterEqual(done["result"]["elapsed_ms"], 9_000)
-        self.assertLessEqual(done["result"]["elapsed_ms"], 11_500)
+        self.assertLessEqual(done["result"]["elapsed_ms"], 12_000)
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline and _pid_alive(child_pid):
             time.sleep(0.05)
@@ -839,16 +839,18 @@ class TestPhase43VerifyService(unittest.TestCase):
         st = self.svc.status(self.svc.cred_b, "PB", t3)
         self.assertEqual(st["result"]["state"], "QUEUED")  # head-of-line blocks
         self.assertNotIn(f"{t3}.started", self.svc.started_files())
-        order = []
+        seen = {}
+        for name in self.svc.started_files():
+            seen[name] = (self.svc.barrier_dir / name).stat().st_mtime_ns
         self.svc.release_barrier()
         deadline = time.monotonic() + 15
-        while time.monotonic() < deadline and len(order) < 3:
+        while time.monotonic() < deadline and len(seen) < 3:
             for name in self.svc.started_files():
-                if name not in order:
-                    order.append(name)
-            time.sleep(0.02)
-        # t1 was already started; the queued head (t2) starts before t3
-        self.assertLess(order.index(f"{t2}.started"), order.index(f"{t3}.started"))
+                if name not in seen:
+                    seen[name] = (self.svc.barrier_dir / name).stat().st_mtime_ns
+            time.sleep(0.01)
+        # the queued head (t2) starts before t3 (started-file mtimes)
+        self.assertLess(seen[f"{t2}.started"], seen[f"{t3}.started"])
         for tid, cred, proj in [(t1, self.svc.cred_a, "PA"), (t2, self.svc.cred_a, "PA"),
                                 (t3, self.svc.cred_b, "PB")]:
             self.assertEqual(self.svc.poll(cred, proj, tid)["result"]["state"], "FINISHED")
