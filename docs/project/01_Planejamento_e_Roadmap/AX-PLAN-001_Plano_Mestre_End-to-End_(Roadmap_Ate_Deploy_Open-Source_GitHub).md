@@ -398,7 +398,7 @@ Projeto complexo de referência: **controlador de orçamento de ferramentas MCP*
 | 39 | `CLOSED_VERIFIED` | Ciclo local do agente, recibo de prova e corpus inicial | 38 | F39 + pin e VCs mínimos de F42 |
 | 40 | `CLOSED_VERIFIED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
 | 41 | `CLOSED_VERIFIED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
-| 42 | `IN_PROGRESS` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
+| 42 | `CLOSED_VERIFIED` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
 | 43 | `PLANNED` | Piloto hospedado opcional e medição live | 39, 42 e janela própria | F43, separada do caminho de lançamento local |
 | 44 | `PLANNED` | Dois pilotos de projeto e aceite técnico da v1 | 42 | F44, com dogfood incremental desde a F38 |
 
@@ -482,7 +482,7 @@ O fechamento foi promovido em `main` pelo [PR #5](https://github.com/verticecybe
 
 ## Fase 42: Biblioteca mínima, instalação e release candidata
 
-**Estado: `IN_PROGRESS`.** Abertura autorizada em `f42/exec` sobre a F41 promovida em `main` como `cc507f1028b4be0171b2b621437d035e011a942a` pelo [PR #5](https://github.com/verticecyber/AXIOM-0/pull/5). Registro em `docs/project/auditoria-fase42/AX-PHASE42-000_ABERTURA.md`.
+**Estado: `CLOSED_VERIFIED`.** Fechamento autorizado sobre a entrega auditada `217ffcf439e484fe07b1d933cf36f440df8cd64b`, com parecer independente PASS e candidato executável `5eb19ae39e1cc667a05a966a302632bcf0c7ac40`. Registro em `docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md`.
 
 **Entregar.** Coleção da stdlib pequena e que já tenha consumidor no projeto: Bytes/Slice de vida útil explícita, buffer limitado, fila circular, mapa fixo e contabilidade decimal conforme escopo. Quando o portador for um adaptador host, identifique a propriedade testada e seu limite. Para cada função marcada formal, declare PRE, POST, erro observável, complexidade/modelo de recursos e alvos que suportam a garantia. Começar pelas rotas usáveis, evitar generalizar removendo checagens em runtime.
 

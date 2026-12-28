@@ -333,3 +333,5 @@ Nota de Entrega da Fase 37 (AX-AGENT-MODE): estado à entrega READY_FOR_REAUDIT;
 - Promoção da Fase 40 e abertura da Fase 41 (2026-12-26). PR #4 promoveu a árvore reauditorada a `ca22d0b960b4039ecadfe52a366ac4f52036497f` em `main`. A Fase 41 está `IN_PROGRESS` sobre a base promovida, com abertura em `docs/project/auditoria-fase41/AX-PHASE41-000_ABERTURA.md`.
 
 - Promoção da Fase 41 e abertura da Fase 42 (2026-12-27). O PR #5 levou a árvore auditada a `cc507f1028b4be0171b2b621437d035e011a942a` em `main` após os três jobs verdes no HEAD autorizado. A Fase 42 está `IN_PROGRESS` sobre essa base. Abertura em `docs/project/auditoria-fase42/AX-PHASE42-000_ABERTURA.md`.
+
+- Fechamento formal da Fase 42 (2026-12-28). `CLOSED_VERIFIED` sobre o HEAD auditado `217ffcf439e484fe07b1d933cf36f440df8cd64b`, com parecer independente e aceite de Juan. Registro em `docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md`. Fases 43–44 permanecem `PLANNED`.
