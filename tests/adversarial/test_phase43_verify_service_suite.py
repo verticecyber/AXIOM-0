@@ -1226,6 +1226,38 @@ class TestPhase43VerifyService(unittest.TestCase):
         if status["result"] == "PASS":
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
+    def test_gate_receipt_helper_roundtrip(self):
+        import hashlib as _hashlib
+
+        evidence = self.tmp / "receipt-unit"
+        (evidence / "logs").mkdir(parents=True)
+        log = evidence / "logs" / "step.log"
+        log.write_text("ok\n", encoding="utf-8")
+        step = {"name": "s1", "classification": "PASS", "expected_rc": 0,
+                "observed_rc": 0, "log": "logs/step.log",
+                "log_sha256": _hashlib.sha256(log.read_bytes()).hexdigest(),
+                "command": ["true"]}
+        (evidence / ".steps.ndjson").write_text(json.dumps(step) + "\n", encoding="utf-8")
+        helper = ROOT / "scripts" / "f43_gate_receipt.py"
+        asm = subprocess.run(
+            [sys.executable, "-B", str(helper), "assemble", "--evidence", str(evidence),
+             "--head", "head-x", "--tree", "tree-y", "--result", "PASS", "--reason", ""],
+            capture_output=True, text=True, timeout=60)
+        self.assertEqual(asm.returncode, 0, asm.stdout + asm.stderr)
+        doc = json.loads((evidence / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc["head"], "head-x")
+        val = subprocess.run(
+            [sys.executable, "-B", str(helper), "validate", "--evidence", str(evidence),
+             "--head", "head-x", "--tree", "tree-y"],
+            capture_output=True, text=True, timeout=60)
+        self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
+        log.write_text("tampered\n", encoding="utf-8")
+        bad = subprocess.run(
+            [sys.executable, "-B", str(helper), "validate", "--evidence", str(evidence),
+             "--head", "head-x", "--tree", "tree-y"],
+            capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(bad.returncode, 0)
+
     def test_public_fixtures_truth_sheet(self):
         doc = json.loads((FIX / "public-cases.json").read_text(encoding="utf-8"))
         for case in doc["cases"]:

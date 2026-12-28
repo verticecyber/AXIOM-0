@@ -35,49 +35,13 @@ record() { # name classification expected_rc observed_rc log command...
 
 assemble() { # global_result reason
   local result="$1" reason="$2"
-  "$PY" - "$ROOT" "$EVIDENCE" "$HEAD" "$TREE" "$result" "$reason" <<'PY'
-import json, os, platform, sys
-from pathlib import Path
-root, evidence, head, tree, result, reason = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
-steps = [json.loads(line) for line in (evidence / ".steps.ndjson").read_text().splitlines() if line.strip()]
-doc = {
-    "schema": "axiom.phase43-gate.v1",
-    "head": head,
-    "tree": tree,
-    "environment": {
-        "python": platform.python_version(),
-        "platform": platform.platform(),
-        "evidence": str(evidence),
-    },
-    "result": result,
-    "reason": reason or None,
-    "steps": steps,
-}
-tmp = evidence / "status.json.tmp"
-tmp.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-os.replace(tmp, evidence / "status.json")
-PY
+  "$PY" -B "$ROOT/scripts/f43_gate_receipt.py" assemble --evidence "$EVIDENCE" \
+    --head "$HEAD" --tree "$TREE" --result "$result" --reason "$reason" >/dev/null
 }
 
 validate_receipt() {
-  "$PY" - "$ROOT" "$EVIDENCE" "$HEAD" "$TREE" <<'PY'
-import hashlib, json, sys
-from pathlib import Path
-root, evidence, head, tree = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
-doc = json.loads((evidence / "status.json").read_text(encoding="utf-8"))
-assert doc["schema"] == "axiom.phase43-gate.v1", doc.get("schema")
-assert doc["head"] == head and doc["tree"] == tree, (doc["head"], doc["tree"])
-assert doc["result"] in ("PASS", "FAIL"), doc["result"]
-for step in doc["steps"]:
-    assert step["classification"] in ("PASS", "FAIL", "UNAVAILABLE"), step
-    rel = step["log"]
-    assert not rel.startswith("/") and ".." not in Path(rel).parts, rel
-    target = evidence / rel
-    assert target.is_file(), rel
-    digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    assert digest == step["log_sha256"], (rel, digest, step["log_sha256"])
-print("gate receipt validated:", doc["result"], "steps:", len(doc["steps"]))
-PY
+  "$PY" -B "$ROOT/scripts/f43_gate_receipt.py" validate --evidence "$EVIDENCE" \
+    --head "$HEAD" --tree "$TREE"
 }
 
 finish() { # rc result reason
