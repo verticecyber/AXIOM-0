@@ -534,6 +534,17 @@ class Supervisor:
     def purge_expired(self, *, force: bool = False) -> int:
         if self.disable_purge:
             return 0
+        # never stall a client handler behind maintenance: if the
+        # scheduler lock is busy, this cycle is skipped and the
+        # periodic maintenance thread retries idly
+        if not self.lock.acquire(timeout=0.25):
+            return 0
+        try:
+            return self._purge_expired_locked(force=force)
+        finally:
+            self.lock.release()
+
+    def _purge_expired_locked(self, *, force: bool = False) -> int:
         now_mono = time.monotonic()
         with self.lock:
             # RAM results expire on their own clock, independently of
@@ -800,7 +811,8 @@ class Supervisor:
                         (task_id, request_id, principal.principal_id, project_id,
                          source_sha, self.config.config_sha256, admitted_text,
                          json.dumps(admission, sort_keys=True), window),
-                        deadline_mono=admitted_mono + self._deadline_s)
+                        deadline_mono=min(admitted_mono + self._deadline_s,
+                                          time.monotonic() + 2.0))
                 except StorageError:
                     raise self._reject("WORKER_ERROR") from None
                 row = self._fetch_task(conn, task_id)
