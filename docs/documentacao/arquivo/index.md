@@ -10,7 +10,7 @@ html: documentacao/arquivo/index.html
 
 Todos os documentos e artefatos de documentação do repositório, indexados por fonte, com o selo de cada página. Use a busca do topo para texto completo (patches e logs brutos ficam fora do índice de busca, mas estão listados e acessíveis aqui).
 
-Status atual: Fases 17–42 CLOSED_VERIFIED · Fase 43 IN_PROGRESS · Fase 44 PLANNED (ledger completo: Status e remediação)
+Status atual: Fases 17–43 CLOSED_VERIFIED · Fase 44 PLANNED (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
@@ -250,6 +250,8 @@ Status atual: Fases 17–42 CLOSED_VERIFIED · Fase 43 IN_PROGRESS · Fase 44 PL
 | AX-PHASE43-002 — Adendo R1 (correções do parecer FAIL) | evidência | `docs/project/auditoria-fase43/AX-PHASE43-002_ADENDO_R1.md` |
 | AX-PHASE43-003 — Adendo R2 (correções do parecer R2) | evidência | `docs/project/auditoria-fase43/AX-PHASE43-003_ADENDO_R2.md` |
 | AX-PHASE43-004 — Adendo R3 (correções do parecer R3 e reauditoria final) | evidência | `docs/project/auditoria-fase43/AX-PHASE43-004_ADENDO_R3.md` |
+| AX-PHASE43-005 — Parecer final da reauditoria F43 | evidência | `docs/project/auditoria-fase43/AX-PHASE43-005_VEREDITO_REAUDITORIA_FINAL.md` |
+| AX-PHASE43-006 — Fechamento formal da F43 | evidência | `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |

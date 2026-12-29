@@ -399,7 +399,7 @@ Projeto complexo de referência: **controlador de orçamento de ferramentas MCP*
 | 40 | `CLOSED_VERIFIED` | Workspace multipacote e atualização certificada por contrato | 39 | Núcleo da F41 antiga, antes de ampliar efeitos |
 | 41 | `CLOSED_VERIFIED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
 | 42 | `CLOSED_VERIFIED` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
-| 43 | `IN_PROGRESS` | Piloto hospedado opcional e medição live | 39, 42 e janela própria | F43, separada do caminho de lançamento local |
+| 43 | `CLOSED_VERIFIED` | Piloto hospedado opcional e medição live | 39, 42 e janela própria | F43, separada do caminho de lançamento local |
 | 44 | `PLANNED` | Dois pilotos de projeto e aceite técnico da v1 | 42 | F44, com dogfood incremental desde a F38 |
 
 A F43 pode correr em paralelo ao piloto local da F44 após a F42. Os IDs identificam os entregáveis propostos e o gate de dependência, não uma autorização para abrir todas as fases.
@@ -494,7 +494,7 @@ O fechamento foi promovido em `main` pelo [PR #5](https://github.com/verticecybe
 
 ## Fase 43: Serviço hospedado opcional e avaliação com modelos live
 
-**Estado: `IN_PROGRESS`.** Juan autorizou o piloto privado sintético sobre a F42 promovida em `main` como `59b76566859f467b8b4cd8b6619a8099a00013a1` pelo [PR #6](https://github.com/verticecyber/AXIOM-0/pull/6). Abertura em `docs/project/auditoria-fase43/AX-PHASE43-000_ABERTURA.md`. A avaliação com modelos live tem admissão própria.
+**Estado: `CLOSED_VERIFIED`.** Fechamento local no candidato `641c200b82aa5e6b1f90ebf0f53113f472b5a803`, com reauditoria final PASS, aceite expresso de Juan e dispensa da evidência live. Registro em `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md`.
 
 **Entregar somente se aprovado o piloto de serviço.** Começar com acesso limitado a funções puras de verificação, orçamento por usuário/projeto, backpressure, isolamento por worker, limite de bytes/memória/prazo e métrica de rejeição com backpressure. Especificar retenção verificável de logs, payloads, dumps, métricas, backups e observabilidade, com controles do operador. Recibos de serviço por identidade de tarefa e configuração. Benchmarks live podem usar o oracle local com modelos autorizados. Não dependem de endpoint público.
 

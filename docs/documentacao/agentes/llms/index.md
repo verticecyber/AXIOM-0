@@ -11,8 +11,8 @@ html: documentacao/agentes/llms/index.html
 ```
 # AXIOM-0 — llms.txt
 
-Status: Fases 17–42 CLOSED_VERIFIED · Fase 43 IN_PROGRESS · Fase 44 PLANNED
-Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 IN_PROGRESS. Phase 44 PLANNED.
+Status: Fases 17–43 CLOSED_VERIFIED · Fase 44 PLANNED
+Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 PLANNED.
 Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 
 ## Ordem de leitura
@@ -72,5 +72,5 @@ Comando de negociação do protocolo: axiom negotiate <proposal>.
 - O manifesto informa tier e integridade; hash não prova correção semântica.
 - Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.
 - Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).
-- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 IN_PROGRESS no piloto privado autorizado sobre F42 promovida em 59b76566. Fase 44 PLANNED.
+- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 CLOSED_VERIFIED em 641c200b, com reauditoria final, aceite do operador e dispensa expressa da evidência live. Fase 44 PLANNED.
 ```

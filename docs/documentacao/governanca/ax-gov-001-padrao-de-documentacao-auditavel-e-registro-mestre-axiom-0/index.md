@@ -337,3 +337,5 @@ Nota de Entrega da Fase 37 (AX-AGENT-MODE): estado à entrega READY_FOR_REAUDIT;
 - Fechamento formal da Fase 42 (2026-12-28). `CLOSED_VERIFIED` sobre o HEAD auditado `217ffcf439e484fe07b1d933cf36f440df8cd64b`, com parecer independente e aceite de Juan. Registro em `docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md`. Fases 43–44 permanecem `PLANNED`.
 
 - Promoção da F42 e abertura da F43 (2026-12-28 UTC). PR #6, HEAD `85e7835cbd286a05a94db368b5bc4a5877976f2c`, checks 3/3, merge squash `59b76566859f467b8b4cd8b6619a8099a00013a1`. F43 `IN_PROGRESS` no piloto privado sintético admitido por Juan. Registro em `docs/project/auditoria-fase43/AX-PHASE43-000_ABERTURA.md`. F44 `PLANNED`.
+
+- Fechamento formal da Fase 43 (2026-12-29 UTC). `CLOSED_VERIFIED` no candidato `641c200b82aa5e6b1f90ebf0f53113f472b5a803`, com parecer PASS, aceite de Juan e dispensa expressa da evidência live. Registro em `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md`. F44 `PLANNED`.

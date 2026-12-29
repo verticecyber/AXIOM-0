@@ -71,7 +71,7 @@ class TestPhase36SiteTruth(unittest.TestCase):
         self.assertTrue(os.path.isfile(path))
         text = _read(path)
         self.assertGreater(len(text), 1000)
-        self.assertIn("Fases 17–42 CLOSED_VERIFIED · Fase 43 IN_PROGRESS · Fase 44 PLANNED", text)
+        self.assertIn("Fases 17–43 CLOSED_VERIFIED · Fase 44 PLANNED", text)
         self.assertNotIn("Fases 17–36 CLOSED_VERIFIED · Fase 37 READY_FOR_REAUDIT", text)
         with open(os.path.join(EXAMPLES_DIR, "manifest.json"), encoding="utf-8") as fh:
             cases = json.load(fh)["cases"]
