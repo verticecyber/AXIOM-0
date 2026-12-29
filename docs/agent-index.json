@@ -4,14 +4,14 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 209,
-    "documentacao": 268,
+    "archive": 210,
+    "documentacao": 269,
     "example": 38,
     "examples": 30,
     "normative": 46,
     "reference": 18,
     "study": 13,
-    "total": 311
+    "total": 312
   },
   "documents": [
     {
@@ -3455,6 +3455,22 @@
       "title": "AX-PHASE43-003 — Adendo R2 (correções do parecer R2)"
     },
     {
+      "approx_tokens_md": 1212,
+      "bytes_md": 4940,
+      "headings": [
+        "# AX-PHASE43-004 — Adendo R3 (correções do parecer R3 e reauditoria final)"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase43/ax-phase43-004-adendo-r3/index.html",
+      "id": "arquivo-auditoria-fase43-ax-phase43-004-adendo-r3-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase43/ax-phase43-004-adendo-r3/index.md",
+      "sha256_md": "00b6c68dc6319407d7fef8cb69a75dee3ce694614a6fcaa054b9c67cb8ee1ba3",
+      "source_repo_path": "docs/project/auditoria-fase43/AX-PHASE43-004_ADENDO_R3.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "AX-PHASE43-004 — Adendo R3 (correções do parecer R3 e reauditoria final)"
+    },
+    {
       "approx_tokens_md": 2526,
       "bytes_md": 10433,
       "headings": [
@@ -3714,8 +3730,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9747,
-      "bytes_md": 39887,
+      "approx_tokens_md": 9785,
+      "bytes_md": 40043,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3723,7 +3739,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "fcba55780f096cdee62fc778b36b4821041de6d230887bec800302e2f6e0534f",
+      "sha256_md": "2ae63017e7b233220a51a007d6fa4a6019cd7b1edbb49b6357d9773d81ca13e3",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -4387,7 +4403,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "fee3274aa3a88b7ba82a526878eab38a233b473929c37fad95a181610e22d716",
+      "sha256_md": "ba9faccd925c2b7b871b504d21912a7064e8644c02861e2f4587d06f377fe938",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6605,7 +6621,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a1)"
     },
-    "counts_explained": "Two partitions of the same total (311): surfaces documentacao+study+examples=311; tiers normative+reference+archive+example=311. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (312): surfaces documentacao+study+examples=312; tiers normative+reference+archive+example=312. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {
