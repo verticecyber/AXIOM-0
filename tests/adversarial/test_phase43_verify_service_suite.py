@@ -1093,6 +1093,10 @@ class TestPhase43VerifyService(unittest.TestCase):
         # the wrong soma: probe vectors refuse it before held-out
         calls["n"] = 0
         first_operand = proved_src.replace("%soma = ADD [a, b]", "%soma = VAL a")
+        first_operand = first_operand.replace(
+            "POST: OUT >= 0 AND OUT <= 2000000", "POST: OUT == a")
+        first_operand = "\n".join(
+            line for line in first_operand.splitlines() if "TEST:" not in line)
 
         def first_operand_transport(prompt, seed, arm):
             calls["n"] += 1
@@ -1316,24 +1320,53 @@ class TestPhase43VerifyService(unittest.TestCase):
         self.assertNotEqual(bad.returncode, 0)
 
     def test_contention_dispatch_and_finish_recover(self):
+        # In-process deterministic contention: a write transaction held
+        # by a second connection must not let the dispatcher publish
+        # RUNNING in RAM while SQLite still says QUEUED (or kill the
+        # runner thread); after release the task completes exactly once.
         import threading as _threading
 
-        barrier = _variant("proved.ax", "vs_barrier")
-        t1 = self.svc.submit(self.svc.cred_a, "PA", "ct-a1", barrier)["result"]["task_id"]
-        t2 = self.svc.submit(self.svc.cred_b, "PB", "ct-b1", barrier)["result"]["task_id"]
-        self.svc.wait_started(t1)
-        self.svc.wait_started(t2)
-        t3 = self.svc.submit(self.svc.cred_a, "PC", "ct-a2", barrier)["result"]["task_id"]
+        from axiomc import verify_service_receipt as _rm
+        from axiomc.verify_service import Supervisor, TaskMem, load_config
+
+        cfg = load_config(self.svc.config_path)
+        state = self.tmp / "unit-contention"
+        state.mkdir(parents=True, exist_ok=True)
+        sup = Supervisor(cfg, state, self.tmp / "unit-ct.sock")
+        sup._init_db()
+        source = _load_source("proved.ax")
+        source_sha = hashlib.sha256(source.encode()).hexdigest()
+        task_id = "cd" * 16
+        admitted = _rm.now_utc()
+        admission = sup._make_receipt(
+            "admission", task_id, "ct-unit", "principal-a", "PA", source_sha,
+            "QUEUED", None, admitted, None, 0, 1, None, None, [])
+        sup._db_write(
+            "INSERT INTO tasks(task_id,request_id,principal_id,project_id,"
+            "source_sha256,config_sha256,state,reason,admitted_utc,finished_utc,"
+            "elapsed_ms,worker_cpu_ms,result_sha256,obligation_digests,"
+            "admission_receipt,terminal_receipt,window_epoch,dispatch_seq)"
+            " VALUES(?,?,?,?,?,?, 'QUEUED',NULL,?,NULL,0,NULL,NULL,'[]',?,NULL,?,0)",
+            (task_id, "ct-unit", "principal-a", "PA", source_sha,
+             cfg.config_sha256, admitted,
+             json.dumps(admission, sort_keys=True), 281474976))
+        now_mono = time.monotonic()
+        sup.tasks[task_id] = TaskMem(
+            task_id=task_id, request_id="ct-unit", principal_id="principal-a",
+            project_id="PA", source_sha256=source_sha, source=source,
+            admitted_utc=admitted, admitted_monotonic=now_mono,
+            deadline_monotonic=now_mono + 12.0, seq=1,
+            config_sha256=cfg.config_sha256)
         locked = _threading.Event()
         release = _threading.Event()
 
         def hold_lock():
-            conn = sqlite3.connect(str(self.svc.state_dir / "verify-service.sqlite3"),
+            conn = sqlite3.connect(str(state / "verify-service.sqlite3"),
                                    isolation_level=None, timeout=10)
             try:
                 conn.execute("BEGIN IMMEDIATE")
                 locked.set()
-                release.wait(timeout=15)
+                release.wait(timeout=20)
                 conn.execute("ROLLBACK")
             finally:
                 conn.close()
@@ -1341,19 +1374,37 @@ class TestPhase43VerifyService(unittest.TestCase):
         holder = _threading.Thread(target=hold_lock, daemon=True)
         holder.start()
         self.assertTrue(locked.wait(timeout=10))
-        self.svc.release_barrier()
-        time.sleep(3.0)  # dispatch/finish writes contend during this window
+        runner = _threading.Thread(target=sup._runner_loop, daemon=True)
+        runner.start()
+        time.sleep(2.0)
+        # during contention RAM and DB must agree: still QUEUED, no spawn
+        self.assertEqual(sup.tasks[task_id].state, "QUEUED")
+        conn = sqlite3.connect(str(state / "verify-service.sqlite3"), timeout=10)
+        try:
+            db_state = conn.execute(
+                "SELECT state FROM tasks WHERE task_id=?", (task_id,)).fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(db_state, "QUEUED")
+        self.assertEqual(sup.metrics["workers_spawned_total"], 0)
         release.set()
         holder.join(timeout=10)
-        for tid, cred, proj in [(t1, self.svc.cred_a, "PA"), (t2, self.svc.cred_b, "PB"),
-                                (t3, self.svc.cred_a, "PC")]:
-            done = self.svc.poll(cred, proj, tid, timeout=30.0)
-            self.assertEqual(done["result"]["state"], "FINISHED", done)
-        self.assertEqual(self.svc.metrics()["counters"]["workers_spawned_total"], 3)
-        r = self.svc.submit(self.svc.cred_b, "PB", "ct-b2", _load_source("proved.ax"))
-        self.assertIsNone(r["error"])
-        self.assertEqual(self.svc.poll(self.svc.cred_b, "PB", r["result"]["task_id"])["result"]["state"],
-                         "FINISHED")
+        deadline = time.monotonic() + 20
+        final_state = None
+        while time.monotonic() < deadline:
+            conn = sqlite3.connect(str(state / "verify-service.sqlite3"), timeout=10)
+            try:
+                final_state = conn.execute(
+                    "SELECT state FROM tasks WHERE task_id=?", (task_id,)).fetchone()[0]
+            finally:
+                conn.close()
+            if final_state == "FINISHED":
+                break
+            time.sleep(0.1)
+        sup.stop_event.set()
+        runner.join(timeout=5)
+        self.assertEqual(final_state, "FINISHED")
+        self.assertEqual(sup.metrics["workers_spawned_total"], 1)
 
     def test_purge_preserves_recent_result_and_reconciles(self):
         proved = _load_source("proved.ax")

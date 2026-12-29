@@ -1153,6 +1153,11 @@ class Supervisor:
                 outcome_state, outcome_reason = "FAILED", "WORKER_ERROR"
                 break
         sel.close()
+        try:
+            if proc.stdout is not None:
+                proc.stdout.close()
+        except OSError:
+            pass
         writer.join(timeout=0.5)
         if terminated is not None:
             _tag, rc, cpu_ms = terminated
