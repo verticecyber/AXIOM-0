@@ -31,8 +31,8 @@ ADMISSION_SCHEMA = "axiom.phase43-live-admission.v1"
 _FIELDS = {
     "schema", "approved", "backend", "model", "snapshot", "endpoint",
     "window_start_utc", "window_end_utc", "max_requests", "max_cost",
-    "max_cost_per_call", "currency", "provider_retention",
-    "corpus_manifest_sha256",
+    "max_cost_per_call", "max_output_tokens", "max_input_chars",
+    "currency", "provider_retention", "corpus_manifest_sha256",
 }
 _LIVE_BACKENDS = {"llamacpp", "ollama", "openai"}
 SEEDS = (0, 1, 2, 3, 4)
@@ -40,7 +40,14 @@ ARMS = ("axiom", "python", "rust")
 MAX_ATTEMPTS = 2
 
 
-class BudgetExhausted(RuntimeError):
+try:
+    from evals.heldout_eval import TransportQuotaError
+except Exception:  # pragma: no cover - direct module execution fallback
+    class TransportQuotaError(RuntimeError):
+        pass
+
+
+class BudgetExhausted(TransportQuotaError):
     pass
 
 
@@ -148,6 +155,14 @@ def validate_admission(doc):
         return None, "admission_max_cost"
     if not _finite_positive_money(doc.get("max_cost_per_call")):
         return None, "cost_unverifiable"
+    # verifiable adapter-side caps: without an enforced output-token
+    # cap and an enforced input-size cap the per-call ceiling cannot
+    # be demonstrated, so the run is UNAVAILABLE before any call
+    if type(doc.get("max_output_tokens")) is not int \
+            or not (1 <= doc["max_output_tokens"] <= 512):
+        return None, "cost_unverifiable"
+    if type(doc.get("max_input_chars")) is not int or doc["max_input_chars"] <= 0:
+        return None, "cost_unverifiable"
     if not isinstance(doc["currency"], str) or len(doc["currency"]) != 3 \
             or not doc["currency"].isalpha():
         return None, "admission_currency"
@@ -167,22 +182,45 @@ def _probe_prompt() -> str:
           "Reply with ONLY the complete program.\n")
 
 
+_PROBE_VECTORS = [((0, 0), 0), ((40, 2), 42), ((7, 8), 15),
+                  ((1000000, 1000000), 2000000)]
+
+
 def _grade_probe_response(text: str) -> bool:
-    """Coherent probe: parses, is inside the pure pilot profile and
-    the F39 oracle proves it (VERIFIED). Anything else is incoherent."""
+    """Coherent probe: parses, is inside the pure pilot profile, the
+    F39 oracle proves it, AND it computes the requested soma on the
+    evaluator's vectors (a first-operand program proves its own
+    invented POST yet fails the vectors)."""
     if not text or not text.strip():
         return False
     try:
+        import tempfile
+
         from axiomc.lexer_parser import parse_l1
+        from axiomc.merkle_cache import AxiomMerkleCache
         from axiomc.oracle_contracts import profile_problems
         from axiomc.local_oracle import run_check
+        from axiomc.replay import record_execution
 
         prog = parse_l1(text)
         if profile_problems(prog):
             return False
+        node_name = prog.nodes[0].name
+        if node_name != "#soma_limitada":
+            return False
         result = run_check({"schema": "axiom.local-oracle.v1",
                             "operation": "check", "source": text})
-        return result.get("status") == "VERIFIED"
+        if result.get("status") != "VERIFIED":
+            return False
+        with tempfile.TemporaryDirectory(prefix="ax_probe_") as td:
+            cache = AxiomMerkleCache(cache_dir=td)
+            for args, expected in _PROBE_VECTORS:
+                tape = record_execution(text, node_name=node_name,
+                                        int_args=list(args), cache=cache)
+                out = tape.expected_outcome or {}
+                if out.get("tag") != 0 or out.get("val") != expected:
+                    return False
+        return True
     except Exception:
         return False
 
@@ -192,12 +230,14 @@ def _cold_probe_main() -> int:
     from evals.run_live_llm_evals import _call_live_llm
 
     prompt = sys.stdin.read()
+    max_tokens = os.environ.get("AXIOM_F43_PROBE_MAX_TOKENS")
     try:
         text = _call_live_llm(
             os.environ["AXIOM_F43_PROBE_BACKEND"],
             os.environ["AXIOM_F43_PROBE_ENDPOINT"],
             os.environ["AXIOM_F43_PROBE_MODEL"],
-            prompt, gbnf=None, seed=0, temperature=0.0)
+            prompt, gbnf=None, seed=0, temperature=0.0,
+            max_output_tokens=int(max_tokens) if max_tokens else None)
     except Exception as exc:
         print(json.dumps({"ok": False, "reason": f"transport_error:{type(exc).__name__}"}))
         return 2
@@ -248,7 +288,18 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
 
     state = {"calls": 0, "reserved_cost": 0.0}
 
-    def reserve():
+    _win_start = _parse_ts(admission["window_start_utc"])
+    _win_end = _parse_ts(admission["window_end_utc"])
+
+    def reserve(prompt_chars: int = 0):
+        # window, input cap and both budgets are rechecked before
+        # EVERY call (probe included); a breach is a quota breach,
+        # never a model-capacity result
+        now = datetime.now(timezone.utc)
+        if not (_win_start <= now <= _win_end):
+            raise BudgetExhausted("window_expired")
+        if prompt_chars > admission["max_input_chars"]:
+            raise BudgetExhausted("input_limit_exceeded")
         if state["calls"] + 1 > admission["max_requests"]:
             raise BudgetExhausted("request_budget_exceeded")
         cost = state["reserved_cost"] + admission["max_cost_per_call"]
@@ -258,25 +309,27 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
         state["reserved_cost"] = cost
 
     def http_transport(prompt, seed, arm):
-        reserve()
+        reserve(len(prompt))
         return _call_live_llm(admission["backend"], admission["endpoint"],
                               admission["model"], prompt, gbnf=None,
-                              seed=seed, temperature=0.0)
+                              seed=seed, temperature=0.0,
+                              max_output_tokens=admission["max_output_tokens"])
 
     transport = _transport or http_transport
 
     # Cold-process probe (production) or injected probe transport (tests):
     # exactly one reserved call, graded before any held-out attempt.
     try:
-        reserve()
-    except BudgetExhausted:
-        return _unavailable("budget_exhausted_before_probe")
+        reserve(len(_probe_prompt()))
+    except BudgetExhausted as exc:
+        return _unavailable(str(exc) or "budget_exhausted_before_probe")
     probe_calls = 1
     if _transport is None and _probe_transport is None:
         env = dict(os.environ)
         env["AXIOM_F43_PROBE_BACKEND"] = admission["backend"]
         env["AXIOM_F43_PROBE_ENDPOINT"] = admission["endpoint"]
         env["AXIOM_F43_PROBE_MODEL"] = admission["model"]
+        env["AXIOM_F43_PROBE_MAX_TOKENS"] = str(admission["max_output_tokens"])
         try:
             proc = subprocess.run(
                 [sys.executable, "-B", "-m", "evals.run_phase43_live", "--cold-probe"],
@@ -293,8 +346,9 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
             text = probe_transport(_probe_prompt(), 0, "axiom")
             probe_ok = _grade_probe_response(text)
             probe_reason = "probe_ok" if probe_ok else "probe_incoherent"
-        except BudgetExhausted:
-            return _unavailable("budget_exhausted", probe_calls=probe_calls,
+        except TransportQuotaError as exc:
+            return _unavailable(str(exc) or "budget_exhausted",
+                                probe_calls=probe_calls,
                                 transport_calls=state["calls"])
         except Exception as exc:
             probe_ok, probe_reason = False, f"transport_error:{type(exc).__name__}"
@@ -313,7 +367,7 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
     def counting_transport(prompt, seed, arm):
         if _transport is None:
             return http_transport(prompt, seed, arm)
-        reserve()
+        reserve(len(prompt))
         return _transport(prompt, seed, arm)
 
     try:
@@ -321,8 +375,9 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
             counting_transport, seeds=SEEDS, arms=ARMS,
             log_path=args.log or None, max_attempts=MAX_ATTEMPTS,
             backend=admission["backend"], model=admission["model"])
-    except BudgetExhausted:
-        return _unavailable("budget_exhausted", probe_calls=probe_calls,
+    except TransportQuotaError as exc:
+        return _unavailable(str(exc) or "budget_exhausted",
+                            probe_calls=probe_calls,
                             transport_calls=state["calls"],
                             reserved_cost=state["reserved_cost"])
     except Exception:

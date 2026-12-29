@@ -57,6 +57,14 @@ axiom service serve --config config.json --socket srv.sock --state-dir state/
 ## Protocolo do cliente
 
 Um frame NDJSON UTF-8 por conexão, terminado por LF, medido com LF.
+Regra determinística de fim de entrada: o frame termina no primeiro
+LF; o servidor drena até o half-close do cliente (`shutdown(WR)`)
+ou o prazo de leitura de 2 s. Qualquer byte após o LF na sequência
+drenada é dado extra e recusa `BAD_REQUEST`, independentemente de
+como os bytes foram segmentados entre leituras. Clientes devem
+meio-fechar a escrita após enviar o frame (a resposta continua
+legível); sem half-close, um frame LF-terminado sem dados extras é
+aceito ao expirar o prazo de leitura (compatibilidade legada).
 
 Pedido (`axiom.verify-service.request.v1`):
 
@@ -167,6 +175,14 @@ Trilha separada (`evals/run_phase43_live.py`), padrão
 `UNAVAILABLE` rc 2 com zero tentativas enquanto não houver
 admissão congelada do operador (modelo/snapshot exato, endpoint
 exato, janela, teto de requisições que cubra o desenho AX-EVAL-
-PROTO-001, teto de custo e retenção do provedor). Simulação nunca
-é classificada como live; credenciais de modelo vivem só no
-adaptador, jamais no worker.
+PROTO-001 incluindo a sonda, teto de custo com teto por chamada
+verificável, caps efetivos de tokens de saída e caracteres de
+entrada impostos no adaptador, manifesto do corpus sob custódia e
+retenção do provedor). A sonda fria roda em processo separado e
+só libera a bateria se a resposta for um programa puro provado
+que também computa a soma pedida nos vetores do avaliador.
+Janela, caps e ambos os orçamentos são reconferidos e reservados
+antes de cada chamada — sonda incluída — e uma violação é
+`UNAVAILABLE` tipado, jamais um resultado de capacidade do
+modelo. Simulação nunca é classificada como live; credenciais de
+modelo vivem só no adaptador, jamais no worker.

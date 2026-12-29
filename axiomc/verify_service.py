@@ -91,6 +91,10 @@ class Refusal(Exception):
         self.code = code
 
 
+class StorageError(RuntimeError):
+    """Durable write could not complete within its bounded deadline."""
+
+
 def config_digest(key_id: str, public_key_fingerprint: str,
                   principals: List[PrincipalEntry]) -> str:
     """Canonical digest of the *effective* configuration.
@@ -283,6 +287,7 @@ class TaskMem:
     seq: int = 0
     config_sha256: str = ""
     worker_deadline_monotonic: Optional[float] = None
+    pending_finish: Optional[Tuple[str, str, Optional[dict], Optional[int]]] = None
 
 
 _SCHEMA_SQL = """
@@ -303,7 +308,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   obligation_digests TEXT NOT NULL DEFAULT '[]',
   admission_receipt TEXT NOT NULL,
   terminal_receipt TEXT,
-  window_epoch INTEGER NOT NULL
+  window_epoch INTEGER NOT NULL,
+  dispatch_seq INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS tasks_identity
   ON tasks(principal_id, project_id, request_id);
@@ -375,15 +381,15 @@ class Supervisor:
         self._runners: List[threading.Thread] = []
 
     # ------------------------------------------------------------------ db
-    def _connect(self) -> sqlite3.Connection:
-        # DB waits are bounded by the remaining shutdown budget once
-        # shutdown starts; otherwise a short 2 s ceiling applies.
+    def _connect(self, busy_s: float = 0.5) -> sqlite3.Connection:
+        # Per-attempt DB waits are short; `_db_write` owns the overall
+        # retry deadline so a locked database never renovates a task
+        # deadline and never kills a supervisor thread.
         if self.shutdown_started is not None:
-            budget = max(0.1, self.shutdown_started + SHUTDOWN_BUDGET_S
+            budget = max(0.05, self.shutdown_started + SHUTDOWN_BUDGET_S
                          - time.monotonic())
-            timeout = min(0.5, budget)
-        else:
-            timeout = 2.0
+            busy_s = min(busy_s, budget)
+        timeout = max(0.05, float(busy_s))
         conn = sqlite3.connect(str(self.db_path), timeout=timeout,
                                isolation_level=None)
         conn.row_factory = sqlite3.Row
@@ -393,16 +399,51 @@ class Supervisor:
         conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
         return conn
 
+    def _db_write(self, sql: str, params: Tuple = (), *,
+                  deadline_mono: Optional[float] = None,
+                  max_wait_s: float = 5.0) -> int:
+        """One conditional write with bounded lock retries.
+
+        Retries only on lock contention until ``deadline_mono`` (or
+        now+``max_wait_s``, capped by the shutdown budget), then
+        raises ``StorageError``. Returns the affected row count so
+        callers can verify the transition actually happened before
+        publishing any in-memory state.
+        """
+        limit = deadline_mono if deadline_mono is not None \
+            else time.monotonic() + max_wait_s
+        if self.shutdown_started is not None:
+            limit = min(limit, self.shutdown_started + SHUTDOWN_BUDGET_S)
+        while True:
+            try:
+                conn = self._connect(busy_s=0.1)
+                try:
+                    cur = conn.execute(sql, params)
+                    return int(cur.rowcount)
+                finally:
+                    conn.close()
+            except sqlite3.OperationalError as exc:
+                if "lock" not in str(exc).lower() and "busy" not in str(exc).lower():
+                    raise
+                remaining = limit - time.monotonic()
+                if remaining <= 0:
+                    raise StorageError(f"STORAGE_TIMEOUT:{exc}") from exc
+                time.sleep(min(0.05, remaining))
+
     def _init_db(self) -> None:
         conn = self._connect()
         try:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
+            if version not in (0, 1, 2):
                 raise ServiceError("DB_SCHEMA_VERSION")
             conn.executescript(_SCHEMA_SQL)
-            conn.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('schema','axiom.verify-service.db.v1')")
-            if version == 0:
-                conn.execute("PRAGMA user_version=1")
+            columns = [r[1] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()]
+            if "dispatch_seq" not in columns:
+                conn.execute(
+                    "ALTER TABLE tasks ADD COLUMN dispatch_seq INTEGER NOT NULL DEFAULT 0")
+            conn.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('schema','axiom.verify-service.db.v2')")
+            if version < 2:
+                conn.execute("PRAGMA user_version=2")
         finally:
             conn.close()
 
@@ -474,6 +515,7 @@ class Supervisor:
             "source_sha256": row["source_sha256"],
             "config_sha256": row["config_sha256"],
             "admitted_utc": row["admitted_utc"],
+            "dispatch_seq": row.get("dispatch_seq", 0),
             "finished_utc": row["finished_utc"],
             "elapsed_ms": row["elapsed_ms"],
             "quota_charge": 1 if row["state"] not in ("FINISHED", "FAILED", "CANCELED", "TIMEOUT") else 0,
@@ -508,38 +550,77 @@ class Supervisor:
                 return 0  # never touch a foreign path
             conn = self._connect()
             try:
+                purged_ids = [r[0] for r in conn.execute(
+                    "SELECT task_id FROM tasks WHERE finished_utc IS NOT NULL"
+                    " AND admitted_utc < ?", (cutoff_text,)).fetchall()]
                 cur = conn.execute(
                     "DELETE FROM tasks WHERE finished_utc IS NOT NULL AND admitted_utc < ?",
                     (cutoff_text,))
                 deleted = cur.rowcount
                 if deleted:
-                    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-                    conn.execute("VACUUM")
-                    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                    try:
+                        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                        conn.execute("VACUUM")
+                        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                    except sqlite3.Error as exc:
+                        self._maintenance_log(
+                            {"event": "purge_checkpoint_failed",
+                             "error": type(exc).__name__})
+                counts = {r[0]: r[1] for r in conn.execute(
+                    "SELECT state, COUNT(*) FROM tasks GROUP BY state").fetchall()}
             finally:
                 conn.close()
             if deleted:
-                live = {tid for tid in self.tasks}
-                for tid in list(self.results_mem):
-                    if tid not in live:
-                        self.results_mem.pop(tid, None)
+                # only the purged identities lose their RAM result; a
+                # recent result of another task survives this purge
+                for tid in purged_ids:
+                    self.results_mem.pop(tid, None)
+                # counters reconcile with the rows inside the window
+                self.metrics["admitted_total"] = sum(counts.values())
+                self.metrics["finished_total"] = counts.get("FINISHED", 0)
+                self.metrics["failed_total"] = counts.get("FAILED", 0)
+                self.metrics["canceled_total"] = counts.get("CANCELED", 0)
+                self.metrics["timeout_total"] = counts.get("TIMEOUT", 0)
+                self._maintenance_log({"event": "purge_expired", "deleted": int(deleted)})
                 self._write_metrics_snapshot()
             snapshot = self.state_dir / "metrics-snapshot.json"
             try:
                 if snapshot.exists() and time.time() - snapshot.stat().st_mtime \
                         > RETENTION_HOURS * 3600:
                     snapshot.unlink()
-            except OSError:
-                pass
+            except OSError as exc:
+                self._maintenance_log(
+                    {"event": "metrics_expiry_failed", "error": type(exc).__name__})
             return int(deleted or 0)
+
+    @staticmethod
+    def _maintenance_log(record: Dict[str, Any]) -> None:
+        try:
+            print(json.dumps({"event": record.get("event"),
+                              "at_utc": receipt_mod.now_utc(),
+                              **{k: v for k, v in record.items() if k != "event"}},
+                             sort_keys=True), file=sys.stderr, flush=True)
+        except Exception:
+            pass
 
     # ---------------------------------------------------------------- metrics
     def _write_metrics_snapshot(self) -> None:
         with self._metrics_lock:
             self._write_metrics_snapshot_locked()
 
+    def _window_values(self, samples) -> List[int]:
+        """Values inside the 24 h retention window; expired samples are
+        pruned so a rewrite never reintroduces old observations."""
+        cutoff = time.time() - RETENTION_HOURS * 3600
+        while samples and samples[0][0] < cutoff:
+            samples.popleft()
+        return [v for (ts, v) in samples if ts >= cutoff]
+
     def _write_metrics_snapshot_locked(self) -> None:
         try:
+            wait_values = self._window_values(self._wait_ms)
+            exec_values = self._window_values(self._exec_ms)
+            cpu_values = self._window_values(self._cpu_ms)
             data = {
                 "schema": "axiom.verify-service.metrics.v1",
                 "generated_utc": receipt_mod.now_utc(),
@@ -547,21 +628,22 @@ class Supervisor:
                 "rejected_by_reason": dict(self.rejected_by_reason),
                 "peak_active_workers": self._peak_active,
                 "peak_queued_tasks": self._peak_queued,
-                "wait_ms": {"count": len(self._wait_ms),
-                            "p50": _pct(self._wait_ms, 50), "p95": _pct(self._wait_ms, 95)},
-                "exec_ms": {"count": len(self._exec_ms),
-                            "p50": _pct(self._exec_ms, 50), "p95": _pct(self._exec_ms, 95)},
-                "worker_cpu_ms": {"count": len(self._cpu_ms),
-                                  "total": sum(self._cpu_ms),
-                                  "p50": _pct(self._cpu_ms, 50), "p95": _pct(self._cpu_ms, 95)},
+                "wait_ms": {"count": len(wait_values),
+                            "p50": _pct(wait_values, 50), "p95": _pct(wait_values, 95)},
+                "exec_ms": {"count": len(exec_values),
+                            "p50": _pct(exec_values, 50), "p95": _pct(exec_values, 95)},
+                "worker_cpu_ms": {"count": len(cpu_values),
+                                  "total": sum(cpu_values),
+                                  "p50": _pct(cpu_values, 50), "p95": _pct(cpu_values, 95)},
             }
             tmp = self.state_dir / f".metrics-{os.getpid()}-{threading.get_ident()}.tmp"
             tmp.write_text(json.dumps(data, sort_keys=True) + "\n", encoding="utf-8")
             os.chmod(tmp, 0o600)
             os.replace(tmp, self.state_dir / "metrics-snapshot.json")
             os.chmod(self.state_dir / "metrics-snapshot.json", 0o600)
-        except OSError:
-            pass
+        except OSError as exc:
+            self._maintenance_log(
+                {"event": "metrics_snapshot_failed", "error": type(exc).__name__})
 
     # ------------------------------------------------------------- transitions
     def _counts_locked(self):
@@ -575,6 +657,12 @@ class Supervisor:
         if task.state in ("FINISHED", "FAILED", "CANCELED", "TIMEOUT"):
             return None
         now_mono = time.monotonic()
+        # a FINISHED result is admissible only if publication starts
+        # before the effective worker deadline; storage retries for
+        # the terminal record itself never extend that saldo
+        if state == "FINISHED" and task.worker_deadline_monotonic is not None \
+                and now_mono >= task.worker_deadline_monotonic:
+            state, reason, result = "TIMEOUT", "DEADLINE_EXCEEDED", None
         elapsed = max(0, int((now_mono - task.admitted_monotonic) * 1000))
         finished_utc = receipt_mod.now_utc()
         obligations: List[str] = []
@@ -591,16 +679,20 @@ class Supervisor:
             task.project_id, task.source_sha256, state, reason,
             task.admitted_utc, finished_utc, elapsed, 0, worker_cpu_ms,
             result_sha, obligations, config_sha256=task.config_sha256 or None)
+        write_deadline = now_mono + 5.0
+        if self.shutdown_started is not None:
+            write_deadline = min(write_deadline,
+                                 self.shutdown_started + SHUTDOWN_BUDGET_S)
+        updated = self._db_write(
+            "UPDATE tasks SET state=?, reason=?, finished_utc=?, elapsed_ms=?,"
+            " worker_cpu_ms=?, result_sha256=?, obligation_digests=?,"
+            " terminal_receipt=? WHERE task_id=? AND state IN ('QUEUED','RUNNING')",
+            (state, reason, finished_utc, elapsed, worker_cpu_ms, result_sha,
+             json.dumps(obligations), json.dumps(terminal, sort_keys=True),
+             task.task_id),
+            deadline_mono=write_deadline)
         conn = self._connect()
         try:
-            cur = conn.execute(
-                "UPDATE tasks SET state=?, reason=?, finished_utc=?, elapsed_ms=?,"
-                " worker_cpu_ms=?, result_sha256=?, obligation_digests=?,"
-                " terminal_receipt=? WHERE task_id=? AND state IN ('QUEUED','RUNNING')",
-                (state, reason, finished_utc, elapsed, worker_cpu_ms, result_sha,
-                 json.dumps(obligations), json.dumps(terminal, sort_keys=True),
-                 task.task_id))
-            updated = cur.rowcount
             row = self._fetch_task(conn, task.task_id)
         finally:
             conn.close()
@@ -612,9 +704,9 @@ class Supervisor:
         if state == "FINISHED" and result is not None:
             self.results_mem[task.task_id] = (result, now_mono + self._result_ttl_s)
         if task.started_monotonic is not None:
-            self._exec_ms.append(elapsed - max(0, int((task.started_monotonic - task.admitted_monotonic) * 1000)))
+            self._exec_ms.append((time.time(), elapsed - max(0, int((task.started_monotonic - task.admitted_monotonic) * 1000))))
         if worker_cpu_ms is not None:
-            self._cpu_ms.append(int(worker_cpu_ms))
+            self._cpu_ms.append((time.time(), int(worker_cpu_ms)))
         # terminal tasks leave the scheduler immediately; the durable
         # row + receipts remain the record (source already cleared)
         self.tasks.pop(task.task_id, None)
@@ -652,15 +744,12 @@ class Supervisor:
                 row["project_id"], row["source_sha256"], "FAILED", "INTERRUPTED",
                 row["admitted_utc"], now_text, elapsed, 0, None, None, [],
                 config_sha256=row["config_sha256"])
-            conn = self._connect()
-            try:
-                conn.execute(
-                    "UPDATE tasks SET state='FAILED', reason='INTERRUPTED',"
-                    " finished_utc=?, elapsed_ms=?, terminal_receipt=?"
-                    " WHERE task_id=? AND state IN ('QUEUED','RUNNING')",
-                    (now_text, elapsed, json.dumps(terminal, sort_keys=True), row["task_id"]))
-            finally:
-                conn.close()
+            self._db_write(
+                "UPDATE tasks SET state='FAILED', reason='INTERRUPTED',"
+                " finished_utc=?, elapsed_ms=?, terminal_receipt=?"
+                " WHERE task_id=? AND state IN ('QUEUED','RUNNING')",
+                (now_text, elapsed, json.dumps(terminal, sort_keys=True), row["task_id"]),
+                max_wait_s=10.0)
             self.metrics["failed_total"] += 1
 
     # ------------------------------------------------------------------ ops
@@ -701,15 +790,19 @@ class Supervisor:
                     "admission", task_id, request_id, principal.principal_id,
                     project_id, source_sha, "QUEUED", None, admitted_text, None,
                     0, 1, None, None, [])
-                conn.execute(
-                    "INSERT INTO tasks(task_id,request_id,principal_id,project_id,"
-                    "source_sha256,config_sha256,state,reason,admitted_utc,finished_utc,"
-                    "elapsed_ms,worker_cpu_ms,result_sha256,obligation_digests,"
-                    "admission_receipt,terminal_receipt,window_epoch)"
-                    " VALUES(?,?,?,?,?,?, 'QUEUED',NULL,?,NULL,0,NULL,NULL,'[]',?,NULL,?)",
-                    (task_id, request_id, principal.principal_id, project_id,
-                     source_sha, self.config.config_sha256, admitted_text,
-                     json.dumps(admission, sort_keys=True), window))
+                try:
+                    self._db_write(
+                        "INSERT INTO tasks(task_id,request_id,principal_id,project_id,"
+                        "source_sha256,config_sha256,state,reason,admitted_utc,finished_utc,"
+                        "elapsed_ms,worker_cpu_ms,result_sha256,obligation_digests,"
+                        "admission_receipt,terminal_receipt,window_epoch)"
+                        " VALUES(?,?,?,?,?,?, 'QUEUED',NULL,?,NULL,0,NULL,NULL,'[]',?,NULL,?)",
+                        (task_id, request_id, principal.principal_id, project_id,
+                         source_sha, self.config.config_sha256, admitted_text,
+                         json.dumps(admission, sort_keys=True), window),
+                        deadline_mono=admitted_mono + self._deadline_s)
+                except StorageError:
+                    raise self._reject("WORKER_ERROR") from None
                 row = self._fetch_task(conn, task_id)
             finally:
                 conn.close()
@@ -756,7 +849,13 @@ class Supervisor:
             if task is None:
                 return self._view(row)
             if task.state == "QUEUED":
-                updated = self._finish_locked(task, "CANCELED", "CANCELED")
+                try:
+                    updated = self._finish_locked(task, "CANCELED", "CANCELED")
+                except StorageError:
+                    task.cancel_requested = True
+                    task.pending_finish = ("CANCELED", "CANCELED", None, None)
+                    self.cond.notify_all()
+                    return self._view(row)
                 return self._view(updated or row)
             task.cancel_requested = True
             self.cond.notify_all()
@@ -774,10 +873,31 @@ class Supervisor:
             with self.cond:
                 while not self.stop_event.is_set():
                     now = time.monotonic()
+                    # retry owed terminal publications first (contention
+                    # recovery): RAM/DB stay consistent while pending
+                    for t in list(self.tasks.values()):
+                        if t.pending_finish is not None:
+                            p_state, p_reason, p_result, p_cpu = t.pending_finish
+                            try:
+                                self._finish_locked(t, p_state, p_reason,
+                                                    result=p_result,
+                                                    worker_cpu_ms=p_cpu)
+                                t.pending_finish = None
+                            except StorageError:
+                                pass
+                    for t in list(self.tasks.values()):
+                        if t.state == "QUEUED" and t.cancel_requested \
+                                and t.pending_finish is None:
+                            t.pending_finish = ("CANCELED", "CANCELED", None, None)
                     expired = [t for t in self.tasks.values()
                                if t.state == "QUEUED" and now >= t.deadline_monotonic]
                     for t in expired:
-                        self._finish_locked(t, "TIMEOUT", "DEADLINE_EXCEEDED")
+                        try:
+                            self._finish_locked(t, "TIMEOUT", "DEADLINE_EXCEEDED")
+                        except StorageError:
+                            # remains QUEUED in RAM and DB alike; the
+                            # sweep retries on the next iteration
+                            t.pending_finish = ("TIMEOUT", "DEADLINE_EXCEEDED", None, None)
                     running_pairs = {(t.principal_id, t.project_id)
                                      for t in self.tasks.values() if t.state == "RUNNING"}
                     # Strict global FIFO: only the head of the queue is
@@ -789,26 +909,41 @@ class Supervisor:
                     if queued:
                         candidate = queued[0]
                         if (candidate.principal_id, candidate.project_id) not in running_pairs \
-                                and not candidate.shutdown_requested:
-                            task = candidate
+                                and not candidate.shutdown_requested \
+                                and not candidate.cancel_requested \
+                                and candidate.pending_finish is None:
+                            # Persist QUEUED->RUNNING *before* publishing
+                            # RAM state; verify the transitioned row count.
+                            # Contention retries inside the task saldo and
+                            # never leaves RAM ahead of the durable row.
+                            try:
+                                conn = self._connect()
+                                try:
+                                    current_max = conn.execute(
+                                        "SELECT COALESCE(MAX(dispatch_seq), 0)"
+                                        " FROM tasks").fetchone()[0]
+                                finally:
+                                    conn.close()
+                                updated = self._db_write(
+                                    "UPDATE tasks SET state='RUNNING', dispatch_seq=?"
+                                    " WHERE task_id=? AND state='QUEUED'",
+                                    (int(current_max) + 1, candidate.task_id),
+                                    deadline_mono=candidate.deadline_monotonic)
+                            except StorageError:
+                                updated = 0
+                            if updated == 1:
+                                candidate.state = "RUNNING"
+                                candidate.started_monotonic = time.monotonic()
+                                candidate.worker_deadline_monotonic = min(
+                                    candidate.deadline_monotonic,
+                                    candidate.started_monotonic + WORKER_WALL_CAP_S)
+                                task = candidate
                     if task is not None:
                         break
                     self.cond.wait(timeout=0.05)
                 if self.stop_event.is_set():
                     return
-                task.state = "RUNNING"
-                task.started_monotonic = time.monotonic()
-                task.worker_deadline_monotonic = min(
-                    task.deadline_monotonic,
-                    task.started_monotonic + WORKER_WALL_CAP_S)
-                conn = self._connect()
-                try:
-                    conn.execute(
-                        "UPDATE tasks SET state='RUNNING'"
-                        " WHERE task_id=? AND state='QUEUED'", (task.task_id,))
-                finally:
-                    conn.close()
-                self._wait_ms.append(max(0, int((task.started_monotonic - task.admitted_monotonic) * 1000)))
+                self._wait_ms.append((time.time(), max(0, int((task.started_monotonic - task.admitted_monotonic) * 1000))))
                 running = sum(1 for t in self.tasks.values() if t.state == "RUNNING")
                 self._peak_active = max(self._peak_active, running)
             self._execute(task)
@@ -836,32 +971,69 @@ class Supervisor:
             cpu = int((rusage.ru_utime + rusage.ru_stime) * 1000)
         return ("exited", os.waitstatus_to_exitcode(status), cpu)
 
-    def _kill_group(self, pid: int):
+    @staticmethod
+    def _group_alive(pgid: int) -> bool:
         try:
-            os.killpg(pid, signal.SIGTERM)
-        except (ProcessLookupError, PermissionError, OSError):
-            pass
+            os.killpg(pgid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+
+    def _kill_group(self, pid: int):
+        """Terminate the whole process group, not only the leader.
+
+        Returns only after the leader is reaped *and* the process
+        group is gone (or the bounded grace expires): a leader dying
+        on SIGTERM does not prove that children are gone.
+        """
+        def signal_group(sig):
+            try:
+                os.killpg(pid, sig)
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
+
+        signal_group(signal.SIGTERM)
+        leader = None
         deadline = time.monotonic() + 0.5
         while time.monotonic() < deadline:
-            got = self._reap(pid)
-            if got is not None:
-                return got
+            if leader is None:
+                leader = self._reap(pid)
+            if leader is not None and not self._group_alive(pid):
+                return leader
             time.sleep(0.02)
-        try:
-            os.killpg(pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError, OSError):
-            pass
+        signal_group(signal.SIGKILL)
         deadline = time.monotonic() + 1.0
         while time.monotonic() < deadline:
-            got = self._reap(pid)
-            if got is not None:
-                return got
+            if leader is None:
+                leader = self._reap(pid)
+            if leader is not None and not self._group_alive(pid):
+                return leader
             time.sleep(0.02)
-        return self._reap(pid, block=False)
+        if leader is None:
+            leader = self._reap(pid)
+        return leader if leader is not None else ("exited", -1, None)
+
+    def _finish_or_pending_locked(self, task: TaskMem, state: str, reason: str, *,
+                                  result=None, worker_cpu_ms=None):
+        try:
+            return self._finish_locked(task, state, reason, result=result,
+                                       worker_cpu_ms=worker_cpu_ms)
+        except StorageError:
+            task.pending_finish = (state, reason, result, worker_cpu_ms)
+            return None
 
     def _execute(self, task: TaskMem) -> None:
         from .local_oracle import _validate_worker_result
 
+        effective_deadline0 = task.worker_deadline_monotonic or task.deadline_monotonic
+        if time.monotonic() >= effective_deadline0:
+            with self.lock:
+                self._finish_or_pending_locked(task, "TIMEOUT", "DEADLINE_EXCEEDED")
+            return
         source = task.source or ""
         envelope = {
             "schema": WORKER_SCHEMA,
@@ -898,7 +1070,7 @@ class Supervisor:
                 start_new_session=True, close_fds=True)
         except OSError:
             with self.lock:
-                self._finish_locked(task, "FAILED", "WORKER_ERROR")
+                self._finish_or_pending_locked(task, "FAILED", "WORKER_ERROR")
             tmp_ctx.cleanup()
             return
         task.worker_pid = proc.pid
@@ -1016,7 +1188,10 @@ class Supervisor:
                 if isinstance(candidate, dict) and _validate_worker_result(
                         candidate, task.source_sha256):
                     try:
-                        if len(receipt_mod.canonical_bytes(candidate)) <= MAX_RESULT_BYTES:
+                        # recheck the saldo after validation, immediately
+                        # before the result may be published
+                        if len(receipt_mod.canonical_bytes(candidate)) <= MAX_RESULT_BYTES \
+                                and time.monotonic() < effective_deadline:
                             result = candidate
                             outcome_state, outcome_reason = "FINISHED", "COMPLETED"
                     except Exception:
@@ -1024,38 +1199,65 @@ class Supervisor:
         tmp_ctx.cleanup()
         task.worker_pid = None
         with self.lock:
-            self._finish_locked(task, outcome_state, outcome_reason,
-                                result=result, worker_cpu_ms=cpu_ms)
+            self._finish_or_pending_locked(task, outcome_state, outcome_reason,
+                                           result=result, worker_cpu_ms=cpu_ms)
 
     # ---------------------------------------------------------------- client
     def _read_frame(self, sock: socket.socket):
+        """One NDJSON frame per connection, segmentation-independent.
+
+        End-of-input rule (documented in docs/verify-service.md):
+        the frame ends at the first LF; the server then drains until
+        the client's half-close (EOF) or the 2 s read deadline.
+        Any byte after the LF in the drained stream is protocol
+        extra data and refuses as BAD_REQUEST regardless of how the
+        bytes were segmented across recv calls; a clean EOF accepts
+        immediately, and deadline expiry with LF seen and no extra
+        byte also accepts (legacy clients that never half-close).
+        """
         deadline = time.monotonic() + READ_DEADLINE_S
         buf = bytearray()
+        lf_seen = False
+        extra = False
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
+                if lf_seen and not extra:
+                    return bytes(buf), None
                 return None, "BAD_REQUEST"
             sock.settimeout(remaining)
             try:
                 chunk = sock.recv(16384)
             except socket.timeout:
+                if lf_seen and not extra:
+                    return bytes(buf), None
                 return None, "BAD_REQUEST"
             except OSError:
                 return None, "BAD_REQUEST"
-            if not chunk:
-                return None, "BAD_REQUEST"
-            idx = chunk.find(b"\n")
-            if idx >= 0:
-                total = len(buf) + idx + 1
-                if total > MAX_REQUEST_BYTES:
-                    return None, "FRAME_TOO_LARGE"
-                if idx != len(chunk) - 1:
+            if not chunk:  # EOF: definitive end of the byte stream
+                if not lf_seen:
                     return None, "BAD_REQUEST"
-                buf.extend(chunk[:idx + 1])
+                if extra:
+                    return None, "BAD_REQUEST"
                 return bytes(buf), None
-            buf.extend(chunk)
-            if len(buf) > MAX_REQUEST_BYTES:
-                return None, "FRAME_TOO_LARGE"
+            if not lf_seen:
+                idx = chunk.find(b"\n")
+                if idx >= 0:
+                    total = len(buf) + idx + 1
+                    if total > MAX_REQUEST_BYTES:
+                        return None, "FRAME_TOO_LARGE"
+                    buf.extend(chunk[:idx + 1])
+                    lf_seen = True
+                    if idx != len(chunk) - 1:
+                        extra = True
+                    continue
+                buf.extend(chunk)
+                if len(buf) > MAX_REQUEST_BYTES:
+                    return None, "FRAME_TOO_LARGE"
+            else:
+                extra = True
+                # keep draining to EOF/deadline so the decision is made
+                # on the whole stream, not on this chunk's boundaries
 
     def _parse_request(self, raw: bytes):
         """Returns (request_id_for_response, normalized dict|None, error|None)."""
@@ -1181,7 +1383,12 @@ class Supervisor:
         try:
             self._init_db()
             with self.lock:
-                self._recover_interrupted()
+                try:
+                    self._recover_interrupted()
+                except StorageError:
+                    print(json.dumps({"status": "REFUSED", "error": "STORAGE_UNAVAILABLE"},
+                                     sort_keys=True), file=sys.stderr, flush=True)
+                    return 2
                 conn = self._connect()
                 try:
                     counts = conn.execute(
@@ -1202,14 +1409,23 @@ class Supervisor:
                     print(json.dumps({"status": "REFUSED", "error": "PATH_OCCUPIED"},
                                      sort_keys=True), file=sys.stderr, flush=True)
                     return 2
-                # The state lock is already held, so a leftover socket
-                # file can only belong to a dead holder of this same
-                # state; a live listener means another instance owns it.
+                # A live listener owns the path. A refused probe is NOT
+                # enough to remove it: only a residual socket whose
+                # (device, inode) matches this state dir's own owner
+                # record (written at bind by the previous holder of
+                # this same state) may be reclaimed.
                 probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
                 try:
                     probe.connect(str(self.socket_path))
                 except OSError:
-                    self.socket_path.unlink()
+                    owner = self._read_owner_record()
+                    if owner == (existing.st_dev, existing.st_ino):
+                        self.socket_path.unlink()
+                    else:
+                        print(json.dumps(
+                            {"status": "REFUSED", "error": "SOCKET_OWNERSHIP_UNKNOWN"},
+                            sort_keys=True), file=sys.stderr, flush=True)
+                        return 2
                 else:
                     print(json.dumps({"status": "REFUSED", "error": "SOCKET_IN_USE"},
                                      sort_keys=True), file=sys.stderr, flush=True)
@@ -1225,6 +1441,7 @@ class Supervisor:
             bound = self.socket_path.stat()
             self._socket_identity = (bound.st_dev, bound.st_ino)
             self._socket_acquired = True
+            self._write_owner_record()
             listener.settimeout(0.2)
             listener.listen(32)
             self._listener = listener
@@ -1257,14 +1474,41 @@ class Supervisor:
             except OSError:
                 pass
 
+    def _owner_record_path(self) -> Path:
+        return self.state_dir / "supervisor.owner.json"
+
+    def _write_owner_record(self) -> None:
+        if self._socket_identity is None:
+            return
+        record = {
+            "schema": "axiom.verify-service.owner.v1",
+            "socket_dev": self._socket_identity[0],
+            "socket_ino": self._socket_identity[1],
+            "pid": os.getpid(),
+        }
+        path = self._owner_record_path()
+        tmp = self.state_dir / f".owner-{os.getpid()}.tmp"
+        tmp.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+        os.chmod(path, 0o600)
+
+    def _read_owner_record(self) -> Optional[Tuple[int, int]]:
+        try:
+            record = json.loads(self._owner_record_path().read_text(encoding="utf-8"))
+            return (int(record["socket_dev"]), int(record["socket_ino"]))
+        except Exception:
+            return None
+
     def _maintenance_loop(self) -> None:
         """Idle retention: expire RAM results and durable rows by clock,
         with no new requests required."""
         while not self.stop_event.wait(timeout=0.25):
             try:
                 self.purge_expired()
-            except Exception:
-                pass
+            except Exception as exc:
+                self._maintenance_log(
+                    {"event": "maintenance_failed", "error": type(exc).__name__})
 
     def _accept_loop(self, listener: socket.socket) -> None:
         while not self.stop_event.is_set():
@@ -1295,7 +1539,14 @@ class Supervisor:
         with self.cond:
             for task in list(self.tasks.values()):
                 if task.state == "QUEUED":
-                    self._finish_locked(task, "CANCELED", "SHUTDOWN")
+                    try:
+                        self._finish_locked(task, "CANCELED", "SHUTDOWN")
+                    except StorageError:
+                        # durable state remains QUEUED; restart recovery
+                        # will terminate it as INTERRUPTED, never rerun it
+                        self._maintenance_log(
+                            {"event": "shutdown_persist_failed",
+                             "error": "StorageError"})
                 elif task.state == "RUNNING":
                     task.shutdown_requested = True
             self.cond.notify_all()
@@ -1327,6 +1578,9 @@ class Supervisor:
                 current = self.socket_path.stat()
                 if (current.st_dev, current.st_ino) == self._socket_identity:
                     self.socket_path.unlink()
+            if self._socket_acquired \
+                    and self._read_owner_record() == self._socket_identity:
+                self._owner_record_path().unlink()
         except OSError:
             pass
         with self.lock:

@@ -48,7 +48,7 @@ class _Client:
     def __init__(self, socket_path: Path):
         self.socket_path = str(socket_path)
 
-    def raw(self, payload: bytes, *, shutdown_write: bool = False, timeout: float = 15.0):
+    def raw(self, payload: bytes, *, shutdown_write: bool = True, timeout: float = 15.0):
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.settimeout(timeout)
         sock.connect(self.socket_path)
@@ -776,6 +776,7 @@ class TestPhase43VerifyService(unittest.TestCase):
                 "window_start_utc": "2000-01-01T00:00:00Z",
                 "window_end_utc": "2999-01-01T00:00:00Z",
                 "max_requests": 500, "max_cost": 100.0, "max_cost_per_call": 0.01,
+                "max_output_tokens": 256, "max_input_chars": 1000000,
                 "currency": "USD", "provider_retention": "none",
                 "corpus_manifest_sha256": corpus_manifest_sha256(),
             }
@@ -839,21 +840,15 @@ class TestPhase43VerifyService(unittest.TestCase):
         st = self.svc.status(self.svc.cred_b, "PB", t3)
         self.assertEqual(st["result"]["state"], "QUEUED")  # head-of-line blocks
         self.assertNotIn(f"{t3}.started", self.svc.started_files())
-        seen = {}
-        for name in self.svc.started_files():
-            seen[name] = (self.svc.barrier_dir / name).stat().st_mtime_ns
         self.svc.release_barrier()
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline and len(seen) < 3:
-            for name in self.svc.started_files():
-                if name not in seen:
-                    seen[name] = (self.svc.barrier_dir / name).stat().st_mtime_ns
-            time.sleep(0.01)
-        # the queued head (t2) starts before t3 (started-file mtimes)
-        self.assertLess(seen[f"{t2}.started"], seen[f"{t3}.started"])
+        results = {}
         for tid, cred, proj in [(t1, self.svc.cred_a, "PA"), (t2, self.svc.cred_a, "PA"),
                                 (t3, self.svc.cred_b, "PB")]:
-            self.assertEqual(self.svc.poll(cred, proj, tid)["result"]["state"], "FINISHED")
+            results[tid] = self.svc.poll(cred, proj, tid)["result"]
+            self.assertEqual(results[tid]["state"], "FINISHED")
+        # durable dispatch order: head (t2) dispatched before t3
+        self.assertLess(results[t1]["dispatch_seq"], results[t2]["dispatch_seq"])
+        self.assertLess(results[t2]["dispatch_seq"], results[t3]["dispatch_seq"])
 
     def test_fifo_head_cancel_unblocks_next(self):
         barrier = _variant("proved.ax", "vs_barrier")
@@ -1053,6 +1048,7 @@ class TestPhase43VerifyService(unittest.TestCase):
                 "window_start_utc": "2000-01-01T00:00:00Z",
                 "window_end_utc": "2999-01-01T00:00:00Z",
                 "max_requests": 500, "max_cost": 100.0, "max_cost_per_call": 0.01,
+                "max_output_tokens": 256, "max_input_chars": 1000000,
                 "currency": "USD", "provider_retention": "none",
                 "corpus_manifest_sha256": live.corpus_manifest_sha256(),
             }
@@ -1093,6 +1089,38 @@ class TestPhase43VerifyService(unittest.TestCase):
         rc, out = run_live(admission_obj(), transport=garbage_transport)
         self.assertEqual(rc, 2)
         self.assertEqual(calls["n"], 1)
+        # a proved program returning only the first operand computes
+        # the wrong soma: probe vectors refuse it before held-out
+        calls["n"] = 0
+        first_operand = proved_src.replace("%soma = ADD [a, b]", "%soma = VAL a")
+
+        def first_operand_transport(prompt, seed, arm):
+            calls["n"] += 1
+            return first_operand
+
+        rc, out = run_live(admission_obj(), transport=first_operand_transport)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out.get("reason"), "endpoint_unavailable_or_incoherent")
+        self.assertEqual(calls["n"], 1)
+        # window expiring between held-out calls: quota breach, never
+        # a model-capacity result and never an empirical claim
+        import datetime as _dt
+
+        end = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(seconds=3)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+        calls["n"] = 0
+
+        def slow_transport(prompt, seed, arm):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return proved_src
+            time.sleep(3.0)
+            return "garbage"
+
+        rc, out = run_live(admission_obj(window_end_utc=end), transport=slow_transport)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out.get("reason"), "window_expired")
+        self.assertFalse(out["empirical_claim"])
         # coherent probe, garbage held-out: completed without claim
         calls["n"] = 0
 
@@ -1140,6 +1168,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         try:
             for i in range(len(payload)):
                 sock.sendall(payload[i:i + 1])
+            sock.shutdown(socket.SHUT_WR)
             buf = bytearray()
             while b"\n" not in buf:
                 chunk = sock.recv(65536)
@@ -1158,6 +1187,7 @@ class TestPhase43VerifyService(unittest.TestCase):
             sock.sendall(b"\xff")
             time.sleep(0.05)
             sock.sendall(b"\xfe\n")
+            sock.shutdown(socket.SHUT_WR)
             buf = bytearray()
             while b"\n" not in buf:
                 chunk = sock.recv(65536)
@@ -1235,32 +1265,213 @@ class TestPhase43VerifyService(unittest.TestCase):
 
         evidence = self.tmp / "receipt-unit"
         (evidence / "logs").mkdir(parents=True)
-        log = evidence / "logs" / "step.log"
-        log.write_text("ok\n", encoding="utf-8")
-        step = {"name": "s1", "classification": "PASS", "expected_rc": 0,
-                "observed_rc": 0, "log": "logs/step.log",
-                "log_sha256": _hashlib.sha256(log.read_bytes()).hexdigest(),
-                "command": ["true"]}
-        (evidence / ".steps.ndjson").write_text(json.dumps(step) + "\n", encoding="utf-8")
         helper = ROOT / "scripts" / "f43_gate_receipt.py"
-        asm = subprocess.run(
-            [sys.executable, "-B", str(helper), "assemble", "--evidence", str(evidence),
-             "--head", "head-x", "--tree", "tree-y", "--result", "PASS", "--reason", ""],
-            capture_output=True, text=True, timeout=60)
-        self.assertEqual(asm.returncode, 0, asm.stdout + asm.stderr)
+
+        def make_steps(names):
+            lines = []
+            for name in names:
+                log = evidence / "logs" / f"{name}.log"
+                log.write_text("ok\n", encoding="utf-8")
+                expected = 2 if name == "live-unavailable" else 0
+                classification = "UNAVAILABLE" if name == "live-unavailable" else "PASS"
+                lines.append(json.dumps({
+                    "name": name, "classification": classification,
+                    "expected_rc": expected, "observed_rc": expected,
+                    "log": f"logs/{name}.log",
+                    "log_sha256": _hashlib.sha256(log.read_bytes()).hexdigest(),
+                    "command": ["true"]}))
+            (evidence / ".steps.ndjson").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+        def assemble_validate(result="PASS", reason=""):
+            asm = subprocess.run(
+                [sys.executable, "-B", str(helper), "assemble", "--evidence", str(evidence),
+                 "--head", "head-x", "--tree", "tree-y", "--result", result,
+                 "--reason", reason],
+                capture_output=True, text=True, timeout=60)
+            assert asm.returncode == 0, asm.stdout + asm.stderr
+            return subprocess.run(
+                [sys.executable, "-B", str(helper), "validate", "--evidence", str(evidence),
+                 "--head", "head-x", "--tree", "tree-y"],
+                capture_output=True, text=True, timeout=60)
+
+        mandatory = ["clean-tree", "dedicated-suite", "live-unavailable", "live-shape"]
+        make_steps(mandatory)
+        val = assemble_validate()
+        self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
         doc = json.loads((evidence / "status.json").read_text(encoding="utf-8"))
         self.assertEqual(doc["head"], "head-x")
-        val = subprocess.run(
-            [sys.executable, "-B", str(helper), "validate", "--evidence", str(evidence),
-             "--head", "head-x", "--tree", "tree-y"],
-            capture_output=True, text=True, timeout=60)
-        self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
-        log.write_text("tampered\n", encoding="utf-8")
+        # zero-step PASS and missing-mandatory-step PASS both refuse
+        make_steps([])
+        self.assertNotEqual(assemble_validate().returncode, 0)
+        make_steps(["clean-tree", "dedicated-suite", "live-shape"])
+        self.assertNotEqual(assemble_validate().returncode, 0)
+        # tampered log refuses
+        make_steps(mandatory)
+        assemble_validate()
+        (evidence / "logs" / "clean-tree.log").write_text("tampered\n", encoding="utf-8")
         bad = subprocess.run(
             [sys.executable, "-B", str(helper), "validate", "--evidence", str(evidence),
              "--head", "head-x", "--tree", "tree-y"],
             capture_output=True, text=True, timeout=60)
         self.assertNotEqual(bad.returncode, 0)
+
+    def test_contention_dispatch_and_finish_recover(self):
+        import threading as _threading
+
+        barrier = _variant("proved.ax", "vs_barrier")
+        t1 = self.svc.submit(self.svc.cred_a, "PA", "ct-a1", barrier)["result"]["task_id"]
+        t2 = self.svc.submit(self.svc.cred_b, "PB", "ct-b1", barrier)["result"]["task_id"]
+        self.svc.wait_started(t1)
+        self.svc.wait_started(t2)
+        t3 = self.svc.submit(self.svc.cred_a, "PC", "ct-a2", barrier)["result"]["task_id"]
+        locked = _threading.Event()
+        release = _threading.Event()
+
+        def hold_lock():
+            conn = sqlite3.connect(str(self.svc.state_dir / "verify-service.sqlite3"),
+                                   isolation_level=None, timeout=10)
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                locked.set()
+                release.wait(timeout=15)
+                conn.execute("ROLLBACK")
+            finally:
+                conn.close()
+
+        holder = _threading.Thread(target=hold_lock, daemon=True)
+        holder.start()
+        self.assertTrue(locked.wait(timeout=10))
+        self.svc.release_barrier()
+        time.sleep(3.0)  # dispatch/finish writes contend during this window
+        release.set()
+        holder.join(timeout=10)
+        for tid, cred, proj in [(t1, self.svc.cred_a, "PA"), (t2, self.svc.cred_b, "PB"),
+                                (t3, self.svc.cred_a, "PC")]:
+            done = self.svc.poll(cred, proj, tid, timeout=30.0)
+            self.assertEqual(done["result"]["state"], "FINISHED", done)
+        self.assertEqual(self.svc.metrics()["counters"]["workers_spawned_total"], 3)
+        r = self.svc.submit(self.svc.cred_b, "PB", "ct-b2", _load_source("proved.ax"))
+        self.assertIsNone(r["error"])
+        self.assertEqual(self.svc.poll(self.svc.cred_b, "PB", r["result"]["task_id"])["result"]["state"],
+                         "FINISHED")
+
+    def test_purge_preserves_recent_result_and_reconciles(self):
+        proved = _load_source("proved.ax")
+        rold = self.svc.submit(self.svc.cred_a, "PA", "prg-old", proved)
+        old_id = rold["result"]["task_id"]
+        self.svc.poll(self.svc.cred_a, "PA", old_id)
+        rnew = self.svc.submit(self.svc.cred_a, "PA", "prg-new", proved)
+        new_id = rnew["result"]["task_id"]
+        done = self.svc.poll(self.svc.cred_a, "PA", new_id)
+        self.assertIsNotNone(done["result"]["result"])
+        conn = sqlite3.connect(str(self.svc.state_dir / "verify-service.sqlite3"))
+        conn.execute(
+            "UPDATE tasks SET admitted_utc='2000-01-01T00:00:00.000000Z',"
+            " finished_utc='2000-01-01T00:00:01.000000Z' WHERE task_id=?", (old_id,))
+        conn.commit()
+        conn.close()
+        time.sleep(0.6)
+        after = self.svc.status(self.svc.cred_a, "PA", new_id)
+        self.assertIsNotNone(after["result"]["result"],
+                             "unrelated purge must not drop a recent result")
+        self.assertEqual(self.svc.status(self.svc.cred_a, "PA", old_id)["error"],
+                         "TASK_NOT_FOUND")
+        metrics = self.svc.metrics()
+        self.assertEqual(metrics["counters"]["admitted_total"], 1)
+
+    def test_frame_extra_after_lf_segmentation_equivalence(self):
+        proved = _load_source("proved.ax")
+        obj = {"schema": REQ_SCHEMA, "id": "seg-1", "op": "submit",
+               "project_id": "PA", "credential": self.svc.cred_a, "source": proved}
+        frame = json.dumps(obj, sort_keys=True).encode() + b"\n"
+        variants = [
+            [frame + b"EXTRA"],
+            [frame[:-1] + b"\n", b"E", b"XTRA"],
+            [bytes([b]) for b in (frame + b"EXTRA")],
+        ]
+        for chunks in variants:
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            sock.settimeout(15)
+            sock.connect(str(self.svc.socket_path))
+            try:
+                for chunk in chunks:
+                    sock.sendall(chunk)
+                    if len(chunks) < 10:
+                        time.sleep(0.05)
+                sock.shutdown(socket.SHUT_WR)
+                buf = bytearray()
+                while b"\n" not in buf:
+                    data = sock.recv(65536)
+                    if not data:
+                        break
+                    buf.extend(data)
+            finally:
+                sock.close()
+            resp = json.loads(bytes(buf))
+            self.assertEqual(resp["error"], "BAD_REQUEST", resp)
+        self.assertEqual(self.svc.metrics()["counters"]["workers_spawned_total"], 0)
+
+    def test_socket_unknown_owner_preserved(self):
+        target = self.tmp / "unknown.sock"
+        raw = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        raw.bind(str(target))
+        raw.close()  # leaves a socket file with no listener and no owner record
+        other = Phase43Supervisor(self.tmp, suffix="-unknown")
+        env = other.env()
+        env["VS_SOCKET"] = str(target)
+        proc = subprocess.Popen(
+            [sys.executable, "-B", str(other.launcher)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        _out, err = proc.communicate(timeout=15)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn(b"SOCKET_OWNERSHIP_UNKNOWN", err)
+        self.assertTrue(target.exists())
+
+    def test_adapter_output_cap_enforced(self):
+        import io as _io
+        from unittest import mock
+
+        import evals.run_live_llm_evals as live_evals
+
+        captured = {}
+
+        class _Resp:
+            def __init__(self, payload):
+                self._payload = payload
+
+            def read(self):
+                return json.dumps(self._payload).encode()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def fake_urlopen(req, timeout=None):
+            captured["payload"] = json.loads(req.data.decode())
+            if "grammar" in str(req.full_url) or captured.get("kind") == "llamacpp":
+                return _Resp({"content": "x"})
+            return _Resp({"response": "x"})
+
+        with mock.patch.object(live_evals.urllib.request, "urlopen", fake_urlopen):
+            captured["kind"] = "llamacpp"
+            live_evals._call_live_llm("llamacpp", "http://x", "m", "p",
+                                      max_output_tokens=123)
+            self.assertEqual(captured["payload"]["n_predict"], 123)
+            captured["kind"] = "ollama"
+            live_evals._call_live_llm("ollama", "http://x", "m", "p",
+                                      max_output_tokens=123)
+            self.assertEqual(captured["payload"]["options"]["num_predict"], 123)
+            captured["kind"] = "openai"
+            with mock.patch.object(live_evals.urllib.request, "urlopen",
+                                   lambda req, timeout=None: (
+                                       captured.__setitem__(
+                                           "payload", json.loads(req.data.decode())),
+                                       _Resp({"choices": [{"message": {"content": "x"}}]}))[1]):
+                live_evals._call_live_llm("openai", "http://x", "m", "p",
+                                          max_output_tokens=123)
+            self.assertEqual(captured["payload"]["max_tokens"], 123)
 
     def test_public_fixtures_truth_sheet(self):
         doc = json.loads((FIX / "public-cases.json").read_text(encoding="utf-8"))

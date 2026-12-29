@@ -248,6 +248,14 @@ _GRADERS = {"axiom": grade_axiom, "python": grade_python, "rust": grade_rust}
 Transport = Callable[[str, int, str], str]
 
 
+class TransportQuotaError(RuntimeError):
+    """Budget/window/limit breach by the transport layer.
+
+    This is never a model-capacity result: callers must propagate it
+    instead of recording per-attempt failures (live entry maps it to
+    UNAVAILABLE with the typed reason)."""
+
+
 def validate_reference_baselines(tasks: Optional[List[HeldoutTask]] = None,
                                   cache: Optional[AxiomMerkleCache] = None) -> Dict[str, Any]:
     """Execute the reference implementations: vectors must match reality."""
@@ -321,6 +329,8 @@ def run_heldout_eval(
                         try:
                             response = transport(prompt, seed, arm)
                             transport_error = ""
+                        except TransportQuotaError:
+                            raise  # quota/window breach is not a model result
                         except Exception as exc:  # recorded, never silently repaired
                             response, transport_error = "", f"{type(exc).__name__}: {exc}"
                         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)

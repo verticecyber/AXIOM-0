@@ -191,7 +191,8 @@ def build_live_prompt(task: "LiveEvalTask", delta: str = "") -> str:
 
 def _call_live_llm(backend: str, endpoint: str, model: str, prompt: str,
                    gbnf: Optional[str] = None, seed: int = 0,
-                   temperature: float = 0.0) -> str:
+                   temperature: float = 0.0,
+                   max_output_tokens: Optional[int] = None) -> str:
     """Live HTTP adapter (llama.cpp / Ollama / OpenAI-compatible).
 
     The caller injects primer+GBNF into `prompt` via build_live_prompt;
@@ -202,18 +203,25 @@ def _call_live_llm(backend: str, endpoint: str, model: str, prompt: str,
     if backend == "llamacpp":
         payload: Dict[str, Any] = {"prompt": prompt, "temperature": temperature,
                                    "n_predict": 512, "seed": seed}
+        if max_output_tokens is not None:
+            payload["n_predict"] = min(512, int(max_output_tokens))
         if gbnf: payload["grammar"] = gbnf
         req = urllib.request.Request(endpoint, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode()).get("content", "")
     if backend == "ollama":
+        options: Dict[str, Any] = {"temperature": temperature, "seed": seed}
+        if max_output_tokens is not None:
+            options["num_predict"] = int(max_output_tokens)
         payload = {"model": model, "prompt": prompt, "stream": False,
-                   "options": {"temperature": temperature, "seed": seed}}
+                   "options": options}
         req = urllib.request.Request(endpoint, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode()).get("response", "")
     payload = {"model": model, "temperature": temperature, "seed": seed,
                "messages": [{"role": "user", "content": prompt}]}
+    if max_output_tokens is not None:
+        payload["max_tokens"] = int(max_output_tokens)
     headers = {"Content-Type": "application/json"}
     if os.environ.get("OPENAI_API_KEY"):
         headers["Authorization"] = f"Bearer {os.environ['OPENAI_API_KEY']}"
