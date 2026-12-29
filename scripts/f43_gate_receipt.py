@@ -51,6 +51,10 @@ _STEP_FIELDS = {"name", "classification", "expected_rc", "observed_rc", "log",
 _MANDATORY = ["clean-tree", "dedicated-suite", "live-unavailable", "live-shape"]
 _PASS_CLASS = {"clean-tree": "PASS", "dedicated-suite": "PASS",
                "live-unavailable": "UNAVAILABLE", "live-shape": "PASS"}
+# rc fixed by the versioned gate entry for every mandatory step;
+# a step whose declared expected_rc differs is not this gate's receipt
+_STEP_RC = {"clean-tree": 0, "dedicated-suite": 0,
+            "live-unavailable": 2, "live-shape": 0}
 
 
 def validate(evidence: Path, head: str, tree: str) -> dict:
@@ -79,6 +83,21 @@ def validate(evidence: Path, head: str, tree: str) -> dict:
             raise ValueError(f"classification:{step.get('name')}")
         if type(step.get("expected_rc")) is not int or type(step.get("observed_rc")) is not int:
             raise ValueError(f"rc types:{step.get('name')}")
+        fixed_rc = _STEP_RC.get(step.get("name"))
+        if fixed_rc is not None and step["expected_rc"] != fixed_rc:
+            raise ValueError(f"rc fixed mismatch:{step.get('name')}")
+        if step.get("name") == "live-unavailable" \
+                and step.get("classification") == "UNAVAILABLE":
+            # the live JSON itself must prove zero attempts/no claim
+            try:
+                live_doc = json.loads(
+                    (evidence / step["log"]).read_text(encoding="utf-8"))
+            except Exception:
+                raise ValueError("live log is not valid JSON") from None
+            if live_doc.get("status") != "UNAVAILABLE" \
+                    or live_doc.get("attempts") != 0 \
+                    or live_doc.get("empirical_claim") is not False:
+                raise ValueError("live log content not UNAVAILABLE/zero-claims")
         if not isinstance(step.get("command"), list) or not step["command"]:
             raise ValueError(f"command:{step.get('name')}")
         rel = step.get("log", "")

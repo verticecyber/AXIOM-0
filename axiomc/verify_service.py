@@ -375,6 +375,16 @@ class Supervisor:
         self._wait_ms = _deque(maxlen=4096)
         self._exec_ms = _deque(maxlen=4096)
         self._cpu_ms = _deque(maxlen=4096)
+        # timestamped metric events: the 24 h retention window applies
+        # to the represented data (not to the snapshot file's mtime);
+        # DB-backed counters reconcile with rows at purge/startup,
+        # these in-process observations expire by their own timestamps
+        self._rejected_events = _deque(maxlen=8192)
+        self._spawned_events = _deque(maxlen=8192)
+        self._duplicate_events = _deque(maxlen=8192)
+        self._conn_reject_events = _deque(maxlen=8192)
+        self._peak_active_events = _deque(maxlen=8192)
+        self._peak_queued_events = _deque(maxlen=8192)
         self._peak_active = 0
         self._peak_queued = 0
         self._listener: Optional[socket.socket] = None
@@ -415,6 +425,8 @@ class Supervisor:
         if self.shutdown_started is not None:
             limit = min(limit, self.shutdown_started + SHUTDOWN_BUDGET_S)
         while True:
+            if time.monotonic() >= limit:
+                raise StorageError("STORAGE_TIMEOUT:saldo esgotado")
             try:
                 conn = self._connect(busy_s=0.1)
                 try:
@@ -429,6 +441,44 @@ class Supervisor:
                 if remaining <= 0:
                     raise StorageError(f"STORAGE_TIMEOUT:{exc}") from exc
                 time.sleep(min(0.05, remaining))
+
+    def _db_write_publish(self, sql: str, params: Tuple, *,
+                          publish_deadline_mono: float) -> int:
+        """Publish a result-bearing terminal transition at the deadline.
+
+        Acquires the write lock under the remaining saldo, rechecks
+        the monotonic clock with the lock held and only then applies
+        the update inside the same transaction. A write that only
+        becomes possible after the saldo raises ``StorageError``
+        without committing, so the caller can settle for a terminal
+        timeout without a result instead of publishing late.
+        """
+        while True:
+            if time.monotonic() >= publish_deadline_mono:
+                raise StorageError("PUBLISH_DEADLINE_EXCEEDED")
+            conn = self._connect(busy_s=0.1)
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                if time.monotonic() >= publish_deadline_mono:
+                    conn.execute("ROLLBACK")
+                    raise StorageError("PUBLISH_DEADLINE_EXCEEDED")
+                cur = conn.execute(sql, params)
+                updated = int(cur.rowcount)
+                conn.execute("COMMIT")
+                return updated
+            except sqlite3.OperationalError as exc:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                if "lock" not in str(exc).lower() and "busy" not in str(exc).lower():
+                    raise
+                remaining = publish_deadline_mono - time.monotonic()
+                if remaining <= 0:
+                    raise StorageError("PUBLISH_DEADLINE_EXCEEDED") from exc
+                time.sleep(min(0.05, remaining))
+            finally:
+                conn.close()
 
     def _init_db(self) -> None:
         conn = self._connect()
@@ -527,6 +577,7 @@ class Supervisor:
 
     def _reject(self, code: str):
         self.rejected_by_reason[code] = self.rejected_by_reason.get(code, 0) + 1
+        self._rejected_events.append((time.time(), code))
         self._write_metrics_snapshot()
         return Refusal(code)
 
@@ -627,18 +678,60 @@ class Supervisor:
             samples.popleft()
         return [v for (ts, v) in samples if ts >= cutoff]
 
+    def _window_count(self, events, code=None) -> int:
+        cutoff = time.time() - RETENTION_HOURS * 3600
+        while events and events[0][0] < cutoff:
+            events.popleft()
+        if code is None:
+            return sum(1 for ts, *_rest in events if ts >= cutoff)
+        return sum(1 for ts, c in events if ts >= cutoff and c == code)
+
+    def _window_peak(self, events) -> int:
+        cutoff = time.time() - RETENTION_HOURS * 3600
+        while events and events[0][0] < cutoff:
+            events.popleft()
+        values = [v for ts, v in events if ts >= cutoff]
+        return max(values) if values else 0
+
     def _write_metrics_snapshot_locked(self) -> None:
         try:
             wait_values = self._window_values(self._wait_ms)
             exec_values = self._window_values(self._exec_ms)
             cpu_values = self._window_values(self._cpu_ms)
+            # DB-backed counters reconcile with the rows inside the
+            # retention window; in-process observations (rejections,
+            # spawns, duplicates, connection rejects, peaks) expire
+            # by their own timestamps, never by the file's mtime
+            counters = dict(self.metrics)
+            try:
+                conn = self._connect(busy_s=0.2)
+                try:
+                    counts = {r[0]: r[1] for r in conn.execute(
+                        "SELECT state, COUNT(*) FROM tasks GROUP BY state").fetchall()}
+                finally:
+                    conn.close()
+                counters["admitted_total"] = sum(counts.values())
+                counters["finished_total"] = counts.get("FINISHED", 0)
+                counters["failed_total"] = counts.get("FAILED", 0)
+                counters["canceled_total"] = counts.get("CANCELED", 0)
+                counters["timeout_total"] = counts.get("TIMEOUT", 0)
+            except Exception:
+                pass
+            counters["workers_spawned_total"] = self._window_count(self._spawned_events)
+            counters["duplicates_total"] = self._window_count(self._duplicate_events)
+            counters["connections_rejected_total"] = \
+                self._window_count(self._conn_reject_events)
+            rejected_window: Dict[str, int] = {}
+            self._window_count(self._rejected_events)  # prune expired first
+            for _ts, code in list(self._rejected_events):
+                rejected_window[code] = rejected_window.get(code, 0) + 1
             data = {
                 "schema": "axiom.verify-service.metrics.v1",
                 "generated_utc": receipt_mod.now_utc(),
-                "counters": dict(self.metrics),
-                "rejected_by_reason": dict(self.rejected_by_reason),
-                "peak_active_workers": self._peak_active,
-                "peak_queued_tasks": self._peak_queued,
+                "counters": counters,
+                "rejected_by_reason": rejected_window,
+                "peak_active_workers": self._window_peak(self._peak_active_events),
+                "peak_queued_tasks": self._window_peak(self._peak_queued_events),
                 "wait_ms": {"count": len(wait_values),
                             "p50": _pct(wait_values, 50), "p95": _pct(wait_values, 95)},
                 "exec_ms": {"count": len(exec_values),
@@ -685,23 +778,42 @@ class Supervisor:
                 d = ob.get("smt2_sha256") if isinstance(ob, dict) else None
                 if isinstance(d, str):
                     obligations.append(d)
-        terminal = self._make_receipt(
-            "terminal", task.task_id, task.request_id, task.principal_id,
-            task.project_id, task.source_sha256, state, reason,
-            task.admitted_utc, finished_utc, elapsed, 0, worker_cpu_ms,
-            result_sha, obligations, config_sha256=task.config_sha256 or None)
-        write_deadline = now_mono + 5.0
-        if self.shutdown_started is not None:
-            write_deadline = min(write_deadline,
-                                 self.shutdown_started + SHUTDOWN_BUDGET_S)
-        updated = self._db_write(
-            "UPDATE tasks SET state=?, reason=?, finished_utc=?, elapsed_ms=?,"
-            " worker_cpu_ms=?, result_sha256=?, obligation_digests=?,"
-            " terminal_receipt=? WHERE task_id=? AND state IN ('QUEUED','RUNNING')",
-            (state, reason, finished_utc, elapsed, worker_cpu_ms, result_sha,
-             json.dumps(obligations), json.dumps(terminal, sort_keys=True),
-             task.task_id),
-            deadline_mono=write_deadline)
+        def _terminal(cur_state, cur_reason, cur_result_sha, cur_obligations):
+            return self._make_receipt(
+                "terminal", task.task_id, task.request_id, task.principal_id,
+                task.project_id, task.source_sha256, cur_state, cur_reason,
+                task.admitted_utc, finished_utc, elapsed, 0, worker_cpu_ms,
+                cur_result_sha, cur_obligations,
+                config_sha256=task.config_sha256 or None)
+
+        def _persist(cur_state, cur_reason, cur_result_sha, cur_obligations):
+            terminal = _terminal(cur_state, cur_reason, cur_result_sha, cur_obligations)
+            params = (cur_state, cur_reason, finished_utc, elapsed, worker_cpu_ms,
+                      cur_result_sha, json.dumps(cur_obligations),
+                      json.dumps(terminal, sort_keys=True), task.task_id)
+            sql = ("UPDATE tasks SET state=?, reason=?, finished_utc=?, elapsed_ms=?,"
+                   " worker_cpu_ms=?, result_sha256=?, obligation_digests=?,"
+                   " terminal_receipt=? WHERE task_id=? AND state IN ('QUEUED','RUNNING')")
+            if cur_state == "FINISHED" and task.worker_deadline_monotonic is not None:
+                return self._db_write_publish(
+                    sql, params,
+                    publish_deadline_mono=task.worker_deadline_monotonic)
+            write_deadline = time.monotonic() + 5.0
+            if self.shutdown_started is not None:
+                write_deadline = min(write_deadline,
+                                     self.shutdown_started + SHUTDOWN_BUDGET_S)
+            return self._db_write(sql, params, deadline_mono=write_deadline)
+
+        try:
+            updated = _persist(state, reason, result_sha, obligations)
+        except StorageError:
+            if state != "FINISHED":
+                raise
+            # the result missed its publication saldo: settle as a
+            # terminal timeout carrying no result and no digests
+            state, reason, result = "TIMEOUT", "DEADLINE_EXCEEDED", None
+            result_sha, obligations = None, []
+            updated = _persist(state, reason, result_sha, obligations)
         conn = self._connect()
         try:
             row = self._fetch_task(conn, task.task_id)
@@ -778,6 +890,7 @@ class Supervisor:
                             existing["config_sha256"] != self.config.config_sha256:
                         raise self._reject("IDENTITY_MISMATCH")
                     self.metrics["duplicates_total"] += 1
+                    self._duplicate_events.append((time.time(),))
                     return self._view(existing)
                 window = int(self._window_clock() // WINDOW_SECONDS)
                 p_count = conn.execute(
@@ -830,6 +943,7 @@ class Supervisor:
             self.metrics["admitted_total"] += 1
             queued, _active = self._counts_locked()
             self._peak_queued = max(self._peak_queued, queued)
+            self._peak_queued_events.append((time.time(), queued))
             self._write_metrics_snapshot()
             self.cond.notify_all()
             return self._view(row)
@@ -959,6 +1073,7 @@ class Supervisor:
                 self._wait_ms.append((time.time(), max(0, int((task.started_monotonic - task.admitted_monotonic) * 1000))))
                 running = sum(1 for t in self.tasks.values() if t.state == "RUNNING")
                 self._peak_active = max(self._peak_active, running)
+                self._peak_active_events.append((time.time(), running))
                 self.cond.notify_all()
             self._execute(task)
 
@@ -1090,6 +1205,7 @@ class Supervisor:
         task.worker_pid = proc.pid
         with self.lock:
             self.metrics["workers_spawned_total"] += 1
+            self._spawned_events.append((time.time(),))
             self._write_metrics_snapshot()
 
         def feed_stdin():
@@ -1543,6 +1659,7 @@ class Supervisor:
             if not self._conn_sem.acquire(blocking=False):
                 with self.lock:
                     self.metrics["connections_rejected_total"] += 1
+                    self._conn_reject_events.append((time.time(),))
                 try:
                     conn.close()
                 except OSError:

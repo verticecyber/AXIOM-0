@@ -161,9 +161,14 @@ ociosidade e sem novas requisições, expira resultados em memória
 (120 s), linhas além de 24 h e o snapshot de métricas vencido.
 O resultado F39 íntegro vive só em memória por até 120 s no mesmo
 processo; depois resta apenas o recibo. `metrics-snapshot.json`
-no estado guarda contadores agregados sem IDs (admitidos,
-concluídos, rejeitados por motivo, cancelados, picos, p50/p95 de
-espera/execução/CPU, amostras limitadas) por até 24 h. Sem backup
+no estado guarda contadores agregados sem IDs por até 24 h:
+admitidos/concluídos/cancelados/falhos/timeouts reconciliam com as
+linhas duráveis dentro da janela (no expurgo e no restart);
+rejeições por motivo, spawns, duplicados, rejeições de conexão,
+picos e percentis são observações em processo com timestamp
+próprio, limitadas em memória (deques de até 4096/8192) e expiram
+pela idade do dado — nunca republicadas pela idade do arquivo.
+Sem backup
 automático, exportador externo ou telemetria. Com o supervisor
 parado, o expurgo é disparado na próxima subida (antes do bind)
 ou por `purge_expired` sob controle do operador no diretório de
@@ -184,5 +189,13 @@ que também computa a soma pedida nos vetores do avaliador.
 Janela, caps e ambos os orçamentos são reconferidos e reservados
 antes de cada chamada — sonda incluída — e uma violação é
 `UNAVAILABLE` tipado, jamais um resultado de capacidade do
-modelo. Simulação nunca é classificada como live; credenciais de
-modelo vivem só no adaptador, jamais no worker.
+modelo. Valores monetários são decimais exatos (sem ponto
+flutuante binário) na validação, multiplicação, reserva e
+relatório: o teto igual ao plano cabe no teto. Custo reservado
+(pior caso por chamada) é distinto de custo observado (só quando
+o provedor o devolve). A origem do transporte é relatada
+separadamente do backend declarado (`injected` vs
+`http_adapter`), e falhas de transporte contam como execuções
+indisponíveis — nunca como falha de capacidade nem evidência
+empírica. Simulação nunca é classificada como live; credenciais
+de modelo vivem só no adaptador, jamais no worker.

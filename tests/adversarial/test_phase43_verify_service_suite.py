@@ -1137,6 +1137,47 @@ class TestPhase43VerifyService(unittest.TestCase):
         self.assertEqual(out["status"], "COMPLETED_NO_CLAIM")
         self.assertFalse(out["empirical_claim"])
         self.assertGreater(out["transport_calls"], 1)
+        # exact decimal ceiling: 121 x 0.10 fits 12.10 exactly and the
+        # cumulative reserve reconciles to the centavo (string-exact)
+        calls["n"] = 0
+
+        def exact_budget_transport(prompt, seed, arm):
+            calls["n"] += 1
+            return proved_src if calls["n"] == 1 else "garbage"
+
+        rc, out = run_live(
+            admission_obj(max_requests=121, max_cost=12.1, max_cost_per_call=0.1),
+            transport=exact_budget_transport)
+        self.assertEqual(out["status"], "COMPLETED_NO_CLAIM")
+        self.assertEqual(out["transport_origin"], "injected")
+        from decimal import Decimal as _Dec
+
+        self.assertEqual(out["reserved_cost_worst_case"],
+                         str(_Dec("0.1") * out["transport_calls"]))
+        self.assertLessEqual(_Dec(out["reserved_cost_worst_case"]), _Dec("12.1"))
+        calls["n"] = 0
+        rc, out = run_live(
+            admission_obj(max_requests=121, max_cost=12.09, max_cost_per_call=0.1),
+            transport=exact_budget_transport)
+        self.assertEqual(out["reason"], "cost_ceiling_unverifiable_for_design")
+        self.assertEqual(calls["n"], 0)
+        # transport unavailable after a coherent probe: unavailable
+        # runs, never capacity failures or an empirical claim
+        calls["n"] = 0
+
+        def down_transport(prompt, seed, arm):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return proved_src
+            raise ConnectionError("transport down")
+
+        rc, out = run_live(admission_obj(), transport=down_transport)
+        self.assertEqual(rc, 2)
+        self.assertFalse(out["empirical_claim"])
+        self.assertEqual(out["transport_origin"], "injected")
+        arms_report = out["protocol_report"]["arms"]
+        self.assertGreater(
+            sum(a["unavailable_runs"] for a in arms_report.values()), 0)
         # budget must cover probe + design (121): 120 is not enough, zero calls
         calls["n"] = 0
         rc, out = run_live(admission_obj(max_requests=120), transport=empty_transport)
@@ -1275,7 +1316,12 @@ class TestPhase43VerifyService(unittest.TestCase):
             lines = []
             for name in names:
                 log = evidence / "logs" / f"{name}.log"
-                log.write_text("ok\n", encoding="utf-8")
+                if name == "live-unavailable":
+                    log.write_text(json.dumps({
+                        "status": "UNAVAILABLE", "attempts": 0,
+                        "empirical_claim": False}) + "\n", encoding="utf-8")
+                else:
+                    log.write_text("ok\n", encoding="utf-8")
                 expected = 2 if name == "live-unavailable" else 0
                 classification = "UNAVAILABLE" if name == "live-unavailable" else "PASS"
                 lines.append(json.dumps({
@@ -1308,6 +1354,16 @@ class TestPhase43VerifyService(unittest.TestCase):
         make_steps([])
         self.assertNotEqual(assemble_validate().returncode, 0)
         make_steps(["clean-tree", "dedicated-suite", "live-shape"])
+        self.assertNotEqual(assemble_validate().returncode, 0)
+        # live step declaring rc 0 autoconsistently still refuses:
+        # its rc is fixed at 2 by the versioned gate entry
+        make_steps(mandatory)
+        lines = (evidence / ".steps.ndjson").read_text().splitlines()
+        live_line = json.loads(lines[2])
+        live_line["expected_rc"] = 0
+        live_line["observed_rc"] = 0
+        lines[2] = json.dumps(live_line)
+        (evidence / ".steps.ndjson").write_text("\n".join(lines) + "\n", encoding="utf-8")
         self.assertNotEqual(assemble_validate().returncode, 0)
         # tampered log refuses
         make_steps(mandatory)
@@ -1523,6 +1579,129 @@ class TestPhase43VerifyService(unittest.TestCase):
                 live_evals._call_live_llm("openai", "http://x", "m", "p",
                                           max_output_tokens=123)
             self.assertEqual(captured["payload"]["max_tokens"], 123)
+
+    def test_publication_deadline_boundary_under_contention(self):
+        # R3: a FINISHED result whose durable publication only becomes
+        # possible after the worker deadline must settle as TIMEOUT
+        # without result; published before the deadline it stays FINISHED.
+        import threading as _threading
+
+        from axiomc import verify_service_receipt as _rm
+        from axiomc.verify_service import Supervisor, TaskMem, load_config
+
+        cfg = load_config(self.svc.config_path)
+        state = self.tmp / "unit-publish"
+        state.mkdir(parents=True, exist_ok=True)
+        sup = Supervisor(cfg, state, self.tmp / "unit-pub.sock")
+        sup._init_db()
+        proved_result = run_check({"schema": "axiom.local-oracle.v1",
+                                   "operation": "check",
+                                   "source": _load_source("proved.ax")})
+        self.assertEqual(proved_result["status"], "VERIFIED")
+
+        def make_running(tag, deadline_s):
+            source = _load_source("proved.ax")
+            source_sha = hashlib.sha256(source.encode()).hexdigest()
+            task_id = hashlib.sha256(tag.encode()).hexdigest()[:32]
+            admitted = _rm.now_utc()
+            admission = sup._make_receipt(
+                "admission", task_id, tag, "principal-a", "PA", source_sha,
+                "QUEUED", None, admitted, None, 0, 1, None, None, [])
+            sup._db_write(
+                "INSERT INTO tasks(task_id,request_id,principal_id,project_id,"
+                "source_sha256,config_sha256,state,reason,admitted_utc,finished_utc,"
+                "elapsed_ms,worker_cpu_ms,result_sha256,obligation_digests,"
+                "admission_receipt,terminal_receipt,window_epoch,dispatch_seq)"
+                " VALUES(?,?,?,?,?,?, 'RUNNING',NULL,?,NULL,0,NULL,NULL,'[]',?,NULL,?,1)",
+                (task_id, tag, "principal-a", "PA", source_sha, cfg.config_sha256,
+                 admitted, json.dumps(admission, sort_keys=True), 281474976))
+            now_mono = time.monotonic()
+            task = TaskMem(
+                task_id=task_id, request_id=tag, principal_id="principal-a",
+                project_id="PA", source_sha256=source_sha, source=source,
+                admitted_utc=admitted, admitted_monotonic=now_mono,
+                deadline_monotonic=now_mono + 30.0, seq=1,
+                config_sha256=cfg.config_sha256, state="RUNNING",
+                started_monotonic=now_mono,
+                worker_deadline_monotonic=now_mono + deadline_s)
+            sup.tasks[task_id] = task
+            return task
+
+        def db_row(task_id):
+            conn = sqlite3.connect(str(state / "verify-service.sqlite3"), timeout=10)
+            conn.row_factory = sqlite3.Row
+            try:
+                return dict(conn.execute(
+                    "SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone())
+            finally:
+                conn.close()
+
+        # case 1: lock released only after the worker deadline
+        late = make_running("pub-late", deadline_s=2.5)
+        locked = _threading.Event()
+
+        def hold_lock(seconds):
+            conn = sqlite3.connect(str(state / "verify-service.sqlite3"),
+                                   isolation_level=None, timeout=10)
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                locked.set()
+                time.sleep(seconds)
+                conn.execute("ROLLBACK")
+            finally:
+                conn.close()
+
+        holder = _threading.Thread(target=hold_lock, args=(3.5,), daemon=True)
+        holder.start()
+        self.assertTrue(locked.wait(timeout=10))
+        with sup.lock:
+            sup._finish_locked(late, "FINISHED", "COMPLETED", result=proved_result)
+        holder.join(timeout=10)
+        row = db_row(late.task_id)
+        self.assertEqual(row["state"], "TIMEOUT")
+        self.assertEqual(row["reason"], "DEADLINE_EXCEEDED")
+        self.assertIsNone(row["result_sha256"])
+        self.assertEqual(json.loads(row["obligation_digests"]), [])
+        terminal = json.loads(row["terminal_receipt"])
+        self.assertEqual(terminal["state"], "TIMEOUT")
+        self.assertIsNone(terminal["result_sha256"])
+        self.assertNotIn(late.task_id, sup.results_mem)
+        # case 2: publication comfortably inside the deadline
+        early = make_running("pub-early", deadline_s=10.0)
+        with sup.lock:
+            sup._finish_locked(early, "FINISHED", "COMPLETED", result=proved_result)
+        row = db_row(early.task_id)
+        self.assertEqual(row["state"], "FINISHED")
+        self.assertIsNotNone(row["result_sha256"])
+        self.assertIn(early.task_id, sup.results_mem)
+        # case 3: zero saldo before the first attempt settles TIMEOUT
+        zero = make_running("pub-zero", deadline_s=0.0)
+        with sup.lock:
+            sup._finish_locked(zero, "FINISHED", "COMPLETED", result=proved_result)
+        row = db_row(zero.task_id)
+        self.assertEqual((row["state"], row["reason"]), ("TIMEOUT", "DEADLINE_EXCEEDED"))
+        self.assertIsNone(row["result_sha256"])
+
+    def test_metrics_window_expires_old_observations(self):
+        from axiomc.verify_service import Supervisor, load_config
+
+        cfg = load_config(self.svc.config_path)
+        state = self.tmp / "unit-metrics"
+        state.mkdir(parents=True, exist_ok=True)
+        sup = Supervisor(cfg, state, self.tmp / "unit-met.sock")
+        sup._init_db()
+        old = time.time() - 25 * 3600
+        sup._rejected_events.append((old, "BAD_REQUEST"))
+        sup._rejected_events.append((time.time(), "FRAME_TOO_LARGE"))
+        sup._peak_active_events.append((old, 2))
+        sup._peak_active_events.append((time.time(), 1))
+        sup._spawned_events.append((old,))
+        sup._spawned_events.append((time.time(),))
+        sup._write_metrics_snapshot()
+        snap = json.loads((state / "metrics-snapshot.json").read_text(encoding="utf-8"))
+        self.assertEqual(snap["rejected_by_reason"], {"FRAME_TOO_LARGE": 1})
+        self.assertEqual(snap["peak_active_workers"], 1)
+        self.assertEqual(snap["counters"]["workers_spawned_total"], 1)
 
     def test_public_fixtures_truth_sheet(self):
         doc = json.loads((FIX / "public-cases.json").read_text(encoding="utf-8"))

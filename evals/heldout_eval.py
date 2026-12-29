@@ -339,7 +339,9 @@ def run_heldout_eval(
                         if prompt_bpe is not None:
                             cumulative_bpe += prompt_bpe + (response_bpe or 0)
                         if transport_error:
-                            verdict, detail = False, f"transport_error: {transport_error}"
+                            # no response arrived: this is unavailable
+                            # transport, never a model-capacity failure
+                            verdict, detail = None, f"transport_error: {transport_error}"
                         elif arm == "axiom":
                             verdict, detail = grader(response, task, cache)
                         else:

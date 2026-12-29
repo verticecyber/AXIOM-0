@@ -60,7 +60,7 @@ def _unavailable(reason: str, **extra) -> int:
         "reason": reason,
     }
     report.update(extra)
-    print(json.dumps(report, sort_keys=True, ensure_ascii=False))
+    print(json.dumps(report, sort_keys=True, ensure_ascii=False, default=str))
     return 2
 
 
@@ -86,7 +86,10 @@ def _strict_loads(text: str):
     def no_const(_name):
         raise ValueError("non_json_constant")
 
-    return json.loads(text, object_pairs_hook=no_dups, parse_constant=no_const)
+    from decimal import Decimal
+
+    return json.loads(text, object_pairs_hook=no_dups, parse_constant=no_const,
+                      parse_float=Decimal)
 
 
 def corpus_manifest_sha256() -> str:
@@ -119,9 +122,24 @@ def required_requests() -> int:
     return 1 + len(heldout_tasks()) * len(ARMS) * len(SEEDS) * MAX_ATTEMPTS
 
 
+def _money_decimal(value):
+    """Exact Decimal for a JSON money value, or None if not finite."""
+    from decimal import Decimal
+
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        value = Decimal(str(value))
+    if isinstance(value, Decimal):
+        return value if value.is_finite() else None
+    if isinstance(value, int):
+        return Decimal(value)
+    return None
+
+
 def _finite_positive_money(value) -> bool:
-    return not isinstance(value, bool) and isinstance(value, (int, float)) \
-        and math.isfinite(value) and value > 0
+    dec = _money_decimal(value)
+    return dec is not None and dec > 0
 
 
 def validate_admission(doc):
@@ -169,7 +187,10 @@ def validate_admission(doc):
     if not isinstance(doc["corpus_manifest_sha256"], str) \
             or doc["corpus_manifest_sha256"] != corpus_manifest_sha256():
         return None, "corpus_manifest_mismatch"
-    return doc, None
+    normalized = dict(doc)
+    normalized["max_cost"] = _money_decimal(doc["max_cost"])
+    normalized["max_cost_per_call"] = _money_decimal(doc["max_cost_per_call"])
+    return normalized, None
 
 
 def _probe_prompt() -> str:
@@ -286,7 +307,9 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
     from evals.heldout_eval import run_heldout_eval
     from evals.run_live_llm_evals import _call_live_llm
 
-    state = {"calls": 0, "reserved_cost": 0.0}
+    from decimal import Decimal
+
+    state = {"calls": 0, "reserved_cost": Decimal(0)}
 
     _win_start = _parse_ts(admission["window_start_utc"])
     _win_end = _parse_ts(admission["window_end_utc"])
@@ -370,16 +393,19 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
         reserve(len(prompt))
         return _transport(prompt, seed, arm)
 
+    # an injected transport is never announced as the declared live
+    # backend: its origin stays separate in every report row
+    heldout_backend = "injected" if _transport is not None else admission["backend"]
     try:
         report = run_heldout_eval(
             counting_transport, seeds=SEEDS, arms=ARMS,
             log_path=args.log or None, max_attempts=MAX_ATTEMPTS,
-            backend=admission["backend"], model=admission["model"])
+            backend=heldout_backend, model=admission["model"])
     except TransportQuotaError as exc:
         return _unavailable(str(exc) or "budget_exhausted",
                             probe_calls=probe_calls,
                             transport_calls=state["calls"],
-                            reserved_cost=state["reserved_cost"])
+                            reserved_cost=str(state["reserved_cost"]))
     except Exception:
         return _unavailable("live_run_failed", probe_calls=probe_calls,
                             transport_calls=state["calls"])
@@ -388,22 +414,23 @@ def main(argv=None, *, _transport=None, _probe_transport=None) -> int:
         "status": "COMPLETED" if report.get("empirical_claim") else "COMPLETED_NO_CLAIM",
         "empirical_claim": bool(report.get("empirical_claim")),
         "backend": admission["backend"],
+        "transport_origin": "injected" if _transport is not None else "http_adapter",
         "model": admission["model"],
         "snapshot": admission["snapshot"],
         "probe_calls": probe_calls,
         "transport_calls": state["calls"],
         "planned_calls": required,
         "approved_max_requests": admission["max_requests"],
-        "approved_max_cost": admission["max_cost"],
-        "max_cost_per_call": admission["max_cost_per_call"],
-        "reserved_cost_worst_case": state["reserved_cost"],
+        "approved_max_cost": str(admission["max_cost"]),
+        "max_cost_per_call": str(admission["max_cost_per_call"]),
+        "reserved_cost_worst_case": str(state["reserved_cost"]),
         "currency": admission["currency"],
         "cost_observed": "UNAVAILABLE",
         "provider_retention": admission["provider_retention"],
         "corpus_manifest_sha256": admission["corpus_manifest_sha256"],
         "protocol_report": report,
     }
-    print(json.dumps(out, sort_keys=True, ensure_ascii=False))
+    print(json.dumps(out, sort_keys=True, ensure_ascii=False, default=str))
     return 0 if report.get("empirical_claim") else 2
 
 
