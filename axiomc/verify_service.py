@@ -912,40 +912,42 @@ class Supervisor:
                                 and not candidate.shutdown_requested \
                                 and not candidate.cancel_requested \
                                 and candidate.pending_finish is None:
-                            # Persist QUEUED->RUNNING *before* publishing
-                            # RAM state; verify the transitioned row count.
-                            # Contention retries inside the task saldo and
-                            # never leaves RAM ahead of the durable row.
-                            try:
-                                conn = self._connect()
-                                try:
-                                    current_max = conn.execute(
-                                        "SELECT COALESCE(MAX(dispatch_seq), 0)"
-                                        " FROM tasks").fetchone()[0]
-                                finally:
-                                    conn.close()
-                                updated = self._db_write(
-                                    "UPDATE tasks SET state='RUNNING', dispatch_seq=?"
-                                    " WHERE task_id=? AND state='QUEUED'",
-                                    (int(current_max) + 1, candidate.task_id),
-                                    deadline_mono=candidate.deadline_monotonic)
-                            except StorageError:
-                                updated = 0
-                            if updated == 1:
-                                candidate.state = "RUNNING"
-                                candidate.started_monotonic = time.monotonic()
-                                candidate.worker_deadline_monotonic = min(
-                                    candidate.deadline_monotonic,
-                                    candidate.started_monotonic + WORKER_WALL_CAP_S)
-                                task = candidate
+                            task = candidate
                     if task is not None:
                         break
                     self.cond.wait(timeout=0.05)
                 if self.stop_event.is_set():
                     return
+            # Persist QUEUED->RUNNING *before* publishing RAM state,
+            # outside the scheduler lock so lock retries never block
+            # client handlers; verify the transitioned row count. The
+            # conditional update makes concurrent dispatchers safe:
+            # exactly one wins the row.
+            if time.monotonic() >= task.deadline_monotonic:
+                continue
+            try:
+                updated = self._db_write(
+                    "UPDATE tasks SET state='RUNNING',"
+                    " dispatch_seq=(SELECT COALESCE(MAX(dispatch_seq), 0) + 1 FROM tasks)"
+                    " WHERE task_id=? AND state='QUEUED'",
+                    (task.task_id,),
+                    deadline_mono=task.deadline_monotonic)
+            except StorageError:
+                updated = 0
+            if updated != 1:
+                continue
+            with self.cond:
+                if task.state != "QUEUED":
+                    continue
+                task.state = "RUNNING"
+                task.started_monotonic = time.monotonic()
+                task.worker_deadline_monotonic = min(
+                    task.deadline_monotonic,
+                    task.started_monotonic + WORKER_WALL_CAP_S)
                 self._wait_ms.append((time.time(), max(0, int((task.started_monotonic - task.admitted_monotonic) * 1000))))
                 running = sum(1 for t in self.tasks.values() if t.state == "RUNNING")
                 self._peak_active = max(self._peak_active, running)
+                self.cond.notify_all()
             self._execute(task)
 
     def _sanitized_env(self, tmpdir: str) -> Dict[str, str]:

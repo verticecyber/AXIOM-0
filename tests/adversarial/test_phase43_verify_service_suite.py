@@ -48,7 +48,7 @@ class _Client:
     def __init__(self, socket_path: Path):
         self.socket_path = str(socket_path)
 
-    def raw(self, payload: bytes, *, shutdown_write: bool = True, timeout: float = 15.0):
+    def raw(self, payload: bytes, *, shutdown_write: bool = True, timeout: float = 30.0):
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.settimeout(timeout)
         sock.connect(self.socket_path)
