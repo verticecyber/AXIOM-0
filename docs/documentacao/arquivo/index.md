@@ -248,6 +248,7 @@ Status atual: Fases 17–42 CLOSED_VERIFIED · Fase 43 IN_PROGRESS · Fase 44 PL
 | AX-PHASE43-000 — Abertura do piloto privado de verificação | evidência | `docs/project/auditoria-fase43/AX-PHASE43-000_ABERTURA.md` |
 | AX-PHASE43-001 — Relatório da candidata AX-VERIFY-SERVICE | evidência | `docs/project/auditoria-fase43/AX-PHASE43-001_RELATORIO.md` |
 | AX-PHASE43-002 — Adendo R1 (correções do parecer FAIL) | evidência | `docs/project/auditoria-fase43/AX-PHASE43-002_ADENDO_R1.md` |
+| AX-PHASE43-003 — Adendo R2 (correções do parecer R2) | evidência | `docs/project/auditoria-fase43/AX-PHASE43-003_ADENDO_R2.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |
