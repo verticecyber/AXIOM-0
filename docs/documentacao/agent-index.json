@@ -6453,8 +6453,8 @@
       "title": "What PROVED means"
     },
     {
-      "approx_tokens_md": 984,
-      "bytes_md": 3944,
+      "approx_tokens_md": 985,
+      "bytes_md": 3945,
       "headings": [
         "# Quickstart",
         "## What to read first",
@@ -6464,15 +6464,15 @@
       "id": "study-quickstart",
       "lang": "en",
       "md_path": "study/quickstart.md",
-      "sha256_md": "7d876dca44430e8b6a3d38682ec48aaf8ab43b745f9dfe95c41fe774fb557f59",
+      "sha256_md": "462cc76b7143731691cda08f24a960af26d5e31e96fbd0ceda3c17730193f2d7",
       "source_repo_path": "docs/study/quickstart.md",
       "surface": "study",
       "tier": "normative",
       "title": "Quickstart"
     },
     {
-      "approx_tokens_md": 1304,
-      "bytes_md": 5272,
+      "approx_tokens_md": 1301,
+      "bytes_md": 5259,
       "headings": [
         "# Status",
         "## How to read a claim"
@@ -6481,7 +6481,7 @@
       "id": "study-status",
       "lang": "en",
       "md_path": "study/status.md",
-      "sha256_md": "002dfd920d29bafd7c614f5873d3e2a07167803bf203a8a3c54e79bc73c2f6b7",
+      "sha256_md": "f5aa8caf40e4d7f3a6a11548c87e5ad6a840a2af00b2caa78d74e3c644317679",
       "source_repo_path": "docs/study/status.md",
       "surface": "study",
       "tier": "normative",
