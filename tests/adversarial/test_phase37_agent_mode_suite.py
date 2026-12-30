@@ -666,9 +666,10 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             cwd=str(ROOT), input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n',
             capture_output=True, text=True, timeout=120)
         self.assertEqual(mcp.returncode, 0, mcp.stderr)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": '" + _EXPECTED_VERSION + "'}', mcp.stdout)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": '" + _EXPECTED_VERSION + "'}', pt)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": '" + _EXPECTED_VERSION + "'}', en)
+        _server_info = f'"serverInfo": {{"name": "axiom-mcp", "version": "{_EXPECTED_VERSION}"}}'
+        self.assertIn(_server_info, mcp.stdout)
+        self.assertIn(_server_info, pt)
+        self.assertIn(_server_info, en)
 
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(
