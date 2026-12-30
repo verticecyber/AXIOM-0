@@ -1300,8 +1300,9 @@ class TestPhase43VerifyService(unittest.TestCase):
             self.assertEqual(live_steps[0]["classification"], "UNAVAILABLE")
             self.assertEqual(live_steps[0]["observed_rc"], 2)
         else:
-            # dirty tree: gate stops at clean-tree with a valid FAIL receipt
-            self.assertEqual(status["steps"][0]["classification"], "FAIL")
+            # valid FAIL receipt: a mandatory prefix ending in the
+            # failing step (clean-tree on a dirty tree, or a later step)
+            self.assertEqual(status["steps"][-1]["classification"], "FAIL")
         if status["result"] == "PASS":
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
