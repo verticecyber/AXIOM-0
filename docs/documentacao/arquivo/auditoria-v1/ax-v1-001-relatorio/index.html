@@ -9294,25 +9294,23 @@
 <div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-v1/AX-V1-001_RELATORIO.md" rel="noopener">Fonte: <code>docs/project/auditoria-v1/AX-V1-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
 
 <h1 id="ax-v1-001-relatorio-da-candidata-100rc1">AX-V1-001 — Relatório da candidata 1.0.0rc1<a class="headerlink" href="#ax-v1-001-relatorio-da-candidata-100rc1" title="Permanent link">&para;</a></h1>
-<p><strong>Candidata <code>READY_FOR_REAUDIT</code> (checkpoint V1-04).</strong> Base
-<code>442fb354</code> (F44 promovida). Candidato <code>c5b7b95f</code>
-(<code>70a5d34b…</code>); HEAD documental com delta executável vazio.</p>
+<p><strong>Candidata <code>READY_FOR_REAUDIT</code>.</strong> Base <code>442fb354</code>. Candidato
+<code>c5b7b95f</code>; HEAD documental com delta executável vazio.</p>
 <h2 id="g1-baseline">G1 — Baseline<a class="headerlink" href="#g1-baseline" title="Permanent link">&para;</a></h2>
-<p>ZIP F44 conferido (641 somas OK); base OCI pinada presente;
-descoberta 669 + 536. Wheel adulterado recusa antes do uso.</p>
+<p>ZIP F44 conferido (641 somas OK); OCI base presente; descoberta
+669 + 536. Wheel adulterado recusa antes do uso.</p>
 <h2 id="g2-empacotamento">G2 — Empacotamento<a class="headerlink" href="#g2-empacotamento" title="Permanent link">&para;</a></h2>
 <p>Versão de <code>pyproject.toml</code> no gate F42/OCI. Wheel reproduzível,
-installs frios 3.11/3.12, OCI offline, compat F41→candidata→
-restore, SBOM/proveniência verificados.</p>
+installs frios 3.11/3.12, OCI offline, compatrestore,
+SBOM/proveniência verificados.</p>
 <h2 id="g3-operacao">G3 — Operação<a class="headerlink" href="#g3-operacao" title="Permanent link">&para;</a></h2>
-<p>Gate integral F44 PASS (20 etapas, replay <code>dfd5efaa…</code>,
-<code>make test</code> 653+520). Sessões frias novas: política (1/9
-aceitos; 10 <code>TOOL_NOT_AUTHORIZED</code> antes de reserva/efeito) e
-manutenção (B corrigiu a cápsula defeituosa por <code>replace_body</code>
-autorizado). Matriz D01–D12: 12/12, restauração por SHA-256.</p>
+<p>Gate integral F44 PASS (replay <code>dfd5efaa…</code>, <code>make test</code>
+653+520). Sessões frias: política (1/9 aceitos; 10 recusa
+tipada) e manutenção (<code>replace_body</code> autorizado, regressão
+verde). Matriz D01–D12: 12/12, restauração por SHA-256.</p>
 <h2 id="pendencias">Pendências<a class="headerlink" href="#pendencias" title="Permanent link">&para;</a></h2>
-<p>Reauditoria V1-04 em checkout separado; aceite de Juan.
-Publicação/tag/corte <code>1.0.0</code>: autorização própria (V1-05).</p>
+<p>Reauditoria V1-04; aceite de Juan. Publicação/<code>1.0.0</code>:
+autorização própria.</p>
 
 
 

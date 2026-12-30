@@ -1,29 +1,27 @@
 # AX-V1-001 — Relatório da candidata 1.0.0rc1
 
-**Candidata `READY_FOR_REAUDIT` (checkpoint V1-04).** Base
-`442fb354` (F44 promovida). Candidato `c5b7b95f`
-(`70a5d34b…`); HEAD documental com delta executável vazio.
+**Candidata `READY_FOR_REAUDIT`.** Base `442fb354`. Candidato
+`c5b7b95f`; HEAD documental com delta executável vazio.
 
 ## G1 — Baseline
 
-ZIP F44 conferido (641 somas OK); base OCI pinada presente;
-descoberta 669 + 536. Wheel adulterado recusa antes do uso.
+ZIP F44 conferido (641 somas OK); OCI base presente; descoberta
+669 + 536. Wheel adulterado recusa antes do uso.
 
 ## G2 — Empacotamento
 
 Versão de `pyproject.toml` no gate F42/OCI. Wheel reproduzível,
-installs frios 3.11/3.12, OCI offline, compat F41→candidata→
-restore, SBOM/proveniência verificados.
+installs frios 3.11/3.12, OCI offline, compatrestore,
+SBOM/proveniência verificados.
 
 ## G3 — Operação
 
-Gate integral F44 PASS (20 etapas, replay `dfd5efaa…`,
-`make test` 653+520). Sessões frias novas: política (1/9
-aceitos; 10 `TOOL_NOT_AUTHORIZED` antes de reserva/efeito) e
-manutenção (B corrigiu a cápsula defeituosa por `replace_body`
-autorizado). Matriz D01–D12: 12/12, restauração por SHA-256.
+Gate integral F44 PASS (replay `dfd5efaa…`, `make test`
+653+520). Sessões frias: política (1/9 aceitos; 10 recusa
+tipada) e manutenção (`replace_body` autorizado, regressão
+verde). Matriz D01–D12: 12/12, restauração por SHA-256.
 
 ## Pendências
 
-Reauditoria V1-04 em checkout separado; aceite de Juan.
-Publicação/tag/corte `1.0.0`: autorização própria (V1-05).
+Reauditoria V1-04; aceite de Juan. Publicação/`1.0.0`:
+autorização própria.
