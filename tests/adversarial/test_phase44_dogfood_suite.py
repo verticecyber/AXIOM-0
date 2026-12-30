@@ -412,6 +412,50 @@ class Phase44DogfoodTests(unittest.TestCase):
         boundary.write_text('{"batch_id":"boundary","key":"A","amount":1000,"sequence":1}\n')
         self.assertEqual(self.ingest(ws, store, boundary)["committed"], 1)
 
+    def test_batch_rejects_frame_and_store_shape_without_writes(self):
+        from axiomc.dogfood_batch import _V1_DDL
+
+        ws, store = self.batch_fixture()
+        fixture = self.root / "frame.ndjson"
+        valid = b'{"batch_id":"limit","sequence":1,"key":"ascii","amount":3}'
+        invalid_frames = {
+            "FRAME_TOO_LARGE": valid + b" " * (16384 - len(valid)) + b"\n",
+            "BAD_FRAME_NO_LF": valid,
+            "BAD_FRAME_JSON": valid.replace(b'"amount":3', b'"amount":3,"amount":3') + b"\n",
+            "BAD_ID": valid.replace(b'"ascii"', b'"ascii\\n"') + b"\n",
+            "BAD_AMOUNT": valid.replace(b'"amount":3', b'"amount":true') + b"\n",
+        }
+        for code, frame in invalid_frames.items():
+            with self.subTest(code=code):
+                fixture.write_bytes(frame)
+                self.assertEqual(self.ingest(ws, store, fixture, rc=2)["error"], code)
+                self.assertFalse(store.exists())
+        fixture.write_bytes(valid + b" " * (16383 - len(valid)) + b"\n")
+        self.assertEqual(self.ingest(ws, store, fixture)["committed"], 1)
+
+        incompatible = self.root / "incompatible.sqlite3"
+        with closing(sqlite3.connect(incompatible)) as conn, conn:
+            conn.executescript(_V1_DDL.replace("amount INTEGER NOT NULL", "amount TEXT NOT NULL", 1))
+            conn.execute("INSERT INTO meta VALUES('schema', 'axiom.dogfood.batch.store.v1')")
+            conn.execute("PRAGMA user_version=1")
+        refused = command("dogfood", "batch", "migrate", "--store", incompatible, rc=2)
+        self.assertEqual(refused["error"], "STORE_SCHEMA_INCOMPATIBLE")
+        self.assertEqual(read_db(incompatible, "PRAGMA user_version"), [(1,)])
+        self.assertEqual(read_db(incompatible,
+                                 "SELECT name FROM sqlite_schema WHERE name='agg_batch'"), [])
+
+    def test_proxy_closed_tool_schema_and_ascii_ids(self):
+        proxy = Proxy(self.root)
+        with proxy.serve():
+            proxy.proc.stdin.write(b'{"jsonrpc":"2.0","id":0,"method":"tools/list"}\n')
+            proxy.proc.stdin.flush()
+            tools = proxy.receive_frame()["result"]["tools"]
+            self.assertTrue(all(tool["inputSchema"]["additionalProperties"] is False for tool in tools))
+            self.assertEqual(proxy.call("record", "key\n", 1)["error"], "BAD_REQUEST")
+            self.assertEqual(proxy.call("record", "key", True)["error"], "BAD_REQUEST")
+            self.assertEqual(proxy.call("record", "key", 11)["error"], "BAD_REQUEST")
+            self.assertEqual(proxy.export()["fixture"]["effects"], 0)
+
     def test_batch_reference_collisions_and_reentry(self):
         ws, store = self.batch_fixture()
         original = self.ingest(ws, store, INPUTS / "l1.ndjson")

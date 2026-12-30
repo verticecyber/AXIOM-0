@@ -21,6 +21,8 @@ from pathlib import Path
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
+from .host_abi_ndjson import NdjsonError, strict_parse
+
 FRAME_MAX = 16_384
 _ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 STORE_SCHEMA_V1 = "axiom.dogfood.batch.store.v1"
@@ -40,22 +42,6 @@ class BatchRefusal(Exception):
         super().__init__(code)
         self.code = code
         self.extra = extra
-
-
-def _strict_loads(raw: bytes) -> Any:
-    def no_dups(pairs):
-        obj = {}
-        for k, v in pairs:
-            if k in obj:
-                raise ValueError("duplicate_key")
-            obj[k] = v
-        return obj
-
-    def no_const(_name):
-        raise ValueError("non_json_constant")
-
-    return json.loads(raw.decode("utf-8"), object_pairs_hook=no_dups,
-                      parse_constant=no_const)
 
 
 def _canonical(obj: Any) -> bytes:
@@ -238,18 +224,27 @@ def _schema_version(conn, *, initialize=False) -> int:
         expected.add("agg_batch")
     if version not in (1, 2) or objects != {("table", name) for name in expected}:
         raise BatchRefusal("STORE_SCHEMA_INCOMPATIBLE", version=version)
-    meta = conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()
+    # Column order, declaration, NOT NULL and PK ordinals are used by
+    # inserts, aggregate math, idempotent lookup and cursor recovery.
     signature = {
-        "facts": ["batch_id", "sequence", "key", "amount", "digest", "snapshot_sha256", "lock_sha256"],
-        "batches": ["batch_id", "cursor"],
-        "agg_global": ["key", "records", "sum_amount"],
-        "meta": ["key", "value"],
-        "agg_batch": ["batch_id", "key", "records", "sum_amount"],
+        "facts": [("batch_id", "TEXT", 1, 1), ("sequence", "INTEGER", 1, 2),
+                  ("key", "TEXT", 1, 0), ("amount", "INTEGER", 1, 0),
+                  ("digest", "TEXT", 1, 0), ("snapshot_sha256", "TEXT", 1, 0),
+                  ("lock_sha256", "TEXT", 1, 0)],
+        "batches": [("batch_id", "TEXT", 0, 1), ("cursor", "INTEGER", 1, 0)],
+        "agg_global": [("key", "TEXT", 0, 1), ("records", "INTEGER", 1, 0),
+                       ("sum_amount", "INTEGER", 1, 0)],
+        "meta": [("key", "TEXT", 0, 1), ("value", "TEXT", 1, 0)],
+        "agg_batch": [("batch_id", "TEXT", 1, 1), ("key", "TEXT", 1, 2),
+                      ("records", "INTEGER", 1, 0), ("sum_amount", "INTEGER", 1, 0)],
     }
-    if not meta or meta[0] != f"axiom.dogfood.batch.store.v{version}" or any(
-        [row[1] for row in conn.execute(f"PRAGMA table_info({name})")] != signature[name]
-        for name in expected
-    ):
+    for name in expected:
+        columns = [(row[1], row[2], row[3], row[5])
+                   for row in conn.execute(f"PRAGMA table_info({name})")]
+        if columns != signature[name]:
+            raise BatchRefusal("STORE_SCHEMA_INCOMPATIBLE", version=version)
+    meta = conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()
+    if not meta or meta[0] != f"axiom.dogfood.batch.store.v{version}":
         raise BatchRefusal("STORE_SCHEMA_INCOMPATIBLE", version=version)
     return version
 
@@ -263,43 +258,38 @@ def _existing_store(store: Path, *, readonly=False) -> sqlite3.Connection:
 
 
 def _cursor_for(conn, batch_id: str) -> int:
-    rows = [r[0] for r in conn.execute(
-        "SELECT sequence FROM facts WHERE batch_id=? ORDER BY sequence", (batch_id,))]
-    cursor = 0
-    for seq in rows:
-        if seq == cursor + 1:
-            cursor = seq
-        else:
+    cursor = conn.execute("SELECT cursor FROM batches WHERE batch_id=?", (batch_id,)).fetchone()[0]
+    for (sequence,) in conn.execute(
+            "SELECT sequence FROM facts WHERE batch_id=? AND sequence>? ORDER BY sequence",
+            (batch_id, cursor)):
+        if sequence != cursor + 1:
             break
+        cursor = sequence
     return cursor
 
 
-def _parse_input(data: bytes) -> List[Dict[str, Any]]:
+def _parse_input(stream) -> List[Dict[str, Any]]:
     rows = []
-    offset = 0
-    while offset < len(data):
-        nl = data.find(b"\n", offset)
-        if nl < 0:
-            raise BatchRefusal("BAD_FRAME_NO_LF")
-        frame = data[offset:nl + 1]
+    while frame := stream.readline(FRAME_MAX + 1):
         if len(frame) > FRAME_MAX:
             raise BatchRefusal("FRAME_TOO_LARGE", bytes=len(frame))
+        if not frame.endswith(b"\n"):
+            raise BatchRefusal("BAD_FRAME_NO_LF")
         try:
-            obj = _strict_loads(frame[:-1])
-        except Exception:
+            obj = strict_parse(frame[:-1])
+        except NdjsonError:
             raise BatchRefusal("BAD_FRAME_JSON") from None
-        if not isinstance(obj, dict) or set(obj) != {"batch_id", "sequence", "key", "amount"}:
+        if set(obj) != {"batch_id", "sequence", "key", "amount"}:
             raise BatchRefusal("BAD_FRAME_FIELDS")
         for field in ("batch_id", "key"):
-            v = obj[field]
-            if not isinstance(v, str) or not _ID_RE.fullmatch(v):
+            value = obj[field]
+            if not isinstance(value, str) or not _ID_RE.fullmatch(value):
                 raise BatchRefusal("BAD_ID", field=field)
         if type(obj["sequence"]) is not int or not (1 <= obj["sequence"] <= 1_000_000):
             raise BatchRefusal("BAD_SEQUENCE")
         if type(obj["amount"]) is not int or not (0 <= obj["amount"] <= 1100):
             raise BatchRefusal("BAD_AMOUNT")
         rows.append(obj)
-        offset = nl + 1
     return rows
 
 
@@ -338,7 +328,8 @@ def _apply_aggregate(conn, table, keys, count_delta, amount, sum_prog):
 
 def ingest(workspace_root: Path, store: Path, input_path: Path) -> Dict[str, Any]:
     capsules, identity = _active_capsules(Path(workspace_root))
-    rows = _parse_input(Path(input_path).read_bytes())
+    with Path(input_path).open("rb") as stream:
+        rows = _parse_input(stream)
     for row in rows:
         if _eval_capsule(capsules["batch_authorize"], [row["amount"]]) != row["amount"]:
             raise BatchRefusal("POLICY_DENIED", batch_id=row["batch_id"],
