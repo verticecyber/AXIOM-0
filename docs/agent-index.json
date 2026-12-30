@@ -3832,8 +3832,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 404,
-      "bytes_md": 1671,
+      "approx_tokens_md": 299,
+      "bytes_md": 1237,
       "headings": [
         "# AX-V1-001 — Relatório da candidata 1.0.0rc1",
         "## G1 — Baseline",
@@ -3845,7 +3845,7 @@
       "id": "arquivo-auditoria-v1-ax-v1-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-v1/ax-v1-001-relatorio/index.md",
-      "sha256_md": "903aae67499860360f1b9102e9cc6a7408ba54376fb65b54eca58060b0950904",
+      "sha256_md": "a1e50e4aa9aa1bf5017eb6937668f7f360dfac4e2fc4c6e517ad8d8237fb3840",
       "source_repo_path": "docs/project/auditoria-v1/AX-V1-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
