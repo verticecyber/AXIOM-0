@@ -1,0 +1,1 @@
+{"exports": {"authorize": "#batch_authorize"}, "imports": {}, "name": "batch_authorize", "schema": "axiom.package.v1", "sources": ["batch_authorize.ax"], "version": "1.0.0"}

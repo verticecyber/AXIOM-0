@@ -1,0 +1,9 @@
+{
+  "budget_limit": 10,
+  "capabilities": [
+    "reserve.local.v1"
+  ],
+  "peer_mode": "http",
+  "schema": "axiom.host.policy.v1",
+  "workers": 2
+}

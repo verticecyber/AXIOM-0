@@ -1,0 +1,1 @@
+{"exports": {"add": "#batch_sum"}, "imports": {}, "name": "batch_sum", "schema": "axiom.package.v1", "sources": ["batch_sum.ax"], "version": "1.0.0"}

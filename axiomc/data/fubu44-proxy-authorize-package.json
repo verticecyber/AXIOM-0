@@ -1,0 +1,1 @@
+{"exports": {"authorize": "#proxy_authorize"}, "imports": {}, "name": "proxy_authorize", "schema": "axiom.package.v1", "sources": ["proxy_authorize.ax"], "version": "1.0.0"}
