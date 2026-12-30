@@ -254,6 +254,7 @@ Status atual: Fases 17–43 CLOSED_VERIFIED · Fase 44 IN_PROGRESS (ledger compl
 | AX-PHASE43-005 — Parecer final da reauditoria F43 | evidência | `docs/project/auditoria-fase43/AX-PHASE43-005_VEREDITO_REAUDITORIA_FINAL.md` |
 | AX-PHASE43-006 — Fechamento formal da F43 | evidência | `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md` |
 | AX-PHASE44-000 — Abertura dos pilotos dogfood e decisão técnica de v1 | evidência | `docs/project/auditoria-fase44/AX-PHASE44-000_ABERTURA.md` |
+| AX-PHASE44-001 — Entrega técnica e reauditoria | evidência | `docs/project/auditoria-fase44/AX-PHASE44-001_RELATORIO.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |
