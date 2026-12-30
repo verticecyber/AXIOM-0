@@ -1,7 +1,7 @@
 # AXIOM-0 — llms.txt
 
 Status: Fases 17–44 CLOSED_VERIFIED
-Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 PLANNED.
+Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 CLOSED_VERIFIED.
 Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 
 ## Ordem de leitura

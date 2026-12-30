@@ -3,6 +3,9 @@ import json, os, shutil, subprocess, sys, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+import tomllib as _tomllib
+_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT + "/pyproject.toml", "rb"))["project"]["version"]
+
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -391,7 +394,7 @@ class TestAxiomPhase13AlgebraicData(unittest.TestCase):
         print("  [P13 CLI+MCP] `axiom infer-gbnf` & persistent MCP 15 tools (`axiom_infer_gbnf`) verified ✓")
 
     def test_08_phase13_showcase_and_v1_1_0_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a1")
+        self.assertEqual(__version__, _EXPECTED_VERSION)
         from examples.structured_data_infer.run_phase13_showcase import run_showcase
         res = run_showcase()
         self.assertEqual(res["nested_fields"], [693, 77, 770])

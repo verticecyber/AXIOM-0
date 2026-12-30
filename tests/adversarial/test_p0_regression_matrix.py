@@ -13,6 +13,9 @@ Governance Rule (`AX-PLAN-001 v5.1` Section 8.2 — Non-Self-Certifying Acceptan
 import hashlib, io, json, os, shutil, socket, struct, subprocess, sys, tempfile, time, unittest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+import tomllib as _tomllib
+_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT / "pyproject.toml", "rb"))["project"]["version"]
+
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -91,7 +94,7 @@ class TestFrozenP0AdversarialMatrix(unittest.TestCase):
         self.assertNotIn("116/116", readme)
         self.assertNotIn("v2.0.0 GA", readme)
         self.assertIn("-fsanitize=address,undefined", ci_yml)
-        self.assertEqual(__version__, "0.9.0a1")
+        self.assertEqual(__version__, _EXPECTED_VERSION)
 
     def test_P0_30_quarantine_notice_and_experimental_target_gate(self):
         """P0-30 / Phase 17: Pre-release quarantine documented; experimental targets blocked without flag."""

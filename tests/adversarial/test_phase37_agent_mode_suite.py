@@ -11,6 +11,11 @@ import unittest
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+import tomllib as _tomllib_module
+_EXPECTED_VERSION = _tomllib_module.load(open(ROOT / "pyproject.toml", "rb"))["project"]["version"]
+from axiomc import __release_stage__ as _RELEASE_STAGE
+_EXPECTED_STAGE_SUFFIX = " ".join(_RELEASE_STAGE.split()[1:])
+
 DOCS = ROOT / "docs"
 SITE = DOCS / "documentacao"
 PAGE_BASE = "https://verticecyber.github.io/AXIOM-0"
@@ -340,7 +345,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
     def test_canonical_status_ledger_agrees_across_locked_surfaces(self):
         index = self.index
         canonical = index["metadata"]["canonical_status"]
-        self.assertEqual(canonical["version"], "0.9.0-alpha (0.9.0a1)")
+        self.assertEqual(canonical["version"], f"{_EXPECTED_VERSION} ({_EXPECTED_STAGE_SUFFIX})")
         remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
         study_status = (DOCS / "study" / "status.html").read_text(encoding="utf-8")
 
@@ -661,9 +666,9 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             cwd=str(ROOT), input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n',
             capture_output=True, text=True, timeout=120)
         self.assertEqual(mcp.returncode, 0, mcp.stderr)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', mcp.stdout)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', pt)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', en)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": '" + _EXPECTED_VERSION + "'}', mcp.stdout)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": '" + _EXPECTED_VERSION + "'}', pt)
+        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": '" + _EXPECTED_VERSION + "'}', en)
 
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(

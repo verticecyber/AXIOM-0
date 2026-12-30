@@ -153,8 +153,8 @@
       "title": "Local MCP Server, LSP & Capsule Query (`0.9.0-alpha`)"
     },
     {
-      "approx_tokens_md": 1184,
-      "bytes_md": 4829,
+      "approx_tokens_md": 1185,
+      "bytes_md": 4836,
       "headings": [
         "# Release candidate F42 — distribuição e compatibilidade",
         "## Artefatos",
@@ -164,7 +164,7 @@
       "id": "agentes-release-candidate-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/release-candidate/index.md",
-      "sha256_md": "cffc94ebd24221eed92a4953564f77392749280e6ba17d16648329ec7e108be0",
+      "sha256_md": "94e3fc33b13a9b8cc68aab55c12e1b4acfa295c8d79382cac507e55618f2ed2d",
       "source_repo_path": "docs/release-candidate.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3924,8 +3924,8 @@
       "title": "5-Minute Quickstart"
     },
     {
-      "approx_tokens_md": 8313,
-      "bytes_md": 33449,
+      "approx_tokens_md": 8311,
+      "bytes_md": 33444,
       "headings": [
         "# AXIOM-0",
         "## Versions at a glance",
@@ -3945,7 +3945,7 @@
       "id": "comece-readme-index",
       "lang": "pt",
       "md_path": "documentacao/comece/readme/index.md",
-      "sha256_md": "d9ebf5c9e07229bfa37c5acb10b2623cd361732e5fc1f64c19f89ccf1e284a95",
+      "sha256_md": "7acd51070fc6264c1a9e6833f075e7c0ad2e4da19f050c32e730cbc6634bb110",
       "source_repo_path": "README.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -6721,7 +6721,7 @@
       ],
       "spec": "SPEC v0.9 (spec/SPEC_v0.9_Semantic_Draft.md)",
       "syntax": "!AXIOM v0.1",
-      "version": "0.9.0-alpha (0.9.0a1)"
+      "version": "1.0.0rc1 (Release Candidate)"
     },
     "counts_explained": "Two partitions of the same total (318): surfaces documentacao+study+examples=318; tiers normative+reference+archive+example=318. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",

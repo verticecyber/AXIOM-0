@@ -523,7 +523,7 @@ def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
                 "normative tier spans study and documentacao). Never sum surfaces+tiers together."
             ),
             "canonical_status": {
-                "version": "0.9.0-alpha (0.9.0a1)",
+                "version": "1.0.0rc1 (Release Candidate)",
                 "syntax": "!AXIOM v0.1",
                 "spec": "SPEC v0.9 (spec/SPEC_v0.9_Semantic_Draft.md)",
                 "phases": PHASE_LEDGER,
@@ -660,7 +660,7 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
-        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 PLANNED.",
+        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 CLOSED_VERIFIED.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",

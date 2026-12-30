@@ -13,6 +13,9 @@ def _rb(p: str) -> bytes:
 
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+import tomllib as _tomllib
+_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT + "/pyproject.toml", "rb"))["project"]["version"]
+
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -211,7 +214,7 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
         print("  [P16 CLI+MCP] `build --target aarch64`, `transcode --to l0v2` & persistent MCP 32 tools verified ✓")
 
     def test_08_v2_0_0_ga_showcase_checklist_and_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a1")
+        self.assertEqual(__version__, _EXPECTED_VERSION)
         self.assertTrue(os.path.exists(os.path.join(REPO_ROOT, "REMEDIATION_STATUS_v0.9.0-alpha.md")))
         self.assertTrue(os.path.exists(os.path.join(REPO_ROOT, "spec/SPEC_v0.9_Semantic_Draft.md")))
         self.assertTrue(os.path.exists(os.path.join(REPO_ROOT, "docs/v2-l0-native-evals.md")))
@@ -222,7 +225,7 @@ class TestAxiomPhase16V2GA(unittest.TestCase):
         self.assertIn("EXPERIMENTAL TARGET GATE", r_blk.stderr)
         from examples.v2_ga.run_phase16_showcase import run_showcase
         res = run_showcase()
-        self.assertEqual(res["version"], "0.9.0a1")
+        self.assertEqual(res["version"], _EXPECTED_VERSION)
         self.assertLess(res["native_kb"], 150.0)
         self.assertGreater(res["l0_reduction_pct"], 35.0)
         print("  [P16 V2.0.0 GA] Showcase, checklist, L0v2, ARM64, native <150KB & 25-task evals verified ✓")

@@ -2,6 +2,9 @@
 import json, os, shutil, subprocess, sys, tempfile, unittest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+import tomllib as _tomllib
+_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT + "/pyproject.toml", "rb"))["project"]["version"]
+
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -238,7 +241,7 @@ class TestAxiomPhase15GraphGBNFPrune(unittest.TestCase):
         print("  [P15 MCP+CLI] Persistent MCP 21 tools (graph_open/upsert/impact/commit + step_check) & CLI E2E ✓")
 
     def test_08_phase15_showcase_and_v1_3_0_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a1")
+        self.assertEqual(__version__, _EXPECTED_VERSION)
         from examples.graph_workspace.run_phase15_showcase import run_showcase
         res = run_showcase()
         self.assertEqual((res["total_nodes"], res["body_reverified"], res["prune_status"]), (55, 1, "PRUNE_UNSAT_DEAD_BRANCH"))

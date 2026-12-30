@@ -7,7 +7,7 @@
 <p align="center"><strong>Intent as Contract. Proof as Compiler.</strong></p>
 
 <p align="center">
-  <a href="#status"><img alt="Status: 0.9.0-alpha Research Preview" src="https://img.shields.io/badge/Status-0.9.0--alpha%20Research%20Preview-orange.svg"></a>
+  <a href="#status"><img alt="Status: 1.0.0rc1 Release Candidate" src="https://img.shields.io/badge/Status-1.0.0rc1%20Release%20Candidate-blue.svg"></a>
   <a href="#license"><img alt="License: Apache-2.0 OR MIT" src="https://img.shields.io/badge/License-Apache--2.0%20OR%20MIT-blue.svg"></a>
   <img alt="Verifier: Z3 QF_BV" src="https://img.shields.io/badge/Verifier-Z3%20QF__BV-informational.svg">
   <img alt="Runtime: C11 / WASM" src="https://img.shields.io/badge/Runtime-C11%20%2F%20WASM-informational.svg">
@@ -17,7 +17,7 @@
 
 - Syntax: !AXIOM v0.1
 - Specification: SPEC v0.9 ([spec/SPEC_v0.9.md](spec/SPEC_v0.9.md))
-- Package: 0.9.0-alpha (`0.9.0a1`)
+- Package: 1.0.0 (`1.0.0rc1`)
 
 1. Write a capsule
 2. Ask for a check — `./axiom check <file>.ax`

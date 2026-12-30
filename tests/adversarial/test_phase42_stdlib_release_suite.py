@@ -20,6 +20,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+import tomllib as _tomllib
+_EXPECTED_VERSION = _tomllib.load(open(ROOT / "pyproject.toml", "rb"))["project"]["version"]
+
 sys.path.insert(0, str(ROOT))
 
 from axiomc import stdlib_runtime as sr
@@ -295,7 +298,7 @@ class TestPhase42Release(unittest.TestCase):
 
     def test_wheel_contents_and_version(self):
         self.assertEqual(self.wheel.name,
-                         "axiom0-0.9.0a1-py3-none-any.whl")
+                         f"axiom0-{_EXPECTED_VERSION}-py3-none-any.whl")
         with zipfile.ZipFile(self.wheel) as zf:
             names = set(zf.namelist())
             for fname in CAPSULES:
@@ -311,7 +314,7 @@ class TestPhase42Release(unittest.TestCase):
             metadata = zf.read(
                 [n for n in names if n.endswith(".dist-info/METADATA")][0]
             ).decode("utf-8")
-        self.assertIn("Version: 0.9.0a1", metadata)
+        self.assertIn(f"Version: {_EXPECTED_VERSION}", metadata)
 
     def test_installed_tree_example_runs(self):
         install_dir = self.base / "installed"
@@ -338,13 +341,13 @@ class TestPhase42Release(unittest.TestCase):
              ).write_bytes(b"fake-wheel-bytes-" + entry["name"].encode())
         sbom = release42.generate_sbom(
             self.wheel, wheelhouse, "0" * 40, "1" * 40,
-            "2026-12-27T00:00:00Z", "0.9.0a1")
+            "2026-12-27T00:00:00Z", _EXPECTED_VERSION)
         sbom_path = self.base / "sbom.json"
         sbom_path.write_text(json.dumps(sbom, indent=2) + "\n")
         release42.verify_sbom_matches_wheelhouse(sbom, wheelhouse)
         manifest = release42.generate_provenance(
             source_commit="0" * 40, source_tree="1" * 40,
-            candidate_version="0.9.0a1", wheel_path=self.wheel,
+            candidate_version=_EXPECTED_VERSION, wheel_path=self.wheel,
             wheelhouse_dir=wheelhouse, lock_entries=[],
             oci_manifest_digest="sha256:" + "a" * 64,
             oci_config_digest="sha256:" + "b" * 64,
@@ -395,11 +398,11 @@ class TestPhase42Release(unittest.TestCase):
         mirror.mkdir()
         source = {"commit": "1" * 40, "tree": "2" * 40}
         sbom = release42.generate_sbom(self.wheel, mirror, source["commit"], source["tree"],
-                                       "2026-12-27T00:00:00Z", "0.9.0a1")
+                                       "2026-12-27T00:00:00Z", _EXPECTED_VERSION)
         sbom_path = self.base / "oci-sbom.json"
         sbom_path.write_text(json.dumps(sbom))
         manifest = release42.generate_provenance(
-            source_commit=source["commit"], source_tree=source["tree"], candidate_version="0.9.0a1",
+            source_commit=source["commit"], source_tree=source["tree"], candidate_version=_EXPECTED_VERSION,
             wheel_path=self.wheel, wheelhouse_dir=mirror, lock_entries=[],
             oci_manifest_digest="sha256:" + digests["manifest_digest"],
             oci_config_digest="sha256:" + digests["config_digest"],
