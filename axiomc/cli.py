@@ -205,12 +205,32 @@ def _host_cli(rest) -> int:
     return _host.migrate_main(args.workspace, args.workspace_policy, args.host_policy)
 
 
+def _service_cli(rest) -> int:
+    """Phase 43: `axiom service serve|verify-receipt` (private Unix-socket pilot)."""
+    from . import verify_service as _svc
+    ap = argparse.ArgumentParser(prog="axiom service")
+    sub = ap.add_subparsers(dest="op", required=True)
+    p_srv = sub.add_parser("serve")
+    p_srv.add_argument("--config", required=True)
+    p_srv.add_argument("--socket", required=True)
+    p_srv.add_argument("--state-dir", required=True)
+    p_ver = sub.add_parser("verify-receipt")
+    p_ver.add_argument("--receipt", required=True)
+    p_ver.add_argument("--public-key", required=True)
+    args = ap.parse_args(rest)
+    if args.op == "serve":
+        return _svc.serve_main(args.config, args.socket, args.state_dir)
+    return _svc.verify_receipt_main(args.receipt, args.public_key)
+
+
 def main(argv=None) -> int:
     _argv = list(sys.argv[1:] if argv is None else argv)
     if _argv[:2] == ["pkg", "workspace"]:
         return _workspace_cli(_argv[2:])
     if _argv[:1] == ["host"]:
         return _host_cli(_argv[1:])
+    if _argv[:1] == ["service"]:
+        return _service_cli(_argv[1:])
     ap = argparse.ArgumentParser(prog="axiom", description=f"AXIOM-0 AI-Native Language Toolchain (v{__version__})")
     ap.add_argument("-V", "--version", action="version", version=f"axiom {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)

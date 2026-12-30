@@ -2,11 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/agents/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/host-abi/</loc>
@@ -14,7 +14,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/llms/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/local-oracle/</loc>
@@ -26,15 +26,15 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/release-candidate/</loc>
-         <lastmod>2026-12-27</lastmod>
+         <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/stdlib/</loc>
-         <lastmod>2026-12-27</lastmod>
+         <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/indice-projeto/</loc>
@@ -666,7 +666,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase42/ax-phase42-000-abertura/</loc>
-         <lastmod>2026-12-27</lastmod>
+         <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase42/ax-phase42-001-relatorio/</loc>
@@ -679,6 +679,34 @@
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase42/ax-phase42-003-fechamento/</loc>
          <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase43/ax-phase43-000-abertura/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase43/ax-phase43-001-relatorio/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase43/ax-phase43-002-adendo-r1/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase43/ax-phase43-003-adendo-r2/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase43/ax-phase43-004-adendo-r3/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase43/ax-phase43-005-veredito-reauditoria-final/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-fase43/ax-phase43-006-fechamento/</loc>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/</loc>
@@ -738,11 +766,11 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/quickstart/</loc>
-         <lastmod>2026-12-27</lastmod>
+         <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/readme/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/seguranca/</loc>
@@ -750,7 +778,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/status/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/visao-geral/</loc>
@@ -758,7 +786,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/</loc>
@@ -802,7 +830,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-gov-001-padrao-de-documentacao-auditavel-e-registro-mestre-axiom-0/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/governanca/ax-launch-001-launch-pack-show-hn-reddit-drafts-wave-2-validation-checklist/</loc>
@@ -866,7 +894,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-29</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/projeto/ax-plan-002-v1-0-plano-mestre-documentacao-oficial-completa-v2-0-0-ga/</loc>

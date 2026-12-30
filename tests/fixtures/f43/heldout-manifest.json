@@ -1,0 +1,22 @@
+{
+  "custody": "evaluator",
+  "schema": "axiom.phase43.heldout-manifest.v1",
+  "tasks": [
+    {
+      "sha256": "c16c64ee0a493968288e27c0c8940e0dd9d37847450caea927ed859aea387ccf",
+      "task_id": "H01_affine_scale"
+    },
+    {
+      "sha256": "4284c31eff11b5f4a4ce2c0f932a6dce2e8c3ec8b2eb8eef0bf5ce6f40d8087d",
+      "task_id": "H02_ordered_subtract"
+    },
+    {
+      "sha256": "5c1be05f1e2849cea817f1f1c5a5db7b0e9f125a1518c637b33039295d1af2d5",
+      "task_id": "H03_decade_floor"
+    },
+    {
+      "sha256": "c04844eb208f1f9a9b6daa8613941fd54e598692fe265249754da6e753535d80",
+      "task_id": "H04_loop_double_count"
+    }
+  ]
+}
