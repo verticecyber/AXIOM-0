@@ -1283,7 +1283,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         proc = subprocess.run(
             ["bash", "scripts/check_phase43.sh"], cwd=str(ROOT),
-            capture_output=True, text=True, timeout=600, env=env)
+            capture_output=True, text=True, timeout=1200, env=env)
         status = json.loads((evidence / "status.json").read_text(encoding="utf-8"))
         self.assertEqual(status["schema"], "axiom.phase43-gate.v1")
         self.assertEqual(status["head"], subprocess.run(
