@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "caps": {},
+  "gate": {
+    "min_confidence_bps": 9500,
+    "required_bounds": []
+  }
+}

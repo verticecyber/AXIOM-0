@@ -1,0 +1,18 @@
+{
+  "schema": "axiom.workspace.v1",
+  "roots": [
+    {
+      "name": "batch_authorize",
+      "version": "1.0.0"
+    },
+    {
+      "name": "batch_count",
+      "version": "1.0.0"
+    },
+    {
+      "name": "batch_sum",
+      "version": "1.0.0"
+    }
+  ],
+  "policy_sha256": "7fa49cc0888197ac6b630f08e54103b5c67d441a7448d97bf8d6ddda726b3cec"
+}

@@ -17,10 +17,14 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import resource
 import sqlite3
 import sys
 import time
+import http.client
+import urllib.parse
+from pathlib import Path
 
 from .host_abi_ndjson import (FRAME_LIMIT_BYTES, FrameReader, NdjsonError,
                               canonical_bytes, is_int, strict_parse, valid_id_or_key,
@@ -244,6 +248,91 @@ class PeerDb:
             "SELECT request_sha256, amount, effect_id FROM effects WHERE key=?"
             " ORDER BY id DESC LIMIT 1", (key,)).fetchone()
 
+    # ---------------------------------------------------------- HTTP mode
+    # F44 dogfood: modes "http" (consultable fixture) and "http_opaque"
+    # drive the operator's loopback fixture instead of inventing the
+    # effect locally. The fixture config (base URL + profile) comes
+    # from AXIOM_F44_HTTP_CONFIG, a frozen operator file; the profile
+    # must match the mode. Effects are still persisted in this peer
+    # DB before any APPLIED reply, and every attempt is logged.
+    def _http_cfg(self):
+        raw = os.environ.get("AXIOM_F44_HTTP_CONFIG")
+        if raw is None:
+            raise OSError("HTTP fixture configuration required")
+        cfg = strict_parse(Path(raw).read_bytes())
+        expected = "consultable" if self.mode == "http" else "opaque"
+        if set(cfg) != {"base_url", "profile"} or cfg["profile"] != expected:
+            raise OSError("HTTP fixture profile mismatch")
+        base = cfg["base_url"]
+        if not isinstance(base, str) or re.fullmatch(
+                r"http://127[.]0[.]0[.]1:[0-9]{1,5}/v1", base) is None:
+            raise OSError("HTTP fixture must use configured loopback port")
+        port = urllib.parse.urlsplit(base).port
+        if not port:
+            raise OSError("HTTP fixture port required")
+        return port
+
+    def _http_json(self, method, path, body=None):
+        try:
+            port = self._http_cfg()
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2.0)
+            try:
+                conn.request(method, "/v1" + path,
+                             body=canonical_bytes(body) if body is not None else None,
+                             headers={"Content-Type": "application/json", "Connection": "close"})
+                with conn.getresponse() as response:
+                    data = response.read(FRAME_LIMIT_BYTES + 1)
+                    if len(data) > FRAME_LIMIT_BYTES:
+                        raise OSError("HTTP fixture reply exceeds frame limit")
+                    return response.status, strict_parse(data)
+            finally:
+                conn.close()
+        except (http.client.HTTPException, ValueError) as exc:
+            raise OSError("invalid HTTP fixture exchange") from exc
+
+    @staticmethod
+    def _http_effect(resp, key, request_sha256, amount):
+        effect_id = resp.get("effect_id")
+        if (set(resp) != {"operation_key", "amount", "request_sha256", "effect_id", "digest"}
+                or resp["operation_key"] != key or type(resp["amount"]) is not int
+                or resp["amount"] != amount or resp["request_sha256"] != request_sha256
+                or not valid_id_or_key(effect_id)):
+            raise OSError("HTTP effect identity mismatch")
+        identity = {"key": key, "amount": amount,
+                    "request_sha256": request_sha256, "effect_id": effect_id}
+        if resp["digest"] != hashlib.sha256(canonical_bytes(identity)[:-1]).hexdigest():
+            raise OSError("HTTP effect digest mismatch")
+        return effect_id
+
+    def _emit_http(self, key, request_sha256, amount):
+        self.log_emission("EMIT", key, request_sha256, amount, "STARTED")
+        status, resp = self._http_json("POST", "/record", {
+            "operation_key": key, "amount": amount, "request_sha256": request_sha256})
+        if (status, resp) in ((409, {"error": "KEY_CONFLICT"}),
+                              (423, {"error": "EFFECT_DISABLED"})):
+            return "REJECTED", None
+        if status != 200:
+            raise OSError("HTTP effect outcome unknown")
+        effect_id = self._http_effect(resp, key, request_sha256, amount)
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            self.conn.execute(
+                "INSERT INTO effects(key, request_sha256, amount, effect_id)"
+                " VALUES(?, ?, ?, ?)", (key, request_sha256, amount, effect_id))
+        return "APPLIED", effect_id
+
+    def _lookup_http(self, key, request_sha256, amount):
+        quoted = urllib.parse.quote(key, safe="")
+        status, resp = self._http_json("GET", f"/record/{quoted}")
+        if status == 404 and resp == {"error": "NOT_FOUND"}:
+            self.log_emission("LOOKUP", key, request_sha256, amount, "NOT_FOUND")
+            return "NOT_FOUND", None
+        if status != 200:
+            raise OSError("HTTP lookup outcome unknown")
+        effect_id = self._http_effect(resp, key, request_sha256, amount)
+        self.log_emission("LOOKUP", key, request_sha256, amount, "FOUND")
+        return "FOUND", effect_id
+
     def emit(self, key, request_sha256, amount):
         """Persist a material effect before any reply.
 
@@ -254,6 +343,8 @@ class PeerDb:
         every deliberate EMIT records an independent material effect
         with its own identity. Each received attempt is logged with
         its outcome. Returns (status, effect_id_or_None)."""
+        if self.mode in ("http", "http_opaque"):
+            return self._emit_http(key, request_sha256, amount)
         self.conn.execute("BEGIN IMMEDIATE")
         try:
             if self.mode == "reconcilable":
@@ -293,6 +384,11 @@ class PeerDb:
         return "APPLIED", effect_id
 
     def lookup(self, key, request_sha256, amount):
+        if self.mode == "http_opaque":
+            self.log_emission("LOOKUP", key, request_sha256, amount, "UNSUPPORTED")
+            return "UNSUPPORTED", None
+        if self.mode == "http":
+            return self._lookup_http(key, request_sha256, amount)
         if self.mode == "opaque":
             self.log_emission("LOOKUP", key, request_sha256, amount, "UNSUPPORTED")
             return "UNSUPPORTED", None
@@ -369,7 +465,7 @@ def _reply(req, status, effect_id):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="axiom host peer")
     ap.add_argument("--db", required=True)
-    ap.add_argument("--mode", choices=["reconcilable", "opaque"], required=True)
+    ap.add_argument("--mode", choices=["reconcilable", "opaque", "http", "http_opaque"], required=True)
     ap.add_argument("--fd", type=int, required=True)
     ap.add_argument("--ready-fd", type=int, default=-1)
     ap.add_argument("--rlimit-as", type=int, default=268435456)
@@ -382,6 +478,12 @@ def main(argv=None) -> int:
     except RuntimeError as exc:
         _log(f"schema refusal: {exc}")
         return 2
+    if args.mode in ("http", "http_opaque"):
+        try:
+            db._http_cfg()
+        except (OSError, ValueError) as exc:
+            _log(f"fixture refusal: {exc}")
+            return 2
     if args.ready_fd >= 0:
         os.write(args.ready_fd, b"R")
         os.close(args.ready_fd)

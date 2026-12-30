@@ -223,6 +223,22 @@ def _service_cli(rest) -> int:
     return _svc.verify_receipt_main(args.receipt, args.public_key)
 
 
+def _dogfood_cli(rest) -> int:
+    """Phase 44: `axiom dogfood batch|proxy ...` pilots (private, synthetic)."""
+    if not rest:
+        print(json.dumps({"status": "REFUSED", "error": "USAGE"}))
+        return 2
+    pilot, sub = rest[0], rest[1:]
+    if pilot == "batch":
+        from . import dogfood_batch as _batch
+        return _batch.main(["batch", *sub])
+    if pilot == "proxy":
+        from . import dogfood_proxy as _proxy
+        return _proxy.main(sub)
+    print(json.dumps({"status": "REFUSED", "error": "USAGE"}))
+    return 2
+
+
 def main(argv=None) -> int:
     _argv = list(sys.argv[1:] if argv is None else argv)
     if _argv[:2] == ["pkg", "workspace"]:
@@ -231,6 +247,8 @@ def main(argv=None) -> int:
         return _host_cli(_argv[1:])
     if _argv[:1] == ["service"]:
         return _service_cli(_argv[1:])
+    if _argv[:1] == ["dogfood"]:
+        return _dogfood_cli(_argv[1:])
     ap = argparse.ArgumentParser(prog="axiom", description=f"AXIOM-0 AI-Native Language Toolchain (v{__version__})")
     ap.add_argument("-V", "--version", action="version", version=f"axiom {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)

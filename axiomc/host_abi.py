@@ -66,7 +66,7 @@ WIRE_CODES = {
     "BAD_REQUEST", "FRAME_TOO_LARGE", "CAPABILITY_DENIED", "WORKSPACE_MISMATCH",
     "QUEUE_FULL", "DEADLINE_EXCEEDED", "CANCELLED", "KEY_CONFLICT",
     "KEY_NOT_FOUND", "BUDGET_EXCEEDED", "MIGRATION_REQUIRED", "STATE_INVALID",
-    "BACKEND_ERROR", "PEER_REJECTED", "PEER_PROTOCOL_ERROR",
+    "BACKEND_ERROR", "PEER_REJECTED", "PEER_PROTOCOL_ERROR", "EFFECT_DISABLED",
 }
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -105,7 +105,7 @@ def parse_host_policy(path) -> tuple:
             or any(type(c) is not str or c != CAPABILITY for c in caps)
             or len(set(caps)) != len(caps)):
         raise HostError("BAD_REQUEST", "host policy capabilities invalid")
-    if obj["peer_mode"] not in ("reconcilable", "opaque"):
+    if obj["peer_mode"] not in ("reconcilable", "opaque", "http", "http_opaque"):
         raise HostError("BAD_REQUEST", "host policy peer_mode invalid")
     if not is_int(obj["workers"]) or obj["workers"] not in (1, 2):
         raise HostError("BAD_REQUEST", "host policy workers invalid")
@@ -617,11 +617,14 @@ class _ReplyWriter(threading.Thread):
 
 class Supervisor:
     def __init__(self, *, workspace_dir, identity, host_policy, host_policy_sha,
-                 rules, ledger_path, peer_path, monotonic=None, replay_clock=None):
+                 rules, ledger_path, peer_path, monotonic=None, replay_clock=None,
+                 workspace_policy_path=None):
         self.workspace_dir = Path(workspace_dir)
         self.identity = identity
         self.host_policy = host_policy
         self.host_policy_sha = host_policy_sha
+        self.workspace_policy_path = workspace_policy_path
+        self.http_pilot = host_policy["peer_mode"] in ("http", "http_opaque")
         self.rules = rules
         self.ledger_path = ledger_path
         self.peer_path = peer_path
@@ -646,6 +649,9 @@ class Supervisor:
     def start(self) -> None:
         conn = self._connect(5000)
         try:
+            if self.http_pilot:
+                from .dogfood_proxy import init_admissions
+                init_admissions(conn)
             conn.execute(
                 "INSERT INTO supervisors(instance, heartbeat_ms) VALUES(?, ?) "
                 "ON CONFLICT(instance) DO UPDATE SET heartbeat_ms=excluded.heartbeat_ms",
@@ -843,6 +849,14 @@ class Supervisor:
             return self._reply(job, "ERROR", None, "KEY_NOT_FOUND", "unknown key")
         result = self._projection(row, balance)
         receipt = self._receipt(job, row, balance, conf, session)
+        if self.http_pilot:
+            binding = conn.execute(
+                "SELECT policy_identity, window_epoch FROM f44_admissions WHERE key=?",
+                (row["key"],)).fetchone()
+            if binding is None:
+                raise HostError("STATE_INVALID", "missing dogfood admission")
+            receipt["tool_workspace_identity"] = json.loads(binding["policy_identity"])
+            receipt["quota_window_epoch"] = binding["window_epoch"]
         state = row["state"]
         if state == "COMPLETED":
             return self._reply(job, "OK", result, None, None, receipt)
@@ -857,7 +871,7 @@ class Supervisor:
 
     # ---- ledger transitions ---------------------------------------------
     def _reserve(self, job, conn):
-        """Returns 'new' | 'existing' | 'conflict' | 'budget'."""
+        """Admit one key with its reserve, intent and configured quota."""
         key, amount, fingerprint = job["key"], job["amount"], job["fingerprint"]
         self._begin_immediate(conn, job["deadline_abs"])
         try:
@@ -869,6 +883,18 @@ class Supervisor:
                 # Expired while waiting: no row, sequence or intent is created.
                 conn.execute("ROLLBACK")
                 return "expired"
+            if self.http_pilot:
+                from .dogfood_proxy import QUOTA_LIMIT, read_mode, window_epoch
+                if read_mode(conn) == "disabled":
+                    conn.execute("ROLLBACK")
+                    return "disabled"
+                window = window_epoch()
+                count = conn.execute(
+                    "SELECT COUNT(*) FROM f44_admissions WHERE window_epoch=?",
+                    (window,)).fetchone()[0]
+                if count >= QUOTA_LIMIT:
+                    conn.execute("ROLLBACK")
+                    return "quota"
             bal = conn.execute("SELECT * FROM balance WHERE id=1").fetchone()
             limit, spent, reserved = bal["limit_amount"], bal["spent"], bal["reserved"]
             if type(limit) is not int or type(spent) is not int or type(reserved) is not int \
@@ -890,6 +916,10 @@ class Supervisor:
                 " VALUES(?, ?, 'OPEN', NULL)", (key, fingerprint))
             conn.execute("UPDATE balance SET reserved=reserved+?, next_seq=? WHERE id=1",
                          (amount, seq + 1))
+            if self.http_pilot:
+                conn.execute("INSERT INTO f44_admissions(key,window_epoch,policy_identity)"
+                             " VALUES(?,?,?)", (key, window, json.dumps(
+                                 job["tool_identity"], sort_keys=True, separators=(",", ":"))))
             conn.execute("COMMIT")
             return "new"
         except BaseException:
@@ -902,9 +932,17 @@ class Supervisor:
     def _transition_issued(self, conn, key, deadline_abs) -> bool:
         self._begin_immediate(conn, deadline_abs)
         try:
+            if self.http_pilot:
+                from .dogfood_proxy import read_mode
+                if read_mode(conn) == "disabled":
+                    conn.execute("ROLLBACK")
+                    raise HostError("EFFECT_DISABLED", "emission is disabled", status="DENIED")
             cur = conn.execute(
                 "UPDATE requests SET state='ISSUED', owner=? WHERE key=? AND state='PREPARED'",
                 (self.instance, key))
+            if self.http_pilot and cur.rowcount == 1:
+                conn.execute("UPDATE f44_admissions SET emit_deadline=? WHERE key=?",
+                             (deadline_abs, key))
             conn.execute("COMMIT")
             return cur.rowcount == 1
         except BaseException:
@@ -1084,7 +1122,7 @@ class Supervisor:
             if self._owner_alive(conn, row["owner"]):
                 time.sleep(0.02)
                 continue
-            if self.host_policy["peer_mode"] == "opaque":
+            if self.host_policy["peer_mode"] in ("opaque", "http_opaque"):
                 if row["state"] == "ISSUED":
                     self._mark_uncertain(conn, key, "opaque_confirmation_unavailable", job["deadline_abs"])
                 return self._state_reply(job, session, conn)
@@ -1200,7 +1238,22 @@ class Supervisor:
                                        "unknown key")
             if job["op"] == "status":
                 return self._state_reply(job, session, conn)
+            if self.http_pilot and job["op"] == "submit":
+                from .dogfood_proxy import ProxyRefusal, authorize_tool
+                try:
+                    policy_workspace = Path(os.environ["AXIOM_F44_TOOL_WORKSPACE"])
+                    job["tool_identity"] = authorize_tool(
+                        policy_workspace, Path(self.workspace_policy_path), job["amount"])
+                except ProxyRefusal as exc:
+                    return self._reply(job, "DENIED", None, exc.code,
+                                       "tool policy refused or unavailable")
             outcome = self._reserve(job, conn)
+            if outcome == "quota":
+                return self._reply(job, "DENIED", None, "QUOTA_EXCEEDED",
+                                   "UTC quota window is full")
+            if outcome == "disabled":
+                return self._reply(job, "DENIED", None, "EFFECT_DISABLED",
+                                   "emission is disabled")
             if outcome == "conflict":
                 return self._reply(job, "DENIED", None, "KEY_CONFLICT",
                                    "key already bound to a different payload")
@@ -1322,7 +1375,8 @@ class Supervisor:
         job["op"] = op
         job["key"] = obj["key"]
         if op == "submit":
-            if not is_int(obj["amount"]) or not 1 <= obj["amount"] <= 1000000:
+            limit = 10 if self.http_pilot else 1000000
+            if not is_int(obj["amount"]) or not 1 <= obj["amount"] <= limit:
                 return "request amount invalid"
             job["amount"] = obj["amount"]
         return None
@@ -1567,7 +1621,8 @@ def serve_main(workspace_dir, workspace_policy_path, host_policy_path) -> int:
 
     supervisor = Supervisor(workspace_dir=workspace_dir, identity=identity,
                             host_policy=host_policy, host_policy_sha=host_policy_sha,
-                            rules=rules, ledger_path=ledger_path, peer_path=peer_path)
+                            rules=rules, ledger_path=ledger_path, peer_path=peer_path,
+                            workspace_policy_path=workspace_policy_path)
     try:
         supervisor.start()
     except HostError as exc:
