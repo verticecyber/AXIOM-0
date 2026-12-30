@@ -226,16 +226,23 @@ print("OCI normalized digests identical:", a["manifest_digest"][:19])
 PY
 docker load -i "$EVIDENCE/axiom0-oci-a.tar" > "$EVIDENCE/logs/oci-load.log" 2>&1 \
   || fail "docker load failed"
+# Daemon tag resolution for normalized-OCI loads can miss the loaded
+# tag; retag by image ID so the offline runs below are deterministic.
+OCI_IMG_ID="$(docker images -q "$OCI_TAG" | head -1)"
+[ -n "$OCI_IMG_ID" ] || fail "loaded OCI image id not found for $OCI_TAG"
+docker tag "$OCI_IMG_ID" "${OCI_TAG}-loaded" >/dev/null \
+  || fail "OCI retag failed"
+OCI_RUN_TAG="${OCI_TAG}-loaded"
 mkdir -p "$EVIDENCE/oci-data"
 cp examples/fubu_phase42/input.txt "$EVIDENCE/oci-data/input.txt"
 chmod 755 "$EVIDENCE/oci-data"
 chmod 644 "$EVIDENCE/oci-data/input.txt"
 docker run --rm --network none --user 65534:65534 -v "$EVIDENCE/oci-data:/data:ro" \
-    -w /data "$OCI_TAG" --version > "$EVIDENCE/logs/oci-version.log" 2>&1 \
+    -w /data "$OCI_RUN_TAG" --version > "$EVIDENCE/logs/oci-version.log" 2>&1 \
   || fail "OCI axiom --version failed"
 grep -q "axiom ${VERSION}" "$EVIDENCE/logs/oci-version.log" || fail "OCI version mismatch"
 docker run --rm --network none --user 65534:65534 -v "$EVIDENCE/oci-data:/data:ro" \
-    --entrypoint python -w /data "$OCI_TAG" -m axiomc.stdlib_example \
+    --entrypoint python -w /data "$OCI_RUN_TAG" -m axiomc.stdlib_example \
     /data/input.txt > "$EVIDENCE/logs/oci-example.log" 2>&1 \
   || fail "OCI example failed"
 diff "$EVIDENCE/logs/oci-example.log" examples/fubu_phase42/expected.txt \
