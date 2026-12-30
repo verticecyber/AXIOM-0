@@ -268,6 +268,7 @@ Status atual: Fases 17–44 CLOSED_VERIFIED (ledger completo: Status e remediaç
 | Validação adversarial da AXIOM-0 como linguagem para agentes | evidência | `docs/project/auditoria-pos-ciclo-2/VALIDACAO_ADVERSARIAL_USO_AXIOM0.md` |
 | Parecer de validação adversarial — Roadmap AXIOM-0 Fases 26–29 | evidência | `docs/project/auditoria-pos-ciclo-2/VALIDACAO_ROADMAP_F26_29.md` |
 | Relatório — Auditoria adversarial pós-ciclo (HEAD 81b0af4) e correções | evidência | `docs/project/auditoria-pos-ciclo/AX-POSTCYCLE-001_RELATORIO.md` |
+| AX-V1-001 — Relatório da candidata 1.0.0rc1 | evidência | `docs/project/auditoria-v1/AX-V1-001_RELATORIO.md` |
 | CI workflows (cópias de referência) | evidência | `docs/project/ci-workflows/README.md` |
 | ci.yml.txt | evidência | `docs/project/ci-workflows/ci.yml.txt` |
 | docs.yml.txt | evidência | `docs/project/ci-workflows/docs.yml.txt` |
