@@ -4,19 +4,19 @@
     "llms_txt": "llms.txt"
   },
   "counts": {
-    "archive": 212,
-    "documentacao": 271,
+    "archive": 213,
+    "documentacao": 272,
     "example": 38,
     "examples": 30,
     "normative": 46,
     "reference": 18,
     "study": 13,
-    "total": 314
+    "total": 315
   },
   "documents": [
     {
-      "approx_tokens_md": 476,
-      "bytes_md": 1941,
+      "approx_tokens_md": 477,
+      "bytes_md": 1945,
       "headings": [
         "# Modo Agente do AXIOM-0",
         "## Superfícies",
@@ -27,7 +27,7 @@
       "id": "agent-mode",
       "lang": "pt",
       "md_path": "documentacao/agent-mode/index.md",
-      "sha256_md": "7f18a8b6d8347ee78ca30fe860779c2268bb5cbd78fcc6db0a3bf92462288a2c",
+      "sha256_md": "f802e569df843b9f6238c9c3b4bfce3b03cdebf6e060bbfd2357f5e9a504ea9f",
       "source_repo_path": "scripts/agent_mode.py",
       "surface": "documentacao",
       "tier": "normative",
@@ -3503,6 +3503,24 @@
       "title": "AX-PHASE43-006 — Fechamento formal da F43"
     },
     {
+      "approx_tokens_md": 760,
+      "bytes_md": 3112,
+      "headings": [
+        "# AX-PHASE44-000 — Abertura dos pilotos dogfood e decisão técnica de v1",
+        "## Escopo admitido",
+        "## Fora de escopo"
+      ],
+      "html_path": "documentacao/arquivo/auditoria-fase44/ax-phase44-000-abertura/index.html",
+      "id": "arquivo-auditoria-fase44-ax-phase44-000-abertura-index",
+      "lang": "pt",
+      "md_path": "documentacao/arquivo/auditoria-fase44/ax-phase44-000-abertura/index.md",
+      "sha256_md": "9d97667912e2f10e1afbc09f5492ee9fc91725757075286b27ee311291eb14a4",
+      "source_repo_path": "docs/project/auditoria-fase44/AX-PHASE44-000_ABERTURA.md",
+      "surface": "documentacao",
+      "tier": "archive",
+      "title": "AX-PHASE44-000 — Abertura dos pilotos dogfood e decisão técnica de v1"
+    },
+    {
       "approx_tokens_md": 2526,
       "bytes_md": 10433,
       "headings": [
@@ -3762,8 +3780,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9846,
-      "bytes_md": 40292,
+      "approx_tokens_md": 9884,
+      "bytes_md": 40448,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3771,7 +3789,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "f032b181de2b48533ca784b18414db44493b44ce34ff97b08d7d17cf54336c2d",
+      "sha256_md": "949af490beff753a67a4dadb315e95ae2fd82d4ab7f2d3d029672cc9b858ccde",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -4424,8 +4442,8 @@
       "title": "Revisão do Plano v5.1 (Carbon) — Fases 17–25 revisadas"
     },
     {
-      "approx_tokens_md": 921,
-      "bytes_md": 3789,
+      "approx_tokens_md": 922,
+      "bytes_md": 3793,
       "headings": [
         "# Documentação AXIOM-0",
         "## Como esta documentação está organizada",
@@ -4435,7 +4453,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "51d62182f1b239affccf28f47416487a3548def62f39b76305fcd49bf8bd7a0b",
+      "sha256_md": "c60f68092c029aa58425ec157445fe36354e6178f5e248162d33f2b8bf8300ac",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -4583,8 +4601,8 @@
       "title": "AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)"
     },
     {
-      "approx_tokens_md": 40830,
-      "bytes_md": 167260,
+      "approx_tokens_md": 40880,
+      "bytes_md": 167463,
       "headings": [
         "# AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)",
         "## 1. Ponto de Partida Consolidado (Onde Estamos Hoje)",
@@ -4631,7 +4649,7 @@
       "id": "projeto-ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github-index",
       "lang": "pt",
       "md_path": "documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/index.md",
-      "sha256_md": "fe2c541e7ba03f0f97f1c1c115d2da3aaa5da69c47e6d50c9f054803ce8a85e4",
+      "sha256_md": "8b3e1ad16a57f114a50b809212b01d9a8adc1b490b0987c852f6181f52b2a4e8",
       "source_repo_path": "docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6653,7 +6671,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a1)"
     },
-    "counts_explained": "Two partitions of the same total (314): surfaces documentacao+study+examples=314; tiers normative+reference+archive+example=314. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (315): surfaces documentacao+study+examples=315; tiers normative+reference+archive+example=315. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {
@@ -6695,5 +6713,5 @@
     }
   },
   "schema_version": 1,
-  "status": "Fases 17–43 CLOSED_VERIFIED · Fase 44 PLANNED"
+  "status": "Fases 17–43 CLOSED_VERIFIED · Fase 44 IN_PROGRESS"
 }
