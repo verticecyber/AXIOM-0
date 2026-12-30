@@ -3907,7 +3907,7 @@
     },
     {
       "approx_tokens_md": 1236,
-      "bytes_md": 5005,
+      "bytes_md": 5006,
       "headings": [
         "# 5-Minute Quickstart",
         "## Exemplos práticos reais",
@@ -3917,7 +3917,7 @@
       "id": "comece-quickstart-index",
       "lang": "pt",
       "md_path": "documentacao/comece/quickstart/index.md",
-      "sha256_md": "46f261b5799e8a3f80bf1f282ec968b9aabc71e250e65b1ce2cf6752fa1434cc",
+      "sha256_md": "d8764ab37dafc2e0ba77bb9d4432035a1f1ec48adca3c2be41736df4697f78fe",
       "source_repo_path": "docs/quickstart.md",
       "surface": "documentacao",
       "tier": "normative",
