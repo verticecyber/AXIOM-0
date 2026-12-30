@@ -192,7 +192,8 @@ def run_gate(options):
     log_dir.mkdir()
     head, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", TZ="UTC", LC_ALL="C.UTF-8",
-               PYTHONHASHSEED="0", SOURCE_DATE_EPOCH=git("show", "-s", "--format=%ct", head))
+               PYTHONHASHSEED="0", SOURCE_DATE_EPOCH=git("show", "-s", "--format=%ct", head),
+               AXIOM_F44_INNER_GATE="1")
     env.pop("PYTHONPATH", None)
     env.pop("PYTHONHOME", None)
     py = sys.executable

@@ -1110,7 +1110,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         # a model-capacity result and never an empirical claim
         import datetime as _dt
 
-        end = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(seconds=3)).strftime(
+        end = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(seconds=12)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
         calls["n"] = 0
 
@@ -1118,7 +1118,7 @@ class TestPhase43VerifyService(unittest.TestCase):
             calls["n"] += 1
             if calls["n"] == 1:
                 return proved_src
-            time.sleep(3.0)
+            time.sleep(13.0)
             return "garbage"
 
         rc, out = run_live(admission_obj(window_end_utc=end), transport=slow_transport)
@@ -1272,7 +1272,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         self.assertLess(elapsed, 2.0)
 
     def test_gate_receipt_is_valid_json(self):
-        if os.environ.get("AXIOM_F43_INNER_GATE"):
+        if os.environ.get("AXIOM_F43_INNER_GATE") or os.environ.get("AXIOM_F44_INNER_GATE"):
             self.skipTest("nested gate run")
         import hashlib as _hashlib
 
