@@ -1,0 +1,15 @@
+!AXIOM v0.1 @core
+@node #proxy_authorize
+  IN: [amount: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: amount >= 1 AND amount <= 8
+    POST: OUT == amount
+  BODY:
+    %over = GT [amount, 8]
+    %mask = SUB [1, %over]
+    %accepted = MUL [amount, %mask]
+    %out = SUB [%accepted, %over]
+    RET %out

@@ -1,0 +1,12 @@
+!AXIOM v0.1 @core
+@node #batch_delta
+  IN: [seen: Int64, resumed: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: seen >= 0 AND seen <= 1 AND resumed >= 0 AND resumed <= 1
+    POST: OUT >= 0 AND OUT <= 1
+  BODY:
+    %delta = SUB [1, seen]
+    RET %delta

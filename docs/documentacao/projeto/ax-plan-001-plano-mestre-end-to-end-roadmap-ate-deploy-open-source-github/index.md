@@ -796,7 +796,9 @@ Limite de 4 rodadas. Cortáveis: UI pública, publicação aberta e diversidade 
 
 ## Fase 44: Dogfood e decisão técnica de v1
 
-Estado: `PLANNED`.
+Estado: `CLOSED_VERIFIED`. Aceite de Juan sobre `4b54b1c8531788bc7fea5a1ad8aefcfa96b91921`, com parecer PASS e as duas sessões frias liquidadas. Registro em `docs/project/auditoria-fase44/AX-PHASE44-002_FECHAMENTO.md`.
+
+Juan autorizou a abertura sobre o fechamento local da F43 (`c6c25ffb`, árvore `e4fdd1a6`), designado expressamente como base. Abertura em `docs/project/auditoria-fase44/AX-PHASE44-000_ABERTURA.md`.
 
 Entregar. Piloto local do proxy MCP e do processador de lotes em processos reais e com estado durável. Ambos reaproveitam a toolchain e o lock e precisam sofrer uma mudança depois de prontos. Pelo menos uma alteração de política com upgrade válido, um upgrade recusado, uma retomada após falha e uma migração de dados real sobre o store do piloto. Usar uma ferramenta HTTP de teste administrada pelo operador antes de qualquer integração sensível. No proxy, autorização para ferramenta, reserva e orçamento são verificações diferentes. O operador precisa poder desligar o efeito, manter acesso ao ledger e exportar a evidência.
 

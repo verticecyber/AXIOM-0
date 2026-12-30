@@ -1,0 +1,13 @@
+{
+  "accounting_workspace": "accounting/workspace",
+  "host_policy": "host-policy.json",
+  "http": {
+    "barrier": null,
+    "host": "127.0.0.1",
+    "port": 0,
+    "profile": "consultable"
+  },
+  "policy_workspace": "policy/workspace",
+  "schema": "axiom.dogfood.proxy.config.v1",
+  "workspace_policy": "workspace-policy.json"
+}

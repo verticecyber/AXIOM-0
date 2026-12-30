@@ -1,0 +1,12 @@
+!AXIOM v0.1 @core
+@node #batch_sum
+  IN: [current: Int64, amount: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=32]
+  SPEC:
+    PRE: current >= 0 AND current <= 1000000000 AND amount >= 0 AND amount <= 1100
+    POST: OUT == current + amount
+  BODY:
+    %s = ADD [current, amount]
+    RET %s
