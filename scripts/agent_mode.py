@@ -481,7 +481,7 @@ PHASE_LEDGER = [
     {"phase": 41, "code": "AX-HOST-ABI", "status": "CLOSED_VERIFIED", "commit": "20439b94e7dbfce684de226444167ed9ea399df2", "closed": "2026-12-27"},
     {"phase": 42, "code": "AX-STDLIB-RELEASE", "status": "CLOSED_VERIFIED", "commit": "217ffcf439e484fe07b1d933cf36f440df8cd64b", "closed": "2026-12-28"},
     {"phase": 43, "code": "AX-VERIFY-SERVICE", "status": "CLOSED_VERIFIED", "commit": "641c200b82aa5e6b1f90ebf0f53113f472b5a803", "closed": "2026-12-29"},
-    {"phase": 44, "code": "F44", "status": "IN_PROGRESS", "commit": None, "closed": None},
+    {"phase": 44, "code": "F44", "status": "CLOSED_VERIFIED", "commit": "4b54b1c8531788bc7fea5a1ad8aefcfa96b91921", "closed": "2026-12-30"},
 ]
 
 

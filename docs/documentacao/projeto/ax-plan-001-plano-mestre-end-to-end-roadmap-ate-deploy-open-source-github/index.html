@@ -4558,6 +4558,8 @@
       
         
       
+        
+      
     
     
     
@@ -9379,6 +9381,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../arquivo/auditoria-fase44/ax-phase44-002-fechamento/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AX-PHASE44-002 — Fechamento formal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../arquivo/auditoria-pos-ciclo/ax-postcycle-001-relatorio/" class="md-nav__link">
         
   
@@ -10389,7 +10419,7 @@
   
 
 
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">plano</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–43 CLOSED_VERIFIED · Fase 44 IN_PROGRESS</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md" rel="noopener">Fonte: <code>…/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">plano</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md" rel="noopener">Fonte: <code>…/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <!-- Exported from Google Drive: AX-PLAN-001 | Plano Mestre End-to-End (Roadmap Ate Deploy Open-Source GitHub) | modified 2026-12-13T18:40:21.730Z | text export, formatting simplified -->
 
@@ -11429,7 +11459,8 @@
 <p><strong>Gate.</strong> Carga sintética legítima em ambiente próprio, saturação sob taxa limitada, cancelamento e medição de custo observado. Requisições excedentes são recusadas antes do trabalho caro e um job não observa os dados de outro. Validação independente da assinatura dos recibos e reexecução amostral das obrigações. Sonda a frio e held-out com resultados por modelo revisados quanto a dependência do operador. Pedido oneroso ou dado proprietário requer autorização e política de retenção previamente aprovadas. Sem essas premissas, o serviço fica em backlog e a F44 local segue.</p>
 <p><strong>Limite de 4 rodadas.</strong> Cortáveis: UI pública, publicação aberta e diversidade de regiões/modelos. Núcleo quando admitida: isolamento, custo controlado e evidência de retenção. Escopo de ameaça: serviço compartilhado e fronteira de dados, sem afirmar disponibilidade além da janela/volume medidos.</p>
 <h2 id="fase-44-dogfood-e-decisao-tecnica-de-v1">Fase 44: Dogfood e decisão técnica de v1<a class="headerlink" href="#fase-44-dogfood-e-decisao-tecnica-de-v1" title="Permanent link">&para;</a></h2>
-<p><strong>Estado: <code>IN_PROGRESS</code>.</strong> Juan autorizou a abertura sobre o fechamento local da F43 (<code>c6c25ffb</code>, árvore <code>e4fdd1a6</code>), designado expressamente como base. Abertura em <code>docs/project/auditoria-fase44/AX-PHASE44-000_ABERTURA.md</code>.</p>
+<p><strong>Estado: <code>CLOSED_VERIFIED</code>.</strong> Aceite de Juan sobre <code>4b54b1c8531788bc7fea5a1ad8aefcfa96b91921</code>, com parecer PASS e as duas sessões frias liquidadas. Registro em <code>docs/project/auditoria-fase44/AX-PHASE44-002_FECHAMENTO.md</code>.</p>
+<p>Juan autorizou a abertura sobre o fechamento local da F43 (<code>c6c25ffb</code>, árvore <code>e4fdd1a6</code>), designado expressamente como base. Abertura em <code>docs/project/auditoria-fase44/AX-PHASE44-000_ABERTURA.md</code>.</p>
 <p><strong>Entregar.</strong> Piloto local do proxy MCP e do processador de lotes em processos reais e com estado durável. Ambos reaproveitam a toolchain e o lock e precisam sofrer uma mudança depois de prontos. Pelo menos uma alteração de política com upgrade válido, um upgrade recusado, uma retomada após falha e uma migração de dados real sobre o store do piloto. Usar uma ferramenta HTTP de teste administrada pelo operador antes de qualquer integração sensível. No proxy, autorização para ferramenta, reserva e orçamento são verificações diferentes. O operador precisa poder desligar o efeito, manter acesso ao ledger e exportar a evidência.</p>
 <p><strong>Gate.</strong> A partir de um release limpo, reproduzir o pacote das duas aplicações e executar testes integrados com versões de dependência congeladas. No piloto do proxy, cumprir quotas antes de emitir efeito, manter a soma de reservas e gastos dentro do limite, recuperar a janela de incerteza e não repetir automaticamente efeito sem chave. No piloto de lotes, preservar integridade e contagem por chave através de atualização de esquema e interrupção. Sessão fria cria e prova uma política inédita, explica a mudança e não precisa editar host, gravar privilégios ou alterar o lock à mão. Auditor mede casos positivos, negativos e pendentes com ambiente e custo. Encerrar a fase com observações e limites dos dois pilotos. Disponibilidade de endpoint público e metas comerciais ficam em decisões próprias.</p>
 <p><strong>Aceite F44-MANUTENCAO — outro agente assume o projeto.</strong> O agente A entrega um release do piloto de lotes e o lock. Em sessão separada, sem histórico de A, o agente B recebe somente o release, o manual público e um relato incompleto de um lote retomado que contou um registro duas vezes. B deve reproduzir a falha, localizar o pacote responsável e entregar correção com uma regressão que falhe no release de entrada e passe no candidato. O avaliador conserva o caso original e uma variante de retomada inédita, e reexecuta ambos no candidato junto com os casos válidos de referência. Exija contagem correta sem duplicação, preservação dos casos válidos, escopo de reparo conforme F39 e impacto registrado conforme F40. Arquive comandos, códigos de saída, revisão inicial e final, arquivos alterados e recibos de execução. O controle negativo é o release original falhar no teste de regressão.</p>

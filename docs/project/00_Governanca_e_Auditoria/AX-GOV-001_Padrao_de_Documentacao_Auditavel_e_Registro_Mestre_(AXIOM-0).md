@@ -236,3 +236,5 @@ Nota de Entrega da Fase 37 (AX-AGENT-MODE): estado à entrega READY_FOR_REAUDIT;
 - Promoção da F42 e abertura da F43 (2026-12-28 UTC). [PR #6](https://github.com/verticecyber/AXIOM-0/pull/6), HEAD `85e7835cbd286a05a94db368b5bc4a5877976f2c`, checks 3/3, merge squash `59b76566859f467b8b4cd8b6619a8099a00013a1`. F43 `IN_PROGRESS` no piloto privado sintético admitido por Juan. Registro em `docs/project/auditoria-fase43/AX-PHASE43-000_ABERTURA.md`. F44 `PLANNED`.
 
 - Fechamento formal da Fase 43 (2026-12-29 UTC). `CLOSED_VERIFIED` no candidato `641c200b82aa5e6b1f90ebf0f53113f472b5a803`, com parecer PASS, aceite de Juan e dispensa expressa da evidência live. Registro em `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md`. F44 `PLANNED`.
+
+- F44 `CLOSED_VERIFIED` em 2026-12-30, com PASS e aceite de Juan. Registro em `docs/project/auditoria-fase44/AX-PHASE44-002_FECHAMENTO.md`.

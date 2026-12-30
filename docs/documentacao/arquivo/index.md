@@ -10,7 +10,7 @@ html: documentacao/arquivo/index.html
 
 Todos os documentos e artefatos de documentação do repositório, indexados por fonte, com o selo de cada página. Use a busca do topo para texto completo (patches e logs brutos ficam fora do índice de busca, mas estão listados e acessíveis aqui).
 
-Status atual: Fases 17–43 CLOSED_VERIFIED · Fase 44 IN_PROGRESS (ledger completo: Status e remediação)
+Status atual: Fases 17–44 CLOSED_VERIFIED (ledger completo: Status e remediação)
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
@@ -255,6 +255,7 @@ Status atual: Fases 17–43 CLOSED_VERIFIED · Fase 44 IN_PROGRESS (ledger compl
 | AX-PHASE43-006 — Fechamento formal da F43 | evidência | `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md` |
 | AX-PHASE44-000 — Abertura dos pilotos dogfood e decisão técnica de v1 | evidência | `docs/project/auditoria-fase44/AX-PHASE44-000_ABERTURA.md` |
 | AX-PHASE44-001 — Entrega técnica e reauditoria | evidência | `docs/project/auditoria-fase44/AX-PHASE44-001_RELATORIO.md` |
+| AX-PHASE44-002 — Fechamento formal | evidência | `docs/project/auditoria-fase44/AX-PHASE44-002_FECHAMENTO.md` |
 | Relatório da 2ª emenda — Roadmap F26–29 (pareceres sobre 946eee5) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA2_RELATORIO.md` |
 | Relatório da 3ª emenda — Roadmap F26–29 (pareceres sobre ccced89) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA3_RELATORIO.md` |
 | Relatório da emenda — Roadmap Fases 26–29 (pareceres Muse + Luna) | evidência | `docs/project/auditoria-pos-ciclo-2/AX-ROADMAP-F26-29_EMENDA_RELATORIO.md` |
