@@ -21,8 +21,6 @@ from pathlib import Path
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
-from .host_abi_ndjson import NdjsonError, strict_parse
-
 FRAME_MAX = 16_384
 _ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 STORE_SCHEMA_V1 = "axiom.dogfood.batch.store.v1"
@@ -42,6 +40,22 @@ class BatchRefusal(Exception):
         super().__init__(code)
         self.code = code
         self.extra = extra
+
+
+def _strict_loads(raw: bytes) -> Any:
+    def no_dups(pairs):
+        obj = {}
+        for k, v in pairs:
+            if k in obj:
+                raise ValueError("duplicate_key")
+            obj[k] = v
+        return obj
+
+    def no_const(_name):
+        raise ValueError("non_json_constant")
+
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=no_dups,
+                      parse_constant=no_const)
 
 
 def _canonical(obj: Any) -> bytes:
@@ -276,10 +290,10 @@ def _parse_input(stream) -> List[Dict[str, Any]]:
         if not frame.endswith(b"\n"):
             raise BatchRefusal("BAD_FRAME_NO_LF")
         try:
-            obj = strict_parse(frame[:-1])
-        except NdjsonError:
+            obj = _strict_loads(frame[:-1])
+        except (ValueError, RecursionError):
             raise BatchRefusal("BAD_FRAME_JSON") from None
-        if set(obj) != {"batch_id", "sequence", "key", "amount"}:
+        if not isinstance(obj, dict) or set(obj) != {"batch_id", "sequence", "key", "amount"}:
             raise BatchRefusal("BAD_FRAME_FIELDS")
         for field in ("batch_id", "key"):
             value = obj[field]
