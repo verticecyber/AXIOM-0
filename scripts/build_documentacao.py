@@ -222,7 +222,12 @@ def stage_markdown(src_rel: str, dst_rel: str, rewrites: dict | None = None):
     text = _normalize_h1(text)
     dst = STAGING / dst_rel
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(banner(src_rel, dst_rel) + text, encoding="utf-8")
+    body = banner(src_rel, dst_rel) + text
+    if src_rel == "docs/project/auditoria-v1/AX-V1-001_RELATORIO.md":
+        # qualification report stays in Git/source mirrors but out of
+        # the search index (ceiling of 2,800,000 bytes is contractual)
+        body = "---\nsearch:\n  exclude: true\n---\n\n" + body
+    dst.write_text(body, encoding="utf-8")
     selo, _ = classify(src_rel)
     PAGES.append({"src": src_rel, "dst": dst_rel,
                   "title": title_of(text, Path(src_rel).stem), "selo": selo})

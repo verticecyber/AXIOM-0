@@ -9085,24 +9085,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    AX-V1-001 — Relatório da candidata 1.0.0rc1
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -9119,69 +9101,6 @@
   
 
       </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Índice">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Índice
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#g1-baseline" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        G1 — Baseline
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#g2-empacotamento" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        G2 — Empacotamento
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#g3-operacao" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        G3 — Operação
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#pendencias" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Pendências
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
       
     </li>
   
@@ -9215,58 +9134,6 @@
     
   
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Índice
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#g1-baseline" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        G1 — Baseline
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#g2-empacotamento" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        G2 — Empacotamento
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#g3-operacao" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        G3 — Operação
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#pendencias" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Pendências
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
 </nav>
                   </div>
                 </div>
@@ -9294,22 +9161,19 @@
 <div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">evidência</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/project/auditoria-v1/AX-V1-001_RELATORIO.md" rel="noopener">Fonte: <code>docs/project/auditoria-v1/AX-V1-001_RELATORIO.md</code></a><a class="ax-status-bar__ai" href="../../../llms.txt">AI-only</a></div>
 
 <h1 id="ax-v1-001-relatorio-da-candidata-100rc1">AX-V1-001 — Relatório da candidata 1.0.0rc1<a class="headerlink" href="#ax-v1-001-relatorio-da-candidata-100rc1" title="Permanent link">&para;</a></h1>
-<p><strong>Candidata <code>READY_FOR_REAUDIT</code>.</strong> Base <code>442fb354</code>. Candidato
-<code>c5b7b95f</code>; HEAD documental com delta executável vazio.</p>
-<h2 id="g1-baseline">G1 — Baseline<a class="headerlink" href="#g1-baseline" title="Permanent link">&para;</a></h2>
-<p>ZIP F44 conferido (641 somas OK); OCI base presente; descoberta
-669 + 536. Wheel adulterado recusa antes do uso.</p>
-<h2 id="g2-empacotamento">G2 — Empacotamento<a class="headerlink" href="#g2-empacotamento" title="Permanent link">&para;</a></h2>
-<p>Versão de <code>pyproject.toml</code> no gate F42/OCI. Wheel reproduzível,
-installs frios 3.11/3.12, OCI offline, compatrestore,
+<p><strong>Candidata em qualificação.</strong> Base <code>442fb354</code>. Wheel de
+<code>c5b7b95f</code>; verificação da entrega em andamento.</p>
+<p>G1: ZIP F44 conferido; OCI base presente; descoberta 669+536.
+Wheel adulterado recusa antes do uso.</p>
+<p>G2: versão de <code>pyproject.toml</code> no gate F42/OCI. Wheel
+reproduzível, installs frios, OCI offline, compat/restore,
 SBOM/proveniência verificados.</p>
-<h2 id="g3-operacao">G3 — Operação<a class="headerlink" href="#g3-operacao" title="Permanent link">&para;</a></h2>
-<p>Gate integral F44 PASS (replay <code>dfd5efaa…</code>, <code>make test</code>
-653+520). Sessões frias: política (1/9 aceitos; 10 recusa
-tipada) e manutenção (<code>replace_body</code> autorizado, regressão
-verde). Matriz D01–D12: 12/12, restauração por SHA-256.</p>
-<h2 id="pendencias">Pendências<a class="headerlink" href="#pendencias" title="Permanent link">&para;</a></h2>
-<p>Reauditoria V1-04; aceite de Juan. Publicação/<code>1.0.0</code>:
+<p>G3: gate integral F44 PASS; replay <code>dfd5efaa…</code>; <code>make test</code>
+669+536 descobertos, com uma omissão interna em cada descoberta.
+Sessões frias: política 1/9 aceitos, 10 recusa tipada;
+manutenção por <code>replace_body</code> autorizado, regressão verde.
+Matriz D01–D12: 12/12.</p>
+<p>Pendências: reauditoria V1-04 e aceite de Juan. Publicação:
 autorização própria.</p>
 
 
@@ -9317,6 +9181,9 @@ autorização própria.</p>
 
 
 
+
+  
+  
 
 
 

@@ -1272,7 +1272,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         self.assertLess(elapsed, 2.0)
 
     def test_gate_receipt_is_valid_json(self):
-        if os.environ.get("AXIOM_F43_INNER_GATE") or os.environ.get("AXIOM_F44_INNER_GATE"):
+        if os.environ.get("AXIOM_F43_INNER_GATE"):
             self.skipTest("nested gate run")
         import hashlib as _hashlib
 
@@ -1280,6 +1280,8 @@ class TestPhase43VerifyService(unittest.TestCase):
         env = dict(os.environ)
         env["F43_EVIDENCE"] = str(evidence)
         env["PYTHON"] = sys.executable
+        clean = not subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         proc = subprocess.run(
             ["bash", "scripts/check_phase43.sh"], cwd=str(ROOT),
@@ -1296,15 +1298,17 @@ class TestPhase43VerifyService(unittest.TestCase):
                 _hashlib.sha256(target.read_bytes()).hexdigest(),
                 step["log_sha256"], step)
         live_steps = [s for s in status["steps"] if s["name"] == "live-unavailable"]
-        if status["result"] == "PASS":
+        if clean:
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(status["result"], "PASS")
+            self.assertEqual(len(live_steps), 1)
             self.assertEqual(live_steps[0]["classification"], "UNAVAILABLE")
             self.assertEqual(live_steps[0]["observed_rc"], 2)
         else:
-            # valid FAIL receipt: a mandatory prefix ending in the
-            # failing step (clean-tree on a dirty tree, or a later step)
+            self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(status["result"], "FAIL")
+            self.assertEqual(status["steps"][-1]["name"], "clean-tree")
             self.assertEqual(status["steps"][-1]["classification"], "FAIL")
-        if status["result"] == "PASS":
-            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_gate_receipt_helper_roundtrip(self):
         import hashlib as _hashlib

@@ -1,10 +1,8 @@
 # Release candidate F42 — distribuição e compatibilidade
 
-Candidata de trabalho `axiom0 1.0.0rc1` (a partir de `0.9.0a1` da base
-promovida F44). Sem tag, publicação ou push nesta entrega: artefatos locais
-verificáveis em `scripts/check_phase42.sh` e no pacote de evidências da
-rodada. Plataforma: Linux x86_64; CPython 3.11 e 3.12; C11 no caminho
-de aplicação do host; Wasm somente no perfil puro já existente.
+RC local `axiom0 1.0.0rc1`, sobre F44 (`0.9.0a1`), sem push, tag ou publicação.
+Evidência em `scripts/check_phase42.sh` e no pacote da rodada. Linux x86_64,
+CPython 3.11/3.12 e C11 no host. Wasm puro tem cobertura de regressão.
 
 ## Artefatos
 

@@ -34,8 +34,8 @@
       "title": "Modo Agente do AXIOM-0"
     },
     {
-      "approx_tokens_md": 932,
-      "bytes_md": 3731,
+      "approx_tokens_md": 934,
+      "bytes_md": 3739,
       "headings": [
         "# AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
       ],
@@ -43,7 +43,7 @@
       "id": "agentes-agents-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/agents/index.md",
-      "sha256_md": "d9420527700b880af1c939263f2c2dcf2e03c5a7b36747a8ff1994539cb19a1f",
+      "sha256_md": "55e3ce5626779628f2e22044c75ca6f04d1e4c76c6e6ea4688ce0f63b5521ff3",
       "source_repo_path": "AGENTS.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -153,8 +153,8 @@
       "title": "Local MCP Server, LSP & Capsule Query (`0.9.0-alpha`)"
     },
     {
-      "approx_tokens_md": 1185,
-      "bytes_md": 4836,
+      "approx_tokens_md": 1154,
+      "bytes_md": 4708,
       "headings": [
         "# Release candidate F42 — distribuição e compatibilidade",
         "## Artefatos",
@@ -164,7 +164,7 @@
       "id": "agentes-release-candidate-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/release-candidate/index.md",
-      "sha256_md": "94e3fc33b13a9b8cc68aab55c12e1b4acfa295c8d79382cac507e55618f2ed2d",
+      "sha256_md": "cef38a0a8f3cddd7a8c8aa4919ef31b184ffae788aae7cc015cedc58f470b945",
       "source_repo_path": "docs/release-candidate.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -3832,20 +3832,16 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 255,
-      "bytes_md": 1052,
+      "approx_tokens_md": 238,
+      "bytes_md": 980,
       "headings": [
-        "# AX-V1-001 — Relatório da candidata 1.0.0rc1",
-        "## G1 — Baseline",
-        "## G2 — Empacotamento",
-        "## G3 — Operação",
-        "## Pendências"
+        "# AX-V1-001 — Relatório da candidata 1.0.0rc1"
       ],
       "html_path": "documentacao/arquivo/auditoria-v1/ax-v1-001-relatorio/index.html",
       "id": "arquivo-auditoria-v1-ax-v1-001-relatorio-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/auditoria-v1/ax-v1-001-relatorio/index.md",
-      "sha256_md": "9d382a3a6519a33cff09f38b77eefdf33d43fe32222b334ff3225cf4d1f6f810",
+      "sha256_md": "a4c0cd43324a0e3991a5a928ff136276511fc9bb2d87452a52359f6011fe3b97",
       "source_repo_path": "docs/project/auditoria-v1/AX-V1-001_RELATORIO.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -4673,8 +4669,8 @@
       "title": "AX-DOC-004: AXIOM-0 Open-Source Release, Verification & Operations Playbook (v2.0.0 GA)"
     },
     {
-      "approx_tokens_md": 40930,
-      "bytes_md": 167661,
+      "approx_tokens_md": 40932,
+      "bytes_md": 167669,
       "headings": [
         "# AX-PLAN-001: Plano Mestre End-to-End — Da Fundação ao Deploy Open-Source no GitHub (AXIOM-0)",
         "## 1. Ponto de Partida Consolidado (Onde Estamos Hoje)",
@@ -4721,7 +4717,7 @@
       "id": "projeto-ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github-index",
       "lang": "pt",
       "md_path": "documentacao/projeto/ax-plan-001-plano-mestre-end-to-end-roadmap-ate-deploy-open-source-github/index.md",
-      "sha256_md": "5060737500807e84499c48c78e2ed968a4b516ee2b908f2a908e891340eb9d98",
+      "sha256_md": "778525ef4b5701173e6cf2c446c8443dc941689df90128e8424daac44f937cfe",
       "source_repo_path": "docs/project/01_Planejamento_e_Roadmap/AX-PLAN-001_Plano_Mestre_End-to-End_(Roadmap_Ate_Deploy_Open-Source_GitHub).md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6491,8 +6487,8 @@
       "title": "Quickstart"
     },
     {
-      "approx_tokens_md": 1301,
-      "bytes_md": 5259,
+      "approx_tokens_md": 1231,
+      "bytes_md": 4970,
       "headings": [
         "# Status",
         "## How to read a claim"
@@ -6501,7 +6497,7 @@
       "id": "study-status",
       "lang": "en",
       "md_path": "study/status.md",
-      "sha256_md": "f5aa8caf40e4d7f3a6a11548c87e5ad6a840a2af00b2caa78d74e3c644317679",
+      "sha256_md": "4e8c2eb4712875e2625e5972b97ff0bbe7683709666e9c59608a8b9432bae0df",
       "source_repo_path": "docs/study/status.md",
       "surface": "study",
       "tier": "normative",

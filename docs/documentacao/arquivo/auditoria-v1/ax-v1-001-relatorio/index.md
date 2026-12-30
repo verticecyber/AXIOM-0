@@ -8,20 +8,12 @@ html: documentacao/arquivo/auditoria-v1/ax-v1-001-relatorio/index.html
 
 # AX-V1-001 — Relatório da candidata 1.0.0rc1
 
-Candidata `READY_FOR_REAUDIT`. Base `442fb354`. Candidato `c5b7b95f`; HEAD documental com delta executável vazio.
+Candidata em qualificação. Base `442fb354`. Wheel de `c5b7b95f`; verificação da entrega em andamento.
 
-## G1 — Baseline
+G1: ZIP F44 conferido; OCI base presente; descoberta 669+536. Wheel adulterado recusa antes do uso.
 
-ZIP F44 conferido (641 somas OK); OCI base presente; descoberta 669 + 536. Wheel adulterado recusa antes do uso.
+G2: versão de `pyproject.toml` no gate F42/OCI. Wheel reproduzível, installs frios, OCI offline, compat/restore, SBOM/proveniência verificados.
 
-## G2 — Empacotamento
+G3: gate integral F44 PASS; replay `dfd5efaa…`; `make test` 669+536 descobertos, com uma omissão interna em cada descoberta. Sessões frias: política 1/9 aceitos, 10 recusa tipada; manutenção por `replace_body` autorizado, regressão verde. Matriz D01–D12: 12/12.
 
-Versão de `pyproject.toml` no gate F42/OCI. Wheel reproduzível, installs frios 3.11/3.12, OCI offline, compatrestore, SBOM/proveniência verificados.
-
-## G3 — Operação
-
-Gate integral F44 PASS (replay `dfd5efaa…`, `make test` 653+520). Sessões frias: política (1/9 aceitos; 10 recusa tipada) e manutenção (`replace_body` autorizado, regressão verde). Matriz D01–D12: 12/12, restauração por SHA-256.
-
-## Pendências
-
-Reauditoria V1-04; aceite de Juan. Publicação/`1.0.0`: autorização própria.
+Pendências: reauditoria V1-04 e aceite de Juan. Publicação: autorização própria.
