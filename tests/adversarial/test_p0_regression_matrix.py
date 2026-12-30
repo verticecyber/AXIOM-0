@@ -14,7 +14,7 @@ import hashlib, io, json, os, shutil, socket, struct, subprocess, sys, tempfile,
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 import tomllib as _tomllib
-_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT / "pyproject.toml", "rb"))["project"]["version"]
+_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT + "/pyproject.toml", "rb"))["project"]["version"]
 
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
