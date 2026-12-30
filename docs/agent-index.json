@@ -5,13 +5,13 @@
   },
   "counts": {
     "archive": 213,
-    "documentacao": 272,
+    "documentacao": 273,
     "example": 38,
     "examples": 30,
-    "normative": 46,
+    "normative": 47,
     "reference": 18,
     "study": 13,
-    "total": 315
+    "total": 316
   },
   "documents": [
     {
@@ -50,6 +50,26 @@
       "title": "AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
     },
     {
+      "approx_tokens_md": 1194,
+      "bytes_md": 4861,
+      "headings": [
+        "# Pilotos dogfood AXIOM-0",
+        "## Instalação e preparo",
+        "## Proxy MCP",
+        "## Lote",
+        "## Inspeção e mudança"
+      ],
+      "html_path": "documentacao/agentes/dogfood/index.html",
+      "id": "agentes-dogfood-index",
+      "lang": "pt",
+      "md_path": "documentacao/agentes/dogfood/index.md",
+      "sha256_md": "5f7162dd73d34e44a73b0536409e1d407720a0c6874058c78e9844d87aa464ba",
+      "source_repo_path": "docs/dogfood.md",
+      "surface": "documentacao",
+      "tier": "normative",
+      "title": "Pilotos dogfood AXIOM-0"
+    },
+    {
       "approx_tokens_md": 3026,
       "bytes_md": 12419,
       "headings": [
@@ -75,8 +95,8 @@
       "title": "Host ABI (F41 AX-HOST-ABI) — manual"
     },
     {
-      "approx_tokens_md": 2757,
-      "bytes_md": 11166,
+      "approx_tokens_md": 2758,
+      "bytes_md": 11170,
       "headings": [
         "# llms.txt",
         "# AXIOM-0 — llms.txt",
@@ -89,7 +109,7 @@
       "id": "agentes-llms-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/llms/index.md",
-      "sha256_md": "2f4e14362a293d2a1271ce3acbf27cad18fbf78b6560c809cdfacc0bb143d723",
+      "sha256_md": "5c98ddd11a6301c85947fb3c8de809995549a001a2657b125ba6afec23f364b7",
       "source_repo_path": "llms.txt",
       "surface": "documentacao",
       "tier": "normative",
@@ -3780,8 +3800,8 @@
       "title": "Relatório — Auditoria adversarial pós-ciclo (HEAD `81b0af4`) e correções"
     },
     {
-      "approx_tokens_md": 9884,
-      "bytes_md": 40448,
+      "approx_tokens_md": 9899,
+      "bytes_md": 40508,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3789,7 +3809,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "949af490beff753a67a4dadb315e95ae2fd82d4ab7f2d3d029672cc9b858ccde",
+      "sha256_md": "51d6a453023ee377b8230eea24c3548eeaf6ec3ffb8a516f6c935b17d12cb858",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -4453,7 +4473,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "c60f68092c029aa58425ec157445fe36354e6178f5e248162d33f2b8bf8300ac",
+      "sha256_md": "54fb3866aab906ef36d2ff40ad504fe9c6c7338db7af75c6d2a3713b7cdf6d1e",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6671,7 +6691,7 @@
       "syntax": "!AXIOM v0.1",
       "version": "0.9.0-alpha (0.9.0a1)"
     },
-    "counts_explained": "Two partitions of the same total (315): surfaces documentacao+study+examples=315; tiers normative+reference+archive+example=315. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
+    "counts_explained": "Two partitions of the same total (316): surfaces documentacao+study+examples=316; tiers normative+reference+archive+example=316. Tiers cross surfaces (example tier = 30 example mirrors + exemplos section pages; normative tier spans study and documentacao). Never sum surfaces+tiers together.",
     "generated_by": "scripts/build_documentacao.py",
     "paths_relative_to": "docs/ (GitHub Pages root /AXIOM-0/)",
     "phase_status": {

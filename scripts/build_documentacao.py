@@ -331,6 +331,7 @@ def main() -> int:
     stage_markdown("docs/mcp-lsp-query.md", "agentes/mcp-lsp-query.md")
     stage_markdown("docs/local-oracle.md", "agentes/local-oracle.md")
     stage_markdown("docs/host-abi.md", "agentes/host-abi.md")
+    stage_markdown("docs/dogfood.md", "agentes/dogfood.md")
     stage_markdown("docs/stdlib.md", "agentes/stdlib.md")
     stage_markdown("docs/release-candidate.md", "agentes/release-candidate.md")
     stage_markdown("AGENTS.md", "agentes/agents.md")

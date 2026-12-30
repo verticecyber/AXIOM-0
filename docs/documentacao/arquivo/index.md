@@ -24,6 +24,7 @@ Status atual: Fases 17–43 CLOSED_VERIFIED · Fase 44 IN_PROGRESS (ledger compl
 | Structured @async Concurrency, Streams & Transactional Persistence (v0.10.0) | normativo | `docs/async-streams-persist.md` |
 | Standalone Subset Compiler & Codegen Backends (0.9.0-alpha) | normativo | `docs/autonomous-multi-backend.md` |
 | Reproducible Benchmarks | normativo | `docs/benchmarks.md` |
+| Pilotos dogfood AXIOM-0 | normativo | `docs/dogfood.md` |
 | Internal Fault-Injection Checks (evals/runevals.py) | normativo | `docs/evals.md` |
 | Capability-FFI (@extern @cap) & WebAssembly 1.0 (0.9.0-alpha) | normativo | `docs/ffi-and-wasm.md` |
 | Graph Workspace, Operand-Typed GBNF & Step Pruning (0.9.0-alpha) | normativo | `docs/graph-typed-gbnf-pruning.md` |
