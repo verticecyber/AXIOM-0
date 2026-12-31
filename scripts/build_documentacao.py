@@ -434,6 +434,7 @@ def main() -> int:
     if _ovr.exists():
         shutil.rmtree(_ovr)
     _fix_h1_counts(output)
+    _render_support_cards(output)
 
     # Enxuga o artefato commitado: sem sourcemaps nem sitemap gzip
     # (binário não sobe pelo conector; sitemap.xml texto permanece).
@@ -461,6 +462,41 @@ def main() -> int:
     if not args.keep_staging:
         pass  # staging fica em .docs-build/ (gitignored) p/ depuração
     return 0
+
+
+def _render_support_cards(output: Path) -> None:
+    """Render the human-facing card after the agent and search exports."""
+    from string import Template
+
+    template = Template((ROOT / "scripts/templates/support.html").read_text(encoding="utf-8"))
+    start = "<!-- support-card:begin -->"
+    end = "<!-- support-card:end -->"
+    pages = (
+        (ROOT / "docs/index.html", "assets", "kofi", "Support AXIOM-0"),
+        (ROOT / "docs/study/overview.html", "../assets", "kofi", "Support AXIOM-0"),
+        (output / "index.html", "../assets", "pix", "Apoie o AXIOM-0"),
+    )
+    for page, assets, default, label in pages:
+        pix_default = default == "pix"
+        card = template.substitute(
+            assets=assets, default=default, label=label,
+            kofi_selected="false" if pix_default else "true",
+            pix_selected="true" if pix_default else "false",
+            kofi_tabindex="-1" if pix_default else "0",
+            pix_tabindex="0" if pix_default else "-1",
+        )
+        block = f"{start}\n{card.rstrip()}\n{end}"
+        text = page.read_text(encoding="utf-8")
+        if page == output / "index.html":
+            if text.count("</main>") != 1:
+                raise RuntimeError(f"support card needs one main landmark in {page}")
+            text = text.replace("</main>", f"</main>\n{block}", 1)
+        else:
+            main_end, first, last = text.rfind("</main>"), text.find(start), text.find(end)
+            if not (0 <= main_end < first < last) or text.count(start) != 1 or text.count(end) != 1:
+                raise RuntimeError(f"support card needs one slot outside main in {page}")
+            text = text[:first] + block + text[last + len(end):]
+        page.write_text(text, encoding="utf-8")
 
 
 def nav_entries(prefix: str) -> list[tuple[str, str]]:
