@@ -8,7 +8,7 @@ html: study/status.html
 
 # Status
 
-Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.
+Local qualification of 1.0.0rc1. Phase closure requires independent re-execution.
 
 An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase `READY_FOR_REAUDIT`. Only an external re-execution may mark it `CLOSED_VERIFIED`.
 
@@ -47,7 +47,7 @@ Status (v1.0.0rc1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIF
 
 ## How to read a claim
 
-- Normative — the rule the 0.9.0-alpha toolchain is supposed to enforce.
+- Normative — rules the current toolchain is expected to enforce.
 - Evidence — a report of what an auditor actually ran.
 - Plan — intention. Not a capability.
 - Historical — the quarantined v2.0.0 baseline. Do not treat it as current.

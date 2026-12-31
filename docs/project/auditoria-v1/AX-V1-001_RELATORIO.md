@@ -18,3 +18,9 @@ Matriz D01–D12: 12/12.
 
 Pendências: reauditoria V1-04 e aceite de Juan. Publicação:
 autorização própria.
+
+## Correção após o parecer R1
+
+O parecer do HEAD `9785140e` ficou INCONCLUSIVE. Registrou divergência de versão nas superfícies ativas e ausência de insumos para a reprodução integral na VM peer.
+
+O índice do estudo é regenerado a partir do HTML mantido. O teste de distribuição compara a versão do wheel instalado, do módulo, do CLI e do MCP com `pyproject.toml`. O dossiê da rodada corretiva vincula os resultados ao novo HEAD. Aceite e publicação continuam sujeitos à decisão do operador.

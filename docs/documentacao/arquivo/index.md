@@ -14,7 +14,7 @@ Status atual: Fases 17–44 CLOSED_VERIFIED (ledger completo: Status e remediaç
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
-| AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview) | normativo | `AGENTS.md` |
+| AGENTS.md — Operational Notes for Coding Agents | normativo | `AGENTS.md` |
 | Code of Conduct | evidência | `CODE_OF_CONDUCT.md` |
 | Contributing to AXIOM-0 (0.9.0-alpha) | evidência | `CONTRIBUTING.md` |
 | README | evidência | `README.md` |

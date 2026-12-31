@@ -67,7 +67,7 @@ Remove the `POST`, or make the `PRE` contradictory, and the verifier rejects the
 
 ## Status
 
-Research preview — v0.9.0-alpha, under adversarial remediation.
+1.0.0rc1 — local qualification candidate.
 
 An earlier internal baseline carried release labels it had not earned. An external red-team audit quarantined it, and the project is being rebuilt phase by phase. Each phase closes only after an independent re-audit re-executes the adversarial test matrix against the delivered artifact. Claims in this README are limited to what the phase gates have verified.
 
@@ -104,7 +104,7 @@ Words like "zero-trust" and "bit-for-bit parity" were revoked once. They return 
 
 ## Backend maturity
 
-| Target | Maturity in `0.9.0-alpha` | Notes |
+| Target | Maturity | Notes |
 | --- | --- | --- |
 | C11 (`codegen_c.py` + `axiom_rt.h`) | Primary reference runtime | Checked 64-bit two's-complement arithmetic, bounded linear arena, structured concurrency |
 | x86_64 ELF64 (`codegen_x86_64.py`) | Active scalar subset | Up to 6 scalar parameters, local `@node` calls; differential parity in Phase 23 |

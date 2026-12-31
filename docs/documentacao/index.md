@@ -32,7 +32,7 @@ Fases 17–44 CLOSED_VERIFIED. O ledger completo de auditorias vive em Status e 
 
 ## Selos de cada página
 
-- normativo — spec e documentação vigente da `0.9.0-alpha`.
+- normativo — spec e documentação vigentes.
 
 - evidência — relatório, veredito, prompt de re-auditoria ou artefato de uma fase; vale pelo que foi executado e declarado.
 

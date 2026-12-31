@@ -323,6 +323,29 @@ class TestPhase42Release(unittest.TestCase):
         env = dict(os.environ)
         env["PYTHONPATH"] = str(install_dir)
         env.pop("PYTHONDONTWRITEBYTECODE", None)
+
+        version = subprocess.run(
+            [sys.executable, "-B", "-c",
+             "import axiomc, importlib.metadata, json; "
+             "print(json.dumps([axiomc.__version__, importlib.metadata.version('axiom0'), axiomc.__file__]))"],
+            cwd=self.base, env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(version.returncode, 0, version.stderr)
+        package, metadata, origin = json.loads(version.stdout)
+        self.assertEqual(package, _EXPECTED_VERSION)
+        self.assertEqual(metadata, _EXPECTED_VERSION)
+        self.assertTrue(Path(origin).resolve().is_relative_to(install_dir.resolve()), origin)
+        cli = subprocess.run(
+            [sys.executable, "-B", "-m", "axiomc.cli", "--version"],
+            cwd=self.base, env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(cli.returncode, 0, cli.stderr)
+        self.assertEqual(cli.stdout.strip(), f"axiom {_EXPECTED_VERSION}")
+        mcp = subprocess.run(
+            [sys.executable, "-B", "-m", "axiomc.cli", "mcp"],
+            cwd=self.base, env=env, capture_output=True, text=True, timeout=120,
+            input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n')
+        self.assertEqual(mcp.returncode, 0, mcp.stderr)
+        self.assertEqual(json.loads(mcp.stdout)["result"]["serverInfo"]["version"], _EXPECTED_VERSION)
+
         out = subprocess.run(
             [sys.executable, "-B", "-m", "axiomc.stdlib_example",
              str(EXAMPLES / "input.txt")],

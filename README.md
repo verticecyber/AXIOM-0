@@ -90,7 +90,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 
 ## Status
 
-> **Research preview — v0.9.0-alpha, under adversarial remediation.**
+> **1.0.0rc1 — local qualification candidate.**
 >
 > An earlier internal baseline carried release labels it had not earned.
 > An external red-team audit quarantined it, and the project is being
@@ -133,7 +133,7 @@ They return only with evidence, phase by phase.
 
 ## Backend maturity
 
-| Target | Maturity in `0.9.0-alpha` | Notes |
+| Target | Maturity | Notes |
 | :--- | :--- | :--- |
 | **C11** (`codegen_c.py` + `axiom_rt.h`) | Primary reference runtime | Checked 64-bit two's-complement arithmetic, bounded linear arena, structured concurrency |
 | **x86_64 ELF64** (`codegen_x86_64.py`) | Active scalar subset | Up to 6 scalar parameters, local `@node` calls; differential parity in Phase 23 |

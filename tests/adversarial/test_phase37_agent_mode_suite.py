@@ -346,6 +346,15 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         index = self.index
         canonical = index["metadata"]["canonical_status"]
         self.assertEqual(canonical["version"], f"{_EXPECTED_VERSION} ({_EXPECTED_STAGE_SUFFIX})")
+        for surface, obsolete in (
+            (ROOT / "AGENTS.md", "0.9.0-alpha"),
+            (ROOT / "README.md", "Research preview — v0.9.0-alpha"),
+            (ROOT / "llms.txt", "0.9.0-alpha, do checkout"),
+            (ROOT / "pyproject.toml", "0.9.0-alpha Research Preview"),
+        ):
+            self.assertNotIn(obsolete, surface.read_text(encoding="utf-8").splitlines()[0]
+                             if surface.name == "AGENTS.md" else surface.read_text(encoding="utf-8"))
+        self.assertNotIn("Fase 44 PLANNED", (ROOT / "llms.txt").read_text(encoding="utf-8"))
         remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
         study_status = (DOCS / "study" / "status.html").read_text(encoding="utf-8")
 
@@ -414,7 +423,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("/documentacao/", page)
         llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
         for needle in ("/study/quickstart.html", "/study/quickstart.md",
-                       "playground", "0.9.0-alpha", "@extern"):
+                       "Playground", _EXPECTED_VERSION, "@extern"):
             self.assertIn(needle, llms)
         # Dead route labels from the evaluation must never return.
         self.assertNotIn("agentes-quickstart", llms)
@@ -615,7 +624,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn(md, bundle)
         self.assertIn("| Line | Role |\n| --- | --- |",
                       (DOCS / "study" / "capsule.md").read_text(encoding="utf-8"))
-        self.assertIn("| Target | In 0.9.0-alpha | Do not assume |\n| --- | --- | --- |",
+        self.assertIn("| Target | Verified scope | Do not assume |\n| --- | --- | --- |",
                       (DOCS / "study" / "backends.md").read_text(encoding="utf-8"))
         self.assertIn("| Phase | Scope | Audited commit | Closed | State |\n| --- | --- | --- | --- | --- |",
                       (DOCS / "study" / "status.md").read_text(encoding="utf-8"))
@@ -646,6 +655,12 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn(pin, quickstart["body"])
         self.assertNotIn("git checkout " + pin, quickstart["body"])
         self.assertIn("Ran 23 tests", quickstart["body"])
+        self.assertIn(f'"version": "{_EXPECTED_VERSION}"', quickstart["body"])
+        self.assertNotIn('"version": "0.9.0a1"', quickstart["body"])
+        status = next(item for item in index if item["slug"] == "status")
+        self.assertIn(f"Status (v{_EXPECTED_VERSION})", status["body"])
+        self.assertIn("4b54b1c8 2026-12-30 Closed (Verified)", status["body"])
+        self.assertNotIn("Local dogfood and v1 technical decision — — Planned", status["body"])
         revision = hashlib.sha256(search_js).hexdigest()[:10]
         self.assertIn(f"site.js?v={revision}", en)
 
@@ -688,11 +703,15 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
                     examples = project / "examples" / "casos_de_uso"
                     output = docs / "documentacao"
                     study.mkdir(parents=True)
+                    (project / "pyproject.toml").write_bytes((original_root / "pyproject.toml").read_bytes())
                     examples.mkdir(parents=True)
                     output.mkdir(parents=True)
                     (study / "overview.html").write_text(
-                        '<html><head></head><body><main><h1>Study</h1><p>Manual.</p></main></body></html>',
-                        encoding="utf-8")
+                        '<html><head></head><body><aside class="side"><p class="kicker">Start</p>'
+                        '<a href="overview.html">Study</a></aside><main><h1>Study</h1>'
+                        '<div class="body"><p>Manual.</p></div></main>'
+                        '<script src="site.js?v=bad"></script></body></html>', encoding="utf-8")
+                    (study / "site.js").write_text("const INDEX = [];\n", encoding="utf-8")
                     (examples / "one.ax").write_bytes(b"MODULE One\n")
                     (examples / "manifest.json").write_text(json.dumps({
                         "cases": [{"id": "01", "file": "one.ax", "title": "One",
@@ -715,6 +734,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             agent_mode.ROOT = original_root
         self.assertEqual(snapshots[0].keys(), snapshots[1].keys())
         self.assertEqual(snapshots[0], snapshots[1])
+        self.assertIn(b'"body":"Manual."', snapshots[0]["docs/study/site.js"])
 
 
 if __name__ == "__main__":

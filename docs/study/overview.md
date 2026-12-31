@@ -25,7 +25,7 @@ The design premise is FUBU — for us, by us. Indentation, nested braces, and mu
 
 ## What it is not
 
-It is not a replacement for Python, Rust, or C++. The 0.9.x series has no debugger, no REPL, no broad standard library, and no ambient I/O. Side channels are outside the threat model. Current evals are fault-injection fixtures, not live multi-model benchmarks.
+It is not a replacement for Python, Rust, or C++. The toolchain has no debugger, REPL, broad standard library or ambient I/O. Side channels are outside the threat model. Current evals are fault-injection fixtures, not live multi-model benchmarks.
 
 This manual is a study path. The repository still publishes the full AX-* archive, phase reports, and re-audit prompts. Those pages are evidence, not the way to learn the language.
 
