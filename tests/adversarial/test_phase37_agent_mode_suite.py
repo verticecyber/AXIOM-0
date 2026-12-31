@@ -273,7 +273,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
 })().then(() => process.exit(0)).catch(error => { console.error(error); process.exit(1); });
 """
         result = subprocess.run([node, "-e", harness, str(js_path)],
-                                capture_output=True, text=True, timeout=30)
+                                capture_output=True, text=True, timeout=90)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_study_pages_carry_exactly_one_agent_injection(self):

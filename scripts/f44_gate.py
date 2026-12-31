@@ -37,10 +37,12 @@ def record(log_base, name, command, env, cwd=ROOT):
     started = time.monotonic()
     log = log_base / (name + ".log")
     cmd = list(map(str, command))
+    # Both complete test discoveries run inside this single step.
+    timeout = 5400 if name == "make-test" else 2700
     with log.open("wb") as output:
         try:
             rc = subprocess.run(cmd, cwd=cwd, env=env, stdout=output,
-                                stderr=subprocess.STDOUT, timeout=2700).returncode
+                                stderr=subprocess.STDOUT, timeout=timeout).returncode
         except (OSError, subprocess.TimeoutExpired) as exc:
             output.write((f"\n{type(exc).__name__}: {exc}\n").encode())
             rc = 125
