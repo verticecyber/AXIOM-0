@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <link rel="stylesheet" href="study/site.css?v=d916319595">
+<link rel="stylesheet" href="assets/pix.css">
 
   <link rel="alternate" type="text/markdown" href="index.md" title="Agent / Markdown version">
 <link rel="stylesheet" href="agent-mode.css">
@@ -31,9 +32,10 @@
 <header class="top">
   <div class="wrap bar">
     <a class="word" href="index.html">AXIOM-0</a>
-    <nav style="margin-left:auto;display:flex;gap:.25rem">
+    <nav class="landing-nav" aria-label="Main navigation">
       <a class="btn" href="study/overview.html">Manual</a>
       <a class="btn" href="https://github.com/verticecyber/AXIOM-0">Source</a>
+      <a class="btn landing-support" href="#apoie">Support</a>
     </nav>
   </div>
 </header>
@@ -90,11 +92,40 @@
     </div>
   </section>
 </main>
+  <section class="support-pix" id="apoie" lang="pt-BR" aria-labelledby="apoie-titulo">
+    <div class="wrap">
+      <div class="pix-panel">
+        <div class="pix-content">
+          <p class="kicker">Doação via Pix</p>
+          <h2 id="apoie-titulo">Apoie o AXIOM-0</h2>
+          <p class="pix-intro">Sua contribuição ajuda a manter o projeto e a infraestrutura de testes.</p>
+          <dl class="pix-recipient">
+            <div><dt>Recebedor</dt><dd>Juan Carlos de Souza</dd></div>
+            <div><dt>Valor</dt><dd>À sua escolha</dd></div>
+          </dl>
+          <div class="pix-actions">
+            <button class="btn solid pix-copy" type="button" hidden>Copiar código Pix</button>
+            <details class="pix-manual">
+              <summary>Ver código para copiar</summary>
+              <label for="pix-code">Pix Copia e Cola</label>
+              <textarea id="pix-code" rows="4" spellcheck="false" readonly>00020101021126450014BR.GOV.BCB.PIX0123vertice.cyber@gmail.com5204000053039865802BR5920JUAN CARLOS DE SOUZA6008ANAPOLIS62070503***6304F267</textarea>
+            </details>
+          </div>
+          <p class="pix-status" role="status"></p>
+        </div>
+        <figure class="pix-figure">
+          <img src="assets/axiom0-pix.png" width="1026" height="1026" alt="QR Code Pix para apoiar o AXIOM-0" loading="lazy" decoding="async">
+          <figcaption>Escaneie com o app do seu banco.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
 <footer class="wrap foot">
   <p>AXIOM-0 · research preview · not a general-purpose language</p>
   <p><a href="documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a> · <a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a></p>
 </footer>
 <script src="study/site.js?v=5a94460a78"></script>
 
+<script src="assets/pix.js" defer></script>
 <script src="agent-mode.js" defer></script>
 </body></html>
