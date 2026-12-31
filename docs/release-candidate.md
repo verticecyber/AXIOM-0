@@ -1,6 +1,6 @@
 # Release candidate F42 — distribuição e compatibilidade
 
-RC local `axiom0 1.0.0rc1`, sobre F44 (`0.9.0a1`), sem push, tag ou publicação.
+Candidata local `axiom0 1.0.0rc1` sobre F44 (`0.9.0a1`).
 Evidência em `scripts/check_phase42.sh` e no pacote da rodada. Linux x86_64,
 CPython 3.11/3.12 e C11 no host. Wasm puro tem cobertura de regressão.
 

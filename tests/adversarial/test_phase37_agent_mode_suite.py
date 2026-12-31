@@ -346,14 +346,17 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         index = self.index
         canonical = index["metadata"]["canonical_status"]
         self.assertEqual(canonical["version"], f"{_EXPECTED_VERSION} ({_EXPECTED_STAGE_SUFFIX})")
+        agents_heading = (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()[0]
+        self.assertNotIn("0.9.0-alpha", agents_heading)
         for surface, obsolete in (
-            (ROOT / "AGENTS.md", "0.9.0-alpha"),
             (ROOT / "README.md", "Research preview — v0.9.0-alpha"),
+            (DOCS / "index.html", "Research preview · v0.9.0-alpha"),
             (ROOT / "llms.txt", "0.9.0-alpha, do checkout"),
             (ROOT / "pyproject.toml", "0.9.0-alpha Research Preview"),
         ):
-            self.assertNotIn(obsolete, surface.read_text(encoding="utf-8").splitlines()[0]
-                             if surface.name == "AGENTS.md" else surface.read_text(encoding="utf-8"))
+            self.assertNotIn(obsolete, surface.read_text(encoding="utf-8"))
+        self.assertIn(f"Local release candidate · {_EXPECTED_VERSION}",
+                      (DOCS / "index.html").read_text(encoding="utf-8"))
         self.assertNotIn("Fase 44 PLANNED", (ROOT / "llms.txt").read_text(encoding="utf-8"))
         remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
         study_status = (DOCS / "study" / "status.html").read_text(encoding="utf-8")

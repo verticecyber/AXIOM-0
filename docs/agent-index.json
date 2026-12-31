@@ -153,8 +153,8 @@
       "title": "Local MCP Server, LSP & Capsule Query (`0.9.0-alpha`)"
     },
     {
-      "approx_tokens_md": 1154,
-      "bytes_md": 4708,
+      "approx_tokens_md": 1148,
+      "bytes_md": 4683,
       "headings": [
         "# Release candidate F42 — distribuição e compatibilidade",
         "## Artefatos",
@@ -164,7 +164,7 @@
       "id": "agentes-release-candidate-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/release-candidate/index.md",
-      "sha256_md": "cef38a0a8f3cddd7a8c8aa4919ef31b184ffae788aae7cc015cedc58f470b945",
+      "sha256_md": "68afaf29fb71be8fcc19b359ba7d717a41cb9e3183ef81ddabd106b8e5ec8708",
       "source_repo_path": "docs/release-candidate.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -4002,8 +4002,8 @@
       "title": "AXIOM-0 `v0.9.0-alpha` Adversarial Remediation Checklist (`AX-PLAN-001 v5.1`)"
     },
     {
-      "approx_tokens_md": 443,
-      "bytes_md": 1772,
+      "approx_tokens_md": 444,
+      "bytes_md": 1776,
       "headings": [
         "# Intent as contract.Proof as compiler.",
         "## Proof",
@@ -4017,7 +4017,7 @@
       "id": "comece-visao-geral-index",
       "lang": "pt",
       "md_path": "documentacao/comece/visao-geral/index.md",
-      "sha256_md": "09d1a1793fd0ae4f8c6249ac08786261eca172dc63b90749c63c91a94f7c8f1d",
+      "sha256_md": "888b74472c44052bddbd30a1a318e0583083ae7552065d20c222e58ed0ab6f35",
       "source_repo_path": "docs/index.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -4529,8 +4529,8 @@
       "title": "Documentação AXIOM-0"
     },
     {
-      "approx_tokens_md": 451,
-      "bytes_md": 1803,
+      "approx_tokens_md": 452,
+      "bytes_md": 1807,
       "headings": [
         "# Intent as contract.Proof as compiler.",
         "## Proof",
@@ -4544,7 +4544,7 @@
       "id": "landing",
       "lang": "en",
       "md_path": "index.md",
-      "sha256_md": "e522296c8ccc05e53edecbdbeedd54da294a02a9c24b4264d4eba2b37000f169",
+      "sha256_md": "857eac78f31b46bce7e6419fd56400675c238a28201e8c0f500a3607add9093e",
       "source_repo_path": "docs/index.html",
       "surface": "documentacao",
       "tier": "normative",
