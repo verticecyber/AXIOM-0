@@ -442,6 +442,50 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#instale-o-compilador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instale o compilador
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escreva-sua-primeira-capsula" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escreva sua primeira cápsula
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gate-da-documentacao-para-mantenedores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gate da documentação para mantenedores
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referencias-executadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Referências executadas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#exemplos-praticos-reais" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2750,7 +2794,7 @@
   <span class="md-ellipsis">
     
   
-    AGENTS.md — Operational Notes for Coding Agents
+    AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview)
   
 
     
@@ -9202,6 +9246,50 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#instale-o-compilador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instale o compilador
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escreva-sua-primeira-capsula" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escreva sua primeira cápsula
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gate-da-documentacao-para-mantenedores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gate da documentação para mantenedores
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referencias-executadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Referências executadas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#exemplos-praticos-reais" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9252,79 +9340,122 @@
 <div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">normativo</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__src" href="https://github.com/verticecyber/AXIOM-0/blob/main/docs/quickstart.md" rel="noopener">Fonte: <code>docs/quickstart.md</code></a><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
 
 <h1 id="5-minute-quickstart">5-Minute Quickstart<a class="headerlink" href="#5-minute-quickstart" title="Permanent link">&para;</a></h1>
-<p>A versão atual requer Python 3.11 ou mais novo (<code>requires-python &gt;=3.11</code> no <code>pyproject.toml</code>); os lockfiles pinados miram CPython 3.11/3.12 em linux-x86_64 (<code>requirements-f38-linux-x86_64-py311.lock</code> / <code>-py312.lock</code>), e interpretadores mais novos resolvem as dependências não pinadas do <code>pyproject.toml</code> diretamente. A suíte dedicada também requer Node.js no PATH. Permaneça no checkout clonado: <strong>não</strong> faça checkout de um commit histórico para seguir esta página — as saídas abaixo foram medidas em <code>fc2d7e128b4e4f55d87d07bb8e231e7b2a772811</code>, então hashes podem diferir em checkouts mais novos; status e forma são o contrato. No Windows, use WSL ou ative o venv com <code>.venv\Scripts\Activate.ps1</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/verticecyber/AXIOM-0.git
+<h2 id="instale-o-compilador">Instale o compilador<a class="headerlink" href="#instale-o-compilador" title="Permanent link">&para;</a></h2>
+<p>Use Python 3.11 ou mais recente (requisito do projeto: <code>&gt;=3.11</code>) e um shell POSIX, como Bash no Linux ou WSL. Um clone raso é suficiente para este exercício. Se já tem um checkout da versão que quer estudar, comece pelo ambiente virtual.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/verticecyber/AXIOM-0.git
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>AXIOM-0
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>.<span class="w"> </span>.venv/bin/activate
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[smt,dev]"</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>axiom<span class="w"> </span>primer
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/numeric_fuel_domains/finance_settlement.ax
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>axiom<span class="w"> </span>run<span class="w"> </span>examples/numeric_fuel_domains/finance_settlement.ax<span class="w"> </span>--ints<span class="o">=</span><span class="m">100</span>.00
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>python3<span class="w"> </span>-B<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>tests.adversarial.test_phase37_agent_mode_suite
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[smt]"</span>
 </code></pre></div>
-<p>No exemplo financeiro, o check termina em <code>PROVED</code> e o run devolve <code>115.00</code>.</p>
-<p>Saída esperada da suíte dedicada (tempo varia): <code>Ran 23 tests</code> seguido de <code>OK</code>. A suíte exige Node.js no PATH (um smoke test de cópia usa <code>node</code>). Primer e handshake MCP executados:</p>
+<h2 id="escreva-sua-primeira-capsula">Escreva sua primeira cápsula<a class="headerlink" href="#escreva-sua-primeira-capsula" title="Permanent link">&para;</a></h2>
+<p>Neste exemplo, cada lote vale oito créditos e cada unidade avulsa vale um. Salve estes bytes como <code>creditos.ax</code>. <code>PRE</code> limita as entradas. <code>POST</code> descreve o resultado para essas entradas. <code>TEST</code> traz exemplos executáveis. O corpo calcula um intermediário e devolve a soma, sem efeitos (<code>CAPS: []</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>creditos.ax<span class="w"> </span><span class="s">&lt;&lt;'AXIOM'</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="s">!AXIOM</span><span class="w"> </span>v0.1<span class="w"> </span>@verified
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>@node<span class="w"> </span><span class="c1">#creditos_oficina</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>IN:<span class="w"> </span><span class="o">[</span>lotes:<span class="w"> </span>Int64,<span class="w"> </span>avulsos:<span class="w"> </span>Int64<span class="o">]</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span>OUT:<span class="w"> </span>Int64
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>CAPS:<span class="w"> </span><span class="o">[]</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>BUDGET:<span class="w"> </span><span class="o">[</span>Steps&lt;<span class="o">=</span><span class="m">16</span><span class="o">]</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>SPEC:
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span>PRE:<span class="w"> </span>lotes<span class="w"> </span>&gt;<span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>AND<span class="w"> </span>lotes<span class="w"> </span>&lt;<span class="o">=</span><span class="w"> </span><span class="m">50</span><span class="w"> </span>AND<span class="w"> </span>avulsos<span class="w"> </span>&gt;<span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>AND<span class="w"> </span>avulsos<span class="w"> </span>&lt;<span class="o">=</span><span class="w"> </span><span class="m">7</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span>POST:<span class="w"> </span><span class="nv">OUT</span><span class="w"> </span><span class="o">==</span><span class="w"> </span>lotes<span class="w"> </span>*<span class="w"> </span><span class="m">8</span><span class="w"> </span>+<span class="w"> </span>avulsos<span class="w"> </span>AND<span class="w"> </span>OUT<span class="w"> </span>&lt;<span class="o">=</span><span class="w"> </span><span class="m">407</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span>TEST:<span class="w"> </span><span class="o">[</span><span class="m">2</span>,<span class="w"> </span><span class="m">3</span><span class="o">]</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="m">19</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span>TEST:<span class="w"> </span><span class="o">[</span><span class="m">0</span>,<span class="w"> </span><span class="m">0</span><span class="o">]</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="m">0</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span>TEST:<span class="w"> </span><span class="o">[</span><span class="m">50</span>,<span class="w"> </span><span class="m">7</span><span class="o">]</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="m">407</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>BODY:
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span>%em_lotes<span class="w"> </span><span class="o">=</span><span class="w"> </span>MUL<span class="w"> </span><span class="o">[</span>lotes,<span class="w"> </span><span class="m">8</span><span class="o">]</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span>%total<span class="w"> </span><span class="o">=</span><span class="w"> </span>ADD<span class="w"> </span><span class="o">[</span>%em_lotes,<span class="w"> </span>avulsos<span class="o">]</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span>RET<span class="w"> </span>%total
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>AXIOM
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>axiom<span class="w"> </span>check<span class="w"> </span>creditos.ax
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>axiom<span class="w"> </span>check<span class="w"> </span>creditos.ax<span class="w"> </span>--json
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>axiom<span class="w"> </span>run<span class="w"> </span>creditos.ax<span class="w"> </span>--ints<span class="w"> </span><span class="s2">"2,3"</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>axiom<span class="w"> </span>run<span class="w"> </span>creditos.ax<span class="w"> </span>--ints<span class="w"> </span><span class="s2">"50,7"</span>
+</code></pre></div>
+<p>O check termina com código 0 e <code>PROVED</code>, com cinco obrigações e três testes aprovados. No JSON, <code>status</code> é <code>PROVED</code>, <code>assurance_kind</code> é <code>formal</code> e <code>capsules[0].tests_passed</code> é <code>3</code>. Os valores nas linhas <code>OUTCOME</code> dos dois runs são <code>19</code> e <code>407</code>. Passe os dois argumentos na ordem de <code>IN</code>, separados por vírgula.</p>
+<p><strong>Exercite a fronteira de PRE.</strong> A entrada <code>51,0</code> está fora do domínio. Neste exemplo, <code>run</code> ainda termina com código 0 e <code>OK(value=408, raw=408, err=NONE)</code>. Esse <code>OK</code> significa que a execução devolveu um valor. A prova de <code>POST</code> vale apenas sob <code>PRE</code>. Valide o domínio no chamador antes de invocar a cápsula.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>axiom<span class="w"> </span>run<span class="w"> </span>creditos.ax<span class="w"> </span>--ints<span class="w"> </span><span class="s2">"51,0"</span>
+</code></pre></div>
+<p><strong>Peça uma prova que deve falhar.</strong> Gere um segundo arquivo com limite de saída reduzido a 406, mantendo a implementação.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sed<span class="w"> </span><span class="s1">'s/OUT &lt;= 407/OUT &lt;= 406/'</span><span class="w"> </span>creditos.ax<span class="w"> </span>&gt;<span class="w"> </span>creditos-incorreto.ax
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>axiom<span class="w"> </span>check<span class="w"> </span>creditos-incorreto.ax
+</code></pre></div>
+<p>O check termina com código 1 e <code>REJECTED</code>. O delta aponta <code>POST[0]</code>, com testemunha <code>lotes=50, avulsos=7</code> e <code>OUT=407</code>. A entrada satisfaz <code>PRE</code> e viola o novo limite.</p>
+<h2 id="gate-da-documentacao-para-mantenedores">Gate da documentação para mantenedores<a class="headerlink" href="#gate-da-documentacao-para-mantenedores" title="Permanent link">&para;</a></h2>
+<p>Use um checkout separado com o histórico Git completo para reproduzir as datas do sitemap e verificar a ancestralidade do commit de referência. Use Node.js 22 no <code>PATH</code> e CPython 3.12 em Linux x86-64, como no perfil completo da CI. Para CPython 3.11, use <code>python3.11</code> e <code>requirements-f38-linux-x86_64-py311.lock</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>.<span class="w"> </span>.venv/bin/activate
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--require-hashes<span class="w"> </span>-r<span class="w"> </span>requirements-f38-linux-x86_64-py312.lock
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-build-isolation<span class="w"> </span>--no-deps<span class="w"> </span>-e<span class="w"> </span>.
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>bash<span class="w"> </span>scripts/check_documentacao.sh
+</code></pre></div>
+<p>O gate executa o builder estrito e as suítes F26, F36 e F37. Na saída conjunta, encontre <code>Ran 23 tests</code> e <code>OK</code> para a suíte F37. Para aprender e executar a primeira cápsula, a instalação rasa da seção inicial basta.</p>
+<h2 id="referencias-executadas">Referências executadas<a class="headerlink" href="#referencias-executadas" title="Permanent link">&para;</a></h2>
+<p>As saídas históricas de primer, MCP e exemplos abaixo foram medidas em <code>fc2d7e128b4e4f55d87d07bb8e231e7b2a772811</code>. Execute os comandos no seu checkout e use os estados e formatos esperados como referência. Os hashes podem variar.</p>
+<p>No exemplo financeiro, <code>axiom check examples/numeric_fuel_domains/finance_settlement.ax</code> termina em <code>PROVED</code> e <code>axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00</code> devolve <code>115.00</code>. Primer e handshake MCP executados:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">!AXIOM</span><span class="o">-</span><span class="n">PRIMER</span><span class="w"> </span><span class="n">v0.1</span><span class="w"> </span><span class="p">(</span><span class="n">Zero</span><span class="o">-</span><span class="n">Shot</span><span class="w"> </span><span class="n">Cognitive</span><span class="w"> </span><span class="n">Bootloader</span><span class="p">)</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">AUTO</span><span class="o">-</span><span class="n">GENERATED</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="n">compiler</span><span class="w"> </span><span class="n">tables</span><span class="err">;</span><span class="w"> </span><span class="n">spec</span><span class="o">/</span><span class="n">AXIOM_PRIMER.txt</span><span class="w"> </span><span class="n">is</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">regeneration</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">axiomc.resources.generate_primer_text</span><span class="p">(),</span><span class="w"> </span><span class="n">do</span><span class="w"> </span><span class="n">not</span><span class="w"> </span><span class="n">edit</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="n">hand.</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s\n'</span><span class="w"> </span><span class="s1">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>axiom<span class="w"> </span>mcp
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s\n'</span><span class="w"> </span><span class="s1">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>axiom<span class="w"> </span>mcp
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0rc1"}}}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0rc1"}}}
 </code></pre></div>
 <h2 id="exemplos-praticos-reais">Exemplos práticos reais<a class="headerlink" href="#exemplos-praticos-reais" title="Permanent link">&para;</a></h2>
 <p>Trinta casos de uso executáveis — um por ponto da linguagem (aritmética com contrato, overflow rejeitado com testemunha, laços com invariante, registros/uniões/Decimal, composição, capabilities e os fluxos de contexto, edição, negociação e registro) — ficam em <code>examples/casos_de_uso/</code> com manifesto em <code>examples/casos_de_uso/manifest.json</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/casos_de_uso/01_soma_limitada.ax<span class="w"> </span>--json
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>axiom<span class="w"> </span>run<span class="w"> </span>examples/casos_de_uso/15_soma_ate_n.ax<span class="w"> </span>--ints<span class="w"> </span><span class="m">10</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/casos_de_uso/08_soma_transbordante_rejeitada.ax<span class="w"> </span>--json<span class="w">   </span><span class="c1"># rejeição correta, com testemunha</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/casos_de_uso/01_soma_limitada.ax<span class="w"> </span>--json
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>axiom<span class="w"> </span>run<span class="w"> </span>examples/casos_de_uso/15_soma_ate_n.ax<span class="w"> </span>--ints<span class="w"> </span><span class="m">10</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>axiom<span class="w"> </span>check<span class="w"> </span>examples/casos_de_uso/08_soma_transbordante_rejeitada.ax<span class="w"> </span>--json<span class="w">   </span><span class="c1"># rejeição correta, com testemunha</span>
 </code></pre></div>
 <p>A seção <strong>Exemplos práticos</strong> deste site apresenta cada caso com problema real, código-fonte exato, comando de verificação e a garantia provada.</p>
 <h2 id="saida-esperada-copiavel">Saída esperada (copiável)<a class="headerlink" href="#saida-esperada-copiavel" title="Permanent link">&para;</a></h2>
 <p>Sucesso — <code>axiom check examples/casos_de_uso/01_soma_limitada.ax --json</code> termina com código 0:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  "status": "PROVED",
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  "verification_status": "PROVED",
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  "assurance_kind": "formal",
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>  "capsules": [
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    {
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>      "target": "#soma_limitada",
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>      "hash": "#h3_deeef012a7c114a003a5ecca2f64c2a1",
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>      "engine": "Z3-QF_BV",
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>      "tier": "SMT_PROVED",
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>      "obligations": 4,
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>      "tests_passed": 1,
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>      "status": "PROVED",
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>      "assurance_kind": "formal",
-<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>      "properties_checked": 1,
-<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>      "properties_instrumented": 1,
-<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>      "samples_checked": 0
-<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    }
-<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>  ],
-<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>  "declassify_audit": []
-<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  "status": "PROVED",
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  "verification_status": "PROVED",
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  "assurance_kind": "formal",
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  "capsules": [
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    {
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>      "target": "#soma_limitada",
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>      "hash": "#h3_deeef012a7c114a003a5ecca2f64c2a1",
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>      "engine": "Z3-QF_BV",
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>      "tier": "SMT_PROVED",
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>      "obligations": 4,
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>      "tests_passed": 1,
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>      "status": "PROVED",
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>      "assurance_kind": "formal",
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>      "properties_checked": 1,
+<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>      "properties_instrumented": 1,
+<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>      "samples_checked": 0
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>    }
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>  ],
+<a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>  "declassify_audit": []
+<a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>}
 </code></pre></div>
 <p>Rejeição correta — <code>axiom check examples/casos_de_uso/08_soma_transbordante_rejeitada.ax --json</code> termina com código 1, <code>status</code> <code>PARTIAL_REJECTED</code> no lote e uma testemunha de overflow no delta:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  "status": "PARTIAL_REJECTED",
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  "stage": "BATCH_PARTIAL_REJECTED",
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  "target": "#soma_transbordante",
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>  "hash": "#h3_23109711b7934501e05655e15a10c400",
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  "delta": "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)\nSTAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)\nVIOLATED: Int64 ADD overflow reachable (trap 1005)\nAT_REG:   %soma = ADD [a, b]\nWITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}\nFAULT_SLICE: ['%soma = ADD [a, b]']\nPINNED_TEST: TEST: [6899514627776313310, 6953558821021546021] =&gt; &lt;EXPECTED_OUT&gt; /* observed failing OUT=SMT_ARITH_OVERFLOW_CHECK; replace with expected */",
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>  "capsules": [
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    {
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>      "target": "#soma_transbordante",
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>      "hash": "#h3_23109711b7934501e05655e15a10c400",
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>      "engine": "Z3-QF_BV",
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>      "tier": "SMT_PROVED",
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>      "obligations": 2,
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>      "tests_passed": 0,
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>      "status": "REJECTED",
-<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>      "assurance_kind": "formal",
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>      "properties_checked": 0,
-<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>      "properties_instrumented": 0,
-<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>      "samples_checked": 0
-<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>    }
-<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>  ]
-<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  "status": "PARTIAL_REJECTED",
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>  "stage": "BATCH_PARTIAL_REJECTED",
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  "target": "#soma_transbordante",
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>  "hash": "#h3_23109711b7934501e05655e15a10c400",
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>  "delta": "!AXIOM-DELTA v0.2\nSTATUS:   REJECTED\nTARGET:   @node #soma_transbordante (#h3_23109711b7934501e05655e15a10c400)\nSTAGE:    SMT_ARITH_OVERFLOW_CHECK (Z3-QF_BV)\nVIOLATED: Int64 ADD overflow reachable (trap 1005)\nAT_REG:   %soma = ADD [a, b]\nWITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}\nFAULT_SLICE: ['%soma = ADD [a, b]']\nPINNED_TEST: TEST: [6899514627776313310, 6953558821021546021] =&gt; &lt;EXPECTED_OUT&gt; /* observed failing OUT=SMT_ARITH_OVERFLOW_CHECK; replace with expected */",
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>  "capsules": [
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    {
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>      "target": "#soma_transbordante",
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>      "hash": "#h3_23109711b7934501e05655e15a10c400",
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>      "engine": "Z3-QF_BV",
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>      "tier": "SMT_PROVED",
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>      "obligations": 2,
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>      "tests_passed": 0,
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>      "status": "REJECTED",
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>      "assurance_kind": "formal",
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>      "properties_checked": 0,
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>      "properties_instrumented": 0,
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>      "samples_checked": 0
+<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>    }
+<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>  ]
+<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>}
 </code></pre></div>
 <p>Execução — <code>axiom run examples/casos_de_uso/01_soma_limitada.ax --ints "40,2"</code> termina com código 0. A linha <code>OUTCOME</code> é estável; <code>CACHE</code> e <code>LATENCY</code> variam entre execuções:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">!AXIOM</span><span class="o">-</span><span class="n">TELEMETRY</span><span class="w"> </span><span class="n">v0.1</span>

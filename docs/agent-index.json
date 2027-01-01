@@ -15,8 +15,8 @@
   },
   "documents": [
     {
-      "approx_tokens_md": 472,
-      "bytes_md": 1922,
+      "approx_tokens_md": 539,
+      "bytes_md": 2195,
       "headings": [
         "# Modo Agente do AXIOM-0",
         "## Superfícies",
@@ -27,27 +27,27 @@
       "id": "agent-mode",
       "lang": "pt",
       "md_path": "documentacao/agent-mode/index.md",
-      "sha256_md": "cd4e927515bc04c26d9ea91d102c54bc2dc28859b644b4f087aeaa39ad450b52",
+      "sha256_md": "23479495f0146742c546921e4a65e2ba1350cd36a20ca85864bdcd21018dc076",
       "source_repo_path": "scripts/agent_mode.py",
       "surface": "documentacao",
       "tier": "normative",
       "title": "Modo Agente do AXIOM-0"
     },
     {
-      "approx_tokens_md": 917,
-      "bytes_md": 3673,
+      "approx_tokens_md": 970,
+      "bytes_md": 3883,
       "headings": [
-        "# AGENTS.md — Operational Notes for Coding Agents"
+        "# AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
       ],
       "html_path": "documentacao/agentes/agents/index.html",
       "id": "agentes-agents-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/agents/index.md",
-      "sha256_md": "2e63548a6e9f51a3c3872d174f352e4b063ffd97e5f0174a068e56c7f7018b52",
+      "sha256_md": "d63cfe10e0806ebb056296d28808d1d9dba9ac0827bf88525ec8fd4a2bce7078",
       "source_repo_path": "AGENTS.md",
       "surface": "documentacao",
       "tier": "normative",
-      "title": "AGENTS.md — Operational Notes for Coding Agents"
+      "title": "AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
     },
     {
       "approx_tokens_md": 1194,
@@ -95,8 +95,8 @@
       "title": "Host ABI (F41 AX-HOST-ABI) — manual"
     },
     {
-      "approx_tokens_md": 2742,
-      "bytes_md": 11103,
+      "approx_tokens_md": 2865,
+      "bytes_md": 11605,
       "headings": [
         "# llms.txt",
         "# AXIOM-0 — llms.txt",
@@ -109,7 +109,7 @@
       "id": "agentes-llms-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/llms/index.md",
-      "sha256_md": "b7a1522c4450d66a4a198c8b896c6f3bd7ea27dbb163443bdc89415333f75bb6",
+      "sha256_md": "c8a1ebc820e3df9cb6e0cc7c555766ca3565e76cd9d98a80c3ebd5e898710bea",
       "source_repo_path": "llms.txt",
       "surface": "documentacao",
       "tier": "normative",
@@ -3849,8 +3849,8 @@
       "title": "AX-V1-001 — Relatório da candidata 1.0.0rc1"
     },
     {
-      "approx_tokens_md": 9974,
-      "bytes_md": 40817,
+      "approx_tokens_md": 9981,
+      "bytes_md": 40848,
       "headings": [
         "# Arquivo completo AX-* — índice"
       ],
@@ -3858,7 +3858,7 @@
       "id": "arquivo-index",
       "lang": "pt",
       "md_path": "documentacao/arquivo/index.md",
-      "sha256_md": "b6b004188139282f082f8c6527ceace6f9474810ba106b8858e3882534210b2f",
+      "sha256_md": "f1b3a6bb372eb124fa35462e61e6ff0f6f90f0b764e1d9b40b64d58f3dd7fd2b",
       "source_repo_path": "scripts/build_documentacao.py",
       "surface": "documentacao",
       "tier": "archive",
@@ -3923,10 +3923,14 @@
       "title": "Contributing to AXIOM-0 (`0.9.0-alpha`)"
     },
     {
-      "approx_tokens_md": 1236,
-      "bytes_md": 5006,
+      "approx_tokens_md": 1841,
+      "bytes_md": 7452,
       "headings": [
         "# 5-Minute Quickstart",
+        "## Instale o compilador",
+        "## Escreva sua primeira cápsula",
+        "## Gate da documentação para mantenedores",
+        "## Referências executadas",
         "## Exemplos práticos reais",
         "## Saída esperada (copiável)"
       ],
@@ -3934,7 +3938,7 @@
       "id": "comece-quickstart-index",
       "lang": "pt",
       "md_path": "documentacao/comece/quickstart/index.md",
-      "sha256_md": "d8764ab37dafc2e0ba77bb9d4432035a1f1ec48adca3c2be41736df4697f78fe",
+      "sha256_md": "9226e2d32564c4ea3a730fd2e4e30f58a922cd330bb62cb0e8223302f206390d",
       "source_repo_path": "docs/quickstart.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -4522,7 +4526,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "95d7c8d10fc5bc7c0654e950bfd57b97cef14e64c96220fbca1039430624a6f4",
+      "sha256_md": "54f5bc59390e8ae8ba4d29b4643795de5e7d00dbd50161d6c830e7b433e5712f",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6344,7 +6348,7 @@
       "id": "study-backends",
       "lang": "en",
       "md_path": "study/backends.md",
-      "sha256_md": "774faf6baf9f89fe36705908f3f7175eaa07e2544bdfdf1a5a1d524f3529a177",
+      "sha256_md": "0be76248b0a179b6f841ac6bc791abdbdae72052806c8c7739163956d7c9aae5",
       "source_repo_path": "docs/study/backends.md",
       "surface": "study",
       "tier": "normative",
@@ -6418,24 +6422,24 @@
       "title": "How a phase closes"
     },
     {
-      "approx_tokens_md": 375,
-      "bytes_md": 1502,
+      "approx_tokens_md": 396,
+      "bytes_md": 1587,
       "headings": [
-        "# Scope and limits"
+        "# Limits of 0.9.x"
       ],
       "html_path": "study/limits.html",
       "id": "study-limits",
       "lang": "en",
       "md_path": "study/limits.md",
-      "sha256_md": "2599388a9bde431d6da65ab300a9556b5de75315cbafba49389de338b98056ea",
+      "sha256_md": "d54f62e361f2e2331987f383cddd426b476288cfb8806fcbdcf36c2c944e2633",
       "source_repo_path": "docs/study/limits.md",
       "surface": "study",
       "tier": "normative",
-      "title": "Scope and limits"
+      "title": "Limits of 0.9.x"
     },
     {
-      "approx_tokens_md": 489,
-      "bytes_md": 1957,
+      "approx_tokens_md": 492,
+      "bytes_md": 1971,
       "headings": [
         "# What AXIOM-0 is",
         "## The client",
@@ -6445,7 +6449,7 @@
       "id": "study-overview",
       "lang": "en",
       "md_path": "study/overview.md",
-      "sha256_md": "6877caa0ff52ff582f0b477a34fe53ff269b1de1f78dcdf418ff644889e8d9e7",
+      "sha256_md": "313692e69e16df711f9f95306374bc2e9c4335a9887faca43efe2d6330e0ca77",
       "source_repo_path": "docs/study/overview.md",
       "surface": "study",
       "tier": "normative",
@@ -6470,26 +6474,29 @@
       "title": "What PROVED means"
     },
     {
-      "approx_tokens_md": 985,
-      "bytes_md": 3945,
+      "approx_tokens_md": 1465,
+      "bytes_md": 5865,
       "headings": [
         "# Quickstart",
-        "## What to read first",
-        "## Expected output"
+        "## Install the toolchain",
+        "## Write your first capsule",
+        "## Documentation gate for maintainers",
+        "## What to read next",
+        "## Reference outputs"
       ],
       "html_path": "study/quickstart.html",
       "id": "study-quickstart",
       "lang": "en",
       "md_path": "study/quickstart.md",
-      "sha256_md": "462cc76b7143731691cda08f24a960af26d5e31e96fbd0ceda3c17730193f2d7",
+      "sha256_md": "69641552d3fb50ce865b3ddf2c47a3cac3ec1579a0b41a979ebe8b9618a161bd",
       "source_repo_path": "docs/study/quickstart.md",
       "surface": "study",
       "tier": "normative",
       "title": "Quickstart"
     },
     {
-      "approx_tokens_md": 1224,
-      "bytes_md": 4944,
+      "approx_tokens_md": 1307,
+      "bytes_md": 5279,
       "headings": [
         "# Status",
         "## How to read a claim"
@@ -6498,7 +6505,7 @@
       "id": "study-status",
       "lang": "en",
       "md_path": "study/status.md",
-      "sha256_md": "473acdd75f8612038cec83cc6677c4005fcac53f567d8a7e028b5ab2ead47e91",
+      "sha256_md": "794138aa191f86fa678bd5762ecaf3d3dbce533b8b1b45e725472893a77159f4",
       "source_repo_path": "docs/study/status.md",
       "surface": "study",
       "tier": "normative",

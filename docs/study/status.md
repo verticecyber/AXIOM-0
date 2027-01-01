@@ -8,7 +8,7 @@ html: study/status.html
 
 # Status
 
-Local qualification of 1.0.0rc1. Phase closure requires independent re-execution.
+Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.
 
 An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase `READY_FOR_REAUDIT`. Only an external re-execution may mark it `CLOSED_VERIFIED`.
 
@@ -41,13 +41,13 @@ An earlier internal baseline carried a GA label it had not earned. An external r
 | 41 · AX-HOST-ABI | Host capabilities, structured execution and recoverable state | `20439b94` | 2026-12-27 | Closed (Verified) |
 | 42 · AX-STDLIB-RELEASE | Minimal standard library, installation and release candidate | `217ffcf4` | 2026-12-28 | Closed (Verified) |
 | 43 · AX-VERIFY-SERVICE | Private verification pilot and separately admitted live evaluation | `641c200b` | 2026-12-29 | Closed (Verified) |
-| 44 | Local dogfood and v1 technical decision | `4b54b1c8` | 2026-12-30 | Closed (Verified) |
+| 44 · F44 | Local dogfood and v1 technical decision | `4b54b1c8` | 2026-12-30 | Closed (Verified) |
 
-Status (v1.0.0rc1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is CLOSED_VERIFIED. Phase 43 is CLOSED_VERIFIED on 641c200b with operator acceptance and a live-evidence waiver. Phase 44 is CLOSED_VERIFIED. Phase 44 closed on 4b54b1c8. The table records re-audited commits. F17–19 closed on 2026-12-14 without per-phase commits. F20 closed on c89b6b7 after three rejected rounds. F21–25 passed peer re-audit on 2026-12-14. F26 passed R15 (72d9a296), F37 passed R2 (59123bd4, AGENTS.md fixed), and F38 passed R4/R5 (5b2c4083, candidate c15ddfd0 published byte-identical). AX-EVAL-PROTO-001 live runs remain pending and fail closed. Zero-trust and bit-for-bit parity refer to the recorded phase verdicts.
+Status (v1.0.0rc1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is CLOSED_VERIFIED. Phase 43 is CLOSED_VERIFIED on 641c200b with operator acceptance and an explicit live-evidence waiver. Phase 44 is CLOSED_VERIFIED. Phase 44 closed on 4b54b1c8. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 
 ## How to read a claim
 
-- Normative — rules the current toolchain is expected to enforce.
+- Normative — the rule the 0.9.0-alpha toolchain is supposed to enforce.
 - Evidence — a report of what an auditor actually ran.
 - Plan — intention. Not a capability.
 - Historical — the quarantined v2.0.0 baseline. Do not treat it as current.

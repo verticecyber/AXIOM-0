@@ -69,7 +69,7 @@ html: study/backends.html
 
 One reference runtime. Everything else is labeled by how much of it has actually executed.
 
-| Target | Verified scope | Do not assume |
+| Target | In 0.9.0-alpha | Do not assume |
 | --- | --- | --- |
 | C11 + axiom_rt.h | Primary. Checked 64-bit arithmetic, bounded arena. | A second silent semantics. |
 | x86_64 ELF64 | Active scalar subset, local calls. Differential parity closed in phase 23. | Bit-for-bit identity with C11 beyond that evidence. |
@@ -228,25 +228,25 @@ Phase 20 is the example. Three rounds failed in public: tautological gates, conf
 source: docs/study/limits.md | html: study/limits.html
 
 ---
-title: Scope and limits
+title: Limits of 0.9.x
 tier: normative
 lang: en
 source: docs/study/limits.html
 html: study/limits.html
 ---
 
-# Scope and limits
+# Limits of 0.9.x
 
 Read this before you design a system on top of the language.
 
 - Small, contract-critical capsules: policy checks, bounded arithmetic, fixed-point kernels, the boundary where a model meets a host.
-- Application servers, CRUD and broad library coverage are outside this scope.
+- Not application servers, not CRUD, not a standard library.
 - No ambient filesystem, network, or clock. Those are `@extern` handlers the host supplies.
 - No claim of constant-time, cache, or power resistance.
 - No published pass@k on live models. Phase 25 closed the protocol; live-endpoint runs are still pending and fail closed.
 - No hosted playground that proves: the browser playground on the landing page validates capsule shape only and never prints `PROVED`; real proof runs in a local toolchain (`axiom check`).
-- Qualification is local. Install the candidate from a verified wheel or the pinned checkout.
-- Filesystem, network and clock access require explicit host capabilities. Every effect crosses an explicit `@extern`/`@cap` handler supplied by the host.
+- No stable published package: 0.9.0-alpha is a research preview. Install from a repository checkout (`pip install -e .`); syntax, CLI and APIs may change between 0.9.x revisions.
+- No general-purpose I/O: there is no ambient filesystem, network, clock or standard library. Every effect crosses an explicit `@extern`/`@cap` handler supplied by the host.
 - GitHub Pages hosts this English manual at `/study/` — the canonical agent route — and a generated Portuguese archive at `/documentacao/`, built from the same sources by `scripts/build_documentacao.py`. Read the archive as the filing cabinet and this manual as the course; canonical per-phase status is the Status page (version, audited commit, closing date and state per phase).
 
 
@@ -280,7 +280,7 @@ The design premise is FUBU — for us, by us. Indentation, nested braces, and mu
 
 ## What it is not
 
-It is not a replacement for Python, Rust, or C++. The toolchain has no debugger, REPL, broad standard library or ambient I/O. Side channels are outside the threat model. Current evals are fault-injection fixtures, not live multi-model benchmarks.
+It is not a replacement for Python, Rust, or C++. The 0.9.x series has no debugger, no REPL, no broad standard library, and no ambient I/O. Side channels are outside the threat model. Current evals are fault-injection fixtures, not live multi-model benchmarks.
 
 This manual is a study path. The repository still publishes the full AX-* archive, phase reports, and re-audit prompts. Those pages are evidence, not the way to learn the language.
 
@@ -332,30 +332,93 @@ html: study/quickstart.html
 
 # Quickstart
 
-Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.
+Install the toolchain, write your first capsule, and see what the proof guarantees.
 
-The current version requires Python 3.11 or newer (`requires-python >=3.11` in `pyproject.toml`); the pinned lockfiles target CPython 3.11/3.12 on linux-x86_64 (`requirements-f38-linux-x86_64-py311.lock` / `-py312.lock`), while newer interpreters resolve the unpinned dependencies from `pyproject.toml` directly. The dedicated suite also requires Node.js on `PATH`. Stay on the checkout you cloned: do not check out a historical commit to follow this page — the expected outputs below were measured at `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811`, so hash strings may differ on newer checkouts; statuses and shapes are the contract. On Windows, use WSL or activate the venv with `.venv\Scripts\Activate.ps1` instead of the POSIX line.
+## Install the toolchain
+
+Use Python 3.11 or newer (`requires-python >=3.11`) and a POSIX shell, such as Bash on Linux or WSL. A shallow checkout is enough for the lesson. If you already have the checkout you want to study, start at virtual environment creation.
 
 ```
-git clone https://github.com/verticecyber/AXIOM-0.git
+git clone --depth 1 https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -e ".[smt,dev]"
-python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
-python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
-python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
+python -m pip install -e ".[smt]"
 ```
 
-## What to read first
+## Write your first capsule
+
+Each batch earns eight credits and each loose unit earns one. Save this source as `creditos.ax`. `PRE` defines allowed inputs. `POST` describes the result for those inputs. `TEST` gives executable examples. The body computes an intermediate value and returns the sum without effects (`CAPS: []`).
+
+```
+cat > creditos.ax <<'AXIOM'
+!AXIOM v0.1 @verified
+@node #creditos_oficina
+  IN: [lotes: Int64, avulsos: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=16]
+  SPEC:
+    PRE: lotes >= 0 AND lotes <= 50 AND avulsos >= 0 AND avulsos <= 7
+    POST: OUT == lotes * 8 + avulsos AND OUT <= 407
+    TEST: [2, 3] => 19
+    TEST: [0, 0] => 0
+    TEST: [50, 7] => 407
+  BODY:
+    %em_lotes = MUL [lotes, 8]
+    %total = ADD [%em_lotes, avulsos]
+    RET %total
+AXIOM
+```
+
+```
+axiom check creditos.ax
+axiom check creditos.ax --json
+axiom run creditos.ax --ints "2,3"
+axiom run creditos.ax --ints "50,7"
+```
+
+The check exits 0 and prints `PROVED`, with five obligations and three passing tests. In JSON, `status` is `PROVED`, `assurance_kind` is `formal`, and `capsules[0].tests_passed` is `3`. The values in the two `OUTCOME` lines are `19` and `407`. Pass the two arguments in `IN` order, separated by a comma.
+
+Try an input outside PRE. The input `51,0` is outside the domain. Here `run` still exits 0 with `OK(value=408, raw=408, err=NONE)`. That `OK` means execution returned a value. The proof of `POST` applies only under `PRE`. Check the domain in the caller before invoking the capsule.
+
+```
+axiom run creditos.ax --ints "51,0"
+```
+
+Ask for a proof that must fail. Save a separate copy with its output bound lowered to 406, keeping the implementation unchanged.
+
+```
+sed 's/OUT <= 407/OUT <= 406/' creditos.ax > creditos-incorreto.ax
+axiom check creditos-incorreto.ax
+```
+
+The check exits 1 and prints `REJECTED`. The delta identifies `POST[0]`, with witness `lotes=50, avulsos=7` and `OUT=407`. The input satisfies `PRE` and violates the new bound.
+
+## Documentation gate for maintainers
+
+Use a separate checkout with full Git history to reproduce sitemap dates and verify ancestry of the reference commit. Put Node.js 22 on `PATH` and use CPython 3.12 on Linux x86-64, as in the full CI profile. For CPython 3.11, use `python3.11` and `requirements-f38-linux-x86_64-py311.lock`.
+
+```
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes -r requirements-f38-linux-x86_64-py312.lock
+python -m pip install --no-build-isolation --no-deps -e .
+python -m pip check
+bash scripts/check_documentacao.sh
+```
+
+The gate runs the strict builder and suites F26, F36, and F37. The F37 portion reports `Ran 23 tests` and `OK`. The shallow installation above is enough to learn and run the first capsule.
+
+## What to read next
 
 `axiom primer` prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a `GATE`. It is a map, not the ISA. The grammar the sampler would enforce lives in `spec/axiom0_v0.1.gbnf` and `axiom grammar --scoped`.
 
 `axiom mcp` exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints `PROVED`.
 
-## Expected output
+## Reference outputs
 
-Copyable output from a local toolchain (the website itself never proves anything; the browser playground only validates shape). Success exits 0:
+These reference outputs were measured at `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811`. Run the commands on your own checkout. Hashes may differ. Proof runs in the local toolchain; the browser playground validates shape. Success exits 0:
 
 ```
 python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
@@ -396,14 +459,6 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | pyt
 {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0rc1"}}}
 ```
 
-```
-python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
-Ran 23 tests (elapsed time varies)
-OK
-```
-
-The suite needs Node.js on `PATH` (one copy-control smoke test shells out to `node`).
-
 
 === DOC: study-status ===
 source: docs/study/status.md | html: study/status.html
@@ -418,7 +473,7 @@ html: study/status.html
 
 # Status
 
-Local qualification of 1.0.0rc1. Phase closure requires independent re-execution.
+Research preview v0.9.0-alpha. Phases close only when an external auditor re-runs the attack matrix.
 
 An earlier internal baseline carried a GA label it had not earned. An external red-team quarantined it. The project is rebuilt phase by phase. The implementer may mark a phase `READY_FOR_REAUDIT`. Only an external re-execution may mark it `CLOSED_VERIFIED`.
 
@@ -451,13 +506,13 @@ An earlier internal baseline carried a GA label it had not earned. An external r
 | 41 · AX-HOST-ABI | Host capabilities, structured execution and recoverable state | `20439b94` | 2026-12-27 | Closed (Verified) |
 | 42 · AX-STDLIB-RELEASE | Minimal standard library, installation and release candidate | `217ffcf4` | 2026-12-28 | Closed (Verified) |
 | 43 · AX-VERIFY-SERVICE | Private verification pilot and separately admitted live evaluation | `641c200b` | 2026-12-29 | Closed (Verified) |
-| 44 | Local dogfood and v1 technical decision | `4b54b1c8` | 2026-12-30 | Closed (Verified) |
+| 44 · F44 | Local dogfood and v1 technical decision | `4b54b1c8` | 2026-12-30 | Closed (Verified) |
 
-Status (v1.0.0rc1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is CLOSED_VERIFIED. Phase 43 is CLOSED_VERIFIED on 641c200b with operator acceptance and a live-evidence waiver. Phase 44 is CLOSED_VERIFIED. Phase 44 closed on 4b54b1c8. The table records re-audited commits. F17–19 closed on 2026-12-14 without per-phase commits. F20 closed on c89b6b7 after three rejected rounds. F21–25 passed peer re-audit on 2026-12-14. F26 passed R15 (72d9a296), F37 passed R2 (59123bd4, AGENTS.md fixed), and F38 passed R4/R5 (5b2c4083, candidate c15ddfd0 published byte-identical). AX-EVAL-PROTO-001 live runs remain pending and fail closed. Zero-trust and bit-for-bit parity refer to the recorded phase verdicts.
+Status (v1.0.0rc1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is CLOSED_VERIFIED. Phase 43 is CLOSED_VERIFIED on 641c200b with operator acceptance and an explicit live-evidence waiver. Phase 44 is CLOSED_VERIFIED. Phase 44 closed on 4b54b1c8. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 
 ## How to read a claim
 
-- Normative — rules the current toolchain is expected to enforce.
+- Normative — the rule the 0.9.0-alpha toolchain is supposed to enforce.
 - Evidence — a report of what an auditor actually ran.
 - Plan — intention. Not a capability.
 - Historical — the quarantined v2.0.0 baseline. Do not treat it as current.
@@ -502,16 +557,16 @@ Returning an extern read from a helper whose `OUT` is plain `Int64` used to look
 source: AGENTS.md | html: documentacao/agentes/agents/index.html
 
 ---
-title: AGENTS.md — Operational Notes for Coding Agents
+title: AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)
 tier: normative
 lang: pt
 source: AGENTS.md
 html: documentacao/agentes/agents/index.html
 ---
 
-# AGENTS.md — Operational Notes for Coding Agents
+# AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)
 
-Status: Phases 17-39 `CLOSED_VERIFIED`; Phase 40 `CLOSED_VERIFIED`. Phase 41 `CLOSED_VERIFIED` on audited candidate `20439b94e7dbfce684de226444167ed9ea399df2` (local closing over R6 PASS on `2f4030f3ace8ce9545c3c6eace41ad8ae209c1ab` plus the EOF readiness fix; `docs/project/auditoria-fase41/AX-PHASE41-003_FECHAMENTO.md`). Phase 41 was promoted to `main` as `cc507f1028b4be0171b2b621437d035e011a942a` in PR #5. Phase 42 (AX-STDLIB-RELEASE) is `CLOSED_VERIFIED` on audited delivery `217ffcf439e484fe07b1d933cf36f440df8cd64b` with operator acceptance (`docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md`). Phase 42 was squash-promoted to `main` as `59b76566859f467b8b4cd8b6619a8099a00013a1` in PR #6. Phase 43 is `CLOSED_VERIFIED` on audited candidate `641c200b82aa5e6b1f90ebf0f53113f472b5a803` with operator acceptance and an explicit live-evidence waiver (`docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md`). Phase 44 `CLOSED_VERIFIED` (PR #8). Phase 40 (AX-WORKSPACE) closed on audited candidate `b692956ff34642652219223289e48b850f399d4d` after independent local re-audit and real cold-session acceptance (`docs/project/auditoria-fase40/AX-PHASE40-003_FECHAMENTO.md`). Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded. Phase 39 (AX-LOCAL-ORACLE) closed on audited candidate `125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69` after corrective revalidation and the operator's recorded cold-sample waiver (`docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md`). Phase 38 (AX-ADOPTION) closed by independent peer re-audits R4/R5 on candidate `c15ddfd094547e6be5f9235e6741a464cbc628fc` published byte-identical on main as `5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060` (verdict archived in `docs/project/auditoria-fase38/AX-PHASE38-002_VEREDITO_PEER_R5.md`; BF38-PEER-01 post-squash sitemap correction applied in this promotion). Phase 37 (AX-AGENT-MODE) closed by independent peer re-audit R2 on `59123bd4b9cef034b3802cd131a22e59484b53bf` (verdict archived in `docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md`; mandatory AGENTS.md status correction applied in this promotion).
+Status: Phases 17-39 `CLOSED_VERIFIED`; Phase 40 `CLOSED_VERIFIED`. Phase 41 `CLOSED_VERIFIED` on audited candidate `20439b94e7dbfce684de226444167ed9ea399df2` (local closing over R6 PASS on `2f4030f3ace8ce9545c3c6eace41ad8ae209c1ab` plus the EOF readiness fix; `docs/project/auditoria-fase41/AX-PHASE41-003_FECHAMENTO.md`). Phase 41 was promoted to `main` as `cc507f1028b4be0171b2b621437d035e011a942a` in PR #5. Phase 42 (AX-STDLIB-RELEASE) is `CLOSED_VERIFIED` on audited delivery `217ffcf439e484fe07b1d933cf36f440df8cd64b` with operator acceptance (`docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md`). Phase 42 was squash-promoted to `main` as `59b76566859f467b8b4cd8b6619a8099a00013a1` in PR #6. Phase 43 is `CLOSED_VERIFIED` on audited candidate `641c200b82aa5e6b1f90ebf0f53113f472b5a803` with operator acceptance and an explicit live-evidence waiver (`docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md`). Phase 44 is `CLOSED_VERIFIED` on audited candidate `4b54b1c8531788bc7fea5a1ad8aefcfa96b91921`, closed on 2026-12-30 (`docs/project/auditoria-fase44/AX-PHASE44-002_FECHAMENTO.md`). Phase 40 (AX-WORKSPACE) closed on audited candidate `b692956ff34642652219223289e48b850f399d4d` after independent local re-audit and real cold-session acceptance (`docs/project/auditoria-fase40/AX-PHASE40-003_FECHAMENTO.md`). Closed phases are not reopened; a phase's status means only what its independent peer re-audit recorded. Phase 39 (AX-LOCAL-ORACLE) closed on audited candidate `125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69` after corrective revalidation and the operator's recorded cold-sample waiver (`docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md`). Phase 38 (AX-ADOPTION) closed by independent peer re-audits R4/R5 on candidate `c15ddfd094547e6be5f9235e6741a464cbc628fc` published byte-identical on main as `5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060` (verdict archived in `docs/project/auditoria-fase38/AX-PHASE38-002_VEREDITO_PEER_R5.md`; BF38-PEER-01 post-squash sitemap correction applied in this promotion). Phase 37 (AX-AGENT-MODE) closed by independent peer re-audit R2 on `59123bd4b9cef034b3802cd131a22e59484b53bf` (verdict archived in `docs/project/auditoria-fase37/AX-PHASE37-003_VEREDITO_PEER_R2.md`; mandatory AGENTS.md status correction applied in this promotion).
 
 - Read `spec/SPEC_v0.9_Semantic_Draft.md` for the normative `Int64`, `UInt*`, `Decimal<0..6>`, `Float32/64`, taint, and error-code (`1001..1021`) semantics.
 
@@ -721,7 +776,10 @@ Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 - Manifesto (canônico): https://verticecyber.github.io/AXIOM-0/agent-index.json; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/agent-index.json
 - Pacote normativo (canônico): https://verticecyber.github.io/AXIOM-0/llms-normative.txt; espelho: https://verticecyber.github.io/AXIOM-0/documentacao/llms-normative.txt
 - Quickstart de estudo: https://verticecyber.github.io/AXIOM-0/study/quickstart.html
-- Quickstart de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/quickstart.md
+- Escreva e prove sua primeira cápsula (EN): https://verticecyber.github.io/AXIOM-0/study/quickstart.html#first-capsule
+- Quickstart de estudo (Markdown, EN): https://verticecyber.github.io/AXIOM-0/study/quickstart.md
+- Quickstart em português: https://verticecyber.github.io/AXIOM-0/documentacao/comece/quickstart/
+- Gate da documentação para mantenedores (EN): https://verticecyber.github.io/AXIOM-0/study/quickstart.html#documentation-gate
 - Arquivo em português (gerado): https://verticecyber.github.io/AXIOM-0/documentacao/
 - Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
 - Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
@@ -769,6 +827,7 @@ Comando de negociação do protocolo: axiom negotiate <proposal>.
 - Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.
 - Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).
 - Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 CLOSED_VERIFIED em 641c200b, com reauditoria final, aceite do operador e dispensa expressa da evidência live. Fase 44 CLOSED_VERIFIED.
+- A decisão de fechamento e seu commit constam no ledger canônico do manifesto. Leia a página de status para o escopo da evidência de cada fase.
 ```
 
 
@@ -1078,23 +1137,87 @@ html: documentacao/comece/quickstart/index.html
 
 # 5-Minute Quickstart
 
-A versão atual requer Python 3.11 ou mais novo (`requires-python >=3.11` no `pyproject.toml`); os lockfiles pinados miram CPython 3.11/3.12 em linux-x86_64 (`requirements-f38-linux-x86_64-py311.lock` / `-py312.lock`), e interpretadores mais novos resolvem as dependências não pinadas do `pyproject.toml` diretamente. A suíte dedicada também requer Node.js no PATH. Permaneça no checkout clonado: não faça checkout de um commit histórico para seguir esta página — as saídas abaixo foram medidas em `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811`, então hashes podem diferir em checkouts mais novos; status e forma são o contrato. No Windows, use WSL ou ative o venv com `.venv\Scripts\Activate.ps1`.
+## Instale o compilador
+
+Use Python 3.11 ou mais recente (requisito do projeto: `>=3.11`) e um shell POSIX, como Bash no Linux ou WSL. Um clone raso é suficiente para este exercício. Se já tem um checkout da versão que quer estudar, comece pelo ambiente virtual.
 
 ```
-git clone https://github.com/verticecyber/AXIOM-0.git
+git clone --depth 1 https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -e ".[smt,dev]"
-axiom primer
-axiom check examples/numeric_fuel_domains/finance_settlement.ax
-axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
-python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
+python -m pip install -e ".[smt]"
 ```
 
-No exemplo financeiro, o check termina em `PROVED` e o run devolve `115.00`.
+## Escreva sua primeira cápsula
 
-Saída esperada da suíte dedicada (tempo varia): `Ran 23 tests` seguido de `OK`. A suíte exige Node.js no PATH (um smoke test de cópia usa `node`). Primer e handshake MCP executados:
+Neste exemplo, cada lote vale oito créditos e cada unidade avulsa vale um. Salve estes bytes como `creditos.ax`. `PRE` limita as entradas. `POST` descreve o resultado para essas entradas. `TEST` traz exemplos executáveis. O corpo calcula um intermediário e devolve a soma, sem efeitos (`CAPS: []`).
+
+```
+cat > creditos.ax <<'AXIOM'
+!AXIOM v0.1 @verified
+@node #creditos_oficina
+  IN: [lotes: Int64, avulsos: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps<=16]
+  SPEC:
+    PRE: lotes >= 0 AND lotes <= 50 AND avulsos >= 0 AND avulsos <= 7
+    POST: OUT == lotes * 8 + avulsos AND OUT <= 407
+    TEST: [2, 3] => 19
+    TEST: [0, 0] => 0
+    TEST: [50, 7] => 407
+  BODY:
+    %em_lotes = MUL [lotes, 8]
+    %total = ADD [%em_lotes, avulsos]
+    RET %total
+AXIOM
+```
+
+```
+axiom check creditos.ax
+axiom check creditos.ax --json
+axiom run creditos.ax --ints "2,3"
+axiom run creditos.ax --ints "50,7"
+```
+
+O check termina com código 0 e `PROVED`, com cinco obrigações e três testes aprovados. No JSON, `status` é `PROVED`, `assurance_kind` é `formal` e `capsules[0].tests_passed` é `3`. Os valores nas linhas `OUTCOME` dos dois runs são `19` e `407`. Passe os dois argumentos na ordem de `IN`, separados por vírgula.
+
+Exercite a fronteira de PRE. A entrada `51,0` está fora do domínio. Neste exemplo, `run` ainda termina com código 0 e `OK(value=408, raw=408, err=NONE)`. Esse `OK` significa que a execução devolveu um valor. A prova de `POST` vale apenas sob `PRE`. Valide o domínio no chamador antes de invocar a cápsula.
+
+```
+axiom run creditos.ax --ints "51,0"
+```
+
+Peça uma prova que deve falhar. Gere um segundo arquivo com limite de saída reduzido a 406, mantendo a implementação.
+
+```
+sed 's/OUT <= 407/OUT <= 406/' creditos.ax > creditos-incorreto.ax
+axiom check creditos-incorreto.ax
+```
+
+O check termina com código 1 e `REJECTED`. O delta aponta `POST[0]`, com testemunha `lotes=50, avulsos=7` e `OUT=407`. A entrada satisfaz `PRE` e viola o novo limite.
+
+## Gate da documentação para mantenedores
+
+Use um checkout separado com o histórico Git completo para reproduzir as datas do sitemap e verificar a ancestralidade do commit de referência. Use Node.js 22 no `PATH` e CPython 3.12 em Linux x86-64, como no perfil completo da CI. Para CPython 3.11, use `python3.11` e `requirements-f38-linux-x86_64-py311.lock`.
+
+```
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes -r requirements-f38-linux-x86_64-py312.lock
+python -m pip install --no-build-isolation --no-deps -e .
+python -m pip check
+bash scripts/check_documentacao.sh
+```
+
+O gate executa o builder estrito e as suítes F26, F36 e F37. Na saída conjunta, encontre `Ran 23 tests` e `OK` para a suíte F37. Para aprender e executar a primeira cápsula, a instalação rasa da seção inicial basta.
+
+## Referências executadas
+
+As saídas históricas de primer, MCP e exemplos abaixo foram medidas em `fc2d7e128b4e4f55d87d07bb8e231e7b2a772811`. Execute os comandos no seu checkout e use os estados e formatos esperados como referência. Os hashes podem variar.
+
+No exemplo financeiro, `axiom check examples/numeric_fuel_domains/finance_settlement.ax` termina em `PROVED` e `axiom run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00` devolve `115.00`. Primer e handshake MCP executados:
 
 ```
 !AXIOM-PRIMER v0.1 (Zero-Shot Cognitive Bootloader) — AUTO-GENERATED from compiler tables; spec/AXIOM_PRIMER.txt is a regeneration of axiomc.resources.generate_primer_text(), do not edit by hand.
@@ -4386,7 +4509,10 @@ Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote
 - [Pacote normativo](../llms-normative.txt)
 - [Roteador llms.txt](../llms.txt)
 - [Manual de estudo](https://verticecyber.github.io/AXIOM-0/study/overview.md)
-- [Quickstart de estudo](https://verticecyber.github.io/AXIOM-0/study/quickstart.html)
+- [Primeira cápsula (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.html#first-capsule)
+- [Quickstart em Markdown (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.md)
+- [Gate da documentação (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.html#documentation-gate)
+- [Quickstart em português](../comece/quickstart/)
 - [Documentação completa](../)
 
 ## Instrução para outro agente

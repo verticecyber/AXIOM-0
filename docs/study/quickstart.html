@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quickstart — AXIOM-0</title>
-<meta name="description" content="Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.">
+<meta name="description" content="Install the toolchain, write your first capsule, and see what the proof guarantees.">
 <link rel="canonical" href="https://verticecyber.github.io/AXIOM-0/study/quickstart.html">
 <meta property="og:title" content="Quickstart — AXIOM-0">
-<meta property="og:description" content="Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.">
+<meta property="og:description" content="Install the toolchain, write your first capsule, and see what the proof guarantees.">
 <meta property="og:url" content="https://verticecyber.github.io/AXIOM-0/study/quickstart.html">
 <meta property="og:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Quickstart — AXIOM-0">
-<meta name="twitter:description" content="Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.">
+<meta name="twitter:description" content="Install the toolchain, write your first capsule, and see what the proof guarantees.">
 <meta name="twitter:image" content="https://verticecyber.github.io/AXIOM-0/assets/banner.svg">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -89,37 +89,76 @@
 </header>
 <nav class="agent-mode agent-mode--study" aria-label="Agent reading mode"><a href="quickstart.md">Markdown</a> | <a href="../agent-index.json">Agent index</a> | <a href="../llms-normative.txt">Normative bundle</a> | <a href="../llms.txt">llms.txt</a> | <a href="../documentacao/agent-mode/index.html">Agent mode</a> | <button type="button" data-agent-copy="quickstart.md" hidden>Copy Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav>
 <noscript>
-  <nav class="noscript-nav" aria-label="Manual"><a href="overview.html">What AXIOM-0 is</a><a href="status.html">Status</a><a href="quickstart.html">Quickstart</a><a href="capsule.html">Anatomy of a capsule</a><a href="contracts.html">Contracts</a><a href="proof.html">What PROVED means</a><a href="taint.html">Taint</a><a href="effects.html">Capabilities</a><a href="abstention.html">Abstention</a><a href="backends.html">Backends</a><a href="agents.html">Agents</a><a href="governance.html">How a phase closes</a><a href="limits.html">Scope and limits</a></nav>
+  <nav class="noscript-nav" aria-label="Manual"><a href="overview.html">What AXIOM-0 is</a><a href="status.html">Status</a><a href="quickstart.html">Quickstart</a><a href="capsule.html">Anatomy of a capsule</a><a href="contracts.html">Contracts</a><a href="proof.html">What PROVED means</a><a href="taint.html">Taint</a><a href="effects.html">Capabilities</a><a href="abstention.html">Abstention</a><a href="backends.html">Backends</a><a href="agents.html">Agents</a><a href="governance.html">How a phase closes</a><a href="limits.html">Limits of 0.9.x</a></nav>
 </noscript>
 <div class="drawer" id="manual-drawer" data-drawer role="dialog" aria-modal="true" aria-label="Contents">
   <nav>
     <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
-    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Scope and limits</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p>
+    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p>
   </nav>
 </div>
 <div class="layout">
-  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Scope and limits</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p></aside>
+  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p></aside>
   <main class="article" id="content">
     <p class="kicker">Start</p>
     <div class="meta"><span class="seal normative">Normative</span><span>3 min</span></div>
     <h1>Quickstart</h1>
-    <p class="lede">Install the toolchain, check one capsule, and run the test suite that the phase gates actually use.</p>
+    <p class="lede">Install the toolchain, write your first capsule, and see what the proof guarantees.</p>
     <p class="source">Source · README.md · docs/quickstart.md</p>
-    <ul class="toc"><li><a href="#expected">Expected output</a></li><li><a href="#primer">What to read first</a></li></ul>
-    <div class="body"><p>The current version requires Python 3.11 or newer (<code>requires-python &gt;=3.11</code> in <code>pyproject.toml</code>); the pinned lockfiles target CPython 3.11/3.12 on linux-x86_64 (<code>requirements-f38-linux-x86_64-py311.lock</code> / <code>-py312.lock</code>), while newer interpreters resolve the unpinned dependencies from <code>pyproject.toml</code> directly. The dedicated suite also requires Node.js on <code>PATH</code>. Stay on the checkout you cloned: do <strong>not</strong> check out a historical commit to follow this page — the expected outputs below were measured at <code>fc2d7e128b4e4f55d87d07bb8e231e7b2a772811</code>, so hash strings may differ on newer checkouts; statuses and shapes are the contract. On Windows, use WSL or activate the venv with <code>.venv\Scripts\Activate.ps1</code> instead of the POSIX line.</p>
-<figure class="code"><figcaption>shell</figcaption><pre><code>git clone https://github.com/verticecyber/AXIOM-0.git
+    <ul class="toc"><li><a href="#install">Install</a></li><li><a href="#first-capsule">First capsule</a></li><li><a href="#documentation-gate">Documentation gate</a></li><li><a href="#primer">What to read next</a></li><li><a href="#expected">Reference outputs</a></li></ul>
+    <div class="body">
+<h2 id="install">Install the toolchain</h2>
+<p>Use Python 3.11 or newer (<code>requires-python &gt;=3.11</code>) and a POSIX shell, such as Bash on Linux or WSL. A shallow checkout is enough for the lesson. If you already have the checkout you want to study, start at virtual environment creation.</p>
+<figure class="code"><figcaption>shell</figcaption><pre><code>git clone --depth 1 https://github.com/verticecyber/AXIOM-0.git
 cd AXIOM-0
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -e &quot;.[smt,dev]&quot;
-python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
-python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
-python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite</code></pre></figure>
-<h2 id="primer">What to read first</h2>
+python -m pip install -e ".[smt]"</code></pre></figure>
+<h2 id="first-capsule">Write your first capsule</h2>
+<p>Each batch earns eight credits and each loose unit earns one. Save this source as <code>creditos.ax</code>. <code>PRE</code> defines allowed inputs. <code>POST</code> describes the result for those inputs. <code>TEST</code> gives executable examples. The body computes an intermediate value and returns the sum without effects (<code>CAPS: []</code>).</p>
+<figure class="code"><figcaption>Save creditos.ax</figcaption><pre><code>cat &gt; creditos.ax &lt;&lt;'AXIOM'
+!AXIOM v0.1 @verified
+@node #creditos_oficina
+  IN: [lotes: Int64, avulsos: Int64]
+  OUT: Int64
+  CAPS: []
+  BUDGET: [Steps&lt;=16]
+  SPEC:
+    PRE: lotes &gt;= 0 AND lotes &lt;= 50 AND avulsos &gt;= 0 AND avulsos &lt;= 7
+    POST: OUT == lotes * 8 + avulsos AND OUT &lt;= 407
+    TEST: [2, 3] =&gt; 19
+    TEST: [0, 0] =&gt; 0
+    TEST: [50, 7] =&gt; 407
+  BODY:
+    %em_lotes = MUL [lotes, 8]
+    %total = ADD [%em_lotes, avulsos]
+    RET %total
+AXIOM</code></pre></figure>
+<figure class="code"><figcaption>Prove and run</figcaption><pre><code>axiom check creditos.ax
+axiom check creditos.ax --json
+axiom run creditos.ax --ints "2,3"
+axiom run creditos.ax --ints "50,7"</code></pre></figure>
+<p>The check exits 0 and prints <code>PROVED</code>, with five obligations and three passing tests. In JSON, <code>status</code> is <code>PROVED</code>, <code>assurance_kind</code> is <code>formal</code>, and <code>capsules[0].tests_passed</code> is <code>3</code>. The values in the two <code>OUTCOME</code> lines are <code>19</code> and <code>407</code>. Pass the two arguments in <code>IN</code> order, separated by a comma.</p>
+<p><strong>Try an input outside PRE.</strong> The input <code>51,0</code> is outside the domain. Here <code>run</code> still exits 0 with <code>OK(value=408, raw=408, err=NONE)</code>. That <code>OK</code> means execution returned a value. The proof of <code>POST</code> applies only under <code>PRE</code>. Check the domain in the caller before invoking the capsule.</p>
+<figure class="code"><figcaption>Run outside PRE</figcaption><pre><code>axiom run creditos.ax --ints "51,0"</code></pre></figure>
+<p><strong>Ask for a proof that must fail.</strong> Save a separate copy with its output bound lowered to 406, keeping the implementation unchanged.</p>
+<figure class="code"><figcaption>Refute a stronger POST</figcaption><pre><code>sed 's/OUT &lt;= 407/OUT &lt;= 406/' creditos.ax &gt; creditos-incorreto.ax
+axiom check creditos-incorreto.ax</code></pre></figure>
+<p>The check exits 1 and prints <code>REJECTED</code>. The delta identifies <code>POST[0]</code>, with witness <code>lotes=50, avulsos=7</code> and <code>OUT=407</code>. The input satisfies <code>PRE</code> and violates the new bound.</p>
+<h2 id="documentation-gate">Documentation gate for maintainers</h2>
+<p>Use a separate checkout with full Git history to reproduce sitemap dates and verify ancestry of the reference commit. Put Node.js 22 on <code>PATH</code> and use CPython 3.12 on Linux x86-64, as in the full CI profile. For CPython 3.11, use <code>python3.11</code> and <code>requirements-f38-linux-x86_64-py311.lock</code>.</p>
+<figure class="code"><figcaption>Pinned maintainer environment and gate</figcaption><pre><code>python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes -r requirements-f38-linux-x86_64-py312.lock
+python -m pip install --no-build-isolation --no-deps -e .
+python -m pip check
+bash scripts/check_documentacao.sh</code></pre></figure>
+<p>The gate runs the strict builder and suites F26, F36, and F37. The F37 portion reports <code>Ran 23 tests</code> and <code>OK</code>. The shallow installation above is enough to learn and run the first capsule.</p>
+<h2 id="primer">What to read next</h2>
 <p><code>axiom primer</code> prints a short boot card: header, capsule shape, and the rule that tainted data does not reach a capability without a <code>GATE</code>. It is a map, not the ISA. The grammar the sampler would enforce lives in <code>spec/axiom0_v0.1.gbnf</code> and <code>axiom grammar --scoped</code>.</p>
 <p><code>axiom mcp</code> exposes check, run, scoped grammars, and constant synthesis to an agent loop. Proof still happens in the toolchain. This website never prints <code>PROVED</code>.</p>
-<h2 id="expected">Expected output</h2>
-<p>Copyable output from a local toolchain (the website itself never proves anything; the browser playground only validates shape). Success exits 0:</p>
+<h2 id="expected">Reference outputs</h2>
+<p>These reference outputs were measured at <code>fc2d7e128b4e4f55d87d07bb8e231e7b2a772811</code>. Run the commands on your own checkout. Hashes may differ. Proof runs in the local toolchain; the browser playground validates shape. Success exits 0:</p>
 <figure class="code"><figcaption>check succeeds (exit 0)</figcaption><pre><code>python3 -m axiomc.cli check examples/numeric_fuel_domains/finance_settlement.ax
 PROVED ✓  #settle_vat_invoice (#h3_c4b00b0e19df3036759cccef34b15343) [SMT_PROVED/Z3-QF_BV-Decimal128, 5 obligations, 2 TESTs]</code></pre></figure>
 <figure class="code"><figcaption>run (exit 0; CACHE and LATENCY vary, OUTCOME is stable)</figcaption><pre><code>python3 -m axiomc.cli run examples/numeric_fuel_domains/finance_settlement.ax --ints=100.00
@@ -142,16 +181,13 @@ WITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}</code></pre></fig
 AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no nulls, no exceptions, no hidden mutation outside CAPS).</code></pre></figure>
 <figure class="code"><figcaption>axiom mcp initialize handshake</figcaption><pre><code>printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 -m axiomc.cli mcp
 {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0rc1"}}}</code></pre></figure>
-<figure class="code"><figcaption>dedicated suite</figcaption><pre><code>python3 -B -m unittest tests.adversarial.test_phase37_agent_mode_suite
-Ran 23 tests (elapsed time varies)
-OK</code></pre></figure>
-<p>The suite needs Node.js on <code>PATH</code> (one copy-control smoke test shells out to <code>node</code>).</p></div>
+</div>
     <nav class="pager">
     <a href="status.html"><small>Previous</small><strong>Status</strong></a>
     <a href="capsule.html"><small>Next</small><strong>Anatomy of a capsule</strong></a>
   </nav>
   </main>
 </div>
-<script src="site.js?v=cb0341e6a0"></script>
+<script src="site.js?v=3eef0d06be"></script>
 <script src="../agent-mode.js" defer></script>
 </body></html>

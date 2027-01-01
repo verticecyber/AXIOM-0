@@ -25,7 +25,10 @@ Leia primeiro o manifesto e selecione documentos por tier e orçamento. O pacote
 - [Pacote normativo](../llms-normative.txt)
 - [Roteador llms.txt](../llms.txt)
 - [Manual de estudo](https://verticecyber.github.io/AXIOM-0/study/overview.md)
-- [Quickstart de estudo](https://verticecyber.github.io/AXIOM-0/study/quickstart.html)
+- [Primeira cápsula (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.html#first-capsule)
+- [Quickstart em Markdown (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.md)
+- [Gate da documentação (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.html#documentation-gate)
+- [Quickstart em português](../comece/quickstart/)
 - [Documentação completa](../)
 
 ## Instrução para outro agente

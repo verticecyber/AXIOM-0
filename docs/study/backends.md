@@ -10,7 +10,7 @@ html: study/backends.html
 
 One reference runtime. Everything else is labeled by how much of it has actually executed.
 
-| Target | Verified scope | Do not assume |
+| Target | In 0.9.0-alpha | Do not assume |
 | --- | --- | --- |
 | C11 + axiom_rt.h | Primary. Checked 64-bit arithmetic, bounded arena. | A second silent semantics. |
 | x86_64 ELF64 | Active scalar subset, local calls. Differential parity closed in phase 23. | Bit-for-bit identity with C11 beyond that evidence. |
