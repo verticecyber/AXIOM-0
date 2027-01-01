@@ -14,7 +14,7 @@ Status atual: Fases 17–44 CLOSED_VERIFIED (ledger completo: Status e remediaç
 
 | Documento | Selo | Fonte no repositório |
 | --- | --- | --- |
-| AGENTS.md — Operational Notes for Coding Agents (0.9.0-alpha Research Preview) | normativo | `AGENTS.md` |
+| AGENTS.md — Operational Notes for Coding Agents (1.0.0 Final Cut) | normativo | `AGENTS.md` |
 | Code of Conduct | evidência | `CODE_OF_CONDUCT.md` |
 | Contributing to AXIOM-0 (0.9.0-alpha) | evidência | `CONTRIBUTING.md` |
 | README | evidência | `README.md` |
@@ -275,7 +275,7 @@ Status atual: Fases 17–44 CLOSED_VERIFIED (ledger completo: Status e remediaç
 | release.yml.txt | evidência | `docs/project/ci-workflows/release.yml.txt` |
 | 5-Minute Quickstart | normativo | `docs/quickstart.md` |
 | Content-Addressed Registry, Macaroon Tokens, !AXIOM-MSG & Replay (0.9.0-alpha) | normativo | `docs/registry-net-replay.md` |
-| Release candidate F42 — distribuição e compatibilidade | normativo | `docs/release-candidate.md` |
+| Corte 1.0.0 — distribuição e compatibilidade | normativo | `docs/release-candidate.md` |
 | Security & Adversarial Remediation Status (0.9.0-alpha) | normativo | `docs/security.md` |
 | Biblioteca mínima (F42) — manual | normativo | `docs/stdlib.md` |
 | Multi-Model Zero-Trust Swarm & AXIOM Lens | normativo | `docs/swarm-and-lens.md` |

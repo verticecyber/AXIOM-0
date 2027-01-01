@@ -6,7 +6,7 @@ source: docs/index.html
 html: index.html
 ---
 
-Local release candidate · 1.0.0rc1
+Release cut · 1.0.0
 
 # Intent as contract.Proof as compiler.
 
