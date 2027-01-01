@@ -388,6 +388,11 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("Phase 42 is CLOSED_VERIFIED.", study_status)
         self.assertIn("Phase 43 is CLOSED_VERIFIED", study_status)
         self.assertIn("Phase 44 is CLOSED_VERIFIED.", study_status)
+        router = (DOCS / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn(f"Status: {index['status']}", router)
+        self.assertNotRegex(router, r"(?i)(?:Phase|Fase) 44 PLANNED")
+        self.assertIn("/study/quickstart.html#first-capsule", router)
+        self.assertIn("/study/quickstart.html#documentation-gate", router)
         self.assertNotIn("Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT", study_status)
         # Embedded search corpus must not carry the stale status text.
         site_js = (DOCS / "study" / "site.js").read_text(encoding="utf-8")
@@ -593,7 +598,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
                 self.assertEqual(len(fence_lines) % 2, 0, entry["id"])
         # Study code blocks keep their line structure (no flattening).
         quick = (DOCS / "study" / "quickstart.md").read_text(encoding="utf-8")
-        self.assertIn("\ngit clone https://github.com/verticecyber/AXIOM-0.git\n", quick)
+        self.assertIn("\ngit clone --depth 1 https://github.com/verticecyber/AXIOM-0.git\n", quick)
         self.assertIn("# Quickstart\n", quick)
 
     def test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables(self):
@@ -643,6 +648,44 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("Ran 23 tests", quickstart["body"])
         revision = hashlib.sha256(search_js).hexdigest()[:10]
         self.assertIn(f"site.js?v={revision}", en)
+
+        # Execute the lesson as delivered to readers of both generated mirrors.
+        mirrors = (DOCS / "study" / "quickstart.md",
+                   DOCS / "documentacao" / "comece" / "quickstart" / "index.md")
+        capsules = []
+        for mirror in mirrors:
+            lesson = mirror.read_text(encoding="utf-8")
+            self.assertIn("bash scripts/check_documentacao.sh", lesson)
+            self.assertIn("OK(value=408, raw=408, err=NONE)", lesson)
+            capsules.append(lesson.split("cat > creditos.ax <<'AXIOM'\n", 1)[1].split("\nAXIOM\n", 1)[0])
+        self.assertEqual(capsules[0], capsules[1])
+        self.assertIn("creditos.ax", quickstart["body"])
+
+        cli = [sys.executable, "-m", "axiomc.cli"]
+        with tempfile.TemporaryDirectory() as temp:
+            lesson = pathlib.Path(temp) / "creditos.ax"
+            lesson.write_text(capsules[0] + "\n", encoding="utf-8")
+            check = subprocess.run(cli + ["check", str(lesson), "--json"], cwd=ROOT,
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+            proof = json.loads(check.stdout)
+            self.assertEqual((proof["status"], proof["assurance_kind"]), ("PROVED", "formal"))
+            self.assertEqual(proof["capsules"][0]["tests_passed"], 3)
+            self.assertEqual(proof["capsules"][0]["obligations"], 5)
+
+            for arguments, value in (("2,3", 19), ("50,7", 407), ("51,0", 408)):
+                run = subprocess.run(cli + ["run", str(lesson), "--ints", arguments], cwd=ROOT,
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertIn(f"OK(value={value}, raw={value}, err=NONE)", run.stdout)
+
+            invalid = lesson.with_name("creditos-incorreto.ax")
+            invalid.write_text(capsules[0].replace("OUT <= 407", "OUT <= 406") + "\n", encoding="utf-8")
+            check = subprocess.run(cli + ["check", str(invalid)], cwd=ROOT,
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+            for expected in ("STATUS:   REJECTED", "POST[0]", "{'lotes': 50, 'avulsos': 7}", "OUT = 407"):
+                self.assertIn(expected, check.stdout)
 
         # Pinned commit stays an ancestor of HEAD (pin never dangles).
         anc = subprocess.run(

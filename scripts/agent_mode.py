@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import html as _html
+from itertools import groupby
 import json
 import pathlib
 import re
@@ -485,6 +486,15 @@ PHASE_LEDGER = [
 ]
 
 
+def compact_phase_status() -> str:
+    groups = []
+    for status, rows in groupby(PHASE_LEDGER, key=lambda row: row["status"]):
+        phases = [row["phase"] for row in rows]
+        label = f"Fase {phases[0]}" if len(phases) == 1 else f"Fases {phases[0]}–{phases[-1]}"
+        groups.append(f"{label} {status}")
+    return " · ".join(groups)
+
+
 def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
                       counts: dict) -> pathlib.Path:
     phases = {str(row["phase"]): row["status"] for row in PHASE_LEDGER}
@@ -577,7 +587,10 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         "- [Pacote normativo](../llms-normative.txt)\n"
         "- [Roteador llms.txt](../llms.txt)\n"
         "- [Manual de estudo](https://verticecyber.github.io/AXIOM-0/study/overview.md)\n"
-        "- [Quickstart de estudo](https://verticecyber.github.io/AXIOM-0/study/quickstart.html)\n"
+        "- [Primeira cápsula (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.html#first-capsule)\n"
+        "- [Quickstart em Markdown (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.md)\n"
+        "- [Gate da documentação (EN)](https://verticecyber.github.io/AXIOM-0/study/quickstart.html#documentation-gate)\n"
+        "- [Quickstart em português](../comece/quickstart/)\n"
         "- [Documentação completa](../)\n\n"
         "## Instrução para outro agente\n\n"
         f"```\n{instruction}\n```\n"
@@ -660,7 +673,6 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
-        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 PLANNED.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",
@@ -673,7 +685,10 @@ def build_router_txt(status_compact: str) -> str:
         f"- Manifesto (canônico): {base}/agent-index.json; espelho byte-idêntico: {base}/documentacao/agent-index.json",
         f"- Pacote normativo (canônico): {base}/llms-normative.txt; espelho: {base}/documentacao/llms-normative.txt",
         f"- Quickstart de estudo: {base}/study/quickstart.html",
-        f"- Quickstart de estudo (Markdown): {base}/study/quickstart.md",
+        f"- Escreva e prove sua primeira cápsula (EN): {base}/study/quickstart.html#first-capsule",
+        f"- Quickstart de estudo (Markdown, EN): {base}/study/quickstart.md",
+        f"- Quickstart em português: {base}/documentacao/comece/quickstart/",
+        f"- Gate da documentação para mantenedores (EN): {base}/study/quickstart.html#documentation-gate",
         f"- Arquivo em português (gerado): {base}/documentacao/",
         f"- Índice dos exemplos: {base}/documentacao/exemplos/00-indice/",
         f"- Manual de estudo (Markdown): {base}/study/overview.md",
@@ -700,9 +715,8 @@ def build_router_txt(status_compact: str) -> str:
         "## Limites de evidência",
         "- PROVED significa prova formal executada conforme o contrato da fase.",
         "- O manifesto informa tier e integridade; hash não prova correção semântica.",
-        "- Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.",
-        "- Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).",
-        "- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 CLOSED_VERIFIED em 641c200b, com reauditoria final, aceite do operador e dispensa expressa da evidência live. Fase 44 PLANNED.",
+        "- A decisão de fechamento e seu commit constam no ledger canônico do manifesto. "
+        "Leia a página de status para o escopo da evidência de cada fase.",
         "",
     ])
     return "\n".join(lines)
