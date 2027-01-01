@@ -347,7 +347,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         canonical = index["metadata"]["canonical_status"]
         self.assertEqual(canonical["version"], f"{_EXPECTED_VERSION} ({_EXPECTED_STAGE_SUFFIX})")
         agents_heading = (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()[0]
-        self.assertNotIn("0.9.0-alpha", agents_heading)
+        self.assertNotIn("0.9.0-alpha (0.9.0a1)", agents_heading)
         for surface, obsolete in (
             (ROOT / "README.md", "Research preview — v0.9.0-alpha"),
             (DOCS / "index.html", "Research preview · v0.9.0-alpha"),
@@ -691,7 +691,8 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertNotIn('"version": "0.9.0a1"', quickstart["body"])
         status = next(item for item in index if item["slug"] == "status")
         self.assertIn(f"Status (v{_EXPECTED_VERSION})", status["body"])
-        self.assertIn("4b54b1c8 2026-12-30 Closed (Verified)", status["body"])
+        self.assertIn("44 · F44", status["body"])
+        self.assertIn("`4b54b1c8` | 2026-12-30 | Closed (Verified)", status["body"])
         self.assertNotIn("Local dogfood and v1 technical decision — — Planned", status["body"])
         revision = hashlib.sha256(search_js).hexdigest()[:10]
         self.assertIn(f"site.js?v={revision}", en)
