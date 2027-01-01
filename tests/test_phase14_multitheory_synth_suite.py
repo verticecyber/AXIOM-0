@@ -2,6 +2,9 @@
 import os, shutil, subprocess, sys, tempfile, unittest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+import tomllib as _tomllib
+_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT + "/pyproject.toml", "rb"))["project"]["version"]
+
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -206,7 +209,7 @@ class TestAxiomPhase14MultiTheorySynth(unittest.TestCase):
         print("  [P14 CLI+MCP] `axiom synth` & persistent MCP 16 tools (`axiom_synth`) verified ✓")
 
     def test_08_phase14_showcase_and_v1_2_0_release_readiness(self):
-        self.assertEqual(__version__, "0.9.0a1")
+        self.assertEqual(__version__, _EXPECTED_VERSION)
         from examples.multitheory_synth.run_phase14_showcase import run_showcase
         res = run_showcase()
         self.assertEqual((res["hybrid_c11"], res["hybrid_wasm"]), (28160, 28160))

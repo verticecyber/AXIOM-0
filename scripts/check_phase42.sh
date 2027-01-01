@@ -16,6 +16,12 @@ EVIDENCE="${F42_EVIDENCE:-$HOME/axiom-f42-tmp/evidence42}"
 export F42_EVIDENCE="$EVIDENCE"
 mkdir -p "$EVIDENCE/logs" "$EVIDENCE/dist-a" "$EVIDENCE/dist-b"
 export PYTHONDONTWRITEBYTECODE=1
+# Candidate version derives from pyproject.toml (single source);
+# historical predecessor wheels keep their own checkout version.
+VERSION="$("$PY" -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+WHEEL_NAME="axiom0-${VERSION}-py3-none-any.whl"
+OCI_TAG="axiom0:${VERSION}"
+export VERSION WHEEL_NAME OCI_TAG
 fail() { echo "check_phase42: FAIL: $*" >&2; exit 1; }
 HEAD="$(git rev-parse HEAD)"
 [ -z "$(git status --porcelain)" ] || fail "release source must be committed and clean"
@@ -37,7 +43,7 @@ for side in a b; do
 done
 WHEEL_A="$(ls "$EVIDENCE"/dist-a/axiom0-*.whl)"
 WHEEL_B="$(ls "$EVIDENCE"/dist-b/axiom0-*.whl)"
-[ "$(basename "$WHEEL_A")" = "axiom0-0.9.0a1-py3-none-any.whl" ] \
+[ "$(basename "$WHEEL_A")" = "$WHEEL_NAME" ] \
   || fail "unexpected wheel name: $(basename "$WHEEL_A")"
 SHA_A="$(sha256sum "$WHEEL_A" | cut -d' ' -f1)"
 SHA_B="$(sha256sum "$WHEEL_B" | cut -d' ' -f1)"
@@ -96,7 +102,7 @@ for minor in 311 312; do
       >> "$EVIDENCE/logs/venv$minor.log" 2>&1 \
     || fail "candidate install $minor failed"
   (cd "$run_dir" && "$venv/bin/axiom" --version) \
-    | grep -q "axiom 0.9.0a1" || fail "version mismatch on $minor"
+    | grep -q "axiom ${VERSION}" || fail "version mismatch on $minor"
   origin="$(cd "$run_dir" && "$venv/bin/python" -c \
       "import axiomc; print(axiomc.__file__)")"
   case "$origin" in "$venv"*) ;; *) fail "import origin outside venv $minor: $origin";; esac
@@ -196,11 +202,11 @@ for side in a b; do
   mkdir -p "$CTX"
   cp -al "$WH" "$CTX/wheelhouse" 2>/dev/null || cp -r "$WH" "$CTX/wheelhouse"
   cp requirements-runtime-py312.lock "$CTX/"
-  cp "$WHEEL_A" "$CTX/axiom0-0.9.0a1-py3-none-any.whl"
+  cp "$WHEEL_A" "$CTX/$WHEEL_NAME"
   docker build --platform linux/amd64 --no-cache --network none --pull=false \
-    -f Dockerfile.f42 -t "axiom0:0.9.0a1-$side" "$CTX" \
+    --build-arg WHEEL_NAME="$WHEEL_NAME" -f Dockerfile.f42 -t "axiom0:${VERSION}-$side" "$CTX" \
     > "$EVIDENCE/logs/oci-build-$side.log" 2>&1 || fail "OCI build $side failed"
-  docker create --name "axiom0y-$side" "axiom0:0.9.0a1-$side" >/dev/null
+  docker create --name "axiom0y-$side" "axiom0:${VERSION}-$side" >/dev/null
   docker export "axiom0y-$side" > "$EVIDENCE/fs-$side.tar"
   docker rm "axiom0y-$side" >/dev/null
 done
@@ -211,25 +217,32 @@ import release42
 from pathlib import Path
 ev = Path("$EVIDENCE")
 a = release42.normalize_image_tar(ev / "fs-a.tar", ev / "axiom0-oci-a.tar",
-                                  int("$EPOCH"), "axiom0:0.9.0a1")
+                                  int("$EPOCH"), "axiom0:${VERSION}")
 b = release42.normalize_image_tar(ev / "fs-b.tar", ev / "axiom0-oci-b.tar",
-                                  int("$EPOCH"), "axiom0:0.9.0a1")
+                                  int("$EPOCH"), "axiom0:${VERSION}")
 assert a == b, f"normalized OCI digests diverge: {a} != {b}"
 (ev / "oci-digests.json").write_text(json.dumps(a, indent=2) + "\n")
 print("OCI normalized digests identical:", a["manifest_digest"][:19])
 PY
 docker load -i "$EVIDENCE/axiom0-oci-a.tar" > "$EVIDENCE/logs/oci-load.log" 2>&1 \
   || fail "docker load failed"
+# Daemon tag resolution for normalized-OCI loads can miss the loaded
+# tag; retag by image ID so the offline runs below are deterministic.
+OCI_IMG_ID="$(docker images -q "$OCI_TAG" | head -1)"
+[ -n "$OCI_IMG_ID" ] || fail "loaded OCI image id not found for $OCI_TAG"
+docker tag "$OCI_IMG_ID" "${OCI_TAG}-loaded" >/dev/null \
+  || fail "OCI retag failed"
+OCI_RUN_TAG="${OCI_TAG}-loaded"
 mkdir -p "$EVIDENCE/oci-data"
 cp examples/fubu_phase42/input.txt "$EVIDENCE/oci-data/input.txt"
 chmod 755 "$EVIDENCE/oci-data"
 chmod 644 "$EVIDENCE/oci-data/input.txt"
 docker run --rm --network none --user 65534:65534 -v "$EVIDENCE/oci-data:/data:ro" \
-    -w /data "axiom0:0.9.0a1" --version > "$EVIDENCE/logs/oci-version.log" 2>&1 \
+    -w /data "$OCI_RUN_TAG" --version > "$EVIDENCE/logs/oci-version.log" 2>&1 \
   || fail "OCI axiom --version failed"
-grep -q "axiom 0.9.0a1" "$EVIDENCE/logs/oci-version.log" || fail "OCI version mismatch"
+grep -q "axiom ${VERSION}" "$EVIDENCE/logs/oci-version.log" || fail "OCI version mismatch"
 docker run --rm --network none --user 65534:65534 -v "$EVIDENCE/oci-data:/data:ro" \
-    --entrypoint python -w /data "axiom0:0.9.0a1" -m axiomc.stdlib_example \
+    --entrypoint python -w /data "$OCI_RUN_TAG" -m axiomc.stdlib_example \
     /data/input.txt > "$EVIDENCE/logs/oci-example.log" 2>&1 \
   || fail "OCI example failed"
 diff "$EVIDENCE/logs/oci-example.log" examples/fubu_phase42/expected.txt \
@@ -329,14 +342,14 @@ for minor in (311, 312):
         if not (wh / filename).exists():
             os.link(mirror / filename, wh / filename)
     release42.verify_lock_artifacts(wh, lock)
-    sbom = release42.generate_sbom(wheel, wh, head, tree, created, "0.9.0a1", lock_entries=lock)
+    sbom = release42.generate_sbom(wheel, wh, head, tree, created, os.environ["VERSION"], lock_entries=lock)
     sbom["documentNamespace"] += f"/py{minor}"
     release42.verify_sbom_matches_wheelhouse(sbom, wh)
     sbom_path = ev / ("sbom.spdx.json" if minor == 312 else "sbom-py311.spdx.json")
     sbom_path.write_text(json.dumps(sbom, indent=2) + "\n")
 oci = json.loads((ev / "oci-digests.json").read_text())
 manifest = release42.generate_provenance(
-    source_commit=head, source_tree=tree, candidate_version="0.9.0a1",
+    source_commit=head, source_tree=tree, candidate_version=os.environ["VERSION"],
     wheel_path=wheel, wheelhouse_dir=wh, lock_entries=lock,
     receipts={path.relative_to(ev).as_posix(): release42.sha256_file(path)
               for path in sorted((ev / "logs").glob("*.json"))},

@@ -456,7 +456,7 @@ AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no
 
 ```
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 -m axiomc.cli mcp
-{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}}}
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0rc1"}}}
 ```
 
 
@@ -508,7 +508,7 @@ An earlier internal baseline carried a GA label it had not earned. An external r
 | 43 · AX-VERIFY-SERVICE | Private verification pilot and separately admitted live evaluation | `641c200b` | 2026-12-29 | Closed (Verified) |
 | 44 · F44 | Local dogfood and v1 technical decision | `4b54b1c8` | 2026-12-30 | Closed (Verified) |
 
-Canonical status at v0.9.0-alpha (0.9.0a1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is CLOSED_VERIFIED. Phase 43 is CLOSED_VERIFIED on 641c200b with operator acceptance and an explicit live-evidence waiver. Phase 44 is CLOSED_VERIFIED. Phase 44 closed on 4b54b1c8. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
+Status (v1.0.0rc1): Phases 17–39 are CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED. Phase 41 is CLOSED_VERIFIED. Phase 42 is CLOSED_VERIFIED. Phase 43 is CLOSED_VERIFIED on 641c200b with operator acceptance and an explicit live-evidence waiver. Phase 44 is CLOSED_VERIFIED. Phase 44 closed on 4b54b1c8. Commits above are the independently re-audited HEADs recorded by the peer verdicts (*Phases 17–19 closed with the first remediation cycle on 2026-12-14; no per-phase commit was recorded for them). Phase 20 closed on c89b6b7 after rounds 1–3 were rejected. Phases 21–25 closed by peer re-audit on 2026-12-14. Phases 26–38 closed sequentially by independent peer re-audits (Phase 26 after the R15 gate fix on 72d9a296; Phase 37 on 59123bd4, R2, with the mandatory AGENTS.md correction; Phase 38 on 5b2c4083, peer R4/R5, candidate c15ddfd0 published byte-identical). Live LLM runs under AX-EVAL-PROTO-001 are still pending and fail closed. The names zero-trust and bit-for-bit parity belong to closed phases and mean only the verdicts those phases recorded.
 
 ## How to read a claim
 
@@ -763,6 +763,7 @@ html: documentacao/agentes/llms/index.html
 # AXIOM-0 — llms.txt
 
 Status: Fases 17–44 CLOSED_VERIFIED
+Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 CLOSED_VERIFIED.
 Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 
 ## Ordem de leitura
@@ -783,7 +784,7 @@ Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 - Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
 - Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
 - Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. Status por fase: agent-index.json > metadata.canonical_status.
-- Limites: sem playground que prove (navegador só valida forma); sem pacote estável (0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).
+- Candidata local: 1.0.0rc1. Playground só valida forma. Efeitos via @extern/@cap do hospedeiro.
 Comando de negociação do protocolo: axiom negotiate <proposal>.
 - Roteador canônico: https://verticecyber.github.io/AXIOM-0/llms.txt; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt (raiz do repo: llms.txt).
 - Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.
@@ -823,6 +824,9 @@ Comando de negociação do protocolo: axiom negotiate <proposal>.
 ## Limites de evidência
 - PROVED significa prova formal executada conforme o contrato da fase.
 - O manifesto informa tier e integridade; hash não prova correção semântica.
+- Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.
+- Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).
+- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 CLOSED_VERIFIED em 641c200b, com reauditoria final, aceite do operador e dispensa expressa da evidência live. Fase 44 CLOSED_VERIFIED.
 - A decisão de fechamento e seu commit constam no ledger canônico do manifesto. Leia a página de status para o escopo da evidência de cada fase.
 ```
 
@@ -922,13 +926,13 @@ html: documentacao/agentes/release-candidate/index.html
 
 # Release candidate F42 — distribuição e compatibilidade
 
-Candidata de trabalho `axiom0 0.9.0a1` (a partir de `0.9.0a0` da base promovida). Sem tag, publicação ou push nesta entrega: artefatos locais verificáveis em `scripts/check_phase42.sh` e no pacote de evidências da rodada. Plataforma: Linux x86_64; CPython 3.11 e 3.12; C11 no caminho de aplicação do host; Wasm somente no perfil puro já existente.
+Candidata local `axiom0 1.0.0rc1` sobre F44 (`0.9.0a1`). Evidência em `scripts/check_phase42.sh` e no pacote da rodada. Linux x86_64, CPython 3.11/3.12 e C11 no host. Wasm puro tem cobertura de regressão.
 
 ## Artefatos
 
 | Artefato | Conteúdo | Reprodutibilidade |
 | --- | --- | --- |
-| Wheel `axiom0-0.9.0a1-py3-none-any.whl` | pacote `axiomc` instalável, cápsulas `data/stdlib_*.ax`, runtime e exemplo instaláveis | dois builds do mesmo commit em diretórios distintos com `SOURCE_DATE_EPOCH` do commit; SHA-256 idêntico |
+| Wheel `axiom0-1.0.0rc1-py3-none-any.whl` | pacote `axiomc` instalável, cápsulas `data/stdlib_*.ax`, runtime e exemplo instaláveis | dois builds do mesmo commit em diretórios distintos com `SOURCE_DATE_EPOCH` do commit; SHA-256 idêntico |
 | OCI `linux/amd64` (layout OCI 1.0 com metadados Docker load) | base `python:3.12-slim-bookworm` por digest + wheelhouse offline + wheel candidata; sem checkout, docs ou toolchain de build no estágio final | manifesto/config/camadas normalizados (época fixa, ordenação fixa) idênticos entre builds; executado sem rede como usuário não-root |
 | Wheelhouse | rodas das dependências de runtime dos dois locks (`requirements-runtime-py311/312.lock`), por hash | obtido uma vez por download com `--require-hashes`; installs frios `--no-index` |
 | SBOM SPDX 2.3 JSON | pacotes do wheelhouse com checksums reais + candidata com árvore-fonte | gerado de disco; verificado contra o wheelhouse |
@@ -946,7 +950,7 @@ Escopo exato de reprodutibilidade da OCI: layout OCI 1.0 e a vista compatível c
 | Contratos do workspace (F40) | lock/snapshot/current/history inalterados | mesma leitura F40 | `IDENTITY_MISMATCH` tipado | `check_phase40.sh` |
 | Schema do ledger do host | `user_version=1` | aberto sem migração pela candidata | v0 exige `migrate`; identidade divergente recusa sem mutar | migração F41 + compat |
 | Schema do banco do peer | v2 (migração v1→v2) | lido/migrado transacionalmente | layout incompatível recusa controlada rc 2 antes da prontidão | controles R5/R6 |
-| Distribuição (novo na F42) | wheel/OCI/SBOM/proveniência `0.9.0a1` | anterior empacotada localmente da base promovida para restore | hash divergente/ausente recusa antes de confiar no artefato | G42-REPRO/COMPAT |
+| Distribuição (novo na F42) | wheel/OCI/SBOM/proveniência `1.0.0rc1` | anterior empacotada localmente da base promovida para restore | hash divergente/ausente recusa antes de confiar no artefato | G42-REPRO/COMPAT |
 
 Elegibilidade de suporte por fronteira depende da execução da linha da matriz nos dois ambientes (3.11/3.12): instalação fria fora do checkout, CLI e exemplo instalados, prova local e recibos conferidos por origem de import e `pip check`. Restore: backup verificado por SHA-256 com os escritores encerrados; hash errado recusa antes de copiar qualquer arquivo, preservando o original. Sem efeito duplicado ao reabrir o estado restaurado (leituras de ledger/peer por conexões novas).
 
@@ -1224,7 +1228,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | axi
 ```
 
 ```
-{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}}}
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0rc1"}}}
 ```
 
 ## Exemplos práticos reais
@@ -1324,7 +1328,7 @@ Intent as Contract. Proof as Compiler.
 
 - Specification: SPEC v0.9 (spec/SPEC_v0.9.md)
 
-- Package: 0.9.0-alpha (`0.9.0a1`)
+- Package: 1.0.0 (`1.0.0rc1`)
 
 - Write a capsule
 
@@ -1375,7 +1379,7 @@ Remove the `POST`, or make the `PRE` contradictory, and the verifier rejects the
 
 ## Status
 
-Research preview — v0.9.0-alpha, under adversarial remediation.
+1.0.0rc1 — local qualification candidate.
 
 An earlier internal baseline carried release labels it had not earned. An external red-team audit quarantined it, and the project is being rebuilt phase by phase. Each phase closes only after an independent re-audit re-executes the adversarial test matrix against the delivered artifact. Claims in this README are limited to what the phase gates have verified.
 
@@ -1412,7 +1416,7 @@ Words like "zero-trust" and "bit-for-bit parity" were revoked once. They return 
 
 ## Backend maturity
 
-| Target | Maturity in `0.9.0-alpha` | Notes |
+| Target | Maturity | Notes |
 | --- | --- | --- |
 | C11 (`codegen_c.py` + `axiom_rt.h`) | Primary reference runtime | Checked 64-bit two's-complement arithmetic, bounded linear arena, structured concurrency |
 | x86_64 ELF64 (`codegen_x86_64.py`) | Active scalar subset | Up to 6 scalar parameters, local `@node` calls; differential parity in Phase 23 |
@@ -1537,7 +1541,7 @@ html: documentacao/comece/status/index.html
 
 Single source of truth for phase status, mirrored in `README.md` and the site (see `docs/project/SITE_BLUEPRINT.md`). Phases 17–25 are `CLOSED_VERIFIED` — Phase 20 closed by external re-audit approval of Round 4 on commit `c89b6b7` (2026-12-13), after Rounds 1–3 were rejected; Phase 21 (`AX-MERKLE-SEC`) closed by peer re-audit approval on commit `65d479f` (2026-12-14; 242 tests OK, 15 expected failures, exhaustive decoder fuzz with zero bypasses — verdict archived in `docs/project/auditoria-fase21/AX-PHASE21-001_VEREDITO_PEER.md`; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, and the `requirements.lock` incompleteness found by the auditor was fixed in the promotion commit); Phase 22 (`AX-NATIVE-SAFE`) closed by peer re-audit approval, round 2, on commit `71eab72` (2026-12-14; round 1 rejected with 2 executable blockers — vacuous `INTERVAL_VERIFIED` and prohibited-profile gate — both closed and re-audited with off-script variants; full suite 259 tests OK, 10 expected failures Phases 23–25; verdict archived in `docs/project/auditoria-fase22/AX-PHASE22-001_VEREDITO_PEER_R2.md`; declared caveat: same-family auditor, cross-family confirmation desirable as a note); Phase 23 (`AX-BACKEND-PARITY`) closed by peer re-audit approval on commit `3d03410` (2026-12-14; 265 tests OK, 7 expected failures Phases 24–25, auditor differential fuzz 600 cases with zero divergences — verdict archived in `docs/project/auditoria-fase23/AX-PHASE23-001_VEREDITO_PEER.md`; declared caveats: same-family auditor so cross-family confirmation remains desirable as a note, Wasm DDIV conservative intermediate trap accepted as documented fail-closed divergence, AArch64/GPU codegen-only without execution); Phase 24 (`AX-PROTO-ZERO-TRUST`) closed by peer re-audit approval, round 2, on commit `794aeed` (2026-12-14; round 1 rejected with one executable blocker — worker self-promotion to architect via self-minted root token — closed semantically by deriving the role from operator-configured architect issuer DIDs and re-audited with off-script variants; full suite 279 tests OK with 2 expected failures (Phase 25), auditor fuzz 2,000 vectors clean — verdict archived in `docs/project/auditoria-fase24/AX-PHASE24-001_VEREDITO_PEER_R2.md`; declared caveats: same-family auditor cross-family confirmation desirable as a note, localhost-only network scope in this round). Phase 25 (`AX-EVAL-REAL`) closed by peer re-audit approval, round 2, on commit `8103b9c` (2026-12-14; round 1 rejected with one executable blocker — a dead endpoint still emitted `empirical_claim=True` with `pass_at_2_pct=16.0` from the four deterministic special mechanisms counted in the live denominator; fixed by counting only standard tasks with a responded transport and at least one LLM-solved task, specials reported separately, and re-audited with off-script variants (dead endpoint, garbage-only fake, HTTP 500, invalid JSON, partial 5/21 control); full suite 297 tests OK with zero expected failures — the frozen matrix is entirely green — verdicts archived in `docs/project/auditoria-fase25/AX-PHASE25-001_VEREDITO_PEER_R1.md` and `_R2.md`; declared caveats: same-family auditor cross-family confirmation desirable as a note, and external execution still pending (live runs under AX-EVAL-PROTO-001 with a real endpoint, Rust arm with rustc, real cl100k counting with tiktoken — all fail-closed `unavailable` until executed; the published held-out set will need unpublished successor tasks for future live runs to count as held-out). The remediation cycle Phases 17–25 is complete. Post-cycle note (2026-12-14): a full adversarial audit on `81b0af4` confirmed three P0s (SMT `PROVED` without POST, `PROVED` with no feasible normal exit, C11 POST-truncation constant binary) and cache-symlink/site P1s; all reproduced before fixing and corrected with regressions in `tests/adversarial/test_postcycle_audit_regression_suite.py` (suite now 331 tests OK at Phase 26 delivery, 1 skipped for absent Node (playground JS execution); report in `docs/project/auditoria-pos-ciclo/AX-POSTCYCLE-001_RELATORIO.md`).
 
-Canonical status (this block is the single per-phase ledger; every other surface mirrors it): version `0.9.0-alpha` (`0.9.0a1`), syntax `!AXIOM v0.1`, spec `SPEC v0.9`. Phases 17–44 `CLOSED_VERIFIED`. Phase 44 audited commit `4b54b1c8531788bc7fea5a1ad8aefcfa96b91921`, closed 2026-12-30. Audited commits/dates: 17–19 `CLOSED_VERIFIED` (first cycle, 2026-12-14, no per-phase commit recorded); 20 `c89b6b7` 2026-12-13; 21 `65d479f` 2026-12-14; 22 `71eab72` 2026-12-14; 23 `3d03410` 2026-12-14; 24 `794aeed` 2026-12-14; 25 `8103b9c` 2026-12-14; 26 `72d9a2960f06ae21e040cca13798c457bb50283f` 2026-12-17; 27 `24abd7e95567764ebd880d17c78b354cded1df7a` 2026-12-17; 28 `7338103d46ce3e9a419f85e536a15f20e19a4bd5` 2026-12-17; 29 `c9be9b4fdf2b80882329795c46de15c5adcaf06f` 2026-12-19; 30 `1ed7f85ea11072268841b601761b01b628e9ef79` 2026-12-19; 31 `6164fcd74b519910e2fab93360af87148f65d949` 2026-12-19; 32 `69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2` 2026-12-20; 33 `4c30ed3b29c379fe2e4a260eaf70d7a9e136939d` 2026-12-20; 34 `5c2fda961913719a1f7f291a340bd925374d3794` 2026-12-20; 35 `348685d2d677a27aefa08cad8809c21df12c159e` 2026-12-21; 36 `87422bc9f3132019be34397a1f5dee6047ceef29` 2026-12-21; 37 `59123bd4b9cef034b3802cd131a22e59484b53bf` 2026-12-22; 38 `5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060` 2026-12-23 (candidate `c15ddfd094547e6be5f9235e6741a464cbc628fc` byte-identical); 39 `125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69` 2026-12-25 (audited candidate; G39-FUBU cold sample waived by Juan). Phase 40 `b692956ff34642652219223289e48b850f399d4d` 2026-12-25 (audited candidate with real cold-session acceptance). Phase 41 `20439b94e7dbfce684de226444167ed9ea399df2` 2026-12-27 (audited candidate: R6 PASS on `2f4030f3ace8ce9545c3c6eace41ad8ae209c1ab` plus EOF readiness fix; local closing record AX-PHASE41-003_FECHAMENTO.md). Phase 42 `217ffcf439e484fe07b1d933cf36f440df8cd64b` 2026-12-28 (audited delivery; executable candidate `5eb19ae39e1cc667a05a966a302632bcf0c7ac40`; independent PASS with operator acceptance, `docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md`). Phase 43 `641c200b82aa5e6b1f90ebf0f53113f472b5a803` 2026-12-29 (final PASS, operator acceptance and explicit live-evidence waiver; `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md`). The machine-readable mirror is `agent-index.json` → `metadata.canonical_status` (both index copies, Pages-root-relative paths); the English mirror is `docs/study/status.html`. Historical delivery notes below record the state at their delivery time and do not override this block.
+Canonical phase ledger. The remediation package was `0.9.0a1`. Current package metadata is in `pyproject.toml`. Syntax `!AXIOM v0.1`, spec `SPEC v0.9`. Phases 17–44 `CLOSED_VERIFIED`. Phase 44 audited commit `4b54b1c8531788bc7fea5a1ad8aefcfa96b91921`, closed 2026-12-30. Audited commits/dates: 17–19 `CLOSED_VERIFIED` (first cycle, 2026-12-14, no per-phase commit recorded); 20 `c89b6b7` 2026-12-13; 21 `65d479f` 2026-12-14; 22 `71eab72` 2026-12-14; 23 `3d03410` 2026-12-14; 24 `794aeed` 2026-12-14; 25 `8103b9c` 2026-12-14; 26 `72d9a2960f06ae21e040cca13798c457bb50283f` 2026-12-17; 27 `24abd7e95567764ebd880d17c78b354cded1df7a` 2026-12-17; 28 `7338103d46ce3e9a419f85e536a15f20e19a4bd5` 2026-12-17; 29 `c9be9b4fdf2b80882329795c46de15c5adcaf06f` 2026-12-19; 30 `1ed7f85ea11072268841b601761b01b628e9ef79` 2026-12-19; 31 `6164fcd74b519910e2fab93360af87148f65d949` 2026-12-19; 32 `69a8cb897cadc1cbb953341dbe4f6f2dbd954cf2` 2026-12-20; 33 `4c30ed3b29c379fe2e4a260eaf70d7a9e136939d` 2026-12-20; 34 `5c2fda961913719a1f7f291a340bd925374d3794` 2026-12-20; 35 `348685d2d677a27aefa08cad8809c21df12c159e` 2026-12-21; 36 `87422bc9f3132019be34397a1f5dee6047ceef29` 2026-12-21; 37 `59123bd4b9cef034b3802cd131a22e59484b53bf` 2026-12-22; 38 `5b2c408313f2a1ca1d5c1912f4bfdd8cf5035060` 2026-12-23 (candidate `c15ddfd094547e6be5f9235e6741a464cbc628fc` byte-identical); 39 `125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69` 2026-12-25 (audited candidate; G39-FUBU cold sample waived by Juan). Phase 40 `b692956ff34642652219223289e48b850f399d4d` 2026-12-25 (audited candidate with real cold-session acceptance). Phase 41 `20439b94e7dbfce684de226444167ed9ea399df2` 2026-12-27 (audited candidate: R6 PASS on `2f4030f3ace8ce9545c3c6eace41ad8ae209c1ab` plus EOF readiness fix; local closing record AX-PHASE41-003_FECHAMENTO.md). Phase 42 `217ffcf439e484fe07b1d933cf36f440df8cd64b` 2026-12-28 (audited delivery; executable candidate `5eb19ae39e1cc667a05a966a302632bcf0c7ac40`; independent PASS with operator acceptance, `docs/project/auditoria-fase42/AX-PHASE42-003_FECHAMENTO.md`). Phase 43 `641c200b82aa5e6b1f90ebf0f53113f472b5a803` 2026-12-29 (final PASS, operator acceptance and explicit live-evidence waiver; `docs/project/auditoria-fase43/AX-PHASE43-006_FECHAMENTO.md`). The machine-readable mirror is `agent-index.json` → `metadata.canonical_status` (both index copies, Pages-root-relative paths); the English mirror is `docs/study/status.html`. Historical delivery notes below record the state at their delivery time and do not override this block.
 
 Site refinement round: `CLOSED_VERIFIED` on `2acad717e4500b7444ebfafc3d9fae61506c3738` after independent peer R1 (33 tests passed, no blockers). The peer verified public routes, Markdown fidelity, and the FUBU authoring/check/rejection loop. Responsive visual checks, direct clipboard readback, and the pinned Quickstart suite were outside the peer run. Verdict: `docs/project/auditoria-fase37/AX-PHASE37-006_VEREDITO_PEER_REFINO_FUBU_R1.md`. At that verdict, Phase 38 remained `PLANNED`.
 
@@ -1757,7 +1761,7 @@ html: documentacao/comece/visao-geral/index.html
 
 title: Intent as contract.Proof as compiler. tier: normative lang: en source: docs/index.html html: index.html
 
-Research preview · v0.9.0-alpha
+Local release candidate · 1.0.0rc1
 
 # Intent as contract.Proof as compiler.
 
@@ -1829,7 +1833,7 @@ Thirteen pages, about an hour. Read them in order. The repository archive is the
 
 - How a phase closes4 min
 
-- Limits of 0.9.x3 min
+- Scope and limits3 min
 
 ## A capsule, not a proof
 

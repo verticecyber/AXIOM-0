@@ -30,7 +30,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/release-candidate/</loc>
-         <lastmod>2026-12-28</lastmod>
+         <lastmod>2026-12-31</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/agentes/stdlib/</loc>
@@ -773,6 +773,10 @@
          <lastmod>2026-12-14</lastmod>
     </url>
     <url>
+         <loc>https://verticecyber.github.io/AXIOM-0/documentacao/arquivo/auditoria-v1/ax-v1-001-relatorio/</loc>
+         <lastmod>2026-12-31</lastmod>
+    </url>
+    <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/codigo-de-conduta/</loc>
          <lastmod>2026-12-13</lastmod>
     </url>
@@ -786,7 +790,7 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/readme/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2026-12-31</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/seguranca/</loc>
@@ -794,11 +798,11 @@
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/status/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2026-12-31</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/comece/visao-geral/</loc>
-         <lastmod>2026-12-23</lastmod>
+         <lastmod>2026-12-31</lastmod>
     </url>
     <url>
          <loc>https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/</loc>

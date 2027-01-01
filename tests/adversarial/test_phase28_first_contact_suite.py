@@ -22,6 +22,11 @@ import tempfile
 import unittest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+import tomllib as _tomllib
+_EXPECTED_VERSION = _tomllib.load(open(REPO_ROOT + "/pyproject.toml", "rb"))["project"]["version"]
+from axiomc import __release_stage__ as _RELEASE_STAGE
+_EXPECTED_STAGE = _RELEASE_STAGE.split()[0]
+
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -143,8 +148,8 @@ class TestPhase28FirstContact(unittest.TestCase):
         section = readme[pos:quickstart]
         self.assertIn("Syntax: !AXIOM v0.1", section)
         self.assertIn("Specification: SPEC v0.9", section)
-        self.assertIn("Package: 0.9.0-alpha", section)
-        self.assertIn("0.9.0a1", section)
+        self.assertIn(f"Package: {_EXPECTED_STAGE}", section)
+        self.assertIn(_EXPECTED_VERSION, section)
         self.assertIn("Write a capsule", section)
         self.assertIn("Ask for a check", section)
         self.assertIn("Interpret the result", section)

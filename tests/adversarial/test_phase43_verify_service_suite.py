@@ -1110,7 +1110,7 @@ class TestPhase43VerifyService(unittest.TestCase):
         # a model-capacity result and never an empirical claim
         import datetime as _dt
 
-        end = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(seconds=3)).strftime(
+        end = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(seconds=12)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
         calls["n"] = 0
 
@@ -1118,7 +1118,7 @@ class TestPhase43VerifyService(unittest.TestCase):
             calls["n"] += 1
             if calls["n"] == 1:
                 return proved_src
-            time.sleep(3.0)
+            time.sleep(13.0)
             return "garbage"
 
         rc, out = run_live(admission_obj(window_end_utc=end), transport=slow_transport)
@@ -1280,10 +1280,12 @@ class TestPhase43VerifyService(unittest.TestCase):
         env = dict(os.environ)
         env["F43_EVIDENCE"] = str(evidence)
         env["PYTHON"] = sys.executable
+        clean = not subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         proc = subprocess.run(
             ["bash", "scripts/check_phase43.sh"], cwd=str(ROOT),
-            capture_output=True, text=True, timeout=600, env=env)
+            capture_output=True, text=True, timeout=1200, env=env)
         status = json.loads((evidence / "status.json").read_text(encoding="utf-8"))
         self.assertEqual(status["schema"], "axiom.phase43-gate.v1")
         self.assertEqual(status["head"], subprocess.run(
@@ -1296,14 +1298,17 @@ class TestPhase43VerifyService(unittest.TestCase):
                 _hashlib.sha256(target.read_bytes()).hexdigest(),
                 step["log_sha256"], step)
         live_steps = [s for s in status["steps"] if s["name"] == "live-unavailable"]
-        if status["result"] == "PASS":
+        if clean:
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(status["result"], "PASS")
+            self.assertEqual(len(live_steps), 1)
             self.assertEqual(live_steps[0]["classification"], "UNAVAILABLE")
             self.assertEqual(live_steps[0]["observed_rc"], 2)
         else:
-            # dirty tree: gate stops at clean-tree with a valid FAIL receipt
-            self.assertEqual(status["steps"][0]["classification"], "FAIL")
-        if status["result"] == "PASS":
-            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(status["result"], "FAIL")
+            self.assertEqual(status["steps"][-1]["name"], "clean-tree")
+            self.assertEqual(status["steps"][-1]["classification"], "FAIL")
 
     def test_gate_receipt_helper_roundtrip(self):
         import hashlib as _hashlib

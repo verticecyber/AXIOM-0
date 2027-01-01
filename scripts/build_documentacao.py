@@ -228,7 +228,12 @@ def stage_markdown(src_rel: str, dst_rel: str, rewrites: dict | None = None):
     text = _normalize_h1(text)
     dst = STAGING / dst_rel
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(banner(src_rel, dst_rel) + text, encoding="utf-8")
+    body = banner(src_rel, dst_rel) + text
+    if src_rel == "docs/project/auditoria-v1/AX-V1-001_RELATORIO.md":
+        # qualification report stays in Git/source mirrors but out of
+        # the search index (ceiling of 2,800,000 bytes is contractual)
+        body = "---\nsearch:\n  exclude: true\n---\n\n" + body
+    dst.write_text(body, encoding="utf-8")
     selo, _ = classify(src_rel)
     PAGES.append({"src": src_rel, "dst": dst_rel,
                   "title": title_of(text, Path(src_rel).stem), "selo": selo})
@@ -545,7 +550,7 @@ def mkdocs_config() -> str:
     return f"""# Gerado por scripts/build_documentacao.py — não editar à mão.
 site_name: AXIOM-0 — Documentação
 site_description: >-
-  Documentação completa do AXIOM-0 (0.9.0-alpha research preview):
+  Documentação do AXIOM-0:
   linguagem, verificação formal QF_BV, taint & capabilities, governança
   e arquivo completo AX-*.
 site_url: https://verticecyber.github.io/AXIOM-0/documentacao/
@@ -1097,7 +1102,7 @@ def _write_llms_txt(output: Path) -> None:
         "# AXIOM-0 — llms.txt (AI-only, sem chrome)",
         "",
         "Intent as Contract. Proof as Compiler. Linguagem de cápsulas SSA",
-        "com prova formal QF_BV no Z3 (0.9.0-alpha research preview).",
+        "com prova formal QF_BV no Z3.",
         f"Status: {STATUS_COMPACT}.",
         "Regra de leitura: PROVED é prova Z3 da POST sob a PRE para todos",
         "os valores; fase só fecha CLOSED_VERIFIED após re-auditoria",
@@ -1158,7 +1163,7 @@ completo `AX-*`, indexado e pesquisável.
 
 ## Selos de cada página
 
-- **normativo** — spec e documentação vigente da `0.9.0-alpha`.
+- **normativo** — spec e documentação vigentes.
 - **evidência** — relatório, veredito, prompt de re-auditoria ou artefato
   de uma fase; vale pelo que foi executado e declarado.
 - **histórico — baseline v2.0.0 quarentenada** — documento anterior ao

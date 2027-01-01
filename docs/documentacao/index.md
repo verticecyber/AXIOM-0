@@ -32,7 +32,7 @@ Fases 17–44 CLOSED_VERIFIED. O ledger completo de auditorias vive em Status e 
 
 ## Selos de cada página
 
-- normativo — spec e documentação vigente da `0.9.0-alpha`.
+- normativo — spec e documentação vigentes.
 
 - evidência — relatório, veredito, prompt de re-auditoria ou artefato de uma fase; vale pelo que foi executado e declarado.
 
@@ -42,4 +42,4 @@ Fases 17–44 CLOSED_VERIFIED. O ledger completo de auditorias vive em Status e 
 
 Superfícies: `/study/` (em inglês, na raiz do Pages) é a rota canônica do manual para agentes; esta árvore `/documentacao/` é o arquivo completo em português, gerado dos mesmos fontes. O status canônico por fase (versão, commit, data, estado) vive em `REMEDIATION_STATUS_v0.9.0-alpha.md`; a faixa compacta de cada página aponta para ele. Sem playground hospedado que prove, sem pacote estável publicado e sem I/O geral — limites declarados na página de status do estudo.
 
-Cada página declara a fonte no repositório. Nada existe só no site: a documentação é gerada dos arquivos do repo por `scripts/build_documentacao.py` (273 páginas). Enquanto os workflows de CI não estão ativos, o HTML gerado é commitado em `docs/documentacao/` como fallback do GitHub Pages (branch `main`, pasta `/docs`); com Actions ativo, o build passa a ser no CI e o HTML commitado pode sair. Busca no topo indexa todas as páginas, exceto patches e logs brutos do arquivo, que ficam fora do índice de propósito e acessíveis pelo índice completo.
+Cada página declara a fonte no repositório. Nada existe só no site: a documentação é gerada dos arquivos do repo por `scripts/build_documentacao.py` (274 páginas). Enquanto os workflows de CI não estão ativos, o HTML gerado é commitado em `docs/documentacao/` como fallback do GitHub Pages (branch `main`, pasta `/docs`); com Actions ativo, o build passa a ser no CI e o HTML commitado pode sair. Busca no topo indexa todas as páginas, exceto patches e logs brutos do arquivo, que ficam fora do índice de propósito e acessíveis pelo índice completo.

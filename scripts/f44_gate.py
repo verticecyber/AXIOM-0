@@ -37,10 +37,12 @@ def record(log_base, name, command, env, cwd=ROOT):
     started = time.monotonic()
     log = log_base / (name + ".log")
     cmd = list(map(str, command))
+    # Both complete test discoveries run inside this single step.
+    timeout = 5400 if name == "make-test" else 2700
     with log.open("wb") as output:
         try:
             rc = subprocess.run(cmd, cwd=cwd, env=env, stdout=output,
-                                stderr=subprocess.STDOUT, timeout=2700).returncode
+                                stderr=subprocess.STDOUT, timeout=timeout).returncode
         except (OSError, subprocess.TimeoutExpired) as exc:
             output.write((f"\n{type(exc).__name__}: {exc}\n").encode())
             rc = 125
@@ -193,6 +195,8 @@ def run_gate(options):
     head, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", TZ="UTC", LC_ALL="C.UTF-8",
                PYTHONHASHSEED="0", SOURCE_DATE_EPOCH=git("show", "-s", "--format=%ct", head))
+    env.pop("AXIOM_F44_INNER_GATE", None)
+    env.pop("AXIOM_F43_INNER_GATE", None)
     env.pop("PYTHONPATH", None)
     env.pop("PYTHONHOME", None)
     py = sys.executable

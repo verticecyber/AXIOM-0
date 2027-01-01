@@ -17,6 +17,7 @@ from itertools import groupby
 import json
 import pathlib
 import re
+import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -32,6 +33,11 @@ _LI_RE = re.compile(r"<li[^>]*>(.*?)</li>", re.S)
 _P_RE = re.compile(r"<p[^>]*>(.*?)</p>", re.S)
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
+
+
+def package_version() -> str:
+    with (ROOT / "pyproject.toml").open("rb") as metadata:
+        return tomllib.load(metadata)["project"]["version"]
 
 
 def approx_tokens(data: bytes) -> int:
@@ -344,9 +350,48 @@ def generate_examples_entries(manifest_path: pathlib.Path, output: pathlib.Path)
     return entries
 
 
+def _refresh_study_search(study_dir: pathlib.Path, chapters: dict) -> None:
+    """Rebuild the browser index from the study navigation and HTML bodies."""
+    script = study_dir / "site.js"
+    if not script.is_file():
+        return
+    overview = (study_dir / "overview.html").read_text(encoding="utf-8")
+    navigation = re.search(r'<aside class="side">(.*?)</aside>', overview, re.S)
+    if not navigation:
+        raise ValueError("study navigation missing from overview")
+    links = re.finditer(
+        r'<p class="kicker">(.*?)</p>|<a\b[^>]*href="([a-z-]+)\.html"',
+        navigation.group(1), re.S)
+    index = []
+    group = ""
+    for link in links:
+        heading, slug = link.groups()
+        if heading is not None:
+            group = _clean(heading)
+        else:
+            index.append({"slug": slug, "group": group, **chapters[slug]})
+    if len(index) != len(chapters) or {entry["slug"] for entry in index} != chapters.keys():
+        raise ValueError("study navigation and indexed chapters differ")
+
+    previous, separator, browser_code = script.read_text(encoding="utf-8").partition("\n")
+    if not separator or not previous.startswith("const INDEX = "):
+        raise ValueError("study search bundle is missing its index line")
+    data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
+    content = f"const INDEX = {data};\n{browser_code}".encode("utf-8")
+    script.write_bytes(content)
+    revision = hashlib.sha256(content).hexdigest()[:10]
+    for slug in chapters:
+        page = study_dir / f"{slug}.html"
+        text = page.read_text(encoding="utf-8")
+        updated = re.sub(r'(?<=src="site\.js)(?:\?v=[0-9a-f]+)?(?=")', f"?v={revision}", text)
+        if updated != text:
+            page.write_text(updated, encoding="utf-8")
+
+
 def generate_study_mirrors(study_dir: pathlib.Path) -> list:
-    """Regenerate Markdown mirrors from the maintained study HTML bodies."""
+    """Regenerate the Markdown mirrors and browser index from maintained HTML."""
     entries = []
+    chapters = {}
     for page in sorted(study_dir.glob("*.html")):
         md = page.with_suffix(".md")
         text = page.read_text(encoding="utf-8")
@@ -362,7 +407,12 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
         lede_m = re.search(r'<p class="lede">(.*?)</p>', main_html, re.S)
         lede = _clean(lede_m.group(1)) if lede_m else ""
         body_m = re.search(r'<div class="body">(.*)', main_html, re.S)
-        body = _html_to_markdown(body_m.group(1) if body_m else main_html, study_links=True)
+        body_html = body_m.group(1) if body_m else main_html
+        search_html = re.sub(r"<nav\b[^>]*>.*?</nav>", "", body_html, flags=re.S)
+        search_text = _html.unescape(_TAG_RE.sub(" ", search_html))
+        chapters[page.stem] = {"title": title, "lede": lede,
+                               "body": _WS_RE.sub(" ", search_text).strip()}
+        body = _html_to_markdown(body_html, study_links=True)
         body = f"# {title}\n\n{lede}\n\n{body}" if lede else f"# {title}\n\n{body}"
         full = _front_matter(title, "normative", "en", f"docs/study/{page.name}", f"study/{page.name}") + body
         md.write_text(full, encoding="utf-8")
@@ -406,6 +456,7 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
             "sha256_md": hashlib.sha256(data).hexdigest(),
             "headings": _headings_of(body)[:40],
         })
+    _refresh_study_search(study_dir, chapters)
     return entries
 
 def build_normative_bundle(output: pathlib.Path, entries: list,
@@ -533,7 +584,7 @@ def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
                 "normative tier spans study and documentacao). Never sum surfaces+tiers together."
             ),
             "canonical_status": {
-                "version": "0.9.0-alpha (0.9.0a1)",
+                "version": f"{package_version()} (Release Candidate)",
                 "syntax": "!AXIOM v0.1",
                 "spec": "SPEC v0.9 (spec/SPEC_v0.9_Semantic_Draft.md)",
                 "phases": PHASE_LEDGER,
@@ -618,10 +669,9 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         'o arquivo de auditoria histórica fica fora do pacote.</p>'
         '<p><code>/study/</code> é a rota canônica do manual em inglês; '
         '<code>/documentacao/</code> é o arquivo completo em português. '
-        'Não há playground hospedado que prove (o playground do navegador só valida '
-        'forma e nunca imprime <code>PROVED</code>), pacote estável publicado '
-        '(pesquisa 0.9.0-alpha, instale do checkout) nem I/O geral '
-        '(efeitos só via <code>@extern</code>/<code>@cap</code> do hospedeiro).</p>'
+        f'Qualificação local da candidata <code>{_html.escape(package_version())}</code>. '
+        'O playground só valida forma. Efeitos passam por '
+        '<code>@extern</code>/<code>@cap</code> do hospedeiro.</p>'
         '<nav class="agent-mode agent-mode-endpoints" aria-label="Endpoints para agentes">'
         '<a href="../llms.txt">Roteador llms.txt</a>'
         '<a href="../agent-index.json">Manifesto JSON</a>'
@@ -673,6 +723,7 @@ def build_router_txt(status_compact: str) -> str:
         "# AXIOM-0 — llms.txt",
         "",
         f"Status: {status_compact}",
+        "Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 CLOSED_VERIFIED.",
         "Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.",
         "",
         "## Ordem de leitura",
@@ -694,8 +745,8 @@ def build_router_txt(status_compact: str) -> str:
         f"- Manual de estudo (Markdown): {base}/study/overview.md",
         "- Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. "
         "Status por fase: agent-index.json > metadata.canonical_status.",
-        "- Limites: sem playground que prove (navegador só valida forma); sem pacote estável "
-        "(0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).",
+        f"- Candidata local: {package_version()}. Playground só valida forma. "
+        "Efeitos via @extern/@cap do hospedeiro.",
         "Comando de negociação do protocolo: axiom negotiate <proposal>.",
         f"- Roteador canônico: {base}/llms.txt; espelho byte-idêntico: {base}/documentacao/llms.txt (raiz do repo: llms.txt).",
         f"- Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.",
@@ -715,6 +766,9 @@ def build_router_txt(status_compact: str) -> str:
         "## Limites de evidência",
         "- PROVED significa prova formal executada conforme o contrato da fase.",
         "- O manifesto informa tier e integridade; hash não prova correção semântica.",
+        "- Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.",
+        "- Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).",
+        "- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 CLOSED_VERIFIED em 641c200b, com reauditoria final, aceite do operador e dispensa expressa da evidência live. Fase 44 CLOSED_VERIFIED.",
         "- A decisão de fechamento e seu commit constam no ledger canônico do manifesto. "
         "Leia a página de status para o escopo da evidência de cada fase.",
         "",

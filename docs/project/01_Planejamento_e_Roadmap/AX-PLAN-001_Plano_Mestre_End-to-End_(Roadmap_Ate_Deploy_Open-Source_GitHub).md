@@ -400,7 +400,7 @@ Projeto complexo de referência: **controlador de orçamento de ferramentas MCP*
 | 41 | `CLOSED_VERIFIED` | ABI de efeitos e operação durável | 40 | F40 antiga com persistência, restart e reconciliação explícitos |
 | 42 | `CLOSED_VERIFIED` | Biblioteca mínima e release utilizável | 40, 41 | Stdlib da F41 antiga + release da F42 |
 | 43 | `CLOSED_VERIFIED` | Piloto hospedado opcional e medição live | 39, 42 e janela própria | F43, separada do caminho de lançamento local |
-| 44 | `PLANNED` | Dois pilotos de projeto e aceite técnico da v1 | 42 | F44, com dogfood incremental desde a F38 |
+| 44 | `CLOSED_VERIFIED` | Dois pilotos de projeto e aceite técnico da v1 | 42 | F44, com dogfood incremental desde a F38 |
 
 A F43 pode correr em paralelo ao piloto local da F44 após a F42. Os IDs identificam os entregáveis propostos e o gate de dependência, não uma autorização para abrir todas as fases.
 

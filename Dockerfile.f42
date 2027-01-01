@@ -2,14 +2,16 @@
 # Build context (assembled by scripts/check_phase42.sh):
 #   wheelhouse/                        dependency wheels (hash-pinned by lock)
 #   requirements-runtime-py312.lock
-#   axiom0-0.9.0a1-py3-none-any.whl (candidate wheel)
+#   ${WHEEL_NAME} (candidate wheel, derived from pyproject version by the gate)
+ARG WHEEL_NAME=axiom0-1.0.0rc1-py3-none-any.whl
 FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+ARG WHEEL_NAME
 COPY wheelhouse/ /whl/
 COPY requirements-runtime-py312.lock /tmp/runtime.lock
-COPY axiom0-0.9.0a1-py3-none-any.whl /tmp/axiom0-0.9.0a1-py3-none-any.whl
+COPY ${WHEEL_NAME} /tmp/${WHEEL_NAME}
 ENV PYTHONDONTWRITEBYTECODE=1
 RUN pip install --no-cache-dir --no-index --no-compile --find-links /whl \
         --require-hashes -r /tmp/runtime.lock \
-    && pip install --no-cache-dir --no-index --no-compile --no-deps /tmp/axiom0-0.9.0a1-py3-none-any.whl \
-    && rm -rf /whl /tmp/runtime.lock /tmp/axiom0-0.9.0a1-py3-none-any.whl
+    && pip install --no-cache-dir --no-index --no-compile --no-deps /tmp/${WHEEL_NAME} \
+    && rm -rf /whl /tmp/runtime.lock /tmp/${WHEEL_NAME}
 ENTRYPOINT ["axiom"]

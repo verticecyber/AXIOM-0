@@ -8,7 +8,7 @@ html: documentacao/comece/visao-geral/index.html
 
 title: Intent as contract.Proof as compiler. tier: normative lang: en source: docs/index.html html: index.html
 
-Research preview · v0.9.0-alpha
+Local release candidate · 1.0.0rc1
 
 # Intent as contract.Proof as compiler.
 
@@ -80,7 +80,7 @@ Thirteen pages, about an hour. Read them in order. The repository archive is the
 
 - How a phase closes4 min
 
-- Limits of 0.9.x3 min
+- Scope and limits3 min
 
 ## A capsule, not a proof
 

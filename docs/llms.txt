@@ -1,6 +1,7 @@
 # AXIOM-0 — llms.txt
 
 Status: Fases 17–44 CLOSED_VERIFIED
+Phases 17-39 CLOSED_VERIFIED. Phase 40 CLOSED_VERIFIED. Phase 41 CLOSED_VERIFIED. Phase 42 CLOSED_VERIFIED. Phase 43 CLOSED_VERIFIED. Phase 44 CLOSED_VERIFIED.
 Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 
 ## Ordem de leitura
@@ -21,7 +22,7 @@ Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 - Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
 - Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
 - Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. Status por fase: agent-index.json > metadata.canonical_status.
-- Limites: sem playground que prove (navegador só valida forma); sem pacote estável (0.9.0-alpha, do checkout); sem I/O geral (@extern/@cap do hospedeiro).
+- Candidata local: 1.0.0rc1. Playground só valida forma. Efeitos via @extern/@cap do hospedeiro.
 Comando de negociação do protocolo: axiom negotiate <proposal>.
 - Roteador canônico: https://verticecyber.github.io/AXIOM-0/llms.txt; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt (raiz do repo: llms.txt).
 - Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.
@@ -61,4 +62,7 @@ Comando de negociação do protocolo: axiom negotiate <proposal>.
 ## Limites de evidência
 - PROVED significa prova formal executada conforme o contrato da fase.
 - O manifesto informa tier e integridade; hash não prova correção semântica.
+- Fase 40 CLOSED_VERIFIED por reauditoria independente e aceite em sessão fria real.
+- Fase 41 CLOSED_VERIFIED no perfil local de capacidades e recuperação (fechamento local sobre o PASS R6 2f4030f3 + prontidão EOF 20439b94; ver AX-PHASE41-003_FECHAMENTO.md).
+- Fase 42 CLOSED_VERIFIED na entrega auditada 217ffcf4, com parecer independente PASS e aceite do operador. Fase 43 CLOSED_VERIFIED em 641c200b, com reauditoria final, aceite do operador e dispensa expressa da evidência live. Fase 44 CLOSED_VERIFIED.
 - A decisão de fechamento e seu commit constam no ledger canônico do manifesto. Leia a página de status para o escopo da evidência de cada fase.

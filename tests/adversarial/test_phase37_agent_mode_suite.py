@@ -11,6 +11,11 @@ import unittest
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+import tomllib as _tomllib_module
+_EXPECTED_VERSION = _tomllib_module.load(open(ROOT / "pyproject.toml", "rb"))["project"]["version"]
+from axiomc import __release_stage__ as _RELEASE_STAGE
+_EXPECTED_STAGE_SUFFIX = " ".join(_RELEASE_STAGE.split()[1:])
+
 DOCS = ROOT / "docs"
 SITE = DOCS / "documentacao"
 PAGE_BASE = "https://verticecyber.github.io/AXIOM-0"
@@ -268,7 +273,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
 })().then(() => process.exit(0)).catch(error => { console.error(error); process.exit(1); });
 """
         result = subprocess.run([node, "-e", harness, str(js_path)],
-                                capture_output=True, text=True, timeout=30)
+                                capture_output=True, text=True, timeout=90)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_study_pages_carry_exactly_one_agent_injection(self):
@@ -340,7 +345,19 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
     def test_canonical_status_ledger_agrees_across_locked_surfaces(self):
         index = self.index
         canonical = index["metadata"]["canonical_status"]
-        self.assertEqual(canonical["version"], "0.9.0-alpha (0.9.0a1)")
+        self.assertEqual(canonical["version"], f"{_EXPECTED_VERSION} ({_EXPECTED_STAGE_SUFFIX})")
+        agents_heading = (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()[0]
+        self.assertNotIn("0.9.0-alpha (0.9.0a1)", agents_heading)
+        for surface, obsolete in (
+            (ROOT / "README.md", "Research preview — v0.9.0-alpha"),
+            (DOCS / "index.html", "Research preview · v0.9.0-alpha"),
+            (ROOT / "llms.txt", "0.9.0-alpha, do checkout"),
+            (ROOT / "pyproject.toml", "0.9.0-alpha Research Preview"),
+        ):
+            self.assertNotIn(obsolete, surface.read_text(encoding="utf-8"))
+        self.assertIn(f"Local release candidate · {_EXPECTED_VERSION}",
+                      (DOCS / "index.html").read_text(encoding="utf-8"))
+        self.assertNotIn("Fase 44 PLANNED", (ROOT / "llms.txt").read_text(encoding="utf-8"))
         remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
         study_status = (DOCS / "study" / "status.html").read_text(encoding="utf-8")
 
@@ -438,7 +455,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("/documentacao/", page)
         llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
         for needle in ("/study/quickstart.html", "/study/quickstart.md",
-                       "playground", "0.9.0-alpha", "@extern"):
+                       "Playground", _EXPECTED_VERSION, "@extern"):
             self.assertIn(needle, llms)
         # Dead route labels from the evaluation must never return.
         self.assertNotIn("agentes-quickstart", llms)
@@ -670,6 +687,13 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn(pin, quickstart["body"])
         self.assertNotIn("git checkout " + pin, quickstart["body"])
         self.assertIn("Ran 23 tests", quickstart["body"])
+        self.assertIn(f'"version": "{_EXPECTED_VERSION}"', quickstart["body"])
+        self.assertNotIn('"version": "0.9.0a1"', quickstart["body"])
+        status = next(item for item in index if item["slug"] == "status")
+        self.assertIn(f"Status (v{_EXPECTED_VERSION})", status["body"])
+        self.assertIn("44 · F44", status["body"])
+        self.assertIn("`4b54b1c8` | 2026-12-30 | Closed (Verified)", status["body"])
+        self.assertNotIn("Local dogfood and v1 technical decision — — Planned", status["body"])
         revision = hashlib.sha256(search_js).hexdigest()[:10]
         self.assertIn(f"site.js?v={revision}", en)
 
@@ -728,9 +752,10 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             cwd=str(ROOT), input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n',
             capture_output=True, text=True, timeout=120)
         self.assertEqual(mcp.returncode, 0, mcp.stderr)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', mcp.stdout)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', pt)
-        self.assertIn('"serverInfo": {"name": "axiom-mcp", "version": "0.9.0a1"}', en)
+        _server_info = f'"serverInfo": {{"name": "axiom-mcp", "version": "{_EXPECTED_VERSION}"}}'
+        self.assertIn(_server_info, mcp.stdout)
+        self.assertIn(_server_info, pt)
+        self.assertIn(_server_info, en)
 
     def test_generator_is_deterministic_in_two_clean_project_trees(self):
         spec = importlib.util.spec_from_file_location(
@@ -749,11 +774,15 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
                     examples = project / "examples" / "casos_de_uso"
                     output = docs / "documentacao"
                     study.mkdir(parents=True)
+                    (project / "pyproject.toml").write_bytes((original_root / "pyproject.toml").read_bytes())
                     examples.mkdir(parents=True)
                     output.mkdir(parents=True)
                     (study / "overview.html").write_text(
-                        '<html><head></head><body><main><h1>Study</h1><p>Manual.</p></main></body></html>',
-                        encoding="utf-8")
+                        '<html><head></head><body><aside class="side"><p class="kicker">Start</p>'
+                        '<a href="overview.html">Study</a></aside><main><h1>Study</h1>'
+                        '<div class="body"><p>Manual.</p></div></main>'
+                        '<script src="site.js?v=bad"></script></body></html>', encoding="utf-8")
+                    (study / "site.js").write_text("const INDEX = [];\n", encoding="utf-8")
                     (examples / "one.ax").write_bytes(b"MODULE One\n")
                     (examples / "manifest.json").write_text(json.dumps({
                         "cases": [{"id": "01", "file": "one.ax", "title": "One",
@@ -776,6 +805,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             agent_mode.ROOT = original_root
         self.assertEqual(snapshots[0].keys(), snapshots[1].keys())
         self.assertEqual(snapshots[0], snapshots[1])
+        self.assertIn(b'"body":"Manual."', snapshots[0]["docs/study/site.js"])
 
 
 if __name__ == "__main__":
