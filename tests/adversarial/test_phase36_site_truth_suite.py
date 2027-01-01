@@ -184,6 +184,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
         # F41 R1: the builder now emits the index compactly serialized
         # (same JSON object, fewer bytes), restoring the historical cap.
         self.assertLess(size, 2800000, f"search_index.json is {size} bytes")
+        sitemap_pages = _read(os.path.join(SITE_DIR, "sitemap.xml")).count("<loc>")
+        self.assertIn(f"({sitemap_pages} páginas)", _read(os.path.join(SITE_DIR, "index.html")))
         index = _read(path)
         for token in ("casos_de_uso", "journal_exemplo", "#h3_",
                       "DECREASES", "PARTIAL_REJECTED", "TRUNCATED"):

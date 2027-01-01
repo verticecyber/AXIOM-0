@@ -366,8 +366,20 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             "Phases 17-39 `CLOSED_VERIFIED`", "Phase 37 `READY_FOR_REAUDIT`")
         self.assertNotEqual(mutated_agents, surfaces["AGENTS.md"])
         self.assertFalse(locked_ok(mutated_agents))
-        # Ledger rows agree with phase_status, REMEDIATION and study.
+        # Validate each table row, not just the summary under the table.
+        study_md = (DOCS / "study" / "status.md").read_text(encoding="utf-8")
+        study_rows = {
+            int(match[1]): [cell.strip() for cell in match[0].split("|")[1:-1]]
+            for match in re.finditer(r"(?m)^\| (\d+)\b[^\n]+ \|$", study_md)
+        }
         for row in canonical["phases"]:
+            _, _, commit, closed, state = study_rows[row["phase"]]
+            if row["status"] == "CLOSED_VERIFIED":
+                self.assertTrue(state.startswith("Closed (Verified)"), row)
+            if row["commit"]:
+                self.assertIn(row["commit"][:8], commit, row)
+            if row["closed"]:
+                self.assertEqual(row["closed"], closed, row)
             self.assertEqual(index["metadata"]["phase_status"][str(row["phase"])],
                              row["status"], row)
             if row["commit"]:
@@ -399,6 +411,9 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("Phase 42 is CLOSED_VERIFIED.", site_js)
         self.assertIn("Phase 43 is CLOSED_VERIFIED", site_js)
         self.assertIn("Phase 44 is CLOSED_VERIFIED.", site_js)
+        index_line = site_js.splitlines()[0].removeprefix("const INDEX = ").removesuffix(";")
+        search_status = next(entry for entry in json.loads(index_line) if entry["slug"] == "status")
+        self.assertEqual(search_status["body"], " ".join(study_md.split("---", 2)[2].split()))
         self.assertNotIn("corrective round 3 in progress", site_js)
         self.assertNotIn("Fuzz requires an output property Planned", site_js)
         self.assertIn("59123bd4", site_js)

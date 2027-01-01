@@ -399,9 +399,9 @@ def main() -> int:
         shutil.copy(svg, dst)
 
     # ---- home + índice do arquivo completo (gerados)
-    write_home()
     write_arquivo_index(arquivo_pages)
     write_exemplos_index()
+    write_home()
 
     # F36 a11y: exactly one H1 per generated page. stage_markdown
     # already normalized its pages; wrapped/historical staged pages
@@ -990,17 +990,19 @@ def _write_landing_mirror() -> None:
         encoding="utf-8")
 
 
-def _refresh_quickstart_search(study_dir: Path) -> None:
-    """Refresh the authored lesson in the study search index after mirroring."""
+def _refresh_study_search(study_dir: Path) -> None:
+    """Keep the onboarding and status search text aligned with their mirrors."""
     script = study_dir / "site.js"
     index_line, newline, implementation = script.read_text(encoding="utf-8").partition("\n")
     prefix = "const INDEX = "
     if not index_line.startswith(prefix) or not index_line.endswith(";"):
         raise ValueError("Unexpected study search index format")
     index = json.loads(index_line[len(prefix):-1])
-    quickstart = next(entry for entry in index if entry["slug"] == "quickstart")
-    source = (study_dir / "quickstart.md").read_text(encoding="utf-8").split("---", 2)[2]
-    quickstart["body"] = " ".join(source.split())
+    for entry in index:
+        if entry["slug"] in {"quickstart", "status"}:
+            mirror = study_dir / f"{entry['slug']}.md"
+            body = mirror.read_text(encoding="utf-8").split("---", 2)[2]
+            entry["body"] = " ".join(body.split())
     index_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     data = (prefix + index_data + ";" + newline + implementation).encode("utf-8")
     script.write_bytes(data)
@@ -1016,7 +1018,7 @@ def _refresh_quickstart_search(study_dir: Path) -> None:
 def _run_agent_mode(output: Path) -> None:
     """Generate the agent surfaces after the deterministic MkDocs build."""
     agent_mode.run(output, PAGES, STATUS_COMPACT)
-    _refresh_quickstart_search(ROOT / "docs" / "study")
+    _refresh_study_search(ROOT / "docs" / "study")
     landing_html = ROOT / "docs" / "index.html"
     landing_md = ROOT / "docs" / "index.md"
     landing_text = landing_html.read_text(encoding="utf-8")

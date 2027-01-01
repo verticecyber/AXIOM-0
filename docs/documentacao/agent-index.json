@@ -4509,7 +4509,7 @@
       "id": "index",
       "lang": "pt",
       "md_path": "documentacao/index.md",
-      "sha256_md": "3edc7f2038d7a99e43881b9e5db2c1c20bbf3b63072d64989be688be4b6bc419",
+      "sha256_md": "8be45690f63a566b81841040694aa90c1131f71e4a02f466e9a92e83527458b2",
       "source_repo_path": "docs/documentacao/index.md",
       "surface": "documentacao",
       "tier": "archive",
@@ -6478,8 +6478,8 @@
       "title": "Quickstart"
     },
     {
-      "approx_tokens_md": 1304,
-      "bytes_md": 5272,
+      "approx_tokens_md": 1313,
+      "bytes_md": 5303,
       "headings": [
         "# Status",
         "## How to read a claim"
@@ -6488,7 +6488,7 @@
       "id": "study-status",
       "lang": "en",
       "md_path": "study/status.md",
-      "sha256_md": "002dfd920d29bafd7c614f5873d3e2a07167803bf203a8a3c54e79bc73c2f6b7",
+      "sha256_md": "aebc2b1a04dac8a0e29f9db3ed5797798979953606ece9adf1f3630c3b3ae568",
       "source_repo_path": "docs/study/status.md",
       "surface": "study",
       "tier": "normative",
