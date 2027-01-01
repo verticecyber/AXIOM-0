@@ -366,8 +366,20 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             "Phases 17-39 `CLOSED_VERIFIED`", "Phase 37 `READY_FOR_REAUDIT`")
         self.assertNotEqual(mutated_agents, surfaces["AGENTS.md"])
         self.assertFalse(locked_ok(mutated_agents))
-        # Ledger rows agree with phase_status, REMEDIATION and study.
+        # Validate each table row, not just the summary under the table.
+        study_md = (DOCS / "study" / "status.md").read_text(encoding="utf-8")
+        study_rows = {
+            int(match[1]): [cell.strip() for cell in match[0].split("|")[1:-1]]
+            for match in re.finditer(r"(?m)^\| (\d+)\b[^\n]+ \|$", study_md)
+        }
         for row in canonical["phases"]:
+            _, _, commit, closed, state = study_rows[row["phase"]]
+            if row["status"] == "CLOSED_VERIFIED":
+                self.assertTrue(state.startswith("Closed (Verified)"), row)
+            if row["commit"]:
+                self.assertIn(row["commit"][:8], commit, row)
+            if row["closed"]:
+                self.assertEqual(row["closed"], closed, row)
             self.assertEqual(index["metadata"]["phase_status"][str(row["phase"])],
                              row["status"], row)
             if row["commit"]:
@@ -381,6 +393,15 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertEqual(index["metadata"]["phase_status"]["42"], "CLOSED_VERIFIED")
         self.assertEqual(index["metadata"]["phase_status"]["43"], "CLOSED_VERIFIED")
         self.assertEqual(index["metadata"]["phase_status"]["44"], "CLOSED_VERIFIED")
+        phase44 = next(row for row in canonical["phases"] if row["phase"] == 44)
+        agent_mirror = (SITE / "agentes" / "agents" / "index.md").read_text(encoding="utf-8")
+        bundle = (DOCS / "llms-normative.txt").read_text(encoding="utf-8")
+        for surface in (surfaces["AGENTS.md"], agent_mirror, bundle):
+            opening = next(line for line in surface.splitlines() if line.startswith("Status: Phases 17-39"))
+            self.assertIn("Phase 44 is " + chr(96) + phase44["status"] + chr(96), opening)
+            self.assertIn(phase44["commit"], opening)
+            self.assertIn(phase44["closed"], opening)
+            self.assertNotRegex(opening, r"(?i)Phase 44[^.]*PLANNED")
         self.assertIn("125a3c0d", study_status)
         self.assertIn("59123bd4", study_status)
         self.assertIn("CLOSED_VERIFIED; Phase 40 is CLOSED_VERIFIED", study_status)
@@ -388,12 +409,20 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("Phase 42 is CLOSED_VERIFIED.", study_status)
         self.assertIn("Phase 43 is CLOSED_VERIFIED", study_status)
         self.assertIn("Phase 44 is CLOSED_VERIFIED.", study_status)
+        router = (DOCS / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn(f"Status: {index['status']}", router)
+        self.assertNotRegex(router, r"(?i)(?:Phase|Fase) 44 PLANNED")
+        self.assertIn("/study/quickstart.html#first-capsule", router)
+        self.assertIn("/study/quickstart.html#documentation-gate", router)
         self.assertNotIn("Phase 37 (AX-AGENT-MODE) is READY_FOR_REAUDIT", study_status)
         # Embedded search corpus must not carry the stale status text.
         site_js = (DOCS / "study" / "site.js").read_text(encoding="utf-8")
         self.assertIn("Phase 42 is CLOSED_VERIFIED.", site_js)
         self.assertIn("Phase 43 is CLOSED_VERIFIED", site_js)
         self.assertIn("Phase 44 is CLOSED_VERIFIED.", site_js)
+        index_line = site_js.splitlines()[0].removeprefix("const INDEX = ").removesuffix(";")
+        search_status = next(entry for entry in json.loads(index_line) if entry["slug"] == "status")
+        self.assertEqual(search_status["body"], " ".join(study_md.split("---", 2)[2].split()))
         self.assertNotIn("corrective round 3 in progress", site_js)
         self.assertNotIn("Fuzz requires an output property Planned", site_js)
         self.assertIn("59123bd4", site_js)
@@ -593,7 +622,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
                 self.assertEqual(len(fence_lines) % 2, 0, entry["id"])
         # Study code blocks keep their line structure (no flattening).
         quick = (DOCS / "study" / "quickstart.md").read_text(encoding="utf-8")
-        self.assertIn("\ngit clone https://github.com/verticecyber/AXIOM-0.git\n", quick)
+        self.assertIn("\ngit clone --depth 1 https://github.com/verticecyber/AXIOM-0.git\n", quick)
         self.assertIn("# Quickstart\n", quick)
 
     def test_contract_mirror_and_bundle_keep_clauses_comparators_and_tables(self):
@@ -643,6 +672,44 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn("Ran 23 tests", quickstart["body"])
         revision = hashlib.sha256(search_js).hexdigest()[:10]
         self.assertIn(f"site.js?v={revision}", en)
+
+        # Execute the lesson as delivered to readers of both generated mirrors.
+        mirrors = (DOCS / "study" / "quickstart.md",
+                   DOCS / "documentacao" / "comece" / "quickstart" / "index.md")
+        capsules = []
+        for mirror in mirrors:
+            lesson = mirror.read_text(encoding="utf-8")
+            self.assertIn("bash scripts/check_documentacao.sh", lesson)
+            self.assertIn("OK(value=408, raw=408, err=NONE)", lesson)
+            capsules.append(lesson.split("cat > creditos.ax <<'AXIOM'\n", 1)[1].split("\nAXIOM\n", 1)[0])
+        self.assertEqual(capsules[0], capsules[1])
+        self.assertIn("creditos.ax", quickstart["body"])
+
+        cli = [sys.executable, "-m", "axiomc.cli"]
+        with tempfile.TemporaryDirectory() as temp:
+            lesson = pathlib.Path(temp) / "creditos.ax"
+            lesson.write_text(capsules[0] + "\n", encoding="utf-8")
+            check = subprocess.run(cli + ["check", str(lesson), "--json"], cwd=ROOT,
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+            proof = json.loads(check.stdout)
+            self.assertEqual((proof["status"], proof["assurance_kind"]), ("PROVED", "formal"))
+            self.assertEqual(proof["capsules"][0]["tests_passed"], 3)
+            self.assertEqual(proof["capsules"][0]["obligations"], 5)
+
+            for arguments, value in (("2,3", 19), ("50,7", 407), ("51,0", 408)):
+                run = subprocess.run(cli + ["run", str(lesson), "--ints", arguments], cwd=ROOT,
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertIn(f"OK(value={value}, raw={value}, err=NONE)", run.stdout)
+
+            invalid = lesson.with_name("creditos-incorreto.ax")
+            invalid.write_text(capsules[0].replace("OUT <= 407", "OUT <= 406") + "\n", encoding="utf-8")
+            check = subprocess.run(cli + ["check", str(invalid)], cwd=ROOT,
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+            for expected in ("STATUS:   REJECTED", "POST[0]", "{'lotes': 50, 'avulsos': 7}", "OUT = 407"):
+                self.assertIn(expected, check.stdout)
 
         # Pinned commit stays an ancestor of HEAD (pin never dangles).
         anc = subprocess.run(

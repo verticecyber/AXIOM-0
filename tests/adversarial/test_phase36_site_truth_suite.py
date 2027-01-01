@@ -184,6 +184,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
         # F41 R1: the builder now emits the index compactly serialized
         # (same JSON object, fewer bytes), restoring the historical cap.
         self.assertLess(size, 2800000, f"search_index.json is {size} bytes")
+        sitemap_pages = _read(os.path.join(SITE_DIR, "sitemap.xml")).count("<loc>")
+        self.assertIn(f"({sitemap_pages} páginas)", _read(os.path.join(SITE_DIR, "index.html")))
         index = _read(path)
         for token in ("casos_de_uso", "journal_exemplo", "#h3_",
                       "DECREASES", "PARTIAL_REJECTED", "TRUNCATED"):
@@ -198,8 +200,8 @@ class TestPhase36SiteTruth(unittest.TestCase):
             self.assertNotIn(stale, status)
         self.assertIn('placeholder="Search"', status)
         live = _read(os.path.join(REPO_ROOT, "docs", "llms.txt"))
-        self.assertIn("Phases 17-39 CLOSED_VERIFIED", live)
-        self.assertIn("Phase 40 CLOSED_VERIFIED", live)
+        self.assertIn("Status: Fases 17–44 CLOSED_VERIFIED", live)
+        self.assertNotRegex(live, r"(?i)(?:Phase|Fase) 44 PLANNED")
         self.assertNotIn("Phase 36 READY_FOR_REAUDIT", live)
         self.assertNotIn("may lag", live)
         root_llms = _read(os.path.join(REPO_ROOT, "llms.txt"))

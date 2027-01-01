@@ -23,6 +23,7 @@ quarentena dos documentos da baseline v2.0.0, gera a navegação e roda
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html as _html
 import json
 import os
@@ -31,6 +32,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+if __name__ == "__main__" and not __package__:
+    import agent_mode
+else:
+    from scripts import agent_mode
 
 ROOT = Path(__file__).resolve().parent.parent
 STAGING = ROOT / ".docs-build" / "src"
@@ -71,7 +77,7 @@ def classify(src_rel: str) -> tuple[str, bool]:
     return "evidência", False
 
 
-STATUS_COMPACT = "Fases 17–44 CLOSED_VERIFIED"
+STATUS_COMPACT = agent_mode.compact_phase_status()
 
 
 def render_compact_status_bar(selo: str, repo_rel_path: str, rel_to_root: str) -> str:
@@ -393,9 +399,9 @@ def main() -> int:
         shutil.copy(svg, dst)
 
     # ---- home + índice do arquivo completo (gerados)
-    write_home()
     write_arquivo_index(arquivo_pages)
     write_exemplos_index()
+    write_home()
 
     # F36 a11y: exactly one H1 per generated page. stage_markdown
     # already normalized its pages; wrapped/historical staged pages
@@ -963,8 +969,6 @@ def _highlight_blocks(output: Path) -> None:
 
 def _write_landing_mirror() -> None:
     """Refresh the source consumed by MkDocs before it stages any pages."""
-    import agent_mode
-
     landing_html = ROOT / "docs" / "index.html"
     landing_md = ROOT / "docs" / "index.md"
     landing_text = landing_html.read_text(encoding="utf-8")
@@ -986,11 +990,35 @@ def _write_landing_mirror() -> None:
         encoding="utf-8")
 
 
+def _refresh_study_search(study_dir: Path) -> None:
+    """Keep the onboarding and status search text aligned with their mirrors."""
+    script = study_dir / "site.js"
+    index_line, newline, implementation = script.read_text(encoding="utf-8").partition("\n")
+    prefix = "const INDEX = "
+    if not index_line.startswith(prefix) or not index_line.endswith(";"):
+        raise ValueError("Unexpected study search index format")
+    index = json.loads(index_line[len(prefix):-1])
+    for entry in index:
+        if entry["slug"] in {"quickstart", "status"}:
+            mirror = study_dir / f"{entry['slug']}.md"
+            body = mirror.read_text(encoding="utf-8").split("---", 2)[2]
+            entry["body"] = " ".join(body.split())
+    index_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
+    data = (prefix + index_data + ";" + newline + implementation).encode("utf-8")
+    script.write_bytes(data)
+
+    revision = hashlib.sha256(data).hexdigest()[:10]
+    for page in sorted(study_dir.glob("*.html")):
+        original = page.read_text(encoding="utf-8")
+        updated = re.sub(r'src="site\.js\?v=[a-f0-9]+"', f'src="site.js?v={revision}"', original)
+        if updated != original:
+            page.write_text(updated, encoding="utf-8")
+
+
 def _run_agent_mode(output: Path) -> None:
     """Generate the agent surfaces after the deterministic MkDocs build."""
-    import agent_mode
-
     agent_mode.run(output, PAGES, STATUS_COMPACT)
+    _refresh_study_search(ROOT / "docs" / "study")
     landing_html = ROOT / "docs" / "index.html"
     landing_md = ROOT / "docs" / "index.md"
     landing_text = landing_html.read_text(encoding="utf-8")
