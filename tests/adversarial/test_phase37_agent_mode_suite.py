@@ -656,7 +656,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
         self.assertIn(md, bundle)
         self.assertIn("| Line | Role |\n| --- | --- |",
                       (DOCS / "study" / "capsule.md").read_text(encoding="utf-8"))
-        self.assertIn("| Target | Verified scope | Do not assume |\n| --- | --- | --- |",
+        self.assertIn("| Target | In 0.9.0-alpha | Do not assume |\n| --- | --- | --- |",
                       (DOCS / "study" / "backends.md").read_text(encoding="utf-8"))
         self.assertIn("| Phase | Scope | Audited commit | Closed | State |\n| --- | --- | --- | --- | --- |",
                       (DOCS / "study" / "status.md").read_text(encoding="utf-8"))
