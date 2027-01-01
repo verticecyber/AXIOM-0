@@ -34,8 +34,8 @@
       "title": "Modo Agente do AXIOM-0"
     },
     {
-      "approx_tokens_md": 932,
-      "bytes_md": 3731,
+      "approx_tokens_md": 970,
+      "bytes_md": 3883,
       "headings": [
         "# AGENTS.md — Operational Notes for Coding Agents (`0.9.0-alpha` Research Preview)"
       ],
@@ -43,7 +43,7 @@
       "id": "agentes-agents-index",
       "lang": "pt",
       "md_path": "documentacao/agentes/agents/index.md",
-      "sha256_md": "d9420527700b880af1c939263f2c2dcf2e03c5a7b36747a8ff1994539cb19a1f",
+      "sha256_md": "d63cfe10e0806ebb056296d28808d1d9dba9ac0827bf88525ec8fd4a2bce7078",
       "source_repo_path": "AGENTS.md",
       "surface": "documentacao",
       "tier": "normative",
