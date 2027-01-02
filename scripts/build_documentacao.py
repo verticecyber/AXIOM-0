@@ -630,17 +630,13 @@ nav:
 """
 
 
-SOURCE_OVERRIDE = """<div class="md-header__source">
-  <a href="{{ config.repo_url }}" title="Abrir repositório no GitHub" class="md-source" rel="noopener">
-    <div class="md-source__icon md-icon">
-      {% set icon = config.theme.icon.repo or "fontawesome/brands/github" %}
-      {% include ".icons/" ~ icon ~ ".svg" %}
-    </div>
-    <div class="md-source__repository">
-      {{ config.repo_name }}
-    </div>
-  </a>
-</div>
+SOURCE_OVERRIDE = """<a href="{{ config.repo_url }}" title="Abrir repositório no GitHub" class="md-source" rel="noopener">
+  <div class="md-source__icon md-icon">
+    {%- set icon = config.theme.icon.repo or "fontawesome/brands/github" -%}
+    {%- include ".icons/" ~ icon ~ ".svg" -%}
+  </div>
+  <div class="md-source__repository">{{ config.repo_name }}</div>
+</a>
 """
 
 
@@ -650,49 +646,23 @@ def _write_source_override() -> None:
     dst.write_text(SOURCE_OVERRIDE, encoding="utf-8")
 
 
-EXTRA_CSS = """/* AXIOM-0 docs — minimalista, sóbrio, sério (direção do mantenedor). */
-:root {
-  --md-primary-fg-color: #ffffff;
-  --md-primary-bg-color: #1a1a18;
-  --md-accent-fg-color: #3d4a57;
-  --md-typeset-a-color: #2f4a63;
-  --md-default-bg-color: #fbfbf9;
-  --md-default-fg-color: #1a1a18;
-  --md-default-fg-color--light: #5c5c56;
-  --md-code-bg-color: #f2f1ec;
-}
-body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-  Roboto, "Helvetica Neue", sans-serif; }
-code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo,
-  Consolas, monospace; }
-.md-grid { max-width: 76rem; }
-.md-typeset { font-size: .82rem; line-height: 1.7; }
-.md-typeset h1 { font-weight: 650; letter-spacing: -.01em; color: #1a1a18; }
-.md-typeset h2 { font-weight: 650; letter-spacing: -.01em;
-  border-bottom: 1px solid #e3e1da; padding-bottom: .3em; }
-.md-header { border-bottom: 1px solid #e3e1da; box-shadow: none; }
-.md-tabs { background: #fff; color: #1a1a18; border-bottom: 1px solid #e3e1da; }
-.md-typeset table:not([class]) { font-size: .78rem; }
-.md-typeset .admonition, .md-typeset details {
-  border: 1px solid #e3e1da; border-left: 3px solid #3d4a57;
-  box-shadow: none; background: #fff; }
-.md-typeset .admonition.warning { border-left-color: #8a6d1f; }
-a:focus-visible, button:focus-visible {
-  outline: 2px solid #3d4a57; outline-offset: 2px; }
-
-/* === AXIOM-0 Editorial Palette (Light & Dark, Fase 36) === */
+EXTRA_CSS = """/* AXIOM-0 Documentation · Editorial surfaces */
 :root,
 [data-md-color-scheme="default"] {
-  --md-primary-fg-color: #1a1a18;
-  --md-primary-bg-color: #faf9f5;
-  --md-accent-fg-color: #2c4a6e;
-  --md-default-bg-color: #faf9f5;
-  --md-default-fg-color: #1a1a18;
-  --md-code-bg-color: #f1efe8;
-  --md-code-fg-color: #1e242b;
-  --ax-border: #dcd8cc;
-  --ax-surface: #f3f1ea;
-  --ax-muted: #525049;
+  --md-primary-fg-color: #fbfaf6;
+  --md-primary-bg-color: #1c1915;
+  --md-accent-fg-color: #7c2f24;
+  --md-default-bg-color: #f4f1ea;
+  --md-default-fg-color: #1c1915;
+  --md-default-fg-color--light: #5f584e;
+  --md-typeset-a-color: #7c2f24;
+  --md-code-bg-color: #f0ebe3;
+  --md-code-fg-color: #28231d;
+  --ax-paper: #fbfaf6;
+  --ax-surface: #f0ebe3;
+  --ax-border: #e3dcd0;
+  --ax-muted: #5f584e;
+  --ax-focus: #7c2f24;
   --ax-proved-bg: #e3f3e8;
   --ax-proved-fg: #14532d;
   --ax-proved-bd: #86efac;
@@ -710,16 +680,20 @@ a:focus-visible, button:focus-visible {
   --ax-syn-cmt: #57534e;
 }
 [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #141518;
+  --md-primary-fg-color: #1b1e24;
   --md-primary-bg-color: #e8e6e1;
-  --md-accent-fg-color: #7cb3f0;
+  --md-accent-fg-color: #f2b7a6;
   --md-default-bg-color: #141518;
   --md-default-fg-color: #e8e6e1;
+  --md-default-fg-color--light: #b7b9c2;
+  --md-typeset-a-color: #f2b7a6;
   --md-code-bg-color: #1d2026;
   --md-code-fg-color: #e2e8f0;
-  --ax-border: #2e323b;
-  --ax-surface: #1b1e24;
-  --ax-muted: #a1a6b3;
+  --ax-paper: #191b20;
+  --ax-surface: #1f2229;
+  --ax-border: #363944;
+  --ax-muted: #b7b9c2;
+  --ax-focus: #f2b7a6;
   --ax-proved-bg: #112e1d;
   --ax-proved-fg: #86efac;
   --ax-proved-bd: #166534;
@@ -737,21 +711,55 @@ a:focus-visible, button:focus-visible {
   --ax-syn-cmt: #94a3b8;
 }
 
-/* === Compact 1-line Status & Provenance Bar === */
+body { font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+code, pre, kbd { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.md-grid { max-width: 68rem; }
+.md-content { min-width: 0; }
+.md-typeset { font-size: .82rem; line-height: 1.68; }
+.md-content__inner > :is(p, ul, ol, dl, blockquote) { max-inline-size: 74ch; }
+.md-typeset :is(h1,h2,h3,p,li,td) { overflow-wrap: anywhere; }
+.md-typeset h1 {
+  color: var(--md-default-fg-color); font-size: clamp(1.55rem, 3.2vw, 2rem);
+  font-weight: 550; letter-spacing: -.025em; line-height: 1.18; margin: 0 0 .9rem;
+}
+.md-typeset h2 { font-weight: 550; letter-spacing: -.015em;
+  border-bottom: 1px solid var(--ax-border); padding-bottom: .3em; }
+.md-typeset :is(p,li,td) a:not(.md-button) { text-decoration: underline; text-underline-offset: 3px; }
+.md-header, .md-tabs { border-bottom: 1px solid var(--ax-border); box-shadow: none; }
+.md-tabs { background: var(--md-primary-fg-color); color: var(--md-primary-bg-color); }
+.md-search__form { background: var(--ax-surface); }
+.md-search__input, .md-search__input::placeholder, .md-search__icon {
+  color: var(--md-default-fg-color); opacity: 1;
+}
+.md-nav__link:hover, .md-nav__link--active { color: var(--md-typeset-a-color); }
+.md-clipboard { color: var(--ax-muted); }
+.md-typeset table:not([class]) { font-size: .78rem; }
+.md-typeset .admonition, .md-typeset details { box-shadow: none; background: var(--ax-paper); }
+.md-typeset :is(.admonition-title, summary) { color: var(--md-default-fg-color); }
+:where(a, button, input, textarea, summary, [role=button], pre):focus-visible {
+  outline: 2px solid var(--ax-focus); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .md-nav__link, .md-clipboard { transition: none; }
+}
+
+/* === Compact status and provenance === */
 .ax-status-bar {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: 0.4rem 0.65rem; padding: 0.45rem 0.75rem; margin: 0 0 1.25rem 0;
-  background: var(--ax-surface); border: 1px solid var(--ax-border);
-  border-radius: 6px; font-size: 0.76rem; line-height: 1.4; color: var(--ax-muted);
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: .2rem .55rem; padding: .36rem .65rem; margin: 0 0 1rem;
+  background: var(--ax-paper); border: 1px solid var(--ax-border);
+  border-radius: 3px; font-size: .7rem; line-height: 1.5; color: var(--ax-muted);
 }
-.ax-status-bar__selo { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--md-default-fg-color); }
-.ax-status-bar__src code { font-size: 0.72rem; word-break: break-all; }
-.ax-status-bar__ai {
-  margin-left: auto; padding: 0.12rem 0.5rem;
-  border: 1px solid var(--ax-border); border-radius: 999px;
-  font-weight: 600; white-space: nowrap;
+.ax-status-bar > * { min-width: 0; overflow-wrap: anywhere; }
+.ax-status-bar__selo {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-weight: 500; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--md-default-fg-color);
 }
-@media (max-width: 600px) { .ax-status-bar__ai { margin-left: 0; } }
+.ax-status-bar__src code { font-size: .95em; }
+.ax-status-bar__ai { margin-inline-start: auto; }
+.ax-status-bar__link, .ax-status-bar__src, .ax-status-bar__ai { text-decoration: underline; text-underline-offset: 2px; }
 
 /* === Status Badges === */
 .md-typeset code.ax-badge {
@@ -1040,16 +1048,7 @@ def _run_agent_mode(output: Path) -> None:
     landing_text = re.sub(r"(?:\n[ \t]*){3,}", "\n\n", landing_text)
     landing_tag = "<link rel=\"alternate\" type=\"text/markdown\" href=\"index.md\" title=\"Agent / Markdown version\">"
     landing_text = re.sub(r"[ \t]*</head>", "  " + landing_tag + "\n<link rel=\"stylesheet\" href=\"agent-mode.css\">\n</head>", landing_text, count=1)
-    landing_controls = (
-        '<nav class="agent-mode agent-mode--landing" aria-label="Agent reading mode">'
-        '<span class="agent-markdown"><a href="index.md">Markdown</a>'
-        '<button type="button" data-agent-copy="index.md" hidden>Copy Markdown</button>'
-        '<span data-agent-copy-status aria-live="polite"></span></span>'
-        '<a href="agent-index.json">Agent index</a>'
-        '<a href="llms-normative.txt">Normative bundle</a>'
-        '<a href="llms.txt">llms.txt</a>'
-        '<a href="documentacao/agent-mode/index.html" hreflang="pt-BR">Agent mode (PT)</a></nav>'
-    )
+    landing_controls = agent_mode.reading_controls("index.md", "", "landing")
     landing_text = landing_text.replace("</header>", "</header>\n" + landing_controls, 1)
     landing_text = re.sub(r"[ \t]*</body>", "<script src=\"agent-mode.js\" defer></script>\n</body>", landing_text, count=1)
     landing_text = re.sub(r"(?:\n[ \t]*){3,}", "\n\n", landing_text)

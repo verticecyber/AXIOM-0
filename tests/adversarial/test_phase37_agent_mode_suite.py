@@ -247,6 +247,7 @@ const fs = require("fs");
 const assert = require("assert");
 const handlers = {};
 const copied = [];
+let onNavigate;
 const statusValue = {textContent: ""};
 const statusMarkdown = {textContent: ""};
 const valueButton = {hidden: true, dataset: {agentCopyValue: "INSTRUCTION"}, parentElement: {querySelector: () => statusValue}};
@@ -259,7 +260,10 @@ Object.defineProperty(globalThis, "navigator", {
   configurable: true,
   value: {clipboard: {writeText: async value => { copied.push(value); }}}
 });
-global.fetch = async () => ({ok: true, text: async () => "# CLEAN MARKDOWN"});
+global.document$ = {subscribe: handler => { onNavigate = handler; }};
+global.fetch = async path => ({
+  ok: true, text: async () => path === "avancado.md" ? "# NEW CHAPTER" : "# CLEAN MARKDOWN"
+});
 eval(fs.readFileSync(process.argv[1], "utf8"));
 (async () => {
   handlers.DOMContentLoaded();
@@ -270,6 +274,14 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
   assert.deepStrictEqual(copied, ["INSTRUCTION", "# CLEAN MARKDOWN"]);
   assert.strictEqual(statusValue.textContent, "Copied.");
   assert.strictEqual(statusMarkdown.textContent, "Copied.");
+  const nextButton = {
+    hidden: true, dataset: {agentCopy: "avancado.md"}, parentElement: {querySelector: () => null}
+  };
+  global.document.querySelectorAll = () => [nextButton];
+  onNavigate();
+  assert.strictEqual(nextButton.hidden, false);
+  await handlers.click({target: {closest: () => nextButton}});
+  assert.deepStrictEqual(copied, ["INSTRUCTION", "# CLEAN MARKDOWN", "# NEW CHAPTER"]);
 })().then(() => process.exit(0)).catch(error => { console.error(error); process.exit(1); });
 """
         result = subprocess.run([node, "-e", harness, str(js_path)],

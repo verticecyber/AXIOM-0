@@ -1,7 +1,8 @@
-<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Soma 1..n com laço provado</title><link rel="alternate" type="text/markdown" href="../15-15_soma_ate_n.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
-</head><body>
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
-<nav class="agent-mode" aria-label="Modo de leitura para agentes"><a href="../15-15_soma_ate_n.md">Markdown</a> | <a href="../../agent-index.json">Manifesto</a> | <a href="../../llms-normative.txt">Pacote normativo</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../15-15_soma_ate_n.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>Soma 1..n com laço provado</h1><pre><code>!AXIOM v0.1 @core
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Soma 1..n com laço provado — AXIOM-0</title><link rel="alternate" type="text/markdown" href="../15-15_soma_ate_n.md" title="Versão Markdown"><link rel="stylesheet" href="../../../study/site.css"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body><a class="skip" href="#content">Ir ao conteúdo</a><header class="top"><div class="wrap bar"><a class="word" href="../../">AXIOM-0</a><a href="../../exemplos/00-indice/">Exemplos executáveis</a></div></header><main class="agent-mode-page" id="content">
+<nav class="agent-mode agent-mode--docs" aria-label="Modo de leitura para agentes" data-search-exclude><span class="agent-markdown"><a href="../15-15_soma_ate_n.md">Markdown</a><button type="button" data-agent-copy="../15-15_soma_ate_n.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></span><a href="../../agent-index.json">Manifesto</a><a href="../../llms-normative.txt">Pacote normativo</a><a href="../../llms.txt">llms.txt</a><a href="../../agent-mode/index.html">Modo Agente</a></nav>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a></div>
+<h1>Soma 1..n com laço provado</h1><figure class="code"><figcaption>15_soma_ate_n.ax</figcaption><pre tabindex="0"><code>!AXIOM v0.1 @core
 
 @node #soma_ate_n
   IN: [n: Int64]
@@ -17,5 +18,5 @@
   BODY:
     %soma = LOOP [i: 0, acc: 0] WHILE (i &lt; n) STEP [i: i + 1, acc: acc + i + 1] YIELD acc
     RET %soma
-</code></pre></main><script src="../../agent-mode.js" defer></script>
+</code></pre></figure></main><script src="../../agent-mode.js" defer></script>
 </body></html>

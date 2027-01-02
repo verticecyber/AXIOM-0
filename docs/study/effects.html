@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
-<link rel="stylesheet" href="../study/site.css?v=839f7a169f">
+<link rel="stylesheet" href="../study/site.css?v=b6521156a9">
   <link rel="alternate" type="text/markdown" href="effects.md" title="Agent / Markdown version">
 <link rel="stylesheet" href="../agent-mode.css">
 </head>
@@ -87,7 +87,7 @@
     </div>
   </div>
 </header>
-<nav class="agent-mode agent-mode--study" aria-label="Agent reading mode"><a href="effects.md">Markdown</a> | <a href="../agent-index.json">Agent index</a> | <a href="../llms-normative.txt">Normative bundle</a> | <a href="../llms.txt">llms.txt</a> | <a href="../documentacao/agent-mode/index.html">Agent mode</a> | <button type="button" data-agent-copy="effects.md" hidden>Copy Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav>
+<nav class="agent-mode agent-mode--study" aria-label="Agent reading mode" data-search-exclude><span class="agent-markdown"><a href="effects.md">Markdown</a><button type="button" data-agent-copy="effects.md" hidden>Copy Markdown</button><span data-agent-copy-status aria-live="polite"></span></span><a href="../agent-index.json">Agent index</a><a href="../llms-normative.txt">Normative bundle</a><a href="../llms.txt">llms.txt</a><a href="../documentacao/agent-mode/index.html" hreflang="pt-BR">Agent mode (PT)</a></nav>
 <noscript>
   <nav class="noscript-nav" aria-label="Manual"><a href="overview.html">What AXIOM-0 is</a><a href="status.html">Status</a><a href="quickstart.html">Quickstart</a><a href="capsule.html">Anatomy of a capsule</a><a href="contracts.html">Contracts</a><a href="proof.html">What PROVED means</a><a href="taint.html">Taint</a><a href="effects.html">Capabilities</a><a href="abstention.html">Abstention</a><a href="backends.html">Backends</a><a href="agents.html">Agents</a><a href="governance.html">How a phase closes</a><a href="limits.html">Limits of 0.9.x</a></nav>
 </noscript>
@@ -98,7 +98,7 @@
   </nav>
 </div>
 <div class="layout">
-  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="on" href="effects.html" aria-current="page">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p></aside>
+  <aside class="side" aria-label="Manual contents"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="" href="quickstart.html">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="on" href="effects.html" aria-current="page">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p></aside>
   <main class="article" id="content">
     <p class="kicker">Trust</p>
     <div class="meta"><span class="seal normative">Normative</span><span>5 min</span></div>
@@ -123,8 +123,8 @@
 <ul><li>ALLOW and DENY come from the operator policy, not from a second <code>@cap</code> later in the file. A duplicate capability is a parse error.</li><li>DENY wins. An operation in both lists is denied.</li><li>Without a host handler, the call is denied. There is no default-allow.</li><li>A capsule cannot sign its own authority. MCP tools reject authority passed in the call arguments.</li></ul>
 <p class="callout note">Latency budgets are declared, and some tests measure them, but a millisecond ceiling is not a proof. Steps, calls, and memory are the bounds the language can actually refuse.</p></div>
     <nav class="pager">
-    <a href="taint.html"><small>Previous</small><strong>Taint</strong></a>
-    <a href="abstention.html"><small>Next</small><strong>Abstention</strong></a>
+    <a href="taint.html" rel="prev"><small>Previous</small><strong>Taint</strong></a>
+    <a href="abstention.html" rel="next"><small>Next</small><strong>Abstention</strong></a>
   </nav>
   </main>
 </div>

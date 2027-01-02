@@ -1,8 +1,10 @@
 const copyFeedback = new WeakMap();
-document.addEventListener('DOMContentLoaded', () => {
+function revealCopyControls() {
   document.querySelectorAll('[data-agent-copy], [data-agent-copy-value]')
     .forEach(button => { button.hidden = false; });
-});
+}
+document.addEventListener('DOMContentLoaded', revealCopyControls);
+if (typeof document$ !== 'undefined') document$.subscribe(revealCopyControls);
 document.addEventListener('click', async event => {
   const button = event.target.closest('[data-agent-copy], [data-agent-copy-value]');
   if (!button) return;

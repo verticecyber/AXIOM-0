@@ -9,9 +9,6 @@
 .landing-support { color: #245843; }
 .landing-support:hover { text-decoration: underline; text-underline-offset: .25em; }
 
-/* Material wraps the local repository-link partial in its own header slot. */
-.md-header__source > .md-header__source { display: contents; }
-
 .support {
   --support-paper: #fbfaf6;
   --support-ink: #1c1915;
