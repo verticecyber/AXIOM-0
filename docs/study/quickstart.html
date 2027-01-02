@@ -94,11 +94,11 @@
 <div class="drawer" id="manual-drawer" data-drawer role="dialog" aria-modal="true" aria-label="Contents">
   <nav>
     <div class="row"><strong>Contents</strong><button type="button" data-close aria-label="Close">Close</button></div>
-    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p>
+    <p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v1.0.0 · final cut<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p>
   </nav>
 </div>
 <div class="layout">
-  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v0.9.0-alpha · research preview<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p></aside>
+  <aside class="side"><p class="kicker">Start</p><a class="" href="overview.html">What AXIOM-0 is</a><a class="" href="status.html">Status</a><a class="on" href="quickstart.html" aria-current="page">Quickstart</a><p class="kicker">Language</p><a class="" href="capsule.html">Anatomy of a capsule</a><a class="" href="contracts.html">Contracts</a><p class="kicker">Proof</p><a class="" href="proof.html">What PROVED means</a><p class="kicker">Trust</p><a class="" href="taint.html">Taint</a><a class="" href="effects.html">Capabilities</a><a class="" href="abstention.html">Abstention</a><p class="kicker">Machine</p><a class="" href="backends.html">Backends</a><a class="" href="agents.html">Agents</a><p class="kicker">Project</p><a class="" href="governance.html">How a phase closes</a><a class="" href="limits.html">Limits of 0.9.x</a><p class="side-note">v1.0.0 · final cut<br><a href="https://github.com/verticecyber/AXIOM-0">github.com/verticecyber/AXIOM-0</a><br><a href="../documentacao/" hreflang="pt" lang="pt">Archive, in Portuguese</a></p></aside>
   <main class="article" id="content">
     <p class="kicker">Start</p>
     <div class="meta"><span class="seal normative">Normative</span><span>3 min</span></div>
@@ -180,7 +180,7 @@ WITNESS:  {'a': 6899514627776313310, 'b': 6953558821021546021}</code></pre></fig
 !AXIOM-PRIMER v0.1 (Zero-Shot Cognitive Bootloader) — AUTO-GENERATED from compiler tables; spec/AXIOM_PRIMER.txt is a regeneration of axiomc.resources.generate_primer_text(), do not edit by hand.
 AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no nulls, no exceptions, no hidden mutation outside CAPS).</code></pre></figure>
 <figure class="code"><figcaption>axiom mcp initialize handshake</figcaption><pre><code>printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 -m axiomc.cli mcp
-{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0rc1"}}}</code></pre></figure>
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "axiom-mcp", "version": "1.0.0"}}}</code></pre></figure>
 </div>
     <nav class="pager">
     <a href="status.html"><small>Previous</small><strong>Status</strong></a>
@@ -188,6 +188,6 @@ AXIOM-0 is a flat, total, capability-isolated SSA language (LL(1), no braces, no
   </nav>
   </main>
 </div>
-<script src="site.js?v=3eef0d06be"></script>
+<script src="site.js?v=04bc924a1a"></script>
 <script src="../agent-mode.js" defer></script>
 </body></html>

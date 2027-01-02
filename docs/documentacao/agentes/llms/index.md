@@ -33,7 +33,7 @@ Limite: índices, hashes e exemplos não substituem execução nem re-auditoria.
 - Índice dos exemplos: https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/
 - Manual de estudo (Markdown): https://verticecyber.github.io/AXIOM-0/study/overview.md
 - Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. Status por fase: agent-index.json > metadata.canonical_status.
-- Candidata local: 1.0.0rc1. Playground só valida forma. Efeitos via @extern/@cap do hospedeiro.
+- Corte local: 1.0.0. Playground só valida forma. Efeitos via @extern/@cap do hospedeiro.
 Comando de negociação do protocolo: axiom negotiate <proposal>.
 - Roteador canônico: https://verticecyber.github.io/AXIOM-0/llms.txt; espelho byte-idêntico: https://verticecyber.github.io/AXIOM-0/documentacao/llms.txt (raiz do repo: llms.txt).
 - Páginas Markdown: cada HTML anuncia seu espelho por rel=alternate.

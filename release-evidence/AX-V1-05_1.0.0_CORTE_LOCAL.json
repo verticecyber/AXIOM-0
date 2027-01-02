@@ -1,0 +1,85 @@
+{
+  "phase": "V1-05",
+  "version": "1.0.0",
+  "local_cut": "COMPLETE",
+  "qualification": "READY_FOR_REAUDIT",
+  "recorded_utc": "2027-01-01T22:12:44.469313+00:00",
+  "base": "c3979f19e33ba67b88aaf214f69e479ec81e5203",
+  "qualified_source": {
+    "commit": "2e2d5f919d28a4a7c0b71a4fb92878b020f72c41",
+    "tree": "6496b52d70c3cb5b9cf30b702e125468523c0dd9"
+  },
+  "local_checks": {
+    "integral": true,
+    "distribution": true,
+    "restore": true,
+    "mutation": true,
+    "surface_controls": true,
+    "docs": true,
+    "policy": true,
+    "maintenance": true
+  },
+  "integral_gate": {
+    "result": "PASS",
+    "steps": 20,
+    "make_test": [
+      669,
+      536
+    ],
+    "receipt_sha256": "265365102f043fa93dafeaeb69a68042e4c4eb457090f2a38d162a6e79eb4351",
+    "reexecuted_for_closing_record": false
+  },
+  "distribution": {
+    "wheel_sha256": "fbeb148a218f9c108881e0f8d82ac788fd37ce10b763a6b4e91df6f4220d3679",
+    "oci_manifest": "sha256:16cf0ad3cf61b2e27a2a19ad8afd5e2b47f46bd5059497651be49cd0c9e5cc5b",
+    "sbom_sha256": "baf3144a01d3ffcc5a889f35fa186318955bb39231f0e6c0a38808a4ebe854f6",
+    "provenance_sha256": "e45b9fab24c4234b6d0d82fb8207201503320753d67b9b7b494ad89729fc5330",
+    "site_manifest_sha256": "3d406ac47eb2b0bb23efd9db33aa8615fdc1b9bf58b6e04d4cf64a3a7f1cb8fd",
+    "controls_passed": 7
+  },
+  "mutations_detected": 12,
+  "surface_controls_passed": 2,
+  "predecessor_restore": "PASS",
+  "maintenance": {
+    "result": "PASS",
+    "authorization_scope": "disposable_fixture_only",
+    "prior_proposal_refusal": "CANDIDATE_LOCK_MISMATCH",
+    "changed_proposal_field": "candidate_lock_sha256",
+    "proposal_sha256": "bf7826ce568512a6479d9fbe4d75da284fd5af384802b7853db57ee3a93b16ae",
+    "authorization_sha256": "a0e6c3fac5b0bd4d3f7d2240f0b8f1503ddb73ff6721b08d64c3d3c91d4b2bc0",
+    "apply_receipt_sha256": "6bff8fc08e227aecca1cc2ec8664cccd7c59011b09a202bc47066a75197a58af",
+    "independent_readback_sha256": "d680c6e10ca7a46012798302465f874be290c96add03ba057499c9a1dd4e92ee",
+    "snapshot_sha256": "624376a24e7db1e62374169a20fb84f139de1647e165e08e502ceb66759346a4",
+    "generation": 2,
+    "result_fields": [
+      "records",
+      "sum_amount"
+    ],
+    "original": [
+      2,
+      4
+    ],
+    "repaired": [
+      1,
+      4
+    ],
+    "holdout": [
+      3,
+      79
+    ],
+    "healthy_wheel_reference": [
+      4,
+      13
+    ]
+  },
+  "policy_readback_sha256": "4352d84dcda9c8897393b68fb9aea858a52a16ad40c7ade678104eddde71ce9d",
+  "historical_packet": {
+    "archive_sha256": "334e2b11ef388cfc39c5250aa7f30a44824715af8d79be78329b6c9584e1fac7",
+    "verified_entries": 2235,
+    "as_of": "2027-01-01T21:59:37.234236+00:00",
+    "maintenance_completion": "recorded_separately"
+  },
+  "git_destination": "origin/refs/heads/v1/final-local",
+  "independent_full_reaudit": "PENDING",
+  "final_publication_readback": "PENDING"
+}

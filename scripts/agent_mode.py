@@ -584,7 +584,7 @@ def write_agent_index(output: pathlib.Path, entries: list, status_compact: str,
                 "normative tier spans study and documentacao). Never sum surfaces+tiers together."
             ),
             "canonical_status": {
-                "version": f"{package_version()} (Release Candidate)",
+                "version": f"{package_version()} (Final Cut)",
                 "syntax": "!AXIOM v0.1",
                 "spec": "SPEC v0.9 (spec/SPEC_v0.9_Semantic_Draft.md)",
                 "phases": PHASE_LEDGER,
@@ -623,6 +623,7 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         "source: scripts/agent_mode.py\nhtml: documentacao/agent-mode/index.html\n---\n\n"
         "# Modo Agente do AXIOM-0\n\n"
         f"Status: {status_compact}\n\n"
+        f"Corte local do pacote {package_version()}.\n\n"
         "Leia primeiro o manifesto e selecione documentos por tier e orçamento. "
         "O pacote normativo contém o estudo, as referências ativas e os 30 exemplos; "
         "o arquivo de auditoria histórica fica fora do pacote.\n\n"
@@ -669,7 +670,7 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         'o arquivo de auditoria histórica fica fora do pacote.</p>'
         '<p><code>/study/</code> é a rota canônica do manual em inglês; '
         '<code>/documentacao/</code> é o arquivo completo em português. '
-        f'Qualificação local da candidata <code>{_html.escape(package_version())}</code>. '
+        f'Corte local <code>{_html.escape(package_version())}</code>. '
         'O playground só valida forma. Efeitos passam por '
         '<code>@extern</code>/<code>@cap</code> do hospedeiro.</p>'
         '<nav class="agent-mode agent-mode-endpoints" aria-label="Endpoints para agentes">'
@@ -745,7 +746,7 @@ def build_router_txt(status_compact: str) -> str:
         f"- Manual de estudo (Markdown): {base}/study/overview.md",
         "- Superfícies: /study/ EN canônica (agentes); /documentacao/ PT arquivo; cada entrada tem lang — não troque de idioma silenciosamente. "
         "Status por fase: agent-index.json > metadata.canonical_status.",
-        f"- Candidata local: {package_version()}. Playground só valida forma. "
+        f"- Corte local: {package_version()}. Playground só valida forma. "
         "Efeitos via @extern/@cap do hospedeiro.",
         "Comando de negociação do protocolo: axiom negotiate <proposal>.",
         f"- Roteador canônico: {base}/llms.txt; espelho byte-idêntico: {base}/documentacao/llms.txt (raiz do repo: llms.txt).",

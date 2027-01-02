@@ -7,7 +7,7 @@
 <p align="center"><strong>Intent as Contract. Proof as Compiler.</strong></p>
 
 <p align="center">
-  <a href="#status"><img alt="Status: 1.0.0rc1 Release Candidate" src="https://img.shields.io/badge/Status-1.0.0rc1%20Release%20Candidate-blue.svg"></a>
+  <a href="#status"><img alt="Status: 1.0.0 Final Cut" src="https://img.shields.io/badge/Status-1.0.0%20Final%20Cut-blue.svg"></a>
   <a href="#license"><img alt="License: Apache-2.0 OR MIT" src="https://img.shields.io/badge/License-Apache--2.0%20OR%20MIT-blue.svg"></a>
   <img alt="Verifier: Z3 QF_BV" src="https://img.shields.io/badge/Verifier-Z3%20QF__BV-informational.svg">
   <img alt="Runtime: C11 / WASM" src="https://img.shields.io/badge/Runtime-C11%20%2F%20WASM-informational.svg">
@@ -17,7 +17,7 @@
 
 - Syntax: !AXIOM v0.1
 - Specification: SPEC v0.9 ([spec/SPEC_v0.9.md](spec/SPEC_v0.9.md))
-- Package: 1.0.0 (`1.0.0rc1`)
+- Package: 1.0.0 (`1.0.0`)
 
 1. Write a capsule
 2. Ask for a check — `./axiom check <file>.ax`
@@ -90,7 +90,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 
 ## Status
 
-> **1.0.0rc1 — local qualification candidate.**
+> **1.0.0 — final cut under local qualification.**
 >
 > An earlier internal baseline carried release labels it had not earned.
 > An external red-team audit quarantined it, and the project is being
@@ -126,7 +126,7 @@ rejects the capsule: vacuous proof is treated as a bug, not a feature.
 | 39 · AX-LOCAL-ORACLE | Local agent loop and minimal proof provenance (oracle worker, obligation receipts, scoped repair preview) | ✅ CLOSED_VERIFIED on audited candidate `125a3c0d10410beb5c3f25b91bcd16ee6f9ccb69`. Corrective review verified target binding, mandatory repair cases, complete replay and the descriptor. Juan waived the G39-FUBU cold sample. Phase 40 was PLANNED at that closure. Record: `docs/project/auditoria-fase39/AX-PHASE39-003_FECHAMENTO.md`. |
 | 40 · AX-WORKSPACE | Multipackage workspace, contract composition, local transactions and compatible upgrade | ✅ CLOSED_VERIFIED on audited candidate `b692956ff34642652219223289e48b850f399d4d`. Real cold-session acceptance passed with verified repair and application. Promoted as `ca22d0b960b4039ecadfe52a366ac4f52036497f` via PR #4. Record: `docs/project/auditoria-fase40/AX-PHASE40-003_FECHAMENTO.md`. |
 | 41 · AX-HOST-ABI | Versioned host capabilities, structured execution and recoverable state | ✅ CLOSED_VERIFIED. Audited candidate `20439b94`; promoted by [PR #5](https://github.com/verticecyber/AXIOM-0/pull/5) on `main` at `cc507f1028b4be0171b2b621437d035e011a942a`. |
-| 42 · AX-STDLIB-RELEASE | Minimal standard library, clean installation and reproducible release candidate | 🔄 IN_PROGRESS on `f42/exec`. Opening: `docs/project/auditoria-fase42/AX-PHASE42-000_ABERTURA.md`. |
+| 42 · AX-STDLIB-RELEASE | Minimal standard library, clean installation and reproducible release candidate | ✅ CLOSED_VERIFIED. Accepted delivery `217ffcf4`, promoted by [PR #6](https://github.com/verticecyber/AXIOM-0/pull/6). |
 
 Words like "zero-trust" and "bit-for-bit parity" were revoked once.
 They return only with evidence, phase by phase.

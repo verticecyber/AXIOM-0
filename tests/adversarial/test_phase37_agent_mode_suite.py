@@ -355,7 +355,7 @@ eval(fs.readFileSync(process.argv[1], "utf8"));
             (ROOT / "pyproject.toml", "0.9.0-alpha Research Preview"),
         ):
             self.assertNotIn(obsolete, surface.read_text(encoding="utf-8"))
-        self.assertIn(f"Local release candidate · {_EXPECTED_VERSION}",
+        self.assertIn(f"Release cut · {_EXPECTED_VERSION}",
                       (DOCS / "index.html").read_text(encoding="utf-8"))
         self.assertNotIn("Fase 44 PLANNED", (ROOT / "llms.txt").read_text(encoding="utf-8"))
         remediation = (ROOT / "REMEDIATION_STATUS_v0.9.0-alpha.md").read_text(encoding="utf-8")
