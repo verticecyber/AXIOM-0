@@ -1767,77 +1767,77 @@ Local release candidate · 1.0.0rc1
 
 AXIOM-0 is a small language for the boundary between a model and a host. Capsules carry a contract, a verifier accepts or rejects them, and effects exist only as named capabilities.
 
-Start the manual See the study path 30 executable examples (PT)
+Start the manual Try a capsule
 
 01
 
 ## Proof
 
-PROVED is a bit-vector fact under a satisfiable precondition. Weaker checks do not borrow the word.
+`PROVED` establishes a bit-vector fact under a satisfiable precondition.
 
 02
 
 ## Taint
 
-Origin rides with the value. A helper, a record, or a channel does not wash it off.
+Origin follows values through helpers, records, and channels.
 
 03
 
 ## Effects
 
-A capability is a policy the operator signed. The capsule does not grant itself one.
+Only operator-signed policy grants capabilities.
 
 04
 
 ## Abstention
 
-Unknown is a result. A plain integer output cannot smuggle Escalated.
+Unknown is a result. An integer output cannot smuggle `Escalated`.
 
 ## Study path
 
-Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This `/study/` manual is the canonical agent route; `/documentacao/` is the generated Portuguese archive.
+Thirteen pages, about an hour. Read them in order.
 
 ### Start
 
-- What AXIOM-0 is4 min
+- What AXIOM-0 is
 
-- Status3 min
+- Status
 
-- Quickstart3 min
+- Quickstart
 
 ### Language
 
-- Anatomy of a capsule6 min
+- Anatomy of a capsule
 
-- Contracts5 min
+- Contracts
 
 ### Proof
 
-- What PROVED means6 min
+- What `PROVED` means
 
 ### Trust
 
-- Taint7 min
+- Taint
 
-- Capabilities5 min
+- Capabilities
 
-- Abstention4 min
+- Abstention
 
 ### Machine
 
-- Backends4 min
+- Backends
 
-- Agents4 min
+- Agents
 
 ### Project
 
-- How a phase closes4 min
+- How a phase closes
 
-- Scope and limits3 min
+- Scope and limits
 
 ## A capsule, not a proof
 
-Delete the postcondition, or write a precondition that cannot be true. The page will say the shape is broken. It will never print PROVED. That word belongs to `axiom check`.
+Try a missing `POST` or conflicting bounds. This browser check flags missing clauses and some obvious contradictions. Run `axiom check` for formal verification.
 
 
 === DOC: exemplos-00-indice-index ===

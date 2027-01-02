@@ -1,7 +1,8 @@
-<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>União Approved/Rejected tipada</title><link rel="alternate" type="text/markdown" href="../18-18_uniao_aprovado.md" title="Agent / Markdown version"><link rel="stylesheet" href="../../agent-mode.css">
-</head><body>
-<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__ai" href="../../llms.txt">AI-only</a></div>
-<nav class="agent-mode" aria-label="Modo de leitura para agentes"><a href="../18-18_uniao_aprovado.md">Markdown</a> | <a href="../../agent-index.json">Manifesto</a> | <a href="../../llms-normative.txt">Pacote normativo</a> | <a href="../../llms.txt">llms.txt</a> | <a href="../../agent-mode/index.html">Modo Agente</a><button type="button" data-agent-copy="../18-18_uniao_aprovado.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></nav><main><h1>União Approved/Rejected tipada</h1><pre><code>!AXIOM v0.1 @core
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>União Approved/Rejected tipada — AXIOM-0</title><link rel="alternate" type="text/markdown" href="../18-18_uniao_aprovado.md" title="Versão Markdown"><link rel="stylesheet" href="../../../study/site.css"><link rel="stylesheet" href="../../agent-mode.css">
+</head><body><a class="skip" href="#content">Ir ao conteúdo</a><header class="top"><div class="wrap bar"><a class="word" href="../../">AXIOM-0</a><a href="../../exemplos/00-indice/">Exemplos executáveis</a></div></header><main class="agent-mode-page" id="content">
+<nav class="agent-mode agent-mode--docs" aria-label="Modo de leitura para agentes" data-search-exclude><span class="agent-markdown"><a href="../18-18_uniao_aprovado.md">Markdown</a><button type="button" data-agent-copy="../18-18_uniao_aprovado.md" hidden>Copiar Markdown</button><span data-agent-copy-status aria-live="polite"></span></span><a href="../../agent-index.json">Manifesto</a><a href="../../llms-normative.txt">Pacote normativo</a><a href="../../llms.txt">llms.txt</a><a href="../../agent-mode/index.html">Modo Agente</a></nav>
+<div class="ax-status-bar" data-search-exclude><span class="ax-status-bar__selo">AXIOM-0</span><span class="ax-status-bar__sep" aria-hidden="true">·</span><a class="ax-status-bar__link" href="../../comece/status/">Fases 17–44 CLOSED_VERIFIED</a></div>
+<h1>União Approved/Rejected tipada</h1><figure class="code"><figcaption>18_uniao_aprovado.ax</figcaption><pre tabindex="0"><code>!AXIOM v0.1 @core
 
 @node #aprovar_limite
   IN: [valor: Int64]
@@ -14,5 +15,5 @@
   BODY:
     %guard = GUARD (valor &lt;= 10000) ELSE RET Rejected.ForaDoLimite
     RET Approved(valor)
-</code></pre></main><script src="../../agent-mode.js" defer></script>
+</code></pre></figure></main><script src="../../agent-mode.js" defer></script>
 </body></html>

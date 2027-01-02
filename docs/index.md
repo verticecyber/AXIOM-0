@@ -13,62 +13,74 @@ Local release candidate · 1.0.0rc1
 AXIOM-0 is a small language for the boundary between a model and a host. Capsules carry a contract, a verifier accepts or rejects them, and effects exist only as named capabilities.
 
 [Start the manual](https://verticecyber.github.io/AXIOM-0/study/overview.html)
-[See the study path](https://verticecyber.github.io/AXIOM-0/#study)
-[30 executable examples (PT)](https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/)
+[Try a capsule](https://verticecyber.github.io/AXIOM-0/#playground)
 
 01
 
 ## Proof
 
-PROVED is a bit-vector fact under a satisfiable precondition. Weaker checks do not borrow the word.
+`PROVED` establishes a bit-vector fact under a satisfiable precondition.
 
 02
 
 ## Taint
 
-Origin rides with the value. A helper, a record, or a channel does not wash it off.
+Origin follows values through helpers, records, and channels.
 
 03
 
 ## Effects
 
-A capability is a policy the operator signed. The capsule does not grant itself one.
+Only operator-signed policy grants capabilities.
 
 04
 
 ## Abstention
 
-Unknown is a result. A plain integer output cannot smuggle Escalated.
+Unknown is a result. An integer output cannot smuggle `Escalated`.
 
 ## Study path
 
-Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This `/study/` manual is the canonical agent route; `/documentacao/` is the generated Portuguese archive.
+Thirteen pages, about an hour. Read them in order.
 
 ### Start
-- What AXIOM-0 is4 min
-- Status3 min
-- Quickstart3 min
+
+- [What AXIOM-0 is](https://verticecyber.github.io/AXIOM-0/study/overview.html)
+
+- [Status](https://verticecyber.github.io/AXIOM-0/study/status.html)
+
+- [Quickstart](https://verticecyber.github.io/AXIOM-0/study/quickstart.html)
 
 ### Language
-- Anatomy of a capsule6 min
-- Contracts5 min
+
+- [Anatomy of a capsule](https://verticecyber.github.io/AXIOM-0/study/capsule.html)
+
+- [Contracts](https://verticecyber.github.io/AXIOM-0/study/contracts.html)
 
 ### Proof
-- What PROVED means6 min
+
+- [What `PROVED` means](https://verticecyber.github.io/AXIOM-0/study/proof.html)
 
 ### Trust
-- Taint7 min
-- Capabilities5 min
-- Abstention4 min
+
+- [Taint](https://verticecyber.github.io/AXIOM-0/study/taint.html)
+
+- [Capabilities](https://verticecyber.github.io/AXIOM-0/study/effects.html)
+
+- [Abstention](https://verticecyber.github.io/AXIOM-0/study/abstention.html)
 
 ### Machine
-- Backends4 min
-- Agents4 min
+
+- [Backends](https://verticecyber.github.io/AXIOM-0/study/backends.html)
+
+- [Agents](https://verticecyber.github.io/AXIOM-0/study/agents.html)
 
 ### Project
-- How a phase closes4 min
-- Scope and limits3 min
+
+- [How a phase closes](https://verticecyber.github.io/AXIOM-0/study/governance.html)
+
+- [Scope and limits](https://verticecyber.github.io/AXIOM-0/study/limits.html)
 
 ## A capsule, not a proof
 
-Delete the postcondition, or write a precondition that cannot be true. The page will say the shape is broken. It will never print PROVED. That word belongs to `axiom check`.
+Try a missing `POST` or conflicting bounds. This browser check flags missing clauses and some obvious contradictions. Run `axiom check` for formal verification.

@@ -266,17 +266,29 @@ def inject_alternates(output: pathlib.Path, mirrors: list) -> None:
         tag = f'<link rel="alternate" type="text/markdown" href="{href}" title="Agent / Markdown version">'
         text = re.sub(r'<link rel="alternate" type="text/markdown"[^>]*>\s*', "", text)
         text = text.replace("</head>", f"  {tag}\n</head>", 1)
-        root_depth = len(pathlib.PurePosixPath(rel).parent.parts)
-        root_prefix = "../" * root_depth
-        controls = (f'<nav class="agent-mode" aria-label="Agent reading mode">'
-                    f'<a href="{_html.escape(href)}">Markdown</a> | '
-                    f'<a href="{root_prefix}agent-index.json">Agent index</a> | '
-                    f'<a href="{root_prefix}llms-normative.txt">Normative bundle</a> | '
-                    f'<a href="{root_prefix}llms.txt">llms.txt</a> | '
-                    f'<a href="{root_prefix}agent-mode/index.html">Agent mode</a></nav>')
-        if 'class="agent-mode"' not in text:
-            text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + controls, text, count=1, flags=re.I)
         page.write_text(text, encoding="utf-8")
+
+
+def reading_controls(md_href: str, prefix: str, surface: str) -> str:
+    if surface == "docs":
+        label, copy = "Modo de leitura para agentes", "Copiar Markdown"
+        manifest, bundle, agent = "Manifesto", "Pacote normativo", "Modo Agente"
+        agent_path, hreflang = "agent-mode/index.html", ""
+    else:
+        label, copy = "Agent reading mode", "Copy Markdown"
+        manifest, bundle, agent = "Agent index", "Normative bundle", "Agent mode (PT)"
+        agent_path, hreflang = "documentacao/agent-mode/index.html", ' hreflang="pt-BR"'
+    md = _html.escape(md_href, quote=True)
+    return (
+        f'<nav class="agent-mode agent-mode--{surface}" aria-label="{label}" data-search-exclude>'
+        f'<span class="agent-markdown"><a href="{md}">Markdown</a>'
+        f'<button type="button" data-agent-copy="{md}" hidden>{copy}</button>'
+        '<span data-agent-copy-status aria-live="polite"></span></span>'
+        f'<a href="{prefix}agent-index.json">{manifest}</a>'
+        f'<a href="{prefix}llms-normative.txt">{bundle}</a>'
+        f'<a href="{prefix}llms.txt">llms.txt</a>'
+        f'<a href="{prefix}{agent_path}"{hreflang}>{agent}</a></nav>'
+    )
 
 
 def inject_copy_controls(output: pathlib.Path, status_compact: str) -> None:
@@ -296,34 +308,35 @@ def inject_copy_controls(output: pathlib.Path, status_compact: str) -> None:
         depth = len(page.relative_to(output).parent.parts)
         root_prefix = "../" * depth
         is_agent_page = rel == "agent-mode/index.html"
-        if is_agent_page:
-            nav = ""
-        else:
-            nav = (f'<nav class="agent-mode" aria-label="Modo de leitura para agentes"><a href="{md_href}">Markdown</a> | '
-                   f'<a href="{root_prefix}agent-index.json">Manifesto</a> | '
-                   f'<a href="{root_prefix}llms-normative.txt">Pacote normativo</a> | '
-                   f'<a href="{root_prefix}llms.txt">llms.txt</a> | '
-                   f'<a href="{root_prefix}agent-mode/index.html">Modo Agente</a>'
-                   f'<button type="button" data-agent-copy="{md_href}" hidden>Copiar Markdown</button>'
-                   f'<span data-agent-copy-status aria-live="polite"></span></nav>')
-        text = re.sub(r'<nav class="agent-mode"[^>]*>.*?</nav>', "", text, flags=re.S)
-        text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + nav, text, count=1, flags=re.I)
+        text = re.sub(r'<nav class="agent-mode(?: agent-mode--docs)?"[^>]*>.*?</nav>\n?',
+                      "", text, flags=re.S)
+
+        if not is_agent_page:
+            nav = reading_controls(md_href, root_prefix, "docs")
+            if 'class="ax-status-bar"' not in text:
+                nav += (
+                    f'\n<div class="ax-status-bar" data-search-exclude>'
+                    f'<span class="ax-status-bar__selo">AXIOM-0</span>'
+                    f'<span class="ax-status-bar__sep" aria-hidden="true">·</span>'
+                    f'<a class="ax-status-bar__link" href="{root_prefix}comece/status/">{_html.escape(status_compact)}</a>'
+                    '</div>'
+                )
+            # Keep the current page's clipboard target inside Material's
+            # instant-navigation container. The generated examples have a main instead.
+            article = re.search(r'<article\b[^>]*\bmd-content__inner\b[^>]*>', text)
+            if article is None:
+                article = re.search(r'<main\b[^>]*>', text)
+            if article is None:
+                raise RuntimeError(f"missing reading landmark in {page}")
+            at = article.end()
+            text = text[:at] + "\n" + nav + "\n" + text[at:]
+
         script_src = root_prefix + "agent-mode.js"
         text = re.sub(r'<script src="[^"]*agent-mode\.js" defer></script>\s*', "", text)
         text = text.replace("</body>", f'<script src="{script_src}" defer></script>\n</body>', 1)
         css_href = root_prefix + "agent-mode.css"
         text = re.sub(r'<link rel="stylesheet" href="[^"]*agent-mode\.css">\s*', "", text)
         text = text.replace("</head>", f'<link rel="stylesheet" href="{css_href}">\n</head>', 1)
-        if not is_agent_page and 'class="ax-status-bar"' not in text:
-            status_bar = (
-                f'<div class="ax-status-bar" data-search-exclude>'
-                f'<span class="ax-status-bar__selo">AXIOM-0</span>'
-                f'<span class="ax-status-bar__sep" aria-hidden="true">·</span>'
-                f'<a class="ax-status-bar__link" href="{root_prefix}comece/status/">{_html.escape(status_compact)}</a>'
-                f'<span class="ax-status-bar__sep" aria-hidden="true">·</span>'
-                f'<a class="ax-status-bar__ai" href="{root_prefix}llms.txt">AI-only</a></div>'
-            )
-            text = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + "\n" + status_bar, text, count=1, flags=re.I)
         page.write_text(text, encoding="utf-8")
 
 def generate_examples_entries(manifest_path: pathlib.Path, output: pathlib.Path) -> list:
@@ -345,7 +358,24 @@ def generate_examples_entries(manifest_path: pathlib.Path, output: pathlib.Path)
         md_path.write_bytes(data)
         html_path = output / html_rel
         html_path.parent.mkdir(parents=True, exist_ok=True)
-        html_path.write_text("<!doctype html><html lang=\"pt\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + _html.escape(c["title"]) + "</title><link rel=\"alternate\" type=\"text/markdown\" href=\"../" + pathlib.Path(md_rel).name + "\" title=\"Agent / Markdown version\"></head><body><nav class=\"agent-mode\" aria-label=\"Agent reading mode\"><a href=\"../" + pathlib.Path(md_rel).name + "\">Markdown</a> | <a href=\"../../agent-index.json\">Agent index</a> | <a href=\"../../llms-normative.txt\">Normative bundle</a> | <a href=\"../../llms.txt\">llms.txt</a></nav><main><h1>" + _html.escape(c["title"]) + "</h1><pre><code>" + _html.escape(source) + "</code></pre></main></body></html>\n", encoding="utf-8")
+        title = _html.escape(c["title"])
+        md_href = _html.escape(pathlib.Path(md_rel).name, quote=True)
+        html_text = (
+            '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{title} — AXIOM-0</title>'
+            f'<link rel="alternate" type="text/markdown" href="../{md_href}" title="Versão Markdown">'
+            '<link rel="stylesheet" href="../../../study/site.css"></head><body>'
+            '<a class="skip" href="#content">Ir ao conteúdo</a>'
+            '<header class="top"><div class="wrap bar">'
+            '<a class="word" href="../../">AXIOM-0</a>'
+            '<a href="../../exemplos/00-indice/">Exemplos executáveis</a></div></header>'
+            f'<main class="agent-mode-page" id="content"><h1>{title}</h1>'
+            f'<figure class="code"><figcaption>{_html.escape(src.name)}</figcaption>'
+            f'<pre tabindex="0"><code>{_html.escape(source)}</code></pre></figure>'
+            '</main></body></html>\n'
+        )
+        html_path.write_text(html_text, encoding="utf-8")
         entries.append({"id": f"exemplo-{c['id']}", "title": c["title"], "surface": "examples", "tier": "example", "lang": "pt", "html_path": "documentacao/" + html_rel, "md_path": "documentacao/" + md_rel, "source_repo_path": f"examples/casos_de_uso/{c['file']}", "bytes_md": len(data), "approx_tokens_md": approx_tokens(data), "sha256_md": hashlib.sha256(data).hexdigest(), "headings": [f"# {c['title']}"], "expected": c["expected"], "group": c["group"], "points": c["points"]})
     return entries
 
@@ -356,7 +386,7 @@ def _refresh_study_search(study_dir: pathlib.Path, chapters: dict) -> None:
     if not script.is_file():
         return
     overview = (study_dir / "overview.html").read_text(encoding="utf-8")
-    navigation = re.search(r'<aside class="side">(.*?)</aside>', overview, re.S)
+    navigation = re.search(r'<aside class="side"[^>]*>(.*?)</aside>', overview, re.S)
     if not navigation:
         raise ValueError("study navigation missing from overview")
     links = re.finditer(
@@ -425,14 +455,7 @@ def generate_study_mirrors(study_dir: pathlib.Path) -> list:
         # Study pages are lang="en": sentence-case EN labels; the
         # utility bar sits immediately BELOW the editorial header
         # (after </header>), inside the same wrap width/padding.
-        controls = (
-            f'<nav class="agent-mode agent-mode--study" aria-label="Agent reading mode">'
-            f'<a href="{md.name}">Markdown</a> | <a href="../agent-index.json">Agent index</a> | '
-            f'<a href="../llms-normative.txt">Normative bundle</a> | <a href="../llms.txt">llms.txt</a> | '
-            f'<a href="../documentacao/agent-mode/index.html">Agent mode</a> | '
-            f'<button type="button" data-agent-copy="{md.name}" hidden>Copy Markdown</button>'
-            f'<span data-agent-copy-status aria-live="polite"></span></nav>'
-        )
+        controls = reading_controls(md.name, "../", "study")
         text = re.sub(r'[ \t]*<nav class="agent-mode[^>]*>.*?</nav>\n?', "", text, flags=re.S)
         if "</header>" in text:
             text = text.replace("</header>", "</header>\n" + controls, 1)
@@ -647,12 +670,40 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         f"```\n{instruction}\n```\n"
     )
     md_path.write_text(md, encoding="utf-8")
+    import markdown as markdown_module
+
     html_path = page_dir / "index.html"
+    body = markdown_module.markdown(md.split("---", 2)[2], extensions=["fenced_code", "tables"])
+    endpoints = re.search(r"<h2>Endpoints</h2>\s*<ul>(.*?)</ul>", body, re.S)
+    if endpoints is None:
+        raise RuntimeError("missing endpoint list on the agent page")
+    endpoints_nav = (
+        '<nav class="agent-mode agent-mode-endpoints" aria-label="Endpoints para agentes">'
+        f'<ul>{endpoints.group(1)}<li><a href="../exemplos/00-indice/">Trinta exemplos</a></li></ul>'
+        '<span class="agent-markdown"><a href="index.md">Markdown</a>'
+        '<button type="button" data-agent-copy="index.md" hidden>Copiar Markdown</button>'
+        '<span data-agent-copy-status aria-live="polite"></span></span></nav>'
+    )
+    body = body[:endpoints.start()] + body[endpoints.end():]
+    body = re.sub(
+        r"<p>Status: (.*?)</p>",
+        lambda match: (
+            '<div class="ax-status-bar"><a class="ax-status-bar__link" href="../comece/status/">'
+            f'Status: {match.group(1)}</a></div>\n{endpoints_nav}'
+        ),
+        body, count=1,
+    )
+    copy_instruction = (
+        '<p class="agent-markdown agent-instruction-action"><button type="button" data-agent-copy-value="'
+        + _html.escape(instruction, quote=True)
+        + '" hidden>Copiar instrução</button><span data-agent-copy-status aria-live="polite"></span></p>'
+    )
+    body = body.replace("<pre><code>", copy_instruction + '<pre class="agent-mode-instruction"><code>', 1)
     html = (
-        '<!doctype html><html lang="pt"><head><meta charset="utf-8">'
+        '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>Modo Agente — AXIOM-0</title>'
-        '<link rel="alternate" type="text/markdown" href="index.md" title="Agent / Markdown version">'
+        '<link rel="alternate" type="text/markdown" href="index.md" title="Versão Markdown">'
         '<link rel="icon" href="../../favicon.svg" type="image/svg+xml">'
         '<link rel="stylesheet" href="../../study/site.css">'
         '<link rel="stylesheet" href="../agent-mode.css"></head><body>'
@@ -662,41 +713,9 @@ def generate_agent_mode_page(output: pathlib.Path, status_compact: str) -> dict:
         '<span class="slash" aria-hidden="true">/</span>'
         '<a href="https://verticecyber.github.io/AXIOM-0/study/overview.html" hreflang="en">Manual (EN)</a>'
         '<a href="../">Documentação (PT)</a></div></header>'
-        '<main class="agent-mode-page" id="content"><h1>Modo Agente do AXIOM-0</h1>'
-        f'<div class="ax-status-bar"><a class="ax-status-bar__link" href="../comece/status/">{_html.escape(status_compact)}</a></div>'
-        '<p>Use o manifesto para selecionar documentos por camada e orçamento. '
-        'O pacote normativo reúne o estudo, as referências ativas e os 30 exemplos; '
-        'o arquivo de auditoria histórica fica fora do pacote.</p>'
-        '<p><code>/study/</code> é a rota canônica do manual em inglês; '
-        '<code>/documentacao/</code> é o arquivo completo em português. '
-        f'Qualificação local da candidata <code>{_html.escape(package_version())}</code>. '
-        'O playground só valida forma. Efeitos passam por '
-        '<code>@extern</code>/<code>@cap</code> do hospedeiro.</p>'
-        '<nav class="agent-mode agent-mode-endpoints" aria-label="Endpoints para agentes">'
-        '<a href="../llms.txt">Roteador llms.txt</a>'
-        '<a href="../agent-index.json">Manifesto JSON</a>'
-        '<a href="../llms-normative.txt">Pacote normativo</a>'
-        '<a href="https://verticecyber.github.io/AXIOM-0/study/overview.md">Manual em Markdown (EN)</a>'
-        '<a href="https://verticecyber.github.io/AXIOM-0/study/quickstart.html">Quickstart (EN)</a>'
-        '<a href="../exemplos/00-indice/">Trinta exemplos</a>'
-        '<a href="index.md">Esta página em Markdown</a>'
-        '</nav>'
-        '<h2>Instrução para outro agente</h2>'
-        f'<pre class="agent-mode-instruction"><code>{_html.escape(instruction)}</code></pre>'
-        '<p><button type="button" data-agent-copy-value="' + _html.escape(instruction, quote=True) + '" hidden>Copiar instrução</button>'
-        '<span data-agent-copy-status aria-live="polite"></span></p>'
-        '<p><button type="button" data-agent-copy="index.md" hidden>Copiar Markdown limpo</button>'
-        '<span data-agent-copy-status aria-live="polite"></span></p>'
-        '</main><script src="../agent-mode.js" defer></script></body></html>\n'
+        f'<main class="agent-mode-page" id="content">{body}</main>'
+        '<script src="../agent-mode.js" defer></script></body></html>\n'
     )
-    import markdown as markdown_module
-    body = markdown_module.markdown(md.split("---", 2)[2], extensions=["fenced_code", "tables"])
-    body = body.replace("<pre><code>", '<pre class="agent-mode-instruction"><code>', 1)
-    body = re.sub(r"<p>Status: (.*?)</p>", r'<div class="ax-status-bar"><a class="ax-status-bar__link" href="../comece/status/">Status: \1</a></div>', body, count=1)
-    nav = re.search(r'<nav class="agent-mode agent-mode-endpoints".*?</nav>', html, re.S).group(0)
-    controls = re.findall(r'<p><button type="button".*?</p>', html, re.S)
-    main = '<main class="agent-mode-page" id="content">' + body + nav + "".join(controls) + "</main>"
-    html = re.sub(r"<main\b[^>]*>.*?</main>", lambda _: main, html, count=1, flags=re.S)
     html_path.write_text(html, encoding="utf-8")
     data = md_path.read_bytes()
     return {
@@ -799,55 +818,122 @@ def run(output: pathlib.Path, pages: list, status_compact: str) -> dict:
     docs_root = ROOT / "docs"
     # Feedback language follows the PAGE language (items B/E): EN
     # pages get English transient states, PT pages keep Portuguese.
-    script = (
-        "document.addEventListener('DOMContentLoaded', () => { "
-        "document.querySelectorAll('[data-agent-copy], [data-agent-copy-value]').forEach(button => { button.hidden = false; }); });\n"
-        "document.addEventListener('click', async (event) => { "
-        "const button = event.target.closest('[data-agent-copy], [data-agent-copy-value]'); if (!button) return; "
-        "const status = button.parentElement.querySelector('[data-agent-copy-status]'); "
-        "const pt = (((document.documentElement || {}).lang) || '').toLowerCase().startsWith('pt'); "
-        "const original = button.textContent; "
-        "try { let value = button.dataset.agentCopyValue; if (value === undefined) { "
-        "const response = await fetch(button.dataset.agentCopy); if (!response.ok) throw new Error('fetch failed'); "
-        "value = await response.text(); } await navigator.clipboard.writeText(value); "
-        "if (status) status.textContent = pt ? 'Copiado.' : 'Copied.'; "
-        "button.textContent = pt ? 'Copiado' : 'Copied'; "
-        "setTimeout(() => { button.textContent = original; }, 1600); } "
-        "catch (_) { if (status) status.textContent = pt ? 'Cópia indisponível; use o link Markdown.' : 'Copy failed; use the Markdown link.'; "
-        "button.textContent = pt ? 'Cópia falhou' : 'Copy failed'; "
-        "setTimeout(() => { button.textContent = original; }, 1600); } });\n"
-    )
-    # Tokens reused literally from docs/study/site.css (editorial):
-    # bg #f4f1ea/#fbfaf6, text #1c1915, muted #5f584e/#6e675d, border
-    # #e3dcd0, focus #7c2f24, mono IBM Plex Mono, radius 3px, wrap
-    # width min(72rem,100%) padding 0 1rem. No new hex values.
-    css = (
-        ".agent-mode{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;"
-        "font-family:\"IBM Plex Mono\",ui-monospace,monospace;font-size:.75rem;line-height:1.5;color:#6e675d}"
-        ".agent-mode a{color:inherit;text-decoration:none}"
-        ".agent-mode a:hover{color:#1c1915;text-decoration:underline;text-underline-offset:3px}"
-        ".agent-mode button,.agent-mode-page button{font-family:\"IBM Plex Mono\",ui-monospace,monospace;"
-        "font-size:.75rem;line-height:1.5;border:1px solid #e3dcd0;border-radius:3px;padding:.15rem .45rem;"
-        "background:transparent;color:#5f584e;cursor:pointer;min-width:7.5em}"
-        ".agent-mode button:hover,.agent-mode-page button:hover{color:#1c1915}"
-        ".agent-mode button:focus-visible,.agent-mode-page button:focus-visible,.agent-mode a:focus-visible,"
-        ".agent-mode-page a:focus-visible{outline:2px solid #7c2f24;outline-offset:2px}"
-        ".agent-mode [aria-live],.agent-mode-page [aria-live]{font-family:\"IBM Plex Mono\",ui-monospace,monospace;"
-        "font-size:.75rem;color:#6e675d;display:inline-block;margin-left:.5rem;vertical-align:middle}"
-        ".agent-mode--study{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem;border-bottom:1px solid #e3dcd0;background:#fbfaf6}"
-        ".agent-mode--landing{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem}"
-        ".agent-mode--docs{margin:0;padding:.45rem 0;border-bottom:1px solid #e3dcd0}"
-        ".agent-mode-page{max-width:54rem;margin:clamp(1rem,4vw,3rem) auto;padding:clamp(1rem,4vw,2rem);"
-        "line-height:1.6;color:#1c1915;background:#f4f1ea;font-family:\"IBM Plex Sans\",ui-sans-serif,system-ui,sans-serif}"
-        ".agent-mode-page pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0ebe3;padding:.9rem 1rem;"
-        "border-radius:3px;font-family:\"IBM Plex Mono\",ui-monospace,monospace}"
-        ".agent-mode-page code{font-family:\"IBM Plex Mono\",ui-monospace,monospace;background:#f0ebe3;"
-        "padding:.05em .3em;border-radius:3px}"
-        ".agent-mode-endpoints{gap:.65rem 1rem;padding:.65rem 0;border-block:1px solid #e3dcd0}"
-        ".agent-mode-page .agent-mode-endpoints a{color:#5f584e;text-decoration:underline;text-underline-offset:3px}"
-        ".agent-mode-page .ax-status-bar{border-left:3px solid #e3dcd0;padding-left:.75rem;color:#5f584e}"
-        "@media(max-width:600px){.agent-mode{align-items:flex-start}.agent-mode-page{margin:.5rem auto;padding:1rem}}\n"
-    )
+    script = """const copyFeedback = new WeakMap();
+function revealCopyControls() {
+  document.querySelectorAll('[data-agent-copy], [data-agent-copy-value]')
+    .forEach(button => { button.hidden = false; });
+}
+document.addEventListener('DOMContentLoaded', revealCopyControls);
+if (typeof document$ !== 'undefined') document$.subscribe(revealCopyControls);
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-agent-copy], [data-agent-copy-value]');
+  if (!button) return;
+  const status = button.parentElement.querySelector('[data-agent-copy-status]');
+  const pt = (document.documentElement?.lang ?? '').toLowerCase().startsWith('pt');
+  const original = copyFeedback.get(button)?.original ?? button.textContent;
+  const showFeedback = (state, label, message) => {
+    clearTimeout(copyFeedback.get(button)?.timer);
+    button.textContent = label;
+    button.dataset.copyFeedback = state;
+    if (status) status.textContent = message;
+    const timer = setTimeout(() => {
+      button.textContent = original;
+      delete button.dataset.copyFeedback;
+      if (status) status.textContent = '';
+      copyFeedback.delete(button);
+    }, 1500);
+    copyFeedback.set(button, { original, timer });
+  };
+  try {
+    let value = button.dataset.agentCopyValue;
+    if (value === undefined) {
+      const response = await fetch(button.dataset.agentCopy);
+      if (!response.ok) throw new Error('fetch failed');
+      value = await response.text();
+    }
+    await navigator.clipboard.writeText(value);
+    showFeedback('success', pt ? 'Copiado' : 'Copied', pt ? 'Copiado.' : 'Copied.');
+  } catch (_) {
+    showFeedback('failure', pt ? 'Cópia falhou' : 'Copy failed',
+      pt ? 'Cópia indisponível; use o link Markdown.' : 'Copy failed; use the Markdown link.');
+  }
+});
+"""
+    css = """/* Shared agent reading controls, with palette inherited from the host page. */
+.agent-mode {
+  --agent-ink: var(--md-default-fg-color, #1c1915);
+  --agent-muted: var(--ax-muted, #5f584e);
+  --agent-line: var(--ax-border, #e3dcd0);
+  --agent-focus: var(--ax-focus, #7c2f24);
+  display:flex;flex-wrap:wrap; align-items: center; gap: .25rem 1rem;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: .75rem; line-height: 1.5; color: var(--agent-muted);
+}
+.agent-mode a { color: inherit; text-decoration: none; }
+.agent-mode a:hover, .agent-mode a:focus-visible {
+  color: var(--agent-ink); text-decoration: underline; text-underline-offset: 3px;
+}
+.agent-mode button, .agent-mode-page button {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: .75rem; line-height: 1.5; min-height: 1.65rem;
+  border: 1px solid var(--agent-line, #e3dcd0); border-radius: 3px; padding: .15rem .4rem;
+  background: transparent; color: var(--agent-muted, #5f584e); cursor: pointer;
+}
+.agent-mode button:hover, .agent-mode-page button:hover { color: var(--agent-ink, #1c1915); }
+.agent-mode button:focus-visible, .agent-mode-page button:focus-visible,
+.agent-mode a:focus-visible, .agent-mode-page a:focus-visible, .agent-mode-page pre:focus-visible {
+  outline: 2px solid var(--agent-focus, #7c2f24); outline-offset: 2px;
+}
+.agent-mode [aria-live], .agent-mode-page [aria-live] {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: .75rem; color: var(--agent-muted, #5f584e);
+}
+.agent-mode-page [aria-live] { margin-inline-start: .5rem; }
+.agent-mode--study, .agent-mode--landing { width: min(72rem, 100%); margin: 0 auto; padding: .2rem 1rem; }
+.agent-mode--study { border-bottom: 1px solid var(--agent-line); background: #fbfaf6; }
+.agent-mode--docs { margin: 0 0 .75rem; padding: .3rem 0; border-bottom: 1px solid var(--agent-line); }
+.agent-markdown { display: inline-flex; position: relative; align-items: center; gap: .5rem; }
+.agent-markdown button { width: 16ch; }
+.agent-mode--docs .agent-markdown button { width: 18ch; }
+.agent-mode [data-copy-feedback=success], .agent-mode-page [data-copy-feedback=success] {
+  border-color: var(--agent-muted, #5f584e);
+}
+.agent-markdown [data-agent-copy-status] {
+  position: absolute; width: 1px; height: 1px; margin: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.agent-mode-page {
+  max-width: 46rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3rem) 1rem;
+  line-height: 1.65; color: #1c1915; font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
+.agent-mode-page h1 {
+  font-size: clamp(1.8rem, 3.5vw, 2.35rem); font-weight: 550; line-height: 1.15;
+  letter-spacing: -.025em; margin: 1rem 0; overflow-wrap: anywhere;
+}
+.agent-mode-page h2 { font-size: 1.25rem; font-weight: 550; margin: 1.8rem 0 .5rem; }
+.agent-mode-page .agent-mode-instruction {
+  white-space: pre-wrap; overflow-wrap: anywhere; background: #fbfaf6;
+  border: 1px solid #e3dcd0; padding: 1rem; border-radius: 3px;
+}
+.agent-mode-page .agent-mode-instruction code { background: none; padding: 0; }
+.agent-mode-endpoints { gap: .5rem 1rem; padding: .75rem 0; border-block: 1px solid #e3dcd0; }
+.agent-mode-endpoints ul {
+  display: flex; flex-wrap: wrap; flex-basis: 100%; list-style: none;
+  gap: .5rem 1rem; padding: 0; margin: 0;
+}
+.agent-mode-endpoints .agent-markdown button { width: 18ch; }
+.agent-instruction-action { margin: .5rem 0; }
+.agent-instruction-action button { width: 18ch; }
+.agent-mode-page .agent-mode-endpoints a, .agent-mode-page .ax-status-bar__link {
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.agent-mode-page .ax-status-bar {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .35rem;
+  border-left: 2px solid #e3dcd0; padding-left: .75rem;
+  color: #5f584e; font-size: .875rem; overflow-wrap: anywhere;
+}
+@media(max-width:600px) { .agent-mode { column-gap: .75rem; } }
+"""
     (docs_root / "agent-mode.js").write_text(script, encoding="utf-8")
     (docs_root / "agent-mode.css").write_text(css, encoding="utf-8")
     (output / "agent-mode.js").write_text(script, encoding="utf-8")

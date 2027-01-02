@@ -1,1 +1,74 @@
-.agent-mode{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.75rem;line-height:1.5;color:#6e675d}.agent-mode a{color:inherit;text-decoration:none}.agent-mode a:hover{color:#1c1915;text-decoration:underline;text-underline-offset:3px}.agent-mode button,.agent-mode-page button{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.75rem;line-height:1.5;border:1px solid #e3dcd0;border-radius:3px;padding:.15rem .45rem;background:transparent;color:#5f584e;cursor:pointer;min-width:7.5em}.agent-mode button:hover,.agent-mode-page button:hover{color:#1c1915}.agent-mode button:focus-visible,.agent-mode-page button:focus-visible,.agent-mode a:focus-visible,.agent-mode-page a:focus-visible{outline:2px solid #7c2f24;outline-offset:2px}.agent-mode [aria-live],.agent-mode-page [aria-live]{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.75rem;color:#6e675d;display:inline-block;margin-left:.5rem;vertical-align:middle}.agent-mode--study{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem;border-bottom:1px solid #e3dcd0;background:#fbfaf6}.agent-mode--landing{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem}.agent-mode--docs{margin:0;padding:.45rem 0;border-bottom:1px solid #e3dcd0}.agent-mode-page{max-width:54rem;margin:clamp(1rem,4vw,3rem) auto;padding:clamp(1rem,4vw,2rem);line-height:1.6;color:#1c1915;background:#f4f1ea;font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}.agent-mode-page pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0ebe3;padding:.9rem 1rem;border-radius:3px;font-family:"IBM Plex Mono",ui-monospace,monospace}.agent-mode-page code{font-family:"IBM Plex Mono",ui-monospace,monospace;background:#f0ebe3;padding:.05em .3em;border-radius:3px}.agent-mode-endpoints{gap:.65rem 1rem;padding:.65rem 0;border-block:1px solid #e3dcd0}.agent-mode-page .agent-mode-endpoints a{color:#5f584e;text-decoration:underline;text-underline-offset:3px}.agent-mode-page .ax-status-bar{border-left:3px solid #e3dcd0;padding-left:.75rem;color:#5f584e}@media(max-width:600px){.agent-mode{align-items:flex-start}.agent-mode-page{margin:.5rem auto;padding:1rem}}
+/* Shared agent reading controls, with palette inherited from the host page. */
+.agent-mode {
+  --agent-ink: var(--md-default-fg-color, #1c1915);
+  --agent-muted: var(--ax-muted, #5f584e);
+  --agent-line: var(--ax-border, #e3dcd0);
+  --agent-focus: var(--ax-focus, #7c2f24);
+  display:flex;flex-wrap:wrap; align-items: center; gap: .25rem 1rem;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: .75rem; line-height: 1.5; color: var(--agent-muted);
+}
+.agent-mode a { color: inherit; text-decoration: none; }
+.agent-mode a:hover, .agent-mode a:focus-visible {
+  color: var(--agent-ink); text-decoration: underline; text-underline-offset: 3px;
+}
+.agent-mode button, .agent-mode-page button {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: .75rem; line-height: 1.5; min-height: 1.65rem;
+  border: 1px solid var(--agent-line, #e3dcd0); border-radius: 3px; padding: .15rem .4rem;
+  background: transparent; color: var(--agent-muted, #5f584e); cursor: pointer;
+}
+.agent-mode button:hover, .agent-mode-page button:hover { color: var(--agent-ink, #1c1915); }
+.agent-mode button:focus-visible, .agent-mode-page button:focus-visible,
+.agent-mode a:focus-visible, .agent-mode-page a:focus-visible, .agent-mode-page pre:focus-visible {
+  outline: 2px solid var(--agent-focus, #7c2f24); outline-offset: 2px;
+}
+.agent-mode [aria-live], .agent-mode-page [aria-live] {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: .75rem; color: var(--agent-muted, #5f584e);
+}
+.agent-mode-page [aria-live] { margin-inline-start: .5rem; }
+.agent-mode--study, .agent-mode--landing { width: min(72rem, 100%); margin: 0 auto; padding: .2rem 1rem; }
+.agent-mode--study { border-bottom: 1px solid var(--agent-line); background: #fbfaf6; }
+.agent-mode--docs { margin: 0 0 .75rem; padding: .3rem 0; border-bottom: 1px solid var(--agent-line); }
+.agent-markdown { display: inline-flex; position: relative; align-items: center; gap: .5rem; }
+.agent-markdown button { width: 16ch; }
+.agent-mode--docs .agent-markdown button { width: 18ch; }
+.agent-mode [data-copy-feedback=success], .agent-mode-page [data-copy-feedback=success] {
+  border-color: var(--agent-muted, #5f584e);
+}
+.agent-markdown [data-agent-copy-status] {
+  position: absolute; width: 1px; height: 1px; margin: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.agent-mode-page {
+  max-width: 46rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3rem) 1rem;
+  line-height: 1.65; color: #1c1915; font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
+.agent-mode-page h1 {
+  font-size: clamp(1.8rem, 3.5vw, 2.35rem); font-weight: 550; line-height: 1.15;
+  letter-spacing: -.025em; margin: 1rem 0; overflow-wrap: anywhere;
+}
+.agent-mode-page h2 { font-size: 1.25rem; font-weight: 550; margin: 1.8rem 0 .5rem; }
+.agent-mode-page .agent-mode-instruction {
+  white-space: pre-wrap; overflow-wrap: anywhere; background: #fbfaf6;
+  border: 1px solid #e3dcd0; padding: 1rem; border-radius: 3px;
+}
+.agent-mode-page .agent-mode-instruction code { background: none; padding: 0; }
+.agent-mode-endpoints { gap: .5rem 1rem; padding: .75rem 0; border-block: 1px solid #e3dcd0; }
+.agent-mode-endpoints ul {
+  display: flex; flex-wrap: wrap; flex-basis: 100%; list-style: none;
+  gap: .5rem 1rem; padding: 0; margin: 0;
+}
+.agent-mode-endpoints .agent-markdown button { width: 18ch; }
+.agent-instruction-action { margin: .5rem 0; }
+.agent-instruction-action button { width: 18ch; }
+.agent-mode-page .agent-mode-endpoints a, .agent-mode-page .ax-status-bar__link {
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.agent-mode-page .ax-status-bar {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .35rem;
+  border-left: 2px solid #e3dcd0; padding-left: .75rem;
+  color: #5f584e; font-size: .875rem; overflow-wrap: anywhere;
+}
+@media(max-width:600px) { .agent-mode { column-gap: .75rem; } }
