@@ -799,24 +799,45 @@ def run(output: pathlib.Path, pages: list, status_compact: str) -> dict:
     docs_root = ROOT / "docs"
     # Feedback language follows the PAGE language (items B/E): EN
     # pages get English transient states, PT pages keep Portuguese.
-    script = (
-        "document.addEventListener('DOMContentLoaded', () => { "
-        "document.querySelectorAll('[data-agent-copy], [data-agent-copy-value]').forEach(button => { button.hidden = false; }); });\n"
-        "document.addEventListener('click', async (event) => { "
-        "const button = event.target.closest('[data-agent-copy], [data-agent-copy-value]'); if (!button) return; "
-        "const status = button.parentElement.querySelector('[data-agent-copy-status]'); "
-        "const pt = (((document.documentElement || {}).lang) || '').toLowerCase().startsWith('pt'); "
-        "const original = button.textContent; "
-        "try { let value = button.dataset.agentCopyValue; if (value === undefined) { "
-        "const response = await fetch(button.dataset.agentCopy); if (!response.ok) throw new Error('fetch failed'); "
-        "value = await response.text(); } await navigator.clipboard.writeText(value); "
-        "if (status) status.textContent = pt ? 'Copiado.' : 'Copied.'; "
-        "button.textContent = pt ? 'Copiado' : 'Copied'; "
-        "setTimeout(() => { button.textContent = original; }, 1600); } "
-        "catch (_) { if (status) status.textContent = pt ? 'Cópia indisponível; use o link Markdown.' : 'Copy failed; use the Markdown link.'; "
-        "button.textContent = pt ? 'Cópia falhou' : 'Copy failed'; "
-        "setTimeout(() => { button.textContent = original; }, 1600); } });\n"
-    )
+    script = """const copyFeedback = new WeakMap();
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-agent-copy], [data-agent-copy-value]')
+    .forEach(button => { button.hidden = false; });
+});
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-agent-copy], [data-agent-copy-value]');
+  if (!button) return;
+  const status = button.parentElement.querySelector('[data-agent-copy-status]');
+  const pt = (document.documentElement?.lang ?? '').toLowerCase().startsWith('pt');
+  const original = copyFeedback.get(button)?.original ?? button.textContent;
+  const showFeedback = (state, label, message) => {
+    clearTimeout(copyFeedback.get(button)?.timer);
+    button.textContent = label;
+    button.dataset.copyFeedback = state;
+    if (status) status.textContent = message;
+    const timer = setTimeout(() => {
+      button.textContent = original;
+      delete button.dataset.copyFeedback;
+      if (status) status.textContent = '';
+      copyFeedback.delete(button);
+    }, 1500);
+    copyFeedback.set(button, { original, timer });
+  };
+  try {
+    let value = button.dataset.agentCopyValue;
+    if (value === undefined) {
+      const response = await fetch(button.dataset.agentCopy);
+      if (!response.ok) throw new Error('fetch failed');
+      value = await response.text();
+    }
+    await navigator.clipboard.writeText(value);
+    showFeedback('success', pt ? 'Copiado' : 'Copied', pt ? 'Copiado.' : 'Copied.');
+  } catch (_) {
+    showFeedback('failure', pt ? 'Cópia falhou' : 'Copy failed',
+      pt ? 'Cópia indisponível; use o link Markdown.' : 'Copy failed; use the Markdown link.');
+  }
+});
+"""
     # Tokens reused literally from docs/study/site.css (editorial):
     # bg #f4f1ea/#fbfaf6, text #1c1915, muted #5f584e/#6e675d, border
     # #e3dcd0, focus #7c2f24, mono IBM Plex Mono, radius 3px, wrap
@@ -835,7 +856,13 @@ def run(output: pathlib.Path, pages: list, status_compact: str) -> dict:
         ".agent-mode [aria-live],.agent-mode-page [aria-live]{font-family:\"IBM Plex Mono\",ui-monospace,monospace;"
         "font-size:.75rem;color:#6e675d;display:inline-block;margin-left:.5rem;vertical-align:middle}"
         ".agent-mode--study{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem;border-bottom:1px solid #e3dcd0;background:#fbfaf6}"
-        ".agent-mode--landing{width:min(72rem,100%);margin:0 auto;padding:.45rem 1rem}"
+        ".agent-mode--landing{width:min(72rem,100%);margin:0 auto;padding:.2rem 1rem;"
+        "align-items:center;gap:.25rem 1rem;color:#5f584e}"
+        ".agent-mode--landing .agent-markdown{display:inline-flex;position:relative;align-items:center;gap:.5rem}"
+        ".agent-mode--landing button{width:16ch;min-height:1.65rem}"
+        ".agent-mode--landing button[data-copy-feedback=success]{border-color:#5f584e}"
+        ".agent-mode--landing [data-agent-copy-status]{position:absolute;width:1px;height:1px;"
+        "margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
         ".agent-mode--docs{margin:0;padding:.45rem 0;border-bottom:1px solid #e3dcd0}"
         ".agent-mode-page{max-width:54rem;margin:clamp(1rem,4vw,3rem) auto;padding:clamp(1rem,4vw,2rem);"
         "line-height:1.6;color:#1c1915;background:#f4f1ea;font-family:\"IBM Plex Sans\",ui-sans-serif,system-ui,sans-serif}"

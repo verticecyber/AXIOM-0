@@ -182,11 +182,28 @@ function mount(doc) {
     let live = false;
     const paint = () => {
       const r = check(area.value);
-      verdict.textContent = r.text;
+      verdict.textContent = (r.ok ? "Structure OK" : "Broken") + " · " + r.text;
       verdict.className = "verdict " + (r.ok ? "ok" : "bad");
     };
     go.addEventListener("click", () => { live = true; paint(); });
     area.addEventListener("input", () => { if (live) paint(); });
+    const examples = doc.querySelector("[data-examples]");
+    if (examples) {
+      const sample = area.defaultValue;
+      const sources = {
+        "no-post": sample.replace(/^\s*POST:.*\n/m, ""),
+        "conflicting-pre": sample.replace(/^(\s*PRE:).*$/m, "$1 x >= 0 AND x < 0"),
+        reset: sample,
+      };
+      for (const button of examples.querySelectorAll("[data-example]")) {
+        button.addEventListener("click", () => {
+          area.value = sources[button.dataset.example];
+          live = true;
+          paint();
+        });
+      }
+      examples.hidden = false;
+    }
   }
 }
 

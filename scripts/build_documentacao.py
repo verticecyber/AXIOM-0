@@ -984,11 +984,15 @@ def _write_landing_mirror() -> None:
     # Interactive playground controls are interface, not reference prose.
     fragment = re.sub(r'<div class="box">.*?(?=</section>)', "", fragment, flags=re.S)
     fragment = re.sub(r'<a\b[^>]*>((?:(?!</a>).)*?<h[1-6]\b(?:(?!</a>).)*?)</a>', lambda m: m.group(1), fragment, flags=re.S)
-    fragment = re.sub(r'(?m)^[ \t]+(?=<a\b)', "", fragment)
-    landing_body = agent_mode._html_to_markdown(fragment)
+    # Reading times belong to the visual catalog. Keep its chapter links in the mirror.
+    fragment = re.sub(r'<span class="step-time">[^<]*</span>', "", fragment)
+    fragment = re.sub(r'(?m)^[ \t]+(?=<(?:a|li)\b)', "", fragment)
+    landing_body = agent_mode._html_to_markdown(fragment, study_links=True)
     landing_body = landing_body.replace("](study/", "](https://verticecyber.github.io/AXIOM-0/study/")
     landing_body = landing_body.replace("](documentacao/", "](https://verticecyber.github.io/AXIOM-0/documentacao/")
-    landing_body = landing_body.replace("](#study)", "](https://verticecyber.github.io/AXIOM-0/#study)")
+    for section in ("study", "playground"):
+        landing_body = landing_body.replace(
+            f"](#{section})", f"](https://verticecyber.github.io/AXIOM-0/#{section})")
     landing_title = agent_mode._title_of(landing_body, "AXIOM-0")
     landing_md.write_text(
         agent_mode._front_matter(landing_title, "normative", "en", "docs/index.html", "index.html") + landing_body,
@@ -1037,12 +1041,14 @@ def _run_agent_mode(output: Path) -> None:
     landing_tag = "<link rel=\"alternate\" type=\"text/markdown\" href=\"index.md\" title=\"Agent / Markdown version\">"
     landing_text = re.sub(r"[ \t]*</head>", "  " + landing_tag + "\n<link rel=\"stylesheet\" href=\"agent-mode.css\">\n</head>", landing_text, count=1)
     landing_controls = (
-        "<nav class=\"agent-mode agent-mode--landing\" aria-label=\"Agent reading mode\">"
-        "<a href=\"index.md\">Markdown</a> | <a href=\"agent-index.json\">Agent index</a> | "
-        "<a href=\"llms-normative.txt\">Normative bundle</a> | <a href=\"llms.txt\">llms.txt</a> | "
-        "<a href=\"documentacao/agent-mode/index.html\">Agent mode (PT)</a> "
-        "<button type=\"button\" data-agent-copy=\"index.md\" hidden>Copy Markdown</button>"
-        "<span data-agent-copy-status aria-live=\"polite\"></span></nav>"
+        '<nav class="agent-mode agent-mode--landing" aria-label="Agent reading mode">'
+        '<span class="agent-markdown"><a href="index.md">Markdown</a>'
+        '<button type="button" data-agent-copy="index.md" hidden>Copy Markdown</button>'
+        '<span data-agent-copy-status aria-live="polite"></span></span>'
+        '<a href="agent-index.json">Agent index</a>'
+        '<a href="llms-normative.txt">Normative bundle</a>'
+        '<a href="llms.txt">llms.txt</a>'
+        '<a href="documentacao/agent-mode/index.html" hreflang="pt-BR">Agent mode (PT)</a></nav>'
     )
     landing_text = landing_text.replace("</header>", "</header>\n" + landing_controls, 1)
     landing_text = re.sub(r"[ \t]*</body>", "<script src=\"agent-mode.js\" defer></script>\n</body>", landing_text, count=1)

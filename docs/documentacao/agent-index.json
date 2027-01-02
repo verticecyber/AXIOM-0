@@ -4006,8 +4006,8 @@
       "title": "AXIOM-0 `v0.9.0-alpha` Adversarial Remediation Checklist (`AX-PLAN-001 v5.1`)"
     },
     {
-      "approx_tokens_md": 444,
-      "bytes_md": 1776,
+      "approx_tokens_md": 352,
+      "bytes_md": 1407,
       "headings": [
         "# Intent as contract.Proof as compiler.",
         "## Proof",
@@ -4021,7 +4021,7 @@
       "id": "comece-visao-geral-index",
       "lang": "pt",
       "md_path": "documentacao/comece/visao-geral/index.md",
-      "sha256_md": "888b74472c44052bddbd30a1a318e0583083ae7552065d20c222e58ed0ab6f35",
+      "sha256_md": "271980e4bafb87b55238fabf78c0dc27149bb7ea827694ffa158ae8b51c3bf3d",
       "source_repo_path": "docs/index.md",
       "surface": "documentacao",
       "tier": "normative",
@@ -4533,8 +4533,8 @@
       "title": "Documentação AXIOM-0"
     },
     {
-      "approx_tokens_md": 452,
-      "bytes_md": 1807,
+      "approx_tokens_md": 545,
+      "bytes_md": 2180,
       "headings": [
         "# Intent as contract.Proof as compiler.",
         "## Proof",
@@ -4548,7 +4548,7 @@
       "id": "landing",
       "lang": "en",
       "md_path": "index.md",
-      "sha256_md": "857eac78f31b46bce7e6419fd56400675c238a28201e8c0f500a3607add9093e",
+      "sha256_md": "79a885396af8723e8c065ef3ba074f3bfdd47f019ea29c4a96135bbce355d752",
       "source_repo_path": "docs/index.html",
       "surface": "documentacao",
       "tier": "normative",

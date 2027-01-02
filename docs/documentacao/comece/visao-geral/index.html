@@ -9494,55 +9494,78 @@ html: index.html</p>
 <h1 id="intent-as-contractproof-as-compiler">Intent as contract.Proof as compiler.<a class="headerlink" href="#intent-as-contractproof-as-compiler" title="Permanent link">&para;</a></h1>
 <p>AXIOM-0 is a small language for the boundary between a model and a host. Capsules carry a contract, a verifier accepts or rejects them, and effects exist only as named capabilities.</p>
 <p><a href="https://verticecyber.github.io/AXIOM-0/study/overview.html">Start the manual</a>
-<a href="https://verticecyber.github.io/AXIOM-0/#study">See the study path</a>
-<a href="https://verticecyber.github.io/AXIOM-0/documentacao/exemplos/00-indice/">30 executable examples (PT)</a></p>
+<a href="https://verticecyber.github.io/AXIOM-0/#playground">Try a capsule</a></p>
 <p>01</p>
 <h2 id="proof">Proof<a class="headerlink" href="#proof" title="Permanent link">&para;</a></h2>
-<p>PROVED is a bit-vector fact under a satisfiable precondition. Weaker checks do not borrow the word.</p>
+<p><code>PROVED</code> establishes a bit-vector fact under a satisfiable precondition.</p>
 <p>02</p>
 <h2 id="taint">Taint<a class="headerlink" href="#taint" title="Permanent link">&para;</a></h2>
-<p>Origin rides with the value. A helper, a record, or a channel does not wash it off.</p>
+<p>Origin follows values through helpers, records, and channels.</p>
 <p>03</p>
 <h2 id="effects">Effects<a class="headerlink" href="#effects" title="Permanent link">&para;</a></h2>
-<p>A capability is a policy the operator signed. The capsule does not grant itself one.</p>
+<p>Only operator-signed policy grants capabilities.</p>
 <p>04</p>
 <h2 id="abstention">Abstention<a class="headerlink" href="#abstention" title="Permanent link">&para;</a></h2>
-<p>Unknown is a result. A plain integer output cannot smuggle Escalated.</p>
+<p>Unknown is a result. An integer output cannot smuggle <code>Escalated</code>.</p>
 <h2 id="study-path">Study path<a class="headerlink" href="#study-path" title="Permanent link">&para;</a></h2>
-<p>Thirteen pages, about an hour. Read them in order. The repository archive is the filing cabinet; this is the course. This <code>/study/</code> manual is the canonical agent route; <code>/documentacao/</code> is the generated Portuguese archive.</p>
+<p>Thirteen pages, about an hour. Read them in order.</p>
 <h3 id="start">Start<a class="headerlink" href="#start" title="Permanent link">&para;</a></h3>
 <ul>
-<li>What AXIOM-0 is4 min</li>
-<li>Status3 min</li>
-<li>Quickstart3 min</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/overview.html">What AXIOM-0 is</a></p>
+</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/status.html">Status</a></p>
+</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/quickstart.html">Quickstart</a></p>
+</li>
 </ul>
 <h3 id="language">Language<a class="headerlink" href="#language" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Anatomy of a capsule6 min</li>
-<li>Contracts5 min</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/capsule.html">Anatomy of a capsule</a></p>
+</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/contracts.html">Contracts</a></p>
+</li>
 </ul>
 <h3 id="proof_1">Proof<a class="headerlink" href="#proof_1" title="Permanent link">&para;</a></h3>
 <ul>
-<li>What PROVED means6 min</li>
+<li><a href="https://verticecyber.github.io/AXIOM-0/study/proof.html">What <code>PROVED</code> means</a></li>
 </ul>
 <h3 id="trust">Trust<a class="headerlink" href="#trust" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Taint7 min</li>
-<li>Capabilities5 min</li>
-<li>Abstention4 min</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/taint.html">Taint</a></p>
+</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/effects.html">Capabilities</a></p>
+</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/abstention.html">Abstention</a></p>
+</li>
 </ul>
 <h3 id="machine">Machine<a class="headerlink" href="#machine" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Backends4 min</li>
-<li>Agents4 min</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/backends.html">Backends</a></p>
+</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/agents.html">Agents</a></p>
+</li>
 </ul>
 <h3 id="project">Project<a class="headerlink" href="#project" title="Permanent link">&para;</a></h3>
 <ul>
-<li>How a phase closes4 min</li>
-<li>Scope and limits3 min</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/governance.html">How a phase closes</a></p>
+</li>
+<li>
+<p><a href="https://verticecyber.github.io/AXIOM-0/study/limits.html">Scope and limits</a></p>
+</li>
 </ul>
 <h2 id="a-capsule-not-a-proof">A capsule, not a proof<a class="headerlink" href="#a-capsule-not-a-proof" title="Permanent link">&para;</a></h2>
-<p>Delete the postcondition, or write a precondition that cannot be true. The page will say the shape is broken. It will never print PROVED. That word belongs to <code>axiom check</code>.</p>
+<p>Try a missing <code>POST</code> or conflicting bounds. This browser check flags missing clauses and some obvious contradictions. Run <code>axiom check</code> for formal verification.</p>
 
 
 
